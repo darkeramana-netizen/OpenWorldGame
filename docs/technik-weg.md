@@ -416,7 +416,7 @@ das Engine-Modul **CLOTH**:
   Knochengewichten und Haftung; je Bild Knochen, Körperursprung, Kapseln und der Stand der Unterlage. Alles, was vorher
   in `Stoff` gerechnet wurde (Häutung, XPBD, Bewegungsraum, Weitbindungen, Kollision, Lagen, Anhänge, Normalen), liegt
   im Kern. `Stoff` liest nur noch die Szene, gibt sie dem Kern und zeichnet; Schnittstelle in GDScript unverändert.
-- **Gleich wie vorher**: `tests/_stoff_vergleich.gd` rechnet alle Menschenmodelle (27 Stoffteile, 9184 Punkte) nach
+- **Gleich wie vorher**: `werkzeuge/stoff_vergleich.gd` rechnet alle Menschenmodelle (27 Stoffteile, 9184 Punkte) nach
   festem Muster 150 Bilder lang und vergleicht Punkt für Punkt. Alter und neuer Kern: Abweichung 0 (bitgenau), Zeit
   gleich (241 µs gegen 247–272 µs je Stoffteil und Bild, ein Kern).
 - **Eigener Test ohne Godot** (`custodum-engine/tests/cloth/`): hängendes Tuch, Dehnung unter 1 %, Determinismus,
