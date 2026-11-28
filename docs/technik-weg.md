@@ -407,3 +407,28 @@ Bis hierher war das Spiel stumm. Jetzt (`autoload/klang.gd`, Dateien in `klaenge
 - Test: `tests/test_klang.gd`.
 - Offen: getrennte Regler für Umgebung und Geräusche, Hall in Innenräumen und Gewölben, Tiere (Hühner, Pferde, Hunde), Stimmengewirr auf dem
   Markt, Regen.
+
+## CLOTH Stufe 1: eigenständiger Rechenkern (28.11.2026)
+
+Nach dem Architekturdokument der Engine (`custodum-engine/docs/architektur.md`, Abschnitt 4) ist das Stoffmodul jetzt
+das Engine-Modul **CLOTH**:
+- **Rechenkern ohne Godot** (`custodum-engine/src/cloth/tuch.*`, Klasse `cloth::Tuch`): Aufbau aus Ecken, Dreiecken,
+  Knochengewichten und Haftung; je Bild Knochen, Körperursprung, Kapseln und der Stand der Unterlage. Alles, was vorher
+  in `Stoff` gerechnet wurde (Häutung, XPBD, Bewegungsraum, Weitbindungen, Kollision, Lagen, Anhänge, Normalen), liegt
+  im Kern. `Stoff` liest nur noch die Szene, gibt sie dem Kern und zeichnet; Schnittstelle in GDScript unverändert.
+- **Gleich wie vorher**: `tests/_stoff_vergleich.gd` rechnet alle Menschenmodelle (27 Stoffteile, 9184 Punkte) nach
+  festem Muster 150 Bilder lang und vergleicht Punkt für Punkt. Alter und neuer Kern: Abweichung 0 (bitgenau), Zeit
+  gleich (241 µs gegen 247–272 µs je Stoffteil und Bild, ein Kern).
+- **Eigener Test ohne Godot** (`custodum-engine/tests/cloth/`): hängendes Tuch, Dehnung unter 1 %, Determinismus,
+  Wind, Kapsel, Trägheit, Lagen, Anhänge, Stoffarten (12 Prüfungen).
+- **Neu: Wind** (`luft`, `luft_druck`): Staudruck auf jedes Dreieck nach seiner Lage und der Geschwindigkeit des
+  Stoffs, einmal je Bild. Die Figuren geben den Wind aus EDEN am eigenen Ort mit Böen je Figur weiter
+  (`figur.gd`, `_stoff_luft`), der Körper schirmt 40 % ab. Messung (Probe mit festem Muster): bei 4 m/s bewegt sich der
+  Saum bis 12 cm, im Sturm (12 m/s) bis 15 cm (dann begrenzt der Bewegungsraum). Auch ohne Wind bremst die Luft jetzt
+  die Bewegung (bis 5 cm Unterschied zum alten Stand beim Gehen).
+- **Neu: Stoffarten** (`stoffart_setzen`): Leinen, Wolle, Leder, Kettengeflecht, Fahnentuch mit Biegung, Dämpfung,
+  Bewegungsraum und Luftdruck aus dem Flächengewicht. Die Figuren nehmen den Luftdruck ihrer Stoffart
+  (`STOFF_TEILE`), Biegung und Dämpfung bleiben je Teil abgestimmt.
+
+Nächste Schritte für CLOTH: Fahnen, Banner und Vorhänge als echter Stoff (ungehäutete Flächen mit fester Kante, nah
+statt des Shaders `fahne.gdshader`), Umhänge und Mäntel, Abstufung nach Entfernung und Sichtbarkeit im Kern.

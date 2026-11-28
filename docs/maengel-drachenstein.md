@@ -300,6 +300,13 @@ Nach dem Architekturdokument der Engine (`custodum-engine/docs/architektur.md`);
 
 Offen: Menschen und Tiere reagieren aufs Wetter (gehört zu ANIMA), Felder, Fußspuren, Pfützen, gefrorene Gewässer.
 
+## CLOTH Stufe 1 (28.11.2026)
+
+Das Stoffmodul ist jetzt das eigenständige Engine-Modul CLOTH (Rechenkern ohne Godot, gleiche Ergebnisse wie vorher,
+eigener Test). Neu im Spiel: Röcke, Schürzen und Wappenröcke wehen im Wind aus EDEN (je Figur eigene Böen), und die
+Luft bremst den Stoff beim Gehen etwas. Zur Prüfung im Spiel: Wirkt der Stoff im Wind glaubwürdig (Brise, Sturm)?
+Einzelheiten in `docs/technik-weg.md`.
+
 ## Nächste Schritte
 
 1. Neuer Rundgang (Hoch und Episch) zur Bestätigung von M1–M3, M9, M11, M22, M25–M29.

@@ -735,13 +735,16 @@ static func stoff_einrichten(skelett: Skeleton3D) -> SpringBoneSimulator3D:
 ## (dazu die Zeitkorrektur im Modul gegen das Zittern bei schwankender Bildzeit)
 ## 27.11.2026 noch einmal: flatterte zu viel. Dämpfung etwa verdoppelt, Biegung steifer, Bewegungsraum um ein Drittel kleiner.
 const STOFF_TEILE := {
-	"Kittelrock": [0.0002, 0.27, 0.075, 0.055, 0.1],
-	"Kettenhemd_rock": [0.00005, 0.42, 0.085, 0.06, 0.055],
-	"Schuerze": [0.0002, 0.32, 0.1, 0.075, 0.04],
-	"Lederschuerze": [0.00003, 0.42, 0.105, 0.08, 0.035],
-	"Wappenrock": [0.00012, 0.32, 0.105, 0.08, 0.04],
-	"Wappenrock_hinten": [0.00012, 0.32, 0.105, 0.08, 0.04],
+	"Kittelrock": [0.0002, 0.27, 0.075, 0.055, 0.1, "leinen"],
+	"Kettenhemd_rock": [0.00005, 0.42, 0.085, 0.06, 0.055, "kettengeflecht"],
+	"Schuerze": [0.0002, 0.32, 0.1, 0.075, 0.04, "leinen"],
+	"Lederschuerze": [0.00003, 0.42, 0.105, 0.08, 0.035, "leder"],
+	"Wappenrock": [0.00012, 0.32, 0.105, 0.08, 0.04, "wolle"],
+	"Wappenrock_hinten": [0.00012, 0.32, 0.105, 0.08, 0.04, "wolle"],
 }
+## Wind am Stoff (EDEN, Stoffart aus STOFF_TEILE): Der Körper schirmt Rock und Schürzen ab, daher nur ein Teil des
+## Luftdrucks einer frei hängenden Bahn
+const STOFF_WINDSCHATTEN := 0.6
 ## Teil → mögliche Unterlagen (die erste vorhandene zählt)
 const STOFF_LAGEN := {
 	"Schuerze": ["Kittelrock"],
@@ -773,6 +776,10 @@ static func stoff_echt_einrichten(skelett: Skeleton3D) -> Array:
 				skelett.has_node("Wappenrock") or skelett.has_node("Kettenhemd_rock")):
 			raum = STOFF_RAUM_RUHIG
 		var stoff: MeshInstance3D = ClassDB.instantiate("Stoff")
+		# Stoffart (CLOTH) für den Luftdruck; Biegung, Dämpfung und Bewegungsraum sind je Teil abgestimmt (unten)
+		if stoff.has_method("stoffart_setzen") and werte.size() > 5:
+			stoff.call("stoffart_setzen", werte[5])
+			stoff.set("luft_druck", float(stoff.get("luft_druck")) * STOFF_WINDSCHATTEN)
 		stoff.set("spielraum", raum)
 		stoff.name = "Stoff_" + teil
 		stoff.set("selbst_rechnen", false)
@@ -1519,9 +1526,22 @@ func _spiele_animation(delta: float) -> void:
 		_anim.advance(_anim_rest)
 		_anim_rest = 0.0
 		if _stoff_nah:
-			# gerechnet wird am Ende des Bildes für alle Figuren gemeinsam, verteilt auf alle Kerne (StoffTakt)
+			# Wind am Ort (EDEN) mit Böen je Figur; gerechnet wird am Ende des Bildes für alle Figuren gemeinsam,
+			# verteilt auf alle Kerne (StoffTakt)
+			var luft := _stoff_luft()
 			for st in _stoff_echt:
+				st.set("luft", luft)
 				st.vormerken(schritt)
+
+
+## Luftbewegung am Stoff: Wind aus EDEN, je Figur in eigenen Böen (zwischen 40 und 120 % der Stärke)
+func _stoff_luft() -> Vector3:
+	var eden := get_node_or_null("/root/Eden")
+	if eden == null:
+		return Vector3.ZERO
+	var w: Vector3 = eden.wind(global_position)
+	var t := Time.get_ticks_msec() * 0.001 + float(get_instance_id() % 997)
+	return w * (0.8 + 0.4 * sin(t * 1.3) * sin(t * 0.47 + 1.1))
 
 
 ## Sichtweiten und Schatten aller Teile (nach jedem Bau): kleine Teile ohne Schatten und nur nah, große mit weichem
