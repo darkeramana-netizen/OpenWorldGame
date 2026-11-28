@@ -2,14 +2,17 @@ extends Node3D
 ## Darstellung des EDEN-Wetters (docs/07-eden.md): Regen und Schnee als Teilchen um die Kamera (sie prallen an einem
 ## Höhenfeld der Umgebung ab: unter Dächern und in Häusern fällt nichts), Nebeldichte nach Wetterlage. Licht und Himmel
 ## dämpft szenen/welt/tageslicht.gd nach der Bewölkung; die Shader lesen die globalen Parameter (eden_wind, eden_naesse,
-## eden_schnee). Unter Tage (autoload/klang.gd) bleibt alles aus.
+## eden_schnee, eden_pflanzen, eden_zweigschnee). Die Dachkarte (eden_dachkarte.gd) sagt den Shadern, wo freier Himmel
+## ist; sie arbeitet nur bei Nässe oder Schnee. Unter Tage (autoload/klang.gd) bleiben Teilchen und Nebel aus.
 
 const REGEN_MENGE := 7000
 const SCHNEE_MENGE := 4000
+const DACHKARTE := preload("res://szenen/eden/eden_dachkarte.gd")
 
 var _regen: GPUParticles3D
 var _schnee: GPUParticles3D
 var _hoehenfeld: GPUParticlesCollisionHeightField3D
+var dachkarte: Node
 var _we: WorldEnvironment
 var _umgebung: Environment
 var _nebel_basis := -1.0
@@ -27,6 +30,9 @@ func _ready() -> void:
 	_hoehenfeld.resolution = GPUParticlesCollisionHeightField3D.RESOLUTION_256
 	_hoehenfeld.follow_camera_enabled = true
 	add_child(_hoehenfeld)
+	dachkarte = DACHKARTE.new()
+	dachkarte.name = "Dachkarte"
+	add_child(dachkarte)
 
 
 func _teilchen(menge: int, dauer: float, groesse: Vector2, farbe: Color, schnee: bool) -> GPUParticles3D:
@@ -77,6 +83,7 @@ func _process(_delta: float) -> void:
 		_regen.emitting = false
 		_schnee.emitting = false
 		return
+	dachkarte.aktiv = float(z["naesse"]) > 0.01 or float(z["schneedecke"]) > 0.01
 	var klang := get_node_or_null("/root/Klang")
 	var unter_tage: float = float(klang.get("_unter_tage")) if klang != null else 0.0
 	var draussen := 1.0 - unter_tage

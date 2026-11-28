@@ -136,7 +136,7 @@ func _physics_process(delta: float) -> void:
 	var richtung := (Basis(Vector3.UP, _kamera_drehpunkt.rotation.y) * Vector3(eingabe.x, 0.0, eingabe.y)).normalized()
 	schleicht = not Dialog.aktiv and not Spielstand.eingabe_gesperrt and Input.is_action_pressed("schleichen")
 	_koerper.scale.y = 0.8 if schleicht else 1.0
-	var tempo: float = (gehen * 0.45 if schleicht else (rennen if Input.is_action_pressed("rennen") else gehen)) * $Kampf.tempo_faktor()
+	var tempo: float = (gehen * 0.45 if schleicht else (rennen if Input.is_action_pressed("rennen") else gehen)) * $Kampf.tempo_faktor() * _boden_tempo(delta)
 	if richtung != Vector3.ZERO:
 		velocity.x = richtung.x * tempo
 		velocity.z = richtung.z * tempo
@@ -158,6 +158,22 @@ func _physics_process(delta: float) -> void:
 ## kommen Lautstärke und Untergrund dazu (der Körper, auf dem man steht: Bau, Holz, Gelände nach der Maske). Dazu ein
 ## Aufsetzen nach einem Sprung oder Fall.
 var _unter: Object = null
+var _boden_takt := 0.0
+var _boden_wert := 1.0
+## Schlamm und tiefer Schnee bremsen (EDEN), viermal je Sekunde neu
+func _boden_tempo(delta: float) -> float:
+	_boden_takt -= delta
+	if _boden_takt <= 0.0:
+		_boden_takt = 0.25
+		var eden := get_node_or_null("/root/Eden")
+		var klang := get_node_or_null("/root/Klang")
+		if eden != null and klang != null and is_on_floor():
+			_boden_wert = eden.boden_faktor(klang.untergrund(_unter if is_instance_valid(_unter) else null, global_position), global_position)
+		else:
+			_boden_wert = 1.0
+	return _boden_wert
+
+
 func _schritte(_delta: float, war_am_boden: bool, fallen: float) -> void:
 	var klang := get_node_or_null("/root/Klang")
 	if klang == null:

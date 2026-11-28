@@ -265,19 +265,19 @@ func _pflanze() -> void:
 				f.close()
 				DirAccess.rename_absolute(tmp, datei)
 	if nadel_modelle.is_empty():
-		_zeige("Nadelbaeume", _nadelbaum(), listen["nadel"], _material(0.012, 0.6, 0.0, 0.85), true)
+		_zeige("Nadelbaeume", _nadelbaum(), listen["nadel"], _material(0.012, 0.6, 0.0, 0.85, 2), true)
 	else:
 		_zeige_modelle("Nadelbaeume", listen["nadel"], nadel_modelle, nadel_hoehe)
 	if laub_modelle.is_empty():
-		_zeige("Laubbaeume", _laubbaum(), listen["laub"], _material(0.015, 0.6, 0.0, 0.85), true)
+		_zeige("Laubbaeume", _laubbaum(), listen["laub"], _material(0.015, 0.6, 0.0, 0.85, 1), true)
 	else:
 		_zeige_modelle("Laubbaeume", listen["laub"], laub_modelle, laub_hoehe)
 	if busch_modell == "":
-		_zeige("Buesche", _busch(), listen["busch"], _material(0.04, 0.6, 0.0, 0.9), false)
+		_zeige("Buesche", _busch(), listen["busch"], _material(0.04, 0.6, 0.0, 0.9, 1), false)
 	else:
 		var teile := []
 		for m in _modell_meshes(busch_modell):
-			teile.append([_mit_wind(m, 2.0, 0.02), null, busch_groesse])
+			teile.append([_mit_wind(m, 2.0, 0.02, true), null, busch_groesse])
 		_zeige_gekachelt("Buesche", listen["busch"], teile, busch_bis)
 	_zeige("Felsen", _fels(), listen["fels"], load("res://material/fels.tres"), false)
 	for art in listen:
@@ -398,9 +398,12 @@ func _zeige_modelle(name_: String, exemplare: Array, ordner: PackedStringArray, 
 		var detail := _modell_mesh(pfad + o + "_detail.gltf") if OS.get_environment("BAUM_DETAIL_AUS") == "" else null
 		if info is Dictionary and nah != null and fern != null:
 			var h := float(info["hoehe"])
-			modelle.append([_mit_wind(nah, h), _mit_wind(fern, h), hoehe / h, _mit_wind(detail, h) if detail != null else null])
+			var sg := name_ != "Nadelbaeume"
+			modelle.append([_mit_wind(nah, h, 0.012, sg), _mit_wind(fern, h, 0.012, sg), hoehe / h,
+				_mit_wind(detail, h, 0.012, sg) if detail != null else null])
 	if modelle.is_empty():
-		_zeige(name_, _nadelbaum() if name_ == "Nadelbaeume" else _laubbaum(), exemplare, _material(0.012, 0.6, 0.0, 0.85), true)
+		_zeige(name_, _nadelbaum() if name_ == "Nadelbaeume" else _laubbaum(), exemplare,
+			_material(0.012, 0.6, 0.0, 0.85, 2 if name_ == "Nadelbaeume" else 1), true)
 		return
 	_zeige_gekachelt(name_, exemplare, modelle, baum_nah_bis)
 
@@ -457,7 +460,7 @@ const BAUM_SHADER := preload("res://szenen/welt/baum.gdshader")
 
 ## Kopie des Meshes mit Wind (szenen/welt/baum.gdshader) statt der importierten Standardmaterialien; die Texturen,
 ## Farben und UV-Verschiebungen bleiben. hoehe: Höhe des Modells in Metern (ungeskaliert).
-func _mit_wind(mesh: Mesh, hoehe: float, wiegen := 0.012) -> Mesh:
+func _mit_wind(mesh: Mesh, hoehe: float, wiegen := 0.012, sommergruen := false) -> Mesh:
 	var kopie := mesh.duplicate() as Mesh
 	for f in kopie.get_surface_count():
 		var alt := kopie.surface_get_material(f) as BaseMaterial3D
@@ -480,6 +483,7 @@ func _mit_wind(mesh: Mesh, hoehe: float, wiegen := 0.012) -> Mesh:
 			m.set_shader_parameter("rauheit", alt.roughness)
 		var laub_ := alt.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED
 		m.set_shader_parameter("laub", laub_)
+		m.set_shader_parameter("sommergruen", sommergruen)
 		if laub_:
 			m.set_shader_parameter("alpha_schwelle", alt.alpha_scissor_threshold)
 		m.set_shader_parameter("modell_hoehe", hoehe)
@@ -555,9 +559,11 @@ func _staemme(orte: PackedVector3Array) -> StaticBody3D:
 	return koerper
 
 
-func _material(biegsam: float, detail: float, spitze: float, rau: float) -> ShaderMaterial:
+## art: 0 Gras, 1 sommergrün (Laub, Büsche), 2 immergrün (Nadeln) – für die Jahreszeiten (EDEN Vegetation)
+func _material(biegsam: float, detail: float, spitze: float, rau: float, art := 0) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = load("res://szenen/welt/bewuchs.gdshader")
+	m.set_shader_parameter("art", art)
 	m.set_shader_parameter("biegsamkeit", biegsam)
 	m.set_shader_parameter("detail", load("res://texturen/gras_farbe.jpg"))
 	m.set_shader_parameter("detail_staerke", detail)

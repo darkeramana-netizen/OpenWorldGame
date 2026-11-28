@@ -285,6 +285,21 @@ GDScript-Referenz als Rückfall, `tests/test_eden.gd` vergleicht beide.
 - Offen (Stufe 2): Schlamm bremst auf Erdwegen, Menschen stellen sich unter, Jahreszeitfarben der Pflanzen, Felder.
   Schnee liegt nur auf dem Gelände, nicht auf Mauern und Dächern (die teilen das Material mit den Innenräumen).
 
+## EDEN Stufe 2 (28.11.2026)
+
+Nach dem Architekturdokument der Engine (`custodum-engine/docs/architektur.md`); Einzelheiten in `docs/07-eden.md`.
+- **Vegetation über das Jahr**: Laubbäume treiben im Ostermond hellgrün aus, färben sich im Gilbhart gelb, orange und
+  rotbraun (Büschel einzeln) und verlieren im Nebelung das Laub; Nadelbäume bleiben grün. Gras wird im Winter und in
+  dürren Sommern strohfarben und versinkt im Schnee. In der Höhe treibt alles später aus.
+- **Schnee und Nässe nur unter freiem Himmel** (Dachkarte): Mauerkronen, Zinnen, Höfe, Wehrgänge und Dächer werden
+  weiß oder nass, Innenräume, Gewölbe und überdachte Gänge nicht. Dächer haben dafür einen eigenen Shader
+  (`dach.gdshader`, gleiches Aussehen wie vorher); auf steilen Dächern hält der Schnee nur in Flecken.
+- **Schlamm**: Erdwege werden bei anhaltendem Regen dunkel und speckig und bremsen (bis 22 %), tiefer Schnee bremst
+  auf Wegen und Wiesen.
+- Bilder (Winter mit Schneefall, Herbst): Ansicht vom Meer und von Westen geprüft.
+
+Offen: Menschen und Tiere reagieren aufs Wetter (gehört zu ANIMA), Felder, Fußspuren, Pfützen, gefrorene Gewässer.
+
 ## Nächste Schritte
 
 1. Neuer Rundgang (Hoch und Episch) zur Bestätigung von M1–M3, M9, M11, M22, M25–M29.

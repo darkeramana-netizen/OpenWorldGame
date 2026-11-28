@@ -985,6 +985,10 @@ func _material(name_: String) -> Material:
 		fr.resource_name = name_    # für den Baucache (gemeinsames Material beim Laden)
 		_mat_cache[name_] = fr
 		return fr
+	if name_.begins_with("dach"):
+		var dm := _dach_material(name_)
+		_mat_cache[name_] = dm
+		return dm
 	var m := StandardMaterial3D.new()
 	# Textur und Meter je Kachel (Fotoscans, echte Größe siehe texturen/groessen.json)
 	var tex := {"quader": ["quader", 2.5], "bruchstein": ["bruchstein", 2.0], "dach0": ["dach", 2.0],
@@ -1066,4 +1070,26 @@ func _material(name_: String) -> Material:
 		m.albedo_color = PUTZFARBEN[int(name_.substr(4))]
 	m.resource_name = name_    # für den Baucache (gemeinsames Material beim Laden)
 	_mat_cache[name_] = m
+	return m
+
+
+## Dächer: Dachshader (szenen/welt/dach.gdshader) mit UV, tiefer Parallaxe und Wetter aus EDEN (Schnee, Nässe);
+## Farben wie vorher
+func _dach_material(name_: String) -> ShaderMaterial:
+	var t := "schiefer" if name_ == "dach1" else "dach"
+	var meter := 3.0 if name_ == "dach1" else 2.0
+	var farben := {"dach0": Color(0.92, 0.6, 0.48), "dach2": Color(0.7, 0.47, 0.38), "dach3": Color(1.0, 0.72, 0.55),
+		"dach1": Color(0.85, 0.88, 0.95)}
+	var m := ShaderMaterial.new()
+	m.shader = load("res://szenen/welt/dach.gdshader")
+	m.set_shader_parameter("albedo", farben.get(name_, Color(1, 1, 1)))
+	m.set_shader_parameter("farbe", load("res://texturen/%s_farbe.jpg" % t))
+	m.set_shader_parameter("normalen", load("res://texturen/%s_normal.jpg" % t))
+	m.set_shader_parameter("rauheit_tex", load("res://texturen/%s_rau.jpg" % t))
+	m.set_shader_parameter("uv_massstab", Vector3.ONE / meter)
+	m.set_shader_parameter("welt_dreifach", false)
+	m.set_shader_parameter("mit_hoehe", true)
+	m.set_shader_parameter("hoehe_tex", load("res://texturen/%s_hoehe.jpg" % t))
+	m.set_shader_parameter("hoehe_staerke", PARALLAX[t])
+	m.resource_name = name_    # für den Baucache (gemeinsames Material beim Laden)
 	return m

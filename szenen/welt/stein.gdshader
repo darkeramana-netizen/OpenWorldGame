@@ -43,6 +43,10 @@ uniform float deckel_meter = 2.5;
 // Geländehöhe der Region (gelaende.gd): R = Höhe in Metern; rahmen = Ursprung x, z und Größe x, z
 global uniform sampler2D gelaende_hoehe : filter_linear;
 global uniform vec4 gelaende_rahmen;
+// EDEN (autoload/eden.gd): Bodennässe und Schneedecke am Hörer; draußen oder unter Dach aus der Dachkarte
+global uniform float eden_naesse;
+global uniform float eden_schnee;
+#include "res://szenen/eden/eden_dach.gdshaderinc"
 
 varying vec3 welt_pos;
 varying vec3 welt_normale;
@@ -254,8 +258,21 @@ void fragment() {
 	// Moos und Flechten auf Oberseiten (Zinnen, Gesimse, Mauerkronen), bevorzugt in Vertiefungen
 	float oben = smoothstep(0.45, 0.85, n.y) * moos * smoothstep(0.35, 0.75, rauschen3(welt_pos * 0.9 + 3.0) + (0.5 - hh) * 0.3);
 	alb = mix(alb, moos_farbe, oben);
+	float rau_e = clamp(rau + oben * 0.2 - feucht * 0.25, 0.0, 1.0);
+	// EDEN: nur unter freiem Himmel nass (dunkler, glänzend; Oberseiten mehr als Wände) und verschneit (flache
+	// Oberseiten, in Fugen und Vertiefungen zuerst)
+	if (eden_naesse > 0.001 || eden_schnee > 0.001) {
+		float frei = eden_frei(welt_pos);
+		float s_e = smoothstep(0.62, 0.9, n.y) * smoothstep(0.0, 0.3, eden_schnee + (0.5 - hh) * 0.15
+			+ (rauschen3(welt_pos * 0.7) - 0.5) * 0.25) * smoothstep(0.0, 0.5, eden_schnee) * frei;
+		float nass_e = eden_naesse * frei * mix(0.5, 1.0, smoothstep(0.3, 0.8, n.y)) * (1.0 - s_e);
+		alb *= mix(1.0, 0.66, nass_e);
+		rau_e = mix(rau_e, 0.28, nass_e * 0.85);
+		alb = mix(alb, vec3(0.86, 0.88, 0.92), s_e);
+		rau_e = mix(rau_e, 0.72, s_e);
+	}
 	ALBEDO = alb;
-	ROUGHNESS = clamp(rau + oben * 0.2 - feucht * 0.25, 0.0, 1.0);
+	ROUGHNESS = rau_e;
 	AO = mix(fuge, 1.0, 0.25) * (1.0 - loch * 0.9);
 	AO_LIGHT_AFFECT = 0.25;
 	// Normalenkarte ohne Tangenten: in die Weltnormale kippen (wie im Geländeshader)

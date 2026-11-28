@@ -1,6 +1,7 @@
 extends SceneTree
 ## EDEN (docs/07-eden.md), Stufe 1: Kalender und Tageslauf, C++-Kern gleich der GDScript-Referenz, Jahreszeiten,
-## Höhe, Wetterlagen und ihre Folgen (Sicht, Zündversager, Nässe), Speichern und Laden.
+## Höhe, Wetterlagen und ihre Folgen (Sicht, Zündversager, Nässe), Speichern und Laden. Stufe 2: Vegetation über das
+## Jahr (C++ gleich Referenz), Schlamm bremst, Dachkarte (Schnee und Nässe nur unter freiem Himmel).
 ## Aufruf: godot --headless --path . --script res://tests/test_eden.gd
 
 const KERN_GD := preload("res://szenen/eden/eden_kern.gd")
@@ -65,6 +66,13 @@ func _initialize() -> void:
 			if ds > abweichung:
 				abweichung = ds
 				wo = "sicht"
+			var va: Dictionary = a.vegetation_bei(ort, m)
+			var vb: Dictionary = b.vegetation_bei(ort, m)
+			for schl in ["laub", "frisch", "faerbung", "gras", "schnee"]:
+				var dv := absf(float(va[schl]) - float(vb[schl]))
+				if dv > abweichung:
+					abweichung = dv
+					wo = "vegetation %s bei %s, %.0f" % [schl, ort, m]
 		pruefe(lagen_gleich and abweichung < 0.002, "C++-Kern rechnet wie die GDScript-Referenz (größte Abweichung %.6f %s)" % [abweichung, wo])
 		# Laufzeit: 1000 Abfragen
 		var t0 := Time.get_ticks_usec()
@@ -128,6 +136,24 @@ func _initialize() -> void:
 	pruefe(E.naesse(ort) > naesse_vorher + 0.3, "Nach Stunden Regen ist der Boden nass (%.2f → %.2f)" % [naesse_vorher, E.naesse(ort)])
 	pruefe(E.lage_name(ort) == "Landregen", "Name der Lage: %s" % E.lage_name(ort))
 
+	# --- Vegetation: Jahreszeiten (Kern ohne Szenenbezug, Tag t des Jahres mittags) ---
+	var kv: Object = KERN_GD.new()
+	kv.set("immer_klar", true)
+	var mittag_von := func(tag: int) -> float: return float(tag) * 1440.0 + 720.0
+	var tal := Vector3(0, 5, 0)
+	var v_start: Dictionary = kv.vegetation_bei(tal, mittag_von.call(22))
+	var v_sommer: Dictionary = kv.vegetation_bei(tal, mittag_von.call(45))
+	var v_herbst: Dictionary = kv.vegetation_bei(tal, mittag_von.call(70))
+	var v_winter: Dictionary = kv.vegetation_bei(tal, mittag_von.call(84 + 5))
+	pruefe(float(v_start["laub"]) > 0.6 and float(v_start["frisch"]) > 0.5,
+		"Spielbeginn (1. Ostermond): junges Laub (%.2f, frisch %.2f)" % [v_start["laub"], v_start["frisch"]])
+	pruefe(float(v_sommer["laub"]) > 0.98 and float(v_sommer["faerbung"]) < 0.02, "Sommer: volles grünes Laub")
+	pruefe(float(v_herbst["faerbung"]) > 0.5 and float(v_herbst["laub"]) > 0.3,
+		"Gilbhart: buntes Laub (Färbung %.2f, Laub %.2f)" % [v_herbst["faerbung"], v_herbst["laub"]])
+	pruefe(float(v_winter["laub"]) < 0.02 and float(v_winter["gras"]) < 0.4, "Hartung: kahle Bäume, braunes Gras")
+	var v_berg: Dictionary = kv.vegetation_bei(Vector3(0, 400, 0), mittag_von.call(22))
+	pruefe(float(v_berg["laub"]) < float(v_start["laub"]), "In 400 m Höhe treiben die Bäume später aus (%.2f gegen %.2f)" % [v_berg["laub"], v_start["laub"]])
+
 	# --- Speichern und Laden ---
 	var d: Dictionary = E.als_dict()
 	var vorher: Dictionary = E.zustand(ort)
@@ -138,6 +164,56 @@ func _initialize() -> void:
 		"Saat und erzwungene Lage überstehen Speichern und Laden")
 	E.immer_klar = true
 	pruefe(E.lage_jetzt(ort) == "klar", "Schalter für Tests: immer klar")
+
+	# --- Schlamm und Schnee bremsen ---
+	E.immer_klar = false
+	E.erzwinge("regen", 12.0)
+	Z.vorspulen(10.0)
+	var f_erde: float = E.boden_faktor("erde", ort)
+	var f_stein: float = E.boden_faktor("stein", ort)
+	pruefe(f_erde < 0.85 and is_equal_approx(f_stein, 1.0), "Nach Landregen bremst Schlamm auf Erdwegen (%.2f), Pflaster nicht" % f_erde)
+	E.erzwinge("", 0.0)
+	E.immer_klar = true
+
+	# --- Dachkarte: ein Dach in 3 m Höhe über einem Boden, daneben freier Himmel, eine Figur ---
+	var welt := Node3D.new()
+	root.add_child(welt)
+	var kamera := Camera3D.new()
+	welt.add_child(kamera)
+	kamera.position = Vector3(0, 2, 0)
+	kamera.current = true
+	var koerper := func(groesse: Vector3, ort_: Vector3, figur: bool) -> void:
+		var kk: PhysicsBody3D = CharacterBody3D.new() if figur else StaticBody3D.new()
+		var form := CollisionShape3D.new()
+		var kasten := BoxShape3D.new()
+		kasten.size = groesse
+		form.shape = kasten
+		kk.add_child(form)
+		welt.add_child(kk)
+		kk.position = ort_
+	koerper.call(Vector3(80, 0.2, 80), Vector3(0, -0.1, 0), false)     # Boden
+	koerper.call(Vector3(6, 0.3, 6), Vector3(-5, 3.0, 0), false)       # Dach
+	koerper.call(Vector3(0.6, 1.8, 0.6), Vector3(6, 0.9, 0), true)     # Figur
+	var karte: Node = preload("res://szenen/eden/eden_dachkarte.gd").new()
+	welt.add_child(karte)
+	karte.aktiv = true
+	for i in 300:
+		await process_frame
+		if i > 5 and karte.offen() == 0:
+			break
+	var unter_dach: float = karte.hoehe_bei(-5.2, 0.3)
+	var frei_: float = karte.hoehe_bei(3.0, 3.0)
+	var bei_figur: float = karte.hoehe_bei(6.1, 0.1)
+	pruefe(karte.offen() == 0, "Dachkarte vollständig abgetastet (offen %d)" % karte.offen())
+	pruefe(absf(unter_dach - 3.15) < 0.05, "Unter dem Dach liegt die oberste Fläche auf dem Dach (%.2f m)" % unter_dach)
+	pruefe(absf(frei_) < 0.05 and absf(bei_figur) < 0.05, "Daneben und unter einer Figur ist der Boden frei (%.2f, %.2f m)" % [frei_, bei_figur])
+	# Kamera geht 20 m weiter: nur neue Streifen werden abgetastet, die alten Werte bleiben
+	kamera.position = Vector3(20, 2, 0)
+	await process_frame
+	var nach_schritt: int = karte.offen()
+	pruefe(nach_schritt > 0 and nach_schritt <= 40 * 160 + 200, "Beim Weitergehen nur neue Streifen (%d Zellen)" % nach_schritt)
+	pruefe(absf(float(karte.hoehe_bei(-5.2, 0.3)) - 3.15) < 0.05, "Bekannte Zellen bleiben erhalten")
+	welt.queue_free()
 
 	print("ERGEBNIS: %d OK, %d Fehler" % [_ok, _fehler])
 	quit(1 if _fehler > 0 else 0)

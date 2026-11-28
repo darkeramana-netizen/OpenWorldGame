@@ -5674,19 +5674,31 @@ func _material(name_: String) -> Material:
 		_materialien[name_] = _material(name_.trim_prefix("zier_"))   # gleiche Optik, aber ohne Kollision
 		return _materialien[name_]
 	if name_.ends_with("_uv"):
-		var basis: StandardMaterial3D = _material(name_.trim_suffix("_uv")).duplicate()
-		basis.uv1_triplanar = false
-		basis.uv1_world_triplanar = false
+		var basis: Material = _material(name_.trim_suffix("_uv")).duplicate()
 		# Dächer: Ziegel- und Schieferreihen mit echter Tiefe (Parallax, braucht die Tangenten der _uv-Flächen)
 		var hk := {"dach": ["schiefer", 2.2], "ziegel": ["dach", 3.0]}
 		var basisname := name_.trim_suffix("_uv")
-		if hk.has(basisname):
-			basis.heightmap_enabled = true
-			basis.heightmap_texture = load("res://texturen/%s_hoehe.jpg" % hk[basisname][0])
-			basis.heightmap_scale = hk[basisname][1]
-			basis.heightmap_deep_parallax = true
-			basis.heightmap_min_layers = 6
-			basis.heightmap_max_layers = 16
+		if basis is ShaderMaterial:
+			# Dachshader (szenen/welt/dach.gdshader, mit Wetter aus EDEN)
+			var sm := basis as ShaderMaterial
+			sm.set_shader_parameter("welt_dreifach", false)
+			if hk.has(basisname):
+				sm.set_shader_parameter("mit_hoehe", true)
+				sm.set_shader_parameter("hoehe_tex", load("res://texturen/%s_hoehe.jpg" % hk[basisname][0]))
+				sm.set_shader_parameter("hoehe_staerke", hk[basisname][1])
+				sm.set_shader_parameter("schichten_min", 6)
+				sm.set_shader_parameter("schichten_max", 16)
+		else:
+			var sb := basis as StandardMaterial3D
+			sb.uv1_triplanar = false
+			sb.uv1_world_triplanar = false
+			if hk.has(basisname):
+				sb.heightmap_enabled = true
+				sb.heightmap_texture = load("res://texturen/%s_hoehe.jpg" % hk[basisname][0])
+				sb.heightmap_scale = hk[basisname][1]
+				sb.heightmap_deep_parallax = true
+				sb.heightmap_min_layers = 6
+				sb.heightmap_max_layers = 16
 		basis.resource_name = name_
 		_materialien[name_] = basis
 		return basis

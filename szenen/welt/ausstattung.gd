@@ -2011,9 +2011,9 @@ func _material(name_: String) -> Material:
 		"ziegel":
 			m = load("res://material/dach.tres")
 		"ziegelstein":
-			var zs: StandardMaterial3D = load("res://material/dach.tres").duplicate()
-			zs.albedo_color = Color(0.85, 0.55, 0.4)
-			zs.uv1_scale = Vector3(1.2, 1.2, 1.2)
+			var zs: ShaderMaterial = load("res://material/dach.tres").duplicate()
+			zs.set_shader_parameter("albedo", Color(0.85, 0.55, 0.4))
+			zs.set_shader_parameter("uv_massstab", Vector3(1.2, 1.2, 1.2))
 			m = zs
 		_:
 			var s := StandardMaterial3D.new()

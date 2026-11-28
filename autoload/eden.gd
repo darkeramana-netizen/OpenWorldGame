@@ -27,6 +27,8 @@ var immer_klar := false:
 			kern.set("immer_klar", w)
 ## Zustand am Hörer (Kamera), zehnmal je Sekunde
 var hier := {}
+## Pflanzen am Hörer (laub, frisch, faerbung, gras, schnee), zehnmal je Sekunde
+var pflanzen := {}
 var _takt := 0.0
 var _letzte_lage := ""
 var _darstellung: Node3D
@@ -62,6 +64,7 @@ func _process(delta: float) -> void:
 	if kamera != null:
 		ort = kamera.global_position
 	hier = zustand(ort)
+	pflanzen = vegetation(ort)
 	var lage := lage_name(ort)
 	if lage != _letzte_lage:
 		_letzte_lage = lage
@@ -72,6 +75,9 @@ func _process(delta: float) -> void:
 	RenderingServer.global_shader_parameter_set("eden_wind", Vector4(richtung.x, richtung.y, staerke, float(hier["boe"])))
 	RenderingServer.global_shader_parameter_set("eden_naesse", float(hier["naesse"]))
 	RenderingServer.global_shader_parameter_set("eden_schnee", float(hier["schneedecke"]))
+	RenderingServer.global_shader_parameter_set("eden_pflanzen", Vector4(float(pflanzen["laub"]), float(pflanzen["frisch"]),
+		float(pflanzen["faerbung"]), float(pflanzen["gras"])))
+	RenderingServer.global_shader_parameter_set("eden_zweigschnee", float(pflanzen["schnee"]))
 
 
 # ---------- Schnittstelle ----------
@@ -98,6 +104,25 @@ func nebel(ort: Vector3) -> float:
 
 func naesse(ort: Vector3) -> float:
 	return zustand(ort)["naesse"]
+
+
+## Zustand der Pflanzen (EDEN Vegetation): laub, frisch, faerbung, gras, schnee (je 0..1)
+func vegetation(ort: Vector3) -> Dictionary:
+	return kern.vegetation_bei(ort, _minuten())
+
+
+## Wie schnell man auf diesem Untergrund vorankommt (1 normal): Schlamm auf nassen Erdwegen, tiefer Schnee auf
+## Wegen und Wiesen. untergrund wie Klang.untergrund ("erde", "gras", "stein", "holz").
+func boden_faktor(untergrund: String, ort: Vector3) -> float:
+	var z := zustand(ort)
+	var nass := float(z["naesse"])
+	var schnee := float(z["schneedecke"])
+	match untergrund:
+		"erde":
+			return 1.0 - 0.22 * smoothstep(0.3, 0.9, nass) - 0.15 * smoothstep(0.2, 0.9, schnee)
+		"gras":
+			return 1.0 - 0.07 * smoothstep(0.4, 0.95, nass) - 0.2 * smoothstep(0.2, 0.9, schnee)
+	return 1.0
 
 
 ## Sicht der Wachen und Gegner als Anteil (1 klarer Tag)

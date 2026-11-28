@@ -19,6 +19,12 @@ uniform float ausblenden_bis = 100001.0;
 
 // EDEN (autoload/eden.gd): Wind am Hörer – Richtung (x, z), Stärke in m/s, Böe
 global uniform vec4 eden_wind;
+// EDEN Vegetation: laub, frisch, faerbung, gras; Schnee auf Zweigen und Halmen; Schneedecke
+global uniform vec4 eden_pflanzen;
+global uniform float eden_zweigschnee;
+global uniform float eden_schnee;
+// 0 Gras, 1 sommergrün (Laubbäume, Büsche), 2 immergrün (Nadelbäume)
+uniform int art = 0;
 
 varying vec3 farbe;
 varying vec3 welt;
@@ -32,6 +38,10 @@ void vertex() {
 	VERTEX.y *= 1.0 - smoothstep(ausblenden_ab, ausblenden_bis, abstand);
 	if (boden_normale) {
 		NORMAL = (inverse(MODEL_MATRIX) * vec4(0.0, 1.0, 0.0, 0.0)).xyz;
+	}
+	// Gras versinkt in der Schneedecke
+	if (art == 0) {
+		VERTEX.y *= 1.0 - 0.85 * smoothstep(0.1, 0.7, eden_schnee);
 	}
 	float hoehe = max(VERTEX.y - 0.3, 0.0);
 	anteil_hoehe = clamp(VERTEX.y / spitze_hoehe, 0.0, 1.0);
@@ -51,6 +61,25 @@ void fragment() {
 	float d = texture(detail, welt.xz * 0.5 + welt.y * 0.35).g;
 	vec3 f = farbe * mix(1.0, 0.55 + d * 1.1, detail_staerke);
 	f *= 1.0 + spitze_hell * anteil_hoehe * anteil_hoehe;
+	// Jahreszeiten (EDEN Vegetation)
+	float hell = dot(f, vec3(0.3, 0.59, 0.11));
+	if (art == 0) {
+		// Gras: im Winter und in dürren Sommern strohfarben, im Frühling hell
+		float welk = clamp((1.0 - eden_pflanzen.w) * (0.8 + 0.4 * d), 0.0, 1.0);
+		f = mix(f, vec3(hell) * vec3(1.45, 1.18, 0.62), welk * 0.85);
+		f *= mix(vec3(1.0), vec3(1.08, 1.14, 0.88), eden_pflanzen.y * 0.6);
+	} else if (art == 1) {
+		// einfache Laubbäume und Büsche (ohne einzelne Blätter): Herbstfarben, kahl braungrau
+		vec3 herbst = mix(vec3(0.95, 0.66, 0.16), vec3(0.75, 0.3, 0.08), d) * hell * 2.4;
+		f = mix(f, herbst, eden_pflanzen.z);
+		f = mix(f, vec3(hell) * vec3(0.95, 0.82, 0.7) * 0.8, 1.0 - eden_pflanzen.x);
+		f *= mix(vec3(1.0), vec3(1.1, 1.18, 0.82), eden_pflanzen.y);
+	}
+	// Schnee auf den Oberseiten
+	if (eden_zweigschnee > 0.001) {
+		float oben = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;
+		f = mix(f, vec3(0.86, 0.88, 0.92), eden_zweigschnee * smoothstep(0.1, 0.6, oben) * (art == 0 ? 0.6 : 0.8));
+	}
 	ALBEDO = f;
 	if (boden_normale) {
 		NORMAL = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);

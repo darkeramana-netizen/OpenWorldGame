@@ -11,10 +11,14 @@ das Spiel (siehe `docs/00-vision.md`, Abschnitte 8 und 9).
 | **EDEN Kern** | Kalender und Jahreszeit, Weltzustand auf einem groben Raster, Zeittakt, Schnittstelle | 1 |
 | **EDEN Environment** | Ortsklima: Temperatur, Feuchte, Bodennässe, Schnee; abhängig von Jahreszeit, Tageszeit, Höhe, Küstennähe | 1 |
 | **EDEN Weather** | Wetterlagen (klar, wolkig, Regen, Sturm, Nebel, Schnee), die übers Land ziehen; Wind, Bewölkung, Niederschlag, Nebel | 1 |
-| **EDEN Vegetation** | Pflanzen reagieren: Wind je Ort, Nässe, Schnee, Jahreszeitfarben, Felder (Saat, Reife, Ernte) | 2 |
+| **EDEN Vegetation** | Pflanzen reagieren: Wind je Ort, Nässe, Schnee, Jahreszeitfarben; später Felder (Saat, Reife, Ernte) | 2 |
 | **EDEN Ecology** | Biome aus Gelände, Boden, Feuchte und Klima; daraus die natürliche Verteilung von Pflanzen und Lebensräumen | 3 |
-| **EDEN Wildlife** | Lebensräume, Bestände je Gebiet, nahe Tiere mit Verhalten (Tageszeit, Wetter, Spieler, Räuber) | 4 |
+| **EDEN Wildlife** | Lebensräume, Bestände je Gebiet, natürliche Verteilung; das Verhalten einzelner Tiere übernimmt ANIMA Wildlife | 4 |
 | **EDEN Simulation** | Kopplungen: Regen → Boden → Pflanzen → Tiere; Wetterfolgen für Menschen und Spiel | laufend |
+
+Einordnung in die Engine: `custodum-engine/docs/architektur.md` (Abschnitt 7). EDEN liefert die natürlichen
+Rahmenbedingungen; was Menschen und Tiere daraus machen (Unterstellen, Flucht vor dem Sturm, Futtersuche), entscheidet
+ANIMA. Bis ANIMA steht, reagieren die Figuren im Spiel selbst auf EDEN.
 
 ## Grundsätze
 
@@ -83,6 +87,42 @@ Je Ort (x, z) und Zeit: **Temperatur** (°C), **Luftfeuchte**, **Wind** (Richtun
 - `lage_name() -> String` – „Landregen“, „Sturm aus West“ …
 - Signal `lage_gewechselt(name)`
 - `erzwinge(lage, stunden)` – für Quests und Tests
+
+## Stufe 2: Vegetation, Schlamm, Schnee unter freiem Himmel (28.11.2026)
+
+**Vegetation** (`vegetation_bei(ort, minuten)` im Kern, C++ und GDScript gleich):
+
+| Wert | Bedeutung | Verlauf (Tal) |
+|---|---|---|
+| `laub` | Laub sommergrüner Bäume und Büsche (0 kahl) | Austrieb Lenzing bis Ostermond, Laubfall Gilbhart bis Nebelung |
+| `frisch` | junges, helles Frühlingsgrün | Ostermond bis Wonnemond |
+| `faerbung` | Herbstfärbung | Scheiding bis Gilbhart |
+| `gras` | 0 braun oder verdorrt, 1 saftig | Winter braun; im Hochsommer bei Trockenheit welk |
+| `schnee` | Schnee auf Zweigen und Halmen | nach Schneedecke und Schneefall |
+
+Austrieb und Herbst verschieben sich mit der Höhe (0,8 % des Jahres je 100 m: oben später grün, früher bunt) und von
+Jahr zu Jahr um bis zu ±1,5 %. Spielbeginn (1. Ostermond): junges Laub zu knapp 90 %.
+
+**Darstellung**: globale Shaderwerte `eden_pflanzen` (laub, frisch, faerbung, gras) und `eden_zweigschnee`.
+- Bäume aus Modellen (`baum.gdshader`, Parameter `sommergruen` für Laubbäume und Büsche): Blattbüschel färben sich
+  einzeln gelb, orange oder rotbraun und fallen einzeln ab; Nadelbäume behalten ihr Grün. Schnee auf den Oberseiten.
+- Gras und einfache Bäume (`bewuchs.gdshader`, Parameter `art`): strohfarben im Winter und in der Dürre, versinkt in
+  der Schneedecke. Geländegras (`gelaende_material.gdshaderinc`) ebenso.
+
+**Dachkarte** (`szenen/eden/eden_dachkarte.gd`, Shaderteil `szenen/eden/eden_dach.gdshaderinc`): Für jeden halben
+Meter im Umkreis von 40 m die Höhe der obersten festen Fläche (Strahl von oben, Figuren zählen nicht). Schnee und Nässe
+nur, wo eine Fläche selbst die oberste ist: Innenräume, Gewölbe und überdachte Gänge bleiben trocken, obwohl Böden und
+Mauern dasselbe Material haben wie draußen; am Fuß hoher Mauern bleibt ein schmaler Streifen frei. Ringspeicher: Beim
+Gehen werden nur neue Streifen abgetastet (höchstens 200 Strahlen je Bild); die Karte arbeitet nur bei Nässe oder
+Schnee. Verbraucher: Stein (`stein.gdshader`: Mauern, Pflaster, Böden), Dächer (`dach.gdshader`, neu, ersetzt das
+Standardmaterial von `dach.tres` und `dach_schiefer.tres` bei gleichem Aussehen; Schnee bleibt auf steilen Dächern
+nur in Flecken), Gelände.
+
+**Schlamm**: Erdwege werden bei anhaltender Nässe dunkel und speckig; `Eden.boden_faktor(untergrund, ort)` bremst
+auf Erde bis 22 %, auf Gras bis 7 %, tiefer Schnee zusätzlich bis 15–20 %. Der Spieler nutzt das (`spieler.gd`).
+
+Offen für spätere Stufen: Felder (Saat, Reife, Ernte, mit CIVITAS), Menschen und Tiere reagieren aufs Wetter (ANIMA),
+Fußspuren im Schnee, Pfützen, gefrorene Gewässer.
 
 ## Messpunkte
 

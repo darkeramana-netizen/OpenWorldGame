@@ -1,6 +1,6 @@
 extends RefCounted
 ## EDEN-Kern, GDScript-Referenz (docs/07-eden.md). Dieselbe Schnittstelle und dieselbe Rechnung wie die C++-Klasse
-## EdenKern im Modul (sorrowland-module/src/eden/kern.cpp); tests/test_eden.gd vergleicht beide. Reine Rechnung aus
+## EdenKern im Modul (custodum-engine/src/eden/kern.cpp); tests/test_eden.gd vergleicht beide. Reine Rechnung aus
 ## Saat, Weltzeit (absolute Spielminuten wie Spielzeit.absolute_minuten) und Ort, ohne Szenenbezug.
 ##
 ## Kalender: Jahr zu 84 Tagen (12 Monate zu 7 Tagen), Tag 1 beginnt bei 1440 absoluten Minuten.
@@ -106,6 +106,29 @@ func sichtfaktor_bei(ort: Vector3, minuten: float) -> float:
 func zuendversager_bei(ort: Vector3, minuten: float) -> float:
 	var z := zustand_bei(ort, minuten)
 	return clampf(float(z["regen"]) * 0.6 + maxf(float(z["nebel"]) - 0.4, 0.0) * 0.15, 0.0, 0.7)
+
+
+## Zustand der Pflanzen (EDEN Vegetation): laub (sommergrüne Bäume und Büsche, 0 kahl), frisch (helles Frühlingsgrün),
+## faerbung (Herbst), gras (0 braun oder verdorrt, 1 saftig), schnee (auf Zweigen und Halmen). Austrieb und Herbst
+## verschieben sich mit der Höhe (0,8 % des Jahres je 100 m) und von Jahr zu Jahr um bis zu ±1,5 %.
+func vegetation_bei(ort: Vector3, minuten: float) -> Dictionary:
+	var z := zustand_bei(ort, minuten)
+	var j := _jahresanteil(minuten)
+	var jahr := int(floor((minuten / 1440.0 - 1.0) / TAGE_JE_JAHR))
+	var verzug := clampf((ort.y - MEER) / 100.0, 0.0, 6.0) * 0.008 + (_zufall(jahr + 1000, 11) - 0.5) * 0.03
+	var fr := j - verzug
+	var he := j + verzug
+	var austrieb := smoothstep(0.17, 0.28, fr)
+	var gras := lerpf(0.3, 1.0, smoothstep(0.15, 0.28, fr)) if j < 0.6 else lerpf(0.3, 1.0, 1.0 - smoothstep(0.80, 0.95, he))
+	var sommer := smoothstep(0.45, 0.55, j) * (1.0 - smoothstep(0.68, 0.75, j))
+	gras -= sommer * (1.0 - float(z["naesse"])) * 0.4
+	return {
+		"laub": austrieb * (1.0 - smoothstep(0.82, 0.92, he)),
+		"frisch": austrieb * (1.0 - smoothstep(0.33, 0.42, fr)),
+		"faerbung": smoothstep(0.70, 0.84, he),
+		"gras": clampf(gras, 0.0, 1.0),
+		"schnee": clampf(maxf(float(z["schneedecke"]) * 1.5, float(z["schnee"]) * 0.8), 0.0, 1.0),
+	}
 
 
 # ---------- Innen ----------

@@ -169,6 +169,22 @@ eden_schnee={
 "type": "float",
 "value": 0.0
 }
+eden_pflanzen={
+"type": "vec4",
+"value": Vector4(1, 0, 0, 1)
+}
+eden_zweigschnee={
+"type": "float",
+"value": 0.0
+}
+eden_dach={
+"type": "sampler2D",
+"value": ""
+}
+eden_dach_rahmen={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
 gelaende_hoehe={
 "type": "sampler2D",
 "value": ""

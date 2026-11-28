@@ -33,9 +33,15 @@ uniform float krone_mitte = 0.62;
 
 // EDEN (autoload/eden.gd): Wind am Hörer – Richtung (x, z), Stärke in m/s, Böe
 global uniform vec4 eden_wind;
+// EDEN Vegetation: laub (0 kahl), frisch (Frühlingsgrün), faerbung (Herbst), gras; Schnee auf Zweigen
+global uniform vec4 eden_pflanzen;
+global uniform float eden_zweigschnee;
+// Sommergrüne Art (Laubbäume, Büsche): verliert im Herbst das Laub; Nadelbäume nicht
+uniform bool sommergruen = false;
 
 varying float tonung;
 varying float innen;
+varying float blatt;
 
 void vertex() {
 	vec3 ort = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
@@ -58,6 +64,9 @@ void vertex() {
 		// innen in der Krone dunkler (Eigenschatten), je Baum ein anderer Grünton
 		innen = clamp(length(zur_mitte) / (modell_hoehe * 0.38), 0.0, 1.0);
 		tonung = fract(sin(dot(ort.xz, vec2(12.9898, 78.233))) * 43758.5453);
+		// je Blattbüschel (knapp ein Meter im Modell) ein fester Zufallswert: wann es sich färbt und abfällt
+		vec3 zelle = floor(VERTEX * 1.2);
+		blatt = fract(sin(dot(zelle, vec3(12.9898, 78.233, 37.719)) + tonung * 17.0) * 43758.5453);
 		float f = sin(TIME * (4.3 + w_eden) + VERTEX.x * 3.1 + VERTEX.y * 2.3 + VERTEX.z * 1.7 + ort.z) * flattern * wind * (0.4 + boe)
 			* min(w_eden, 3.0);
 		VERTEX += NORMAL * f * clamp(anteil * 3.0, 0.0, 1.0);
@@ -75,12 +84,33 @@ void fragment() {
 	if (laub) {
 		ALBEDO *= mix(vec3(0.92, 1.0, 0.86), vec3(1.06, 1.02, 0.9), tonung) * mix(0.62, 1.0, innen);
 		alpha_ = c.a;
+		if (sommergruen) {
+			// Herbst: Büschel färben sich nacheinander, je Baum eher gelb, orange oder rotbraun
+			float herbst = clamp(eden_pflanzen.z * 1.5 - blatt * 0.5, 0.0, 1.0);
+			vec3 gelb = vec3(0.95, 0.68, 0.16);
+			vec3 rot = mix(vec3(0.85, 0.36, 0.08), vec3(0.5, 0.17, 0.07), blatt);
+			vec3 herbstfarbe = mix(gelb, rot, smoothstep(0.25, 0.85, tonung)) * (dot(ALBEDO, vec3(0.3, 0.59, 0.11)) * 2.6);
+			ALBEDO = mix(ALBEDO, herbstfarbe, herbst);
+			// Frühling: junges, helles Grün
+			ALBEDO *= mix(vec3(1.0), vec3(1.1, 1.18, 0.82), eden_pflanzen.y * (1.0 - herbst));
+			// Laubfall und Austrieb: Büschel verschwinden einzeln (die Alpha-Schwelle schneidet sie weg)
+			if (blatt > eden_pflanzen.x) {
+				alpha_ = 0.0;
+			}
+		}
 		// Fernfassung: Ihr Holz liegt im Rindenfeld oben links im Laub-Atlas (16 Pixel). In den kleinen Mipmaps mischt
 		// sich dort die Durchsichtigkeit der Umgebung ein: dort immer deckend
 		if (uv.x < 0.0176 && uv.y < 0.0176) {
 			alpha_ = 1.0;
 		}
 		BACKLIGHT = ALBEDO * 0.6;
+	}
+	// Schnee auf den Oberseiten von Zweigen, Nadeln und Laub
+	if (eden_zweigschnee > 0.001) {
+		float oben = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;
+		float s = eden_zweigschnee * smoothstep(0.15, 0.65, oben) * (laub ? 0.85 : 0.7);
+		ALBEDO = mix(ALBEDO, vec3(0.86, 0.88, 0.92), s);
+		BACKLIGHT *= 1.0 - s;
 	}
 	ALPHA = alpha_;
 	ALPHA_SCISSOR_THRESHOLD = laub ? alpha_schwelle : 0.0;

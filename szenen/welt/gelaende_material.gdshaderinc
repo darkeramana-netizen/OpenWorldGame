@@ -12,6 +12,9 @@ uniform float meeresspiegel = -20.0;
 // EDEN (autoload/eden.gd): Bodennässe und Schneedecke am Hörer
 global uniform float eden_naesse;
 global uniform float eden_schnee;
+// EDEN Vegetation: laub, frisch, faerbung, gras (0 braun oder verdorrt, 1 saftig)
+global uniform vec4 eden_pflanzen;
+#include "res://szenen/eden/eden_dach.gdshaderinc"
 // Ab dieser Höhe liegt Schnee (Gravecrest, die Berge im Rahmen).
 uniform float schneegrenze = 85.0;
 
@@ -164,6 +167,12 @@ void gelaende_material(vec3 welt_pos, vec3 welt_normale, out vec3 albedo, out ve
 	a_weg *= 1.0 - in_stadt;
 
 	vec3 g = zwei(gras_farbe, p, M_GRAS) * mix(gras, gras_trocken, smoothstep(0.35, 0.8, gross));
+	// Jahreszeit (EDEN): im Winter und in dürren Sommern strohfarben, im Frühling helles junges Grün; fleckig
+	{
+		float welk = clamp((1.0 - eden_pflanzen.w) * (0.75 + 0.5 * gross), 0.0, 1.0);
+		vec3 stroh = vec3(dot(g, vec3(0.3, 0.59, 0.11))) * vec3(1.45, 1.18, 0.62);
+		g = mix(g, stroh, welk * 0.8) * mix(vec3(1.0), vec3(1.08, 1.12, 0.9), eden_pflanzen.y * 0.6);
+	}
 	vec3 farbe = mix(g, zwei(erde_farbe, p, M_ERDE), a_erde);
 	farbe = mix(farbe, zwei(sand_farbe, p, M_SAND) * sand, a_sand);
 	farbe = mix(farbe, zwei(sumpf_farbe, p, M_SUMPF) * sumpf, a_sumpf);
@@ -285,10 +294,15 @@ void gelaende_material(vec3 welt_pos, vec3 welt_normale, out vec3 albedo, out ve
 
 	// EDEN (autoload/eden.gd): Nässe nach Regen dunkelt Boden und Fels und lässt Pflaster und Fels glänzen; Schnee
 	// legt sich auf flache Stellen (zuerst in Mulden, an steilen Hängen nicht)
-	float n_eden = eden_naesse * (1.0 - a_schnee);
+	float frei_eden = eden_frei(welt_pos);
+	float n_eden = eden_naesse * (1.0 - a_schnee) * frei_eden;
 	albedo *= mix(1.0, mix(0.62, 0.72, a_fels), n_eden);
 	rauheit = mix(rauheit, mix(0.55, 0.22, max(a_pflaster, a_fels)), n_eden);
-	float s_eden = smoothstep(0.0, 0.25, eden_schnee + (gross - 0.5) * 0.2) * smoothstep(0.55, 0.85, n.y);
+	// Erdwege werden bei anhaltender Nässe zu Schlamm: dunkler, speckig glänzend (bremst auch, autoload/eden.gd)
+	float schlamm = a_weg * smoothstep(0.3, 0.9, eden_naesse) * frei_eden * (1.0 - a_schnee);
+	albedo *= mix(1.0, 0.8, schlamm);
+	rauheit = mix(rauheit, 0.32, schlamm * 0.75);
+	float s_eden = smoothstep(0.0, 0.25, eden_schnee + (gross - 0.5) * 0.2) * smoothstep(0.55, 0.85, n.y) * frei_eden;
 	albedo = mix(albedo, vec3(0.86, 0.88, 0.92), s_eden * smoothstep(0.0, 1.0, eden_schnee * 2.0));
 	rauheit = mix(rauheit, 0.7, s_eden * eden_schnee);
 }
