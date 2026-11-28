@@ -66,6 +66,7 @@ func bilder(n: int) -> void:
 
 
 func _initialize() -> void:
+	if root.has_node("Eden"): root.get_node("Eden").immer_klar = true   # Wetter prüft test_eden.gd
 	var Z = root.get_node("Zellwelt")
 	Z.ziel_position = Vector3(1000, 0, 1000)
 	var a := probe("A", 0, 0)

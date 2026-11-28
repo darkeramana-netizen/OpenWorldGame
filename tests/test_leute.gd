@@ -10,6 +10,7 @@ func pruefe(ok: bool, text: String) -> void:
 		fehler += 1
 
 func _initialize() -> void:
+	if root.has_node("Eden"): root.get_node("Eden").immer_klar = true   # Wetter prüft test_eden.gd
 	await process_frame
 	var welt := Node3D.new()
 	root.add_child(welt)

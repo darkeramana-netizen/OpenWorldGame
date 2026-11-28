@@ -112,6 +112,7 @@ func rede(tasten: Array) -> bool:
 	return offen
 
 func _initialize() -> void:
+	if root.has_node("Eden"): root.get_node("Eden").immer_klar = true   # Wetter prüft test_eden.gd
 	await process_frame
 	D = root.get_node("Dialog"); S = root.get_node("Spielstand"); SP = root.get_node("Speicher")
 	SP.ordner = "user://speicher_test_innen/"

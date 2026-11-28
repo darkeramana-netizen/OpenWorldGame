@@ -706,6 +706,22 @@ def markt_neu():
     return normiere(schleife(x, 2.0), 0.6)
 
 
+def regen_schleife():
+    """Regen (EDEN, docs/07-eden.md): dichtes Rauschen der Tropfen auf Boden und Laub (rosa Rauschen, Höhen betont,
+    langsam schwankend), dazu einzelne lautere Tropfen auf Stein und Holz in der Nähe; als nahtlose Schleife."""
+    n = 24 * RATE
+    rauschen_ = band(rosa(n), 400, 9000) * (0.75 + 0.25 * glatt_zufall(n, 30, 0.0, 1.0))
+    tief_ = tief(rosa(n), 300) * 0.35
+    tropfen = np.zeros(n)
+    for _ in range(900):
+        i = ZUFALL.integers(0, n - 2000)
+        m = int(ZUFALL.uniform(0.004, 0.02) * RATE)
+        tt = np.arange(m) / RATE
+        f0 = ZUFALL.uniform(1500, 5000)
+        tropfen[i:i + m] += np.sin(2 * np.pi * f0 * tt) * np.exp(-tt / (m / RATE / 4)) * ZUFALL.uniform(0.05, 0.35)
+    return normiere(schleife(rauschen_ * 0.6 + tief_ + tropfen, 2.0), 0.7)
+
+
 def nur_schritte_hund():
     for art in ("stein", "erde", "gras", "holz"):
         for k in range(10):
@@ -717,6 +733,9 @@ def nur_schritte_hund():
 def main():
     if len(sys.argv) > 1 and sys.argv[1] == "--schritte-hund":
         nur_schritte_hund()
+        return
+    if len(sys.argv) > 1 and sys.argv[1] == "--regen":
+        schreibe("regen", regen_schleife())
         return
     if len(sys.argv) > 1 and sys.argv[1] == "--markt":
         schreibe("markt", markt_neu())

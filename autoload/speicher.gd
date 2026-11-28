@@ -78,6 +78,7 @@ func neues_spiel(name: String) -> void:
 	_autospeichern_vorgemerkt = false
 	Spielstand.zuruecksetzen(name if name.strip_edges() != "" else "Vertriebener")
 	Spielzeit.zuruecksetzen()
+	Eden.neues_spiel()
 	ausstehender_spieler = {}
 	region = START_REGION
 	letzte_ankunft = ""
@@ -112,6 +113,7 @@ func speichern(platz: String) -> bool:
 		"gespeichert": Time.get_datetime_string_from_system(false, true),
 		"spielstand": Spielstand.als_dict(),
 		"spielzeit": Spielzeit.als_dict(),
+		"eden": Eden.als_dict(),
 		"spieler": _spieler_daten(),
 		"region": region,
 		"letzte_ankunft": letzte_ankunft,
@@ -133,6 +135,7 @@ func laden(platz: String) -> bool:
 	_ziehe_um(daten)
 	Spielstand.aus_dict(daten.get("spielstand", {}))
 	Spielzeit.aus_dict(daten.get("spielzeit", {}))
+	Eden.aus_dict(daten.get("eden", {}))
 	ausstehender_spieler = daten.get("spieler", {})
 	region = daten.get("region", START_REGION)
 	letzte_ankunft = daten.get("letzte_ankunft", "")
@@ -146,7 +149,7 @@ func existiert(platz: String) -> bool:
 	return FileAccess.file_exists(_pfad(platz))
 
 
-## Kurzbeschreibung für die Menüs, z. B. "Anwärter Ansel · Jahr 1750, Tag 2 · 12.03.2027 14:05".
+## Kurzbeschreibung für die Menüs, z. B. "Anwärter Ansel · 2. Ostermond 1750 · 12.03.2027 14:05".
 func beschreibung(platz: String) -> String:
 	var daten := _lies(platz)
 	if daten.is_empty():
@@ -154,10 +157,11 @@ func beschreibung(platz: String) -> String:
 	var stand: Dictionary = daten.get("spielstand", {})
 	var zeit: Dictionary = daten.get("spielzeit", {})
 	var rang: int = clampi(int(stand.get("rang", 0)), 0, Spielstand.RAENGE.size() - 1)
-	return "%s %s · Jahr %d, Tag %d · %s" % [
+	var tag_: int = clampi(int(zeit.get("tag", Spielzeit.STARTTAG)), 1, Spielzeit.TAGE_JE_JAHR)
+	return "%s %s · %d. %s %d · %s" % [
 		Spielstand.RAENGE[rang], stand.get("spieler_name", "?"),
-		int(zeit.get("jahr", Spielzeit.STARTJAHR)), int(zeit.get("tag", 1)),
-		String(daten.get("gespeichert", "")).replace("T", " ").left(16)]
+		(tag_ - 1) % Spielzeit.TAGE_JE_MONAT + 1, Spielzeit.MONATE[(tag_ - 1) / Spielzeit.TAGE_JE_MONAT],
+		int(zeit.get("jahr", Spielzeit.STARTJAHR)), String(daten.get("gespeichert", "")).replace("T", " ").left(16)]
 
 
 ## Der zuletzt geschriebene Spielstand, für "Fortsetzen" im Hauptmenü. Leer, wenn es keinen gibt.

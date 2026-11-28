@@ -26,6 +26,7 @@ func druecke(code: Key) -> void:
 		await process_frame
 
 func _initialize() -> void:
+	if root.has_node("Eden"): root.get_node("Eden").immer_klar = true   # Wetter prüft test_eden.gd
 	var SP = root.get_node("Speicher"); var D = root.get_node("Dialog"); var S = root.get_node("Spielstand")
 	SP.ordner = "user://speicher_test_e/"
 	# ohne Ladebildschirm: hier zählt der Spielablauf gleich nach dem Wechsel (den Vorhang prüft test_ladevorhang)

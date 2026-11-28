@@ -10,6 +10,7 @@ func pruefe(ok: bool, text: String) -> void:
 		fehler += 1
 
 func _initialize() -> void:
+	if root.has_node("Eden"): root.get_node("Eden").immer_klar = true   # Wetter prüft test_eden.gd
 	await process_frame
 	var klang := root.get_node_or_null("Klang")
 	pruefe(klang != null, "Autoload Klang ist da")

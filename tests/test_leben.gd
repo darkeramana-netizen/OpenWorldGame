@@ -212,6 +212,7 @@ func boden_unter(p: Vector3, ausnahme: Node3D) -> float:
 	return NAN
 
 func _initialize() -> void:
+	if root.has_node("Eden"): root.get_node("Eden").immer_klar = true   # Wetter prüft test_eden.gd
 	await process_frame
 	D = root.get_node("Dialog"); S = root.get_node("Spielstand"); SP = root.get_node("Speicher"); Z = root.get_node("Spielzeit")
 	SP.ordner = "user://speicher_test_leben/"
@@ -326,7 +327,7 @@ func _initialize() -> void:
 	# --- Vor den Augen des Spielers wird gegangen ---
 	await setze_zeit(10.0)
 	await setze(Vector3(133, hedda.global_position.y + 0.5, 126))
-	await setze_zeit(11.99)
+	await setze_zeit(11.995)
 	await warte(1.2)   # Mittag beginnt
 	var start := hedda.global_position
 	pruefe(hedda.unterwegs(), "Mittag: Hedda geht vom Markt zum Brunnen, während der Spieler zusieht")

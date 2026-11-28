@@ -20,6 +20,7 @@ func pruefe(bed: bool, was: String) -> void:
 
 
 func _initialize() -> void:
+	if root.has_node("Eden"): root.get_node("Eden").immer_klar = true   # Wetter prüft test_eden.gd
 	pruefe(Terrain3DBau.verfuegbar(), "Terrain3D geladen (%s)" % ("ja" if ClassDB.class_exists("Terrain3D") else "nein"))
 
 	# 1. Ohne Einstellung: eigenes Gelände wie bisher

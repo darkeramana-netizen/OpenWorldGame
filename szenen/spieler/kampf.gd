@@ -148,6 +148,14 @@ func _nahkampf(schaden: float, reichweite: float) -> void:
 
 func _schiessen() -> void:
 	geladen = false
+	# EDEN: Unter freiem Himmel macht Regen das Pulver auf der Pfanne feucht – die Muskete versagt (das Laden war umsonst)
+	var eden := get_node_or_null("/root/Eden")
+	if eden != null and not _unter_dach() and randf() < float(eden.zuendversager(_spieler.global_position)):
+		_pause = 0.6
+		Spielstand.meldung.emit("Das Pulver auf der Pfanne ist feucht. Die Muskete versagt.")
+		_klang("leder", -4.0)
+		zustand_geaendert.emit()
+		return
 	_pause = 1.0
 	var kamera := get_viewport().get_camera_3d()
 	var von := kamera.global_position
@@ -216,3 +224,14 @@ func _klang(name_: String, laut := 0.0, ort := Vector3.INF, reichweite := 25.0) 
 	var klang := get_node_or_null("/root/Klang")
 	if klang != null and _spieler != null:
 		klang.spiele(name_, _spieler.global_position + Vector3.UP * 1.2 if ort == Vector3.INF else ort, laut, reichweite)
+
+
+## Steht der Spieler unter einem Dach (oder unter Tage)? Dann bleibt das Pulver trocken
+func _unter_dach() -> bool:
+	var klang := get_node_or_null("/root/Klang")
+	if klang != null and float(klang.get("_unter_tage")) > 0.5:
+		return true
+	var von := _spieler.global_position + Vector3.UP * 1.8
+	var abfrage := PhysicsRayQueryParameters3D.create(von, von + Vector3.UP * 30.0, 1)
+	abfrage.exclude = [_spieler.get_rid()]
+	return not _spieler.get_world_3d().direct_space_state.intersect_ray(abfrage).is_empty()

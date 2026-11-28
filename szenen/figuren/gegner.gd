@@ -13,6 +13,8 @@ extends CharacterBody3D
 @export var zaehler: String = ""
 ## Ab dieser Entfernung bemerkt der Gegner den Spieler.
 @export var sicht: float = 16.0
+var _sicht_faktor := 1.0
+var _sicht_takt := 0.0
 
 const TEMPO := 3.2
 ## [Schaden, Reichweite, Ausholzeit, Pause danach]
@@ -135,10 +137,17 @@ func _physics_process(delta: float) -> void:
 	var zu := spieler.global_position - global_position
 	zu.y = 0.0
 	var d := zu.length()
-	if not wach and d < sicht:
+	# EDEN: Nebel, Regen und Nacht verkürzen die Sicht (zweimal je Sekunde neu)
+	_sicht_takt -= delta
+	if _sicht_takt <= 0.0:
+		_sicht_takt = 0.5
+		var eden := get_node_or_null("/root/Eden")
+		_sicht_faktor = float(eden.sichtfaktor(global_position)) if eden != null else 1.0
+	var sicht_jetzt := sicht * _sicht_faktor
+	if not wach and d < sicht_jetzt:
 		wach = true
 		Spielstand.meldung.emit("%s hat dich gesehen!" % anzeige_name)
-	elif wach and d > sicht * 2.5:
+	elif wach and d > sicht_jetzt * 2.5:
 		wach = false
 
 	_pause = maxf(_pause - delta, 0.0)

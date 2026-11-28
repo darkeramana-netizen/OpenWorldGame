@@ -15,6 +15,7 @@ func pruefe(ok: bool, text: String) -> void:
 
 
 func _initialize() -> void:
+	if root.has_node("Eden"): root.get_node("Eden").immer_klar = true   # Wetter prüft test_eden.gd
 	root.get_node("Ladevorhang").aus = true
 	var speicher := root.get_node("Speicher")
 	speicher.ordner = "user://speicher_test_unterwelt/"

@@ -9,6 +9,9 @@ uniform sampler2D maske : source_color, filter_linear;
 uniform vec2 welt_ursprung = vec2(-900.0, -650.0);
 uniform vec2 welt_groesse = vec2(1350.0, 1000.0);
 uniform float meeresspiegel = -20.0;
+// EDEN (autoload/eden.gd): Bodennässe und Schneedecke am Hörer
+global uniform float eden_naesse;
+global uniform float eden_schnee;
 // Ab dieser Höhe liegt Schnee (Gravecrest, die Berge im Rahmen).
 uniform float schneegrenze = 85.0;
 
@@ -279,4 +282,13 @@ void gelaende_material(vec3 welt_pos, vec3 welt_normale, out vec3 albedo, out ve
 
 	albedo = farbe;
 	rauheit = mix(mix(0.95, 0.75, a_schnee), 0.08, nass * a_pflaster);
+
+	// EDEN (autoload/eden.gd): Nässe nach Regen dunkelt Boden und Fels und lässt Pflaster und Fels glänzen; Schnee
+	// legt sich auf flache Stellen (zuerst in Mulden, an steilen Hängen nicht)
+	float n_eden = eden_naesse * (1.0 - a_schnee);
+	albedo *= mix(1.0, mix(0.62, 0.72, a_fels), n_eden);
+	rauheit = mix(rauheit, mix(0.55, 0.22, max(a_pflaster, a_fels)), n_eden);
+	float s_eden = smoothstep(0.0, 0.25, eden_schnee + (gross - 0.5) * 0.2) * smoothstep(0.55, 0.85, n.y);
+	albedo = mix(albedo, vec3(0.86, 0.88, 0.92), s_eden * smoothstep(0.0, 1.0, eden_schnee * 2.0));
+	rauheit = mix(rauheit, 0.7, s_eden * eden_schnee);
 }

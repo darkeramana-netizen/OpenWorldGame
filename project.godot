@@ -19,6 +19,7 @@ config/icon="res://icon.svg"
 [autoload]
 
 Spielzeit="*res://autoload/spielzeit.gd"
+Eden="*res://autoload/eden.gd"
 Spielstand="*res://autoload/spielstand.gd"
 Dialog="*res://autoload/dialog.gd"
 Speicher="*res://autoload/speicher.gd"
@@ -156,6 +157,18 @@ occlusion_culling/use_occlusion_culling=true
 
 [shader_globals]
 
+eden_wind={
+"type": "vec4",
+"value": Vector4(1, 0, 4, 0.5)
+}
+eden_naesse={
+"type": "float",
+"value": 0.0
+}
+eden_schnee={
+"type": "float",
+"value": 0.0
+}
 gelaende_hoehe={
 "type": "sampler2D",
 "value": ""

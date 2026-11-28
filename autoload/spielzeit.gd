@@ -8,10 +8,22 @@ signal stille_gewechselt(aktiv: bool)
 ## Ein neuer Tag hat begonnen (für Sold, Prüfer und andere Ereignisse, siehe ereignisse.gd).
 signal neuer_tag(tag: int)
 
-## Echte Sekunden für einen ganzen Spieltag. 2400 s = 40 Minuten.
-@export var sekunden_pro_tag: float = 2400.0
+## Tageslauf (docs/07-eden.md): Der helle Tag (TAG_BEGINN bis TAG_ENDE) dauert sekunden_tag echte Sekunden, die
+## Nacht sekunden_nacht – zusammen eine Stunde. Nächte sind dunkel und gefährlich, aber nicht langatmig.
+@export var sekunden_tag: float = 2700.0
+@export var sekunden_nacht: float = 900.0
+const TAG_BEGINN := 5 * 60
+const TAG_ENDE := 21 * 60
 
 const STARTJAHR := 1750
+## Kalender (docs/07-eden.md): zwölf Monate zu sieben Tagen, damit man in einem Spieldurchgang alle Jahreszeiten
+## erlebt. Ein Jahr sind 84 Tage, etwa 84 Spielstunden.
+const TAGE_JE_MONAT := 7
+const MONATE := ["Hartung", "Hornung", "Lenzing", "Ostermond", "Wonnemond", "Brachet", "Heuet", "Ernting",
+	"Scheiding", "Gilbhart", "Nebelung", "Julmond"]
+const TAGE_JE_JAHR := 84
+## Spielbeginn: 1. Ostermond
+const STARTTAG := 3 * TAGE_JE_MONAT + 1
 
 ## Beginn jedes Tagesabschnitts in Minuten nach Mitternacht.
 const ABSCHNITTE: Array = [
@@ -34,7 +46,7 @@ const ANZEIGENAMEN: Dictionary = {
 }
 
 var jahr: int = STARTJAHR
-var tag: int = 1
+var tag: int = STARTTAG     # Tag im Jahr, 1 bis TAGE_JE_JAHR
 var minuten: float = 6.0 * 60.0
 var abschnitt: StringName = &""
 var stille_aktiv: bool = false
@@ -46,11 +58,18 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	var vorher := int(minuten)
-	minuten += delta * 1440.0 / sekunden_pro_tag
+	minuten += delta * minuten_je_sekunde()
 	_tageswechsel()
 	if int(minuten) != vorher:
 		minute_vergangen.emit(int(minuten))
 		_aktualisiere()
+
+
+## Wie schnell die Spielzeit gerade läuft (Spielminuten je echter Sekunde): am Tag langsamer als nachts
+func minuten_je_sekunde() -> float:
+	if minuten >= TAG_BEGINN and minuten < TAG_ENDE:
+		return float(TAG_ENDE - TAG_BEGINN) / sekunden_tag
+	return float(1440 - (TAG_ENDE - TAG_BEGINN)) / sekunden_nacht
 
 
 ## Spult die Zeit vor (Taste T, Arbeit an der Werkbank).
@@ -64,7 +83,7 @@ func vorspulen(stunden: float) -> void:
 ## Springt Jahre weiter, etwa am Ende des Probejahrs. Danach ist es Vormittag.
 func zeitsprung(jahre: int) -> void:
 	jahr += jahre
-	tag = 1
+	tag = STARTTAG
 	minuten = 7.0 * 60.0
 	minute_vergangen.emit(int(minuten))
 	_aktualisiere()
@@ -72,7 +91,7 @@ func zeitsprung(jahre: int) -> void:
 
 ## Fortlaufende Minuten seit Spielbeginn, um Dauern über Mitternacht hinweg zu messen.
 func absolute_minuten() -> float:
-	return ((jahr - STARTJAHR) * 400 + tag) * 1440.0 + minuten
+	return float(gesamttag()) * 1440.0 + minuten
 
 
 func uhrzeit_text() -> String:
@@ -81,7 +100,25 @@ func uhrzeit_text() -> String:
 
 
 func datum_text() -> String:
-	return "Jahr %d, Tag %d" % [jahr, tag]
+	return "%d. %s %d" % [tag_im_monat(), monat_name(), jahr]
+
+
+## Monat 0 (Hartung) bis 11 (Julmond)
+func monat() -> int:
+	return clampi((tag - 1) / TAGE_JE_MONAT, 0, 11)
+
+
+func monat_name() -> String:
+	return MONATE[monat()]
+
+
+func tag_im_monat() -> int:
+	return (tag - 1) % TAGE_JE_MONAT + 1
+
+
+## Anteil am Jahr (0 am 1. Hartung, wächst bis 1), mit der Tageszeit
+func jahresanteil() -> float:
+	return (float(tag - 1) + minuten / 1440.0) / TAGE_JE_JAHR
 
 
 func abschnitt_name() -> String:
@@ -98,7 +135,7 @@ static func abschnitt_bei(minute: float) -> StringName:
 
 func zuruecksetzen() -> void:
 	jahr = STARTJAHR
-	tag = 1
+	tag = STARTTAG
 	minuten = 6.0 * 60.0
 	_aktualisiere(true)
 
@@ -109,7 +146,7 @@ func als_dict() -> Dictionary:
 
 func aus_dict(daten: Dictionary) -> void:
 	jahr = int(daten.get("jahr", STARTJAHR))
-	tag = int(daten.get("tag", 1))
+	tag = clampi(int(daten.get("tag", STARTTAG)), 1, TAGE_JE_JAHR)
 	minuten = float(daten.get("minuten", 360.0))
 	_aktualisiere(true)
 
@@ -118,12 +155,15 @@ func _tageswechsel() -> void:
 	while minuten >= 1440.0:
 		minuten -= 1440.0
 		tag += 1
+		if tag > TAGE_JE_JAHR:
+			tag = 1
+			jahr += 1
 		neuer_tag.emit(tag)
 
 
-## Fortlaufende Tage seit Spielbeginn (ein Jahr zu 360 Tagen), um Fristen zu messen.
+## Fortlaufende Tage seit Beginn des Startjahrs, um Fristen zu messen.
 func gesamttag() -> int:
-	return (jahr - STARTJAHR) * 360 + tag
+	return (jahr - STARTJAHR) * TAGE_JE_JAHR + tag
 
 
 func _aktualisiere(erzwingen: bool = false) -> void:

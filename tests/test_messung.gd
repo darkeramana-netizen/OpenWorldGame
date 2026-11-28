@@ -16,6 +16,7 @@ func pruefe(bed: bool, was: String) -> void:
 
 
 func _initialize() -> void:
+	if root.has_node("Eden"): root.get_node("Eden").immer_klar = true   # Wetter prüft test_eden.gd
 	var ordner := OS.get_user_data_dir().path_join("messung_test")
 	DirAccess.make_dir_recursive_absolute(ordner)
 	for f in DirAccess.get_files_at(ordner):

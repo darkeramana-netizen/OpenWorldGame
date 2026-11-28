@@ -7,7 +7,7 @@ Alle Dateien hier erzeugt `werkzeuge/klaenge_erzeugen.py`. Alles ist frei verwen
 `wind_sanft`, `wind_stark`, `feuer`, `brandung`, `markt`, `brunnen` (Schleifen), `vogel_*` (Amsel, Spatz, Meise, Fink,
 Schwalbe, Krähe), Tiere (`pferd_*`, `huf_*`, `schwein_*`, `kuh_*`, `schaf_*`, `katze_*`), `ausruf_*`,
 `amboss_*`, `glocke_gross`, `glocke_klein`, `schuss`; unter Tage `tropfen_*`, `hoehle` (Schleife) und
-`stein_schleifen` (Geheimtür), erzeugt mit `python3 werkzeuge/klaenge_erzeugen.py --untergrund`. Die Schritte stammen aus Aufnahmen (siehe Fantozzi unten).
+`stein_schleifen` (Geheimtür), `regen` (Schleife, EDEN, `--regen`), erzeugt mit `python3 werkzeuge/klaenge_erzeugen.py --untergrund`. Die Schritte stammen aus Aufnahmen (siehe Fantozzi unten).
 
 ## Kenney, „50 RPG sound effects“ (CC0)
 

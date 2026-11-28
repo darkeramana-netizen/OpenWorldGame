@@ -18,6 +18,7 @@ func pruefe(bed: bool, was: String) -> void:
 
 
 func _initialize() -> void:
+	if root.has_node("Eden"): root.get_node("Eden").immer_klar = true   # Wetter prüft test_eden.gd
 	var G = root.get_node("Grafik")
 	var alt_cfg := FileAccess.get_file_as_string(G.DATEI) if FileAccess.file_exists(G.DATEI) else ""
 	await process_frame

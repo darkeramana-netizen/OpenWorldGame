@@ -17,6 +17,9 @@ uniform bool boden_normale = false;
 uniform float ausblenden_ab = 100000.0;
 uniform float ausblenden_bis = 100001.0;
 
+// EDEN (autoload/eden.gd): Wind am Hörer – Richtung (x, z), Stärke in m/s, Böe
+global uniform vec4 eden_wind;
+
 varying vec3 farbe;
 varying vec3 welt;
 varying float anteil_hoehe;
@@ -35,8 +38,12 @@ void vertex() {
 	vec3 ort = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
 	float t = TIME * 1.4 + INSTANCE_CUSTOM.a * 6.2831 + ort.x * 0.07 + ort.z * 0.05;
 	float boe = 0.6 + 0.4 * sin(TIME * 0.37 + ort.x * 0.01);
-	VERTEX.x += sin(t) * biegsamkeit * hoehe * hoehe * wind * boe;
-	VERTEX.z += cos(t * 0.83) * biegsamkeit * 0.7 * hoehe * hoehe * wind * boe;
+	float w_eden = clamp(eden_wind.z / 4.0, 0.2, 5.0);
+	VERTEX.x += sin(t) * biegsamkeit * hoehe * hoehe * wind * boe * w_eden;
+	VERTEX.z += cos(t * 0.83) * biegsamkeit * 0.7 * hoehe * hoehe * wind * boe * w_eden;
+	// im Wind neigen sich Gras und Büsche (Modellraum: nur um die Hochachse gedreht)
+	vec2 richtung = (inverse(MODEL_MATRIX) * vec4(eden_wind.x, 0.0, eden_wind.y, 0.0)).xz;
+	VERTEX.xz += normalize(richtung + vec2(0.0001)) * biegsamkeit * hoehe * hoehe * max(w_eden - 0.8, 0.0) * (0.6 + 0.6 * eden_wind.w);
 	welt = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 

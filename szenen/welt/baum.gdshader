@@ -31,6 +31,9 @@ uniform float kugelnormale = 0.75;
 // Höhe des Kronenmittelpunkts als Anteil der Modellhöhe
 uniform float krone_mitte = 0.62;
 
+// EDEN (autoload/eden.gd): Wind am Hörer – Richtung (x, z), Stärke in m/s, Böe
+global uniform vec4 eden_wind;
+
 varying float tonung;
 varying float innen;
 
@@ -39,7 +42,14 @@ void vertex() {
 	float anteil = clamp(VERTEX.y / modell_hoehe, 0.0, 1.2);
 	float t = TIME * 0.9 + ort.x * 0.05 + ort.z * 0.04;
 	float boe = 0.55 + 0.45 * sin(TIME * 0.27 + ort.x * 0.011 + ort.z * 0.007);
-	vec2 biegen = vec2(sin(t) + 0.4 * sin(t * 2.3), 0.7 * cos(t * 0.83)) * wiegen * modell_hoehe * anteil * anteil * wind * boe;
+	// Windstärke aus EDEN: bei 4 m/s wie bisher, im Sturm (20 m/s) viel stärker und in Windrichtung geneigt
+	float w_eden = clamp(eden_wind.z / 4.0, 0.2, 5.0);
+	float boe_eden = 0.6 + 0.8 * eden_wind.w;
+	vec2 biegen = vec2(sin(t) + 0.4 * sin(t * 2.3), 0.7 * cos(t * 0.83)) * wiegen * modell_hoehe * anteil * anteil * wind * boe
+		* w_eden;
+	// Neigen in Windrichtung (Modellraum: Bäume sind nur um die Hochachse gedreht)
+	vec2 richtung = (inverse(MODEL_MATRIX) * vec4(eden_wind.x, 0.0, eden_wind.y, 0.0)).xz;
+	biegen += normalize(richtung + vec2(0.0001)) * wiegen * modell_hoehe * anteil * anteil * max(w_eden - 1.0, 0.0) * 0.8 * boe_eden;
 	VERTEX.xz += biegen;
 	if (laub) {
 		vec3 zur_mitte = VERTEX - vec3(0.0, modell_hoehe * krone_mitte, 0.0);
@@ -48,7 +58,8 @@ void vertex() {
 		// innen in der Krone dunkler (Eigenschatten), je Baum ein anderer Grünton
 		innen = clamp(length(zur_mitte) / (modell_hoehe * 0.38), 0.0, 1.0);
 		tonung = fract(sin(dot(ort.xz, vec2(12.9898, 78.233))) * 43758.5453);
-		float f = sin(TIME * 4.3 + VERTEX.x * 3.1 + VERTEX.y * 2.3 + VERTEX.z * 1.7 + ort.z) * flattern * wind * (0.4 + boe);
+		float f = sin(TIME * (4.3 + w_eden) + VERTEX.x * 3.1 + VERTEX.y * 2.3 + VERTEX.z * 1.7 + ort.z) * flattern * wind * (0.4 + boe)
+			* min(w_eden, 3.0);
 		VERTEX += NORMAL * f * clamp(anteil * 3.0, 0.0, 1.0);
 	}
 }

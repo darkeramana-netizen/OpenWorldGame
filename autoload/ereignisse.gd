@@ -6,7 +6,6 @@ extends Node
 ## Sold im Monat in Schillingen, Index = Rang (Anwärter keiner, Knappe und Geselle 1, Wächter 3,
 ## Unteroffiziere 4–6, Offiziere 6–12, Marschall und Komtur 15–20, Ordensleitung 30).
 const SOLD: Array[int] = [0, 0, 1, 1, 3, 4, 5, 6, 6, 6, 8, 10, 12, 15, 20, 30, 30, 30, 30]
-const MONAT := 30
 ## Nach so vielen Tagen bemerken die Prüfer Gold, das nicht gemeldet wurde.
 const PRUEFER_TAGE := 3
 ## Nach so vielen Tagen findet der Oberste Prüfer heraus, wer Gold vom Fälscher in Riverlock nahm.
@@ -20,7 +19,7 @@ func _ready() -> void:
 
 
 func _bei_neuem_tag(_tag: int) -> void:
-	if Spielzeit.tag % MONAT == 1:
+	if Spielzeit.tag_im_monat() == 1:   # Monatsanfang (Kalender in spielzeit.gd: Monate zu sieben Tagen)
 		_zahle_sold()
 	_pruefe_gold()
 	_pruefe_bewerber()

@@ -193,6 +193,7 @@ func naechster_tag() -> void:
 	await process_frame
 
 func _initialize() -> void:
+	if root.has_node("Eden"): root.get_node("Eden").immer_klar = true   # Wetter prüft test_eden.gd
 	await process_frame
 	D = root.get_node("Dialog"); S = root.get_node("Spielstand"); SP = root.get_node("Speicher"); Z = root.get_node("Spielzeit")
 	SP.ordner = "user://speicher_test_spaehwesen/"
@@ -210,11 +211,11 @@ func _initialize() -> void:
 	Z.vorspulen(0.0)
 
 	# --- Sold zum Monatsanfang ---
-	Z.tag = 30
+	Z.tag = 4 * Z.TAGE_JE_MONAT
 	await naechster_tag()
 	pruefe(S.geld == 36 and "3 Schillinge" in S.geld_text(), "Monatsanfang: drei Schillinge Sold für einen Wächter")
 	S.setze_alarmstufe(2)
-	Z.tag = 60
+	Z.tag = 8 * Z.TAGE_JE_MONAT
 	await naechster_tag()
 	pruefe(S.geld == 36 + 72, "Im Krieg verdoppelt sich der Sold")
 	S.setze_alarmstufe(1)

@@ -115,7 +115,11 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _zeige_uhr() -> void:
-	_uhr.text = "%s · %s\n%s" % [Spielzeit.datum_text(), Spielzeit.uhrzeit_text(), Spielzeit.abschnitt_name()]
+	var wetter := ""
+	var eden := get_node_or_null("/root/Eden")
+	if eden != null and not (eden.hier as Dictionary).is_empty():
+		wetter = " · %s, %d °C" % [eden.lage_name(), roundi(float(eden.hier["temperatur"]))]
+	_uhr.text = "%s · %s%s\n%s" % [Spielzeit.datum_text(), Spielzeit.uhrzeit_text(), wetter, Spielzeit.abschnitt_name()]
 
 
 func _process(_delta: float) -> void:

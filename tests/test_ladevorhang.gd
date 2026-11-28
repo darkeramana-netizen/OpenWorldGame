@@ -14,6 +14,7 @@ func pruefe(bed: bool, was: String) -> void:
 
 
 func _initialize() -> void:
+	if root.has_node("Eden"): root.get_node("Eden").immer_klar = true   # Wetter prüft test_eden.gd
 	var SP = root.get_node("Speicher")
 	var S = root.get_node("Spielstand")
 	var L = root.get_node("Ladevorhang")

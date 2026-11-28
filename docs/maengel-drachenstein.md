@@ -270,6 +270,21 @@ Dächer. Geändert:
 Offen: Die Rampe des Vorwerks ragt weiter über die Brustwehr (besser: Eingang auf Wehrganghöhe, Treppe im Turm);
 der Felssockel unter den Hofmauern (Maßstab 1) ist aus der Ferne noch recht senkrecht.
 
+## EDEN Stufe 1 (28.11.2026)
+
+Neues Engine-Modul EDEN (`docs/07-eden.md`), Rechenkern in C++ im Repository `custodum-engine` (`src/eden/`),
+GDScript-Referenz als Rückfall, `tests/test_eden.gd` vergleicht beide.
+- **Zeit**: Tag 5–21 Uhr 45 Minuten, Nacht 15 Minuten; Kalender 12 Monate zu 7 Tagen (84 Tage), Beginn
+  1. Ostermond 1750. Der Sold kommt am Ersten jedes Monats. Zur Prüfung im Spiel: Ist der Maßstab angenehm?
+- **Wetter**: Lagen klar, heiter, bewölkt, Schauer, Landregen, Sturm, Nebel nach Jahreszeit, ziehen als Front übers
+  Land; Regen oder Schnee nach Temperatur, Bodennässe, Schneedecke.
+- **Folgen**: Bäume und Gras im Wind; Boden dunkel und glänzend bei Nässe, Schnee auf flachem Gelände; Sonne und
+  Schatten gedämpft bei Wolken; Regen- und Schneeteilchen (nicht unter Dächern); Nebeldichte; Regengeräusch, Wind
+  nach Stärke, Vögel schweigen bei schlechtem Wetter; Musketen versagen bei Regen unter freiem Himmel; Wachen sehen
+  bei Nebel, Regen und Nacht weniger weit; Wetter und Temperatur in der Uhrzeile.
+- Offen (Stufe 2): Schlamm bremst auf Erdwegen, Menschen stellen sich unter, Jahreszeitfarben der Pflanzen, Felder.
+  Schnee liegt nur auf dem Gelände, nicht auf Mauern und Dächern (die teilen das Material mit den Innenräumen).
+
 ## Nächste Schritte
 
 1. Neuer Rundgang (Hoch und Episch) zur Bestätigung von M1–M3, M9, M11, M22, M25–M29.

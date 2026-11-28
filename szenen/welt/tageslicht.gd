@@ -37,7 +37,14 @@ func _process(_delta: float) -> void:
 	rotation_degrees.x = -maxf(hoehe, -0.2) * 58.0
 	rotation_degrees.y = 90.0 - (anteil - 0.25) * 360.0
 	var tag := clampf(hoehe * 2.0, 0.0, 1.0)
-	light_energy = tag * 1.5
+	# EDEN (autoload/eden.gd): Wolken dämpfen die Sonne und machen die Schatten weich, der Himmel wird grau
+	var wolken := 0.0
+	var eden := get_node_or_null("/root/Eden")
+	if eden != null and not (eden.hier as Dictionary).is_empty():
+		wolken = clampf(float(eden.hier["bewoelkung"]), 0.0, 1.0)
+	var sonne_durch := 1.0 - 0.72 * smoothstep(0.35, 1.0, wolken)
+	light_energy = tag * 1.5 * sonne_durch
+	shadow_opacity = lerpf(1.0, 0.35, smoothstep(0.5, 1.0, wolken))
 	# Ab dem Nachmittag wird das Licht allmählich golden (bis 1 ganz mittäglich, darunter wärmer)
 	light_color = FARBE_DAEMMERUNG.lerp(FARBE_MITTAG, clampf(hoehe * 1.6, 0.0, 1.0))
 	shadow_enabled = tag > 0.05
@@ -47,7 +54,7 @@ func _process(_delta: float) -> void:
 
 	if umgebung:
 		umgebung.environment.background_energy_multiplier = lerpf(0.6, 1.0, tag)
-		umgebung.environment.ambient_light_energy = lerpf(0.5, 1.0, tag)  # nachts bleibt Mondlicht
+		umgebung.environment.ambient_light_energy = lerpf(0.5, 1.0, tag) * lerpf(1.0, 0.8, wolken)  # nachts bleibt Mondlicht
 		umgebung.environment.ambient_light_color = SCHATTEN_NACHT.lerp(SCHATTEN_TAG, tag)
 		umgebung.environment.fog_light_color = Color(0.08, 0.1, 0.15).lerp(DUNST_TAG, tag)
 	if _himmel:
@@ -56,6 +63,9 @@ func _process(_delta: float) -> void:
 		var nacht := clampf(-hoehe * 4.0, 0.0, 1.0)
 		for i in 2:
 			var farbe: Color = HIMMEL_TAG[i].lerp(HIMMEL_DAEMMERUNG[i], daemmerung).lerp(HIMMEL_NACHT[i], nacht)
+			# bedeckt: grau, so hell wie der Himmel ohne Wolken im Mittel
+			var grau := Color(farbe.get_luminance(), farbe.get_luminance(), farbe.get_luminance()) * Color(0.95, 0.97, 1.0)
+			farbe = farbe.lerp(grau * 0.85, smoothstep(0.3, 1.0, wolken) * 0.85)
 			if i == 0:
 				_himmel.sky_top_color = farbe
 			else:

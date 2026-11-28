@@ -21,6 +21,13 @@ andere Projekte, so wie Studios eine fremde Engine nehmen und Teil für Teil dur
    Bauskripte, Szenen und Tests weiterlaufen; die GDScript-Fassung bleibt als Rückfall, bis das Modul geprüft ist.
 5. **Lizenz.** Nur eigener Code oder freie Bibliotheken mit passender Lizenz (CC0, MIT, BSD, zlib).
 
+**Nachtrag 28.11.2026 (Entscheidung des Projektinhabers):** Die **Hauptmodule der Engine** (zuerst EDEN, siehe
+`docs/07-eden.md`) werden von Anfang an in C++ als eigenständige Teile entwickelt, auch ohne vorherige Messung: Das Spiel
+wird größer und komplexer, und diese Module sollen in anderen Spielen wiederverwendbar sein. Regel 1 gilt weiter für
+kleinere Teile. Regel 4 bleibt: Zu jedem Modul gibt es eine GDScript-Fassung mit derselben Schnittstelle als Referenz
+und Rückfall; ein Test vergleicht beide. Der Rechenkern eines Moduls kennt Godot nicht (reines C++), eine schmale
+Anbindung (GDExtension-Klasse) übersetzt.
+
 ## Kandidaten (in der Reihenfolge, in der sie wahrscheinlich an Grenzen stoßen)
 
 | Bereich | heute | wann ein Modul |
@@ -57,7 +64,7 @@ andere Projekte, so wie Studios eine fremde Engine nehmen und Teil für Teil dur
   1. C++-Modul als GDExtension, eigenes Repository, Linux und Windows.
   2. Echter Stoff nur nah (etwa bis 15 m), weiter weg die heutigen Federknochen als Rückfall.
   3. Prototyp mit einem Kittel und einem Kleid, Bildfolgen im Gang, Messung, wie viele Figuren gleichzeitig gehen.
-- **Repository** `darkeramana-netizen/sorrowland-module` (eine Bibliothek `sorrowland` für alle Module, godot-cpp 4.5,
+- **Repository** `darkeramana-netizen/custodum-engine` (bis 28.11.2026 `sorrowland-module`; eine Bibliothek `sorrowland` für alle Module, godot-cpp 4.5,
   Linux und Windows aus diesem Container gebaut). Im Spiel unter `addons/sorrowland_module/`.
 - **Stand Stoff (22.11.2026)**: Klasse `Stoff` läuft im Spiel (Probe `tests/_stoff_foto.gd`): Kleid 625 Punkte,
   Kittel 396 Punkte, etwa 0,5 ms je Figur und Bild (Debug, ein Kern). Bild:

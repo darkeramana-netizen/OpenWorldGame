@@ -19,6 +19,7 @@ func pruefe(bed: bool, was: String) -> void:
 
 
 func _initialize() -> void:
+	if root.has_node("Eden"): root.get_node("Eden").immer_klar = true   # Wetter prüft test_eden.gd
 	Baucache.ordner = "user://baucache_test/"
 	root.get_node("Zellwelt").aus = true    # alle Zellen sofort bauen, damit der Vergleich alles sieht
 	DirAccess.make_dir_recursive_absolute(Baucache.ordner)

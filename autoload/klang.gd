@@ -17,7 +17,7 @@ extends Node
 
 const ORDNER := "res://klaenge/"
 const POOL := 24
-const SCHLEIFEN := ["wind_sanft", "wind_stark", "feuer", "brandung", "markt", "brunnen", "hoehle"]
+const SCHLEIFEN := ["wind_sanft", "wind_stark", "feuer", "brandung", "markt", "brunnen", "hoehle", "regen"]
 
 var _streams := {}                  # Name → AudioStream (oder null, wenn es die Datei nicht gibt)
 var _varianten := {}                # Grundname → Anzahl Varianten
@@ -27,6 +27,7 @@ var _markt: AudioStreamPlayer3D
 var _markt_ort := Vector3.INF
 var _wind_sanft: AudioStreamPlayer
 var _wind_stark: AudioStreamPlayer
+var _regen: AudioStreamPlayer
 var _brandung: AudioStreamPlayer
 var _hoehle: AudioStreamPlayer
 var _unter_tage := 0.0              # 0 oben .. 1 im Untergrund (weich)
@@ -102,6 +103,7 @@ func _ready() -> void:
 	add_child(_markt)
 	_wind_sanft = _umgebung("wind_sanft")
 	_wind_stark = _umgebung("wind_stark")
+	_regen = _umgebung("regen")
 	_brandung = _umgebung("brandung")
 	_hoehle = _umgebung("hoehle")
 	_hall = AudioEffectReverb.new()
@@ -225,6 +227,7 @@ func _process(delta: float) -> void:
 	if kamera == null:
 		_wind_sanft.volume_db = -80.0
 		_wind_stark.volume_db = -80.0
+		_regen.volume_db = -80.0
 		_brandung.volume_db = -80.0
 		_hoehle.volume_db = -80.0
 		return
@@ -236,8 +239,15 @@ func _process(delta: float) -> void:
 	# Wind: sanft überall draußen, stark ab etwa 6 m über dem Boden (Wehrgang, Turm), drinnen gedämpft
 	var draussen := (1.0 - _drinnen) * (1.0 - _unter_tage)
 	var hoch := smoothstep(5.0, 22.0, _hoehe)
-	_wind_sanft.volume_db = linear_to_db(maxf(0.22 * draussen + 0.04, 0.0001))
-	_wind_stark.volume_db = linear_to_db(maxf(0.45 * hoch * draussen, 0.0001))
+	# EDEN: Windstärke und Regen am Hörer (bei 4 m/s wie bisher); drinnen hört man den Regen gedämpft auf dem Dach
+	var eden := get_node_or_null("/root/Eden")
+	var eden_hier: Dictionary = eden.hier if eden != null else {}
+	var windstaerke := (eden_hier["wind"] as Vector3).length() if eden_hier.has("wind") else 4.0
+	var regen := float(eden_hier.get("regen", 0.0))
+	var wf := clampf(windstaerke / 4.0, 0.3, 3.0)
+	_wind_sanft.volume_db = linear_to_db(maxf((0.22 * draussen + 0.04) * minf(wf, 1.6), 0.0001))
+	_wind_stark.volume_db = linear_to_db(maxf(0.45 * maxf(hoch, smoothstep(9.0, 18.0, windstaerke)) * draussen * minf(wf, 2.0), 0.0001))
+	_regen.volume_db = linear_to_db(maxf(regen * (0.55 * draussen + 0.2 * _drinnen) * (1.0 - _unter_tage), 0.0001))
 	# Brandung: nahe der Meereshöhe
 	if not is_nan(_meer_y):
 		_brandung.volume_db = linear_to_db(maxf((1.0 - smoothstep(4.0, 70.0, k.y - _meer_y)) * 0.35 * (0.4 + 0.6 * draussen)
@@ -320,6 +330,12 @@ func _voegel(delta: float, k: Vector3) -> void:
 	if _vogel_in > 0.0:
 		return
 	_vogel_in = randf_range(2.5, 8.0)
+	# EDEN: bei Regen, Sturm und Nebel schweigen die Vögel
+	var eden := get_node_or_null("/root/Eden")
+	if eden != null and not (eden.hier as Dictionary).is_empty():
+		var z: Dictionary = eden.hier
+		if float(z["niederschlag"]) > 0.2 or (z["wind"] as Vector3).length() > 12.0 or float(z["nebel"]) > 0.6:
+			return
 	var zeit := get_node_or_null("/root/Spielzeit")
 	var stunde := float(zeit.minuten) / 60.0 if zeit != null else 10.0
 	if stunde < 5.0 or stunde > 20.5 or _drinnen > 0.5:

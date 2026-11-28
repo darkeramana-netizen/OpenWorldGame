@@ -122,7 +122,7 @@ Umgebung) – als eigene Module der C++-Engine, skalierbar: nah höhere Qualitä
 ## 11. Technische Grundlage
 
 Godot 4.7.2 bleibt zunächst zentrale Plattform für Szenen, Gameplay, Rendering, Audio, Animation, Editor und Integration.
-Parallel ein eigenes, modulares C++-Engine-Projekt (`sorrowland-module`), wiederverwendbar auch für andere Spiele.
+Parallel ein eigenes, modulares C++-Engine-Projekt (`custodum-engine`), wiederverwendbar auch für andere Spiele.
 Mögliche Module: Physik, Cloth, World Streaming, Rendering-Erweiterungen, Vegetation, Environment, Wetter, Simulation.
 Module möglichst unabhängig voneinander; die Engine darf nicht fest auf Ordo Custodum oder Godot verdrahtet sein.
 
