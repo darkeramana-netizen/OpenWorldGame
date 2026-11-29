@@ -7,14 +7,18 @@ render_mode cull_disabled;
 uniform vec3 grund : source_color = vec3(0.52, 0.06, 0.05);
 uniform vec3 zeichen : source_color = vec3(0.85, 0.66, 0.22);
 uniform float art = 0.0;
+// echter Stoff (szenen/welt/fahnen_stoff.gd, CLOTH): die Form kommt aus der Simulation, der Shader bewegt nichts
+uniform bool echt = false;
 
 varying float falte;
 
 void vertex() {
 	float t = TIME;
 	float x = UV.x;
-	float welle;
-	if (art < 0.5) {
+	float welle = 0.0;
+	if (echt) {
+		// Falten aus der echten Form: hell und dunkel kommen vom Licht
+	} else if (art < 0.5) {
 		// frei wehend: Wellen laufen vom Mast nach außen, außen stärker
 		welle = sin(x * 9.0 - t * 4.2 + UV.y * 1.5) * 0.18 + sin(x * 17.0 - t * 6.5) * 0.06;
 		VERTEX.z += welle * x;

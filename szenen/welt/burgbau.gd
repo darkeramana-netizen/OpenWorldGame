@@ -186,12 +186,14 @@ func _baue() -> void:
 	var schl := Baucache.schluessel(self) if Baucache.an(self) else ""
 	if schl != "" and Baucache.lade(self, schl, _material):
 		_verdecker()
+		_fahnen_stoff()
 		return
 	_baue_neu()
 	if schl != "":
 		Baucache.speichere(self, schl)
 	_zerlege()
 	_verdecker()
+	_fahnen_stoff()
 
 
 ## Verdecker für die Verdeckungsprüfung (szenen/welt/verdecker.gd): jedes Mauerstück als Quader vom Fuß bis knapp
@@ -397,70 +399,95 @@ func _fertige(flach: Dictionary, rund: Dictionary, ziel: Node3D) -> void:
 	ziel.add_child(koerper)
 
 
-## Fahnen: Mast (Holz, mit Knauf) in die Mauerteile, das Tuch als eigenes Mesh mit dem Wind-Shader.
+## Fahnen: Mast (Holz, mit Knauf) in die Mauerteile, je Fahne ein Tuch mit dem Wind-Shader (Fahne_<i>). Aus der Nähe
+## ersetzt szenen/welt/fahnen_stoff.gd das Tuch durch echten Stoff (CLOTH) im Wind aus EDEN.
 func _fahnen_bauen() -> void:
-	var tuecher := {0: SurfaceTool.new(), 1: SurfaceTool.new()}
-	var benutzt := {0: false, 1: false}
-	for st: SurfaceTool in tuecher.values():
-		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var materialien := {}
 	var i := 0
+	var nr := 0
 	while i + 6 < fahnen.size():
-		var fuss := Vector3(fahnen[i], fahnen[i + 1], fahnen[i + 2])
-		var g := deg_to_rad(fahnen[i + 3])
-		var breite := fahnen[i + 4]
-		var laenge := fahnen[i + 5]
-		var art := int(fahnen[i + 6])
-		var ux := Vector3(cos(g), 0, -sin(g))      # lokal x
-		var uz := Vector3(sin(g), 0, cos(g))       # lokal z
+		var f := fahne_lage(fahnen, nr)
+		var fuss: Vector3 = f["fuss"]
+		var breite: float = f["breite"]
+		var laenge: float = f["laenge"]
+		var art: int = f["art"]
+		var ux: Vector3 = f["ux"]
+		var uz: Vector3 = f["uz"]
 		var c2 := Vector2(fuss.x, fuss.z)
 		var u2 := Vector2(ux.x, ux.z)
 		var n2 := Vector2(uz.x, uz.z)
-		var oben: float
-		var start: Vector3
-		var richtung: Vector3
-		var quer: Vector3
 		if art == 0:
-			var mast := laenge * 0.9 + breite + 2.0
+			var mast: float = f["mast"]
 			_klotz("holz", c2, u2, n2, -0.09, 0.09, -0.09, 0.09, fuss.y, fuss.y + mast)
 			_kegel("metall", c2, 0.16, fuss.y + mast, 0.45, 8)
-			oben = fuss.y + mast - 0.25
-			start = Vector3(fuss.x, oben, fuss.z)
-			richtung = ux * laenge
-			quer = Vector3.DOWN * breite
 		else:
 			# Stange oben an der Wand
 			_klotz("holz", c2 + n2 * 0.25, u2, n2, -breite * 0.55, breite * 0.55, -0.05, 0.05, fuss.y - 0.06, fuss.y + 0.06)
-			start = Vector3(fuss.x, fuss.y, fuss.z) + uz * 0.25 - ux * breite * 0.5
-			richtung = Vector3.DOWN * laenge
-			quer = ux * breite
-		var st: SurfaceTool = tuecher[art]
-		benutzt[art] = true
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var start: Vector3 = f["start"]
+		var richtung: Vector3 = f["richtung"]
+		var quer: Vector3 = f["quer"]
 		var teile_l := 12
 		var teile_q := 4
-		var normale := uz if art == 1 else Vector3(0, 0, 0) + uz
 		for a in teile_l:
 			for b in teile_q:
 				var p := func(ia: int, ib: int) -> Vector3:
 					return start + richtung * (float(ia) / teile_l) + quer * (float(ib) / teile_q)
-				var t := func(ia: int, ib: int) -> Vector2:
+				var tt := func(ia: int, ib: int) -> Vector2:
 					return Vector2(float(ia) / teile_l, float(ib) / teile_q)
 				for e in [[a, b], [a + 1, b], [a + 1, b + 1], [a, b], [a + 1, b + 1], [a, b + 1]]:
-					st.set_normal(normale)
-					st.set_uv(t.call(e[0], e[1]))
+					st.set_normal(uz)
+					st.set_uv(tt.call(e[0], e[1]))
 					st.add_vertex(p.call(e[0], e[1]))
-		i += 7
-	for art: int in tuecher:
-		if not benutzt[art]:
-			continue
+		if not materialien.has(art):
+			var mat := ShaderMaterial.new()
+			mat.shader = load("res://szenen/welt/fahne.gdshader")
+			mat.set_shader_parameter("art", float(art))
+			materialien[art] = mat
 		var mi := MeshInstance3D.new()
-		mi.name = "Tuch%d" % art
-		mi.mesh = tuecher[art].commit()
-		var mat := ShaderMaterial.new()
-		mat.shader = load("res://szenen/welt/fahne.gdshader")
-		mat.set_shader_parameter("art", float(art))
-		mi.material_override = mat
+		mi.name = "Fahne_%d" % nr
+		mi.mesh = st.commit()
+		mi.material_override = materialien[art]
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
 		add_child(mi)
+		i += 7
+		nr += 1
+
+
+## Lage der Fahne nr aus fahnen (je 7 Werte x, y, z, Gier, Breite, Länge, Art), in Koordinaten des Burgbaus:
+## Fuß, Achsen, Mast, Tuch (start, richtung entlang der Länge, quer über die Breite; UV x entlang, y quer)
+static func fahne_lage(werte: PackedFloat32Array, nr: int) -> Dictionary:
+	var i := nr * 7
+	var fuss := Vector3(werte[i], werte[i + 1], werte[i + 2])
+	var g := deg_to_rad(werte[i + 3])
+	var breite := werte[i + 4]
+	var laenge := werte[i + 5]
+	var art := int(werte[i + 6])
+	var ux := Vector3(cos(g), 0, -sin(g))      # lokal x
+	var uz := Vector3(sin(g), 0, cos(g))       # lokal z
+	var d := {"fuss": fuss, "breite": breite, "laenge": laenge, "art": art, "ux": ux, "uz": uz}
+	if art == 0:
+		var mast := laenge * 0.9 + breite + 2.0
+		d["mast"] = mast
+		d["start"] = Vector3(fuss.x, fuss.y + mast - 0.25, fuss.z)
+		d["richtung"] = ux * laenge
+		d["quer"] = Vector3.DOWN * breite
+	else:
+		d["start"] = fuss + uz * 0.25 - ux * breite * 0.5
+		d["richtung"] = Vector3.DOWN * laenge
+		d["quer"] = ux * breite
+	return d
+
+
+## Echter Stoff für die Fahnen aus der Nähe (nicht im Baucache: entsteht nach jedem Bau oder Laden)
+func _fahnen_stoff() -> void:
+	if fahnen.size() < 7 or not ClassDB.class_exists("Stoff"):
+		return
+	var fs: Node3D = preload("res://szenen/welt/fahnen_stoff.gd").new()
+	fs.name = "FahnenStoff"
+	fs.set("fahnen", fahnen)
+	add_child(fs)
 
 
 ## Zelle des Bauteils an p (Koordinaten dieses Knotens); ohne zellgroesse ohne Wirkung.

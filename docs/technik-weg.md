@@ -432,3 +432,24 @@ das Engine-Modul **CLOTH**:
 
 Nächste Schritte für CLOTH: Fahnen, Banner und Vorhänge als echter Stoff (ungehäutete Flächen mit fester Kante, nah
 statt des Shaders `fahne.gdshader`), Umhänge und Mäntel, Abstufung nach Entfernung und Sichtbarkeit im Kern.
+
+## CLOTH Stufe 2: Fahnen, Ebenen, Abstufung, Flächen am Knochen (29.11.2026)
+
+- **Fahnen und Banner als echter Stoff** (`szenen/welt/fahnen_stoff.gd`): Der Burgbau baut je Fahne ein Shader-Tuch
+  (`Fahne_<i>`, für die Ferne). Bis 90 m ersetzt es ein feines Netz (etwa 30 cm Maschen, bis 33 × 13 Punkte) als
+  Stoff der Art Fahnentuch im Wind aus EDEN, mit Böen je Fahne; am Mast bzw. an der Stange haftet es. Banner bleiben
+  vor ihrer Mauer (Ebene). Beim Wechsel nach nah rechnet der Stoff eine Sekunde vor. Nicht im Baucache (entsteht nach
+  Bau oder Laden). Drachenstein: 3 Fahnen, 7 Banner.
+- **Banner** aus Wolle mit Saumstange: Masse je Punkt im Modul (die unterste Reihe trägt etwa so viel wie das ganze
+  Tuch). Ohne Stange hob ein Sturm (20 m/s) die Banner waagerecht von der Mauer: physikalisch richtig für leichtes
+  Tuch, aber echte Banner sind beschwert.
+- **Modul**: `einrichten_flaeche` für Flächen ohne Haut (ein gedachter Knochen = Lage der Quelle), `ebene_hinzufuegen`,
+  `skelett_setzen` (Kapseln für eine Fläche an einem Knochenanhang), Abstufung `stufe` 0 voll, 1 halb, 2 ruhend, auf
+  Wunsch nach Entfernung und Sichtbarkeit (`abstufung`).
+- **Figuren**: bis 6 m volle Schrittrate, weiter weg oder außer Sicht halbe. Messung (`werkzeuge/stoff_vergleich.gd`,
+  ein Kern): voll 258 µs, halb 158 µs je Stoffteil und Bild; Unterschied im Mittel 5 mm, höchstens 5,6 cm.
+- **Umhang** (Probe `tests/_umhang_probe.gd`, nicht im Spiel): Wollumhang an einer Wache, Fläche an `spine_03`, Kapseln
+  an Rumpf, Armen und Beinen; hängt um Schultern und Beine und weht im Wind. Für das Spiel gehört der Umhang in den
+  Figurenbau (`werkzeuge/mensch_bauen.py`), der die MakeHuman-Daten braucht (in dieser Umgebung nicht vorhanden).
+- **Tests**: `tests/test_cloth.gd` (Fahne weht mit dem Wind, reißt nicht aus, Banner liegt an der Wand an und nicht
+  dahinter, Abstufung, Stoffarten), Kerntest in der Engine 16 Prüfungen.

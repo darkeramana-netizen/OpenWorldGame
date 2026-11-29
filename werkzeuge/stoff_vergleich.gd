@@ -33,6 +33,9 @@ func _lauf() -> void:
 		var neu: Array = Figur.stoff_echt_einrichten(skelett)
 		for st: MeshInstance3D in neu:
 			st.visible = true
+			# STOFF_STUFE=1: halbe Schrittrate (Abstufung im Modul), zum Messen
+			if OS.get_environment("STOFF_STUFE") != "":
+				st.set("stufe", int(OS.get_environment("STOFF_STUFE")))
 		modelle.append([modell, skelett, neu])
 	# STOFF_LUFT="x,y,z": Wind am Stoff (m/s)
 	var luft := Vector3.ZERO

@@ -307,6 +307,13 @@ eigener Test). Neu im Spiel: Röcke, Schürzen und Wappenröcke wehen im Wind au
 Luft bremst den Stoff beim Gehen etwas. Zur Prüfung im Spiel: Wirkt der Stoff im Wind glaubwürdig (Brise, Sturm)?
 Einzelheiten in `docs/technik-weg.md`.
 
+## CLOTH Stufe 2 (29.11.2026)
+
+- Fahnen und Banner sind aus der Nähe (bis 90 m) echter Stoff und wehen im Wind aus EDEN; Banner liegen bei Wind an
+  der Mauer an. Weiter weg bleibt das bisherige Shader-Tuch. Zur Prüfung im Spiel: Bewegung und Übergang bei 90 m.
+- Figurenstoff rechnet ab 6 m oder außer Sicht mit halber Rate (spart etwa 40 %).
+- Umhang als Probe gebaut (Bilder im Bericht); für das Spiel fehlt der Bau im Figurenvorrat.
+
 ## Nächste Schritte
 
 1. Neuer Rundgang (Hoch und Episch) zur Bestätigung von M1–M3, M9, M11, M22, M25–M29.

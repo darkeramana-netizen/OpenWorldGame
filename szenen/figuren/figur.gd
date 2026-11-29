@@ -781,6 +781,11 @@ static func stoff_echt_einrichten(skelett: Skeleton3D) -> Array:
 			stoff.call("stoffart_setzen", werte[5])
 			stoff.set("luft_druck", float(stoff.get("luft_druck")) * STOFF_WINDSCHATTEN)
 		stoff.set("spielraum", raum)
+		# Abstufung im Modul: bis 6 m volle Schrittrate, weiter weg oder außer Sicht halbe (ab STOFF_NAH Federknochen)
+		if stoff.has_method("einrichten_flaeche"):
+			stoff.set("abstufung", true)
+			stoff.set("voll_bis", 6.0)
+			stoff.set("halb_bis", STOFF_NAH + 20.0)
 		stoff.name = "Stoff_" + teil
 		stoff.set("selbst_rechnen", false)
 		stoff.set("biegung", werte[0])
