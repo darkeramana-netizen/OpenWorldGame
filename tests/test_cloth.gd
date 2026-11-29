@@ -90,6 +90,59 @@ func _lauf() -> void:
 		await process_frame
 	pruefe(not fahne.visible and not banner.visible and not bool(fahne.get("selbst_rechnen")),
 		"Aus der Ferne: kein echter Stoff, keine Rechnung")
+	# Umhang der Wache: echter Stoff aus dem Figurenbau, beim Gehen bleibt er hinter dem Wappenrock
+	var Figur := preload("res://szenen/figuren/figur.gd")
+	var modell_pfad := "res://modelle/figuren/menschen/wache_1/wache_1.gltf"
+	var modell: Node3D = (load(modell_pfad) as PackedScene).instantiate()
+	welt.add_child(modell)
+	modell.position = Vector3(50, 0, 0)
+	var sk: Skeleton3D = modell.get_node("Armature/Skeleton3D")
+	await process_frame
+	Figur.stoff_daten_vorgeben(modell_pfad, sk)
+	var figurstoffe: Array = Figur.stoff_echt_einrichten(sk)
+	var umhang: Object = null
+	var wr: Object = null
+	for st: MeshInstance3D in figurstoffe:
+		st.visible = true
+		if String(st.get_meta("quelle")) == "Umhang":
+			umhang = st
+		if String(st.get_meta("quelle")) == "Wappenrock_hinten":
+			wr = st
+	pruefe(umhang != null and wr != null, "Wache trägt einen Umhang als echten Stoff")
+	if umhang != null and wr != null:
+		kamera.position = Vector3(52, 1.5, -3)
+		for i in 120:
+			var t := i / 60.0
+			modell.position.z = t * 1.3
+			for seite in [["thigh_l", 1.0], ["thigh_r", -1.0]]:
+				var kn := sk.find_bone(seite[0])
+				sk.set_bone_pose_rotation(kn, sk.get_bone_rest(kn).basis.get_rotation_quaternion() *
+					Quaternion(Vector3.RIGHT, sin(t * 5.0) * 0.45 * float(seite[1])))
+			await process_frame
+			for st: Object in figurstoffe:
+				st.call("schritt", 1.0 / 60.0)
+		# Mitte des Rückens (seitlich höchstens 12 cm, 0,5 bis 1,1 m hoch): kein Umhangpunkt vor dem Wappenrock
+		var u_orte: PackedVector3Array = umhang.call("orte")
+		var w_orte: PackedVector3Array = wr.call("orte")
+		var mitte_x := modell.global_position.x
+		var durch := 0
+		var geprueft := 0
+		for p in u_orte:
+			if absf(p.x - mitte_x) > 0.12 or p.y < 0.5 or p.y > 1.1:
+				continue
+			var best := 1e9
+			var bz := 0.0
+			for q in w_orte:
+				var d := Vector2(p.x - q.x, p.y - q.y).length()
+				if d < best:
+					best = d
+					bz = q.z
+			if best < 0.04:
+				geprueft += 1
+				if p.z > bz + 0.01:
+					durch += 1
+		pruefe(geprueft > 5 and durch == 0, "Beim Gehen bleibt der Umhang hinter dem Wappenrock (%d von %d Punkten davor)" % [durch, geprueft])
+
 	# Stoffarten im Modul
 	var s: Object = ClassDB.instantiate("Stoff")
 	s.call("stoffart_setzen", "leder")

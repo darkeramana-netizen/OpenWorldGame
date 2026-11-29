@@ -20,6 +20,9 @@ Skelett: das der Quaternius-Figuren (65 Knochen, `../Superhero_Male_FullBody.glt
 (`../animationen.glb`) laufen. Die Animationen werden ohne Positionsspuren (außer Wurzel und Becken) abgespielt, damit
 die Proportionen des MakeHuman-Körpers bleiben.
 
+Umhang der Wachen (`umhang=1`, seit 29.11.2026): Wollbahn aus dem Bauskript, Stoff
+[poly_wool_herringbone](https://polyhaven.com/a/poly_wool_herringbone) (CC0) in Waidblau.
+
 Der Vorrat wird mit `werkzeuge/menschen_vorrat.py` gebaut (alle Angaben je Name dort): mann_1 bis mann_6, frau_1
 bis frau_5, schmied, koch, magd, wache_1, wache_2, moench. Selbst gezeichnet (CC0, dieses Projekt): `stoffe/barthaar.png`
 (Barthaar), `stoffe/kette_farbe.png` und `kette_normal.png` (Kettengeflecht).

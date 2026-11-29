@@ -21,6 +21,12 @@ Aufruf aus dem Projektordner (braucht numpy, Pillow):
     python3 werkzeuge/mensch_bauen.py MH_DATA SYSTEM_ASSETS name [geschlecht=1 alter=25 muskeln=0.5 gewicht=0.5
                                       groesse=0.5 haut=young_caucasian_male haare=short02 augen=brown brauen=eyebrow001]
 MH_DATA: Ordner makehuman/data aus dem MakeHuman-Repository, SYSTEM_ASSETS: entpacktes Systemasset-Paket.
+Weitere Angaben: kleidung=kittel|kleid|keine, ueber=schuerze|lederschuerze|wappenrock, panzer=kettenhemd,
+umhang=1 (Wollumhang über dem Rücken, Farbe umhangfarbe=r,g,b), kittelfarbe, flicken, bart_art.
+Beschaffen (beides CC0): git clone --depth 1 --filter=blob:none --sparse
+https://github.com/makehumancommunity/makehuman.git, dann git sparse-checkout set makehuman/data/3dobjs
+makehuman/data/targets/macrodetails makehuman/data/rigs; Systemassets: makehuman_system_assets_cc0.zip von
+https://files.makehumancommunity.org/asset_packs/makehuman_system_assets/ entpacken.
 """
 import json, os, sys, shutil
 from pathlib import Path
@@ -976,6 +982,61 @@ def main():
                     gewichte.append(([j for j, _ in p_] + [0] * (4 - len(p_)), [x / sm for _, x in p_] + [0.0] * (4 - len(p_))))
             bahnen.append((teilname, praefix, g, gewichte))
             verdecker.append((seite, y_u + 0.03, taille_, b_o / 2 - 0.03, b_u / 2 - 0.03))
+    # Umhang (umhang=1): Wollbahn über dem Rücken, von Schulter zu Schulter, unten weiter, bis zur Wadenmitte. Oben
+    # liegt sie auf Schultern und Rücken (folgt dem Körper), darunter hängt sie lotrecht und schwingt an eigenen Ketten
+    # (umhang_<Kette>_<Glied>, Wurzel spine_03); nah rechnet ihn das Engine-Modul CLOTH als echten Stoff (figur.gd).
+    if opt.get("umhang", "0") == "1":
+        from scipy.spatial import cKDTree
+        tights_u = sorted({e for g_, ecken, _ in flaechen if g_ == "helper-tights" for e in ecken})
+        quellen_u = list(koerper_ids) + tights_u + list(rock_ids)
+        teile_u = [V[quellen_u]] + [g_.reshape(-1, 3) for _, pf_, g_, _ in bahnen if pf_ == "whinten"]
+        oberflaeche_u = np.vstack(teile_u)
+        baum_u = cKDTree(V[quellen_u])
+        schulter_b = abs(MHP["upperarm_l"][0] - MHP["upperarm_r"][0]) + 0.14
+        y_o = MHP["neck_01"][1] - 0.03
+        y_u = (MHP["calf_l"][1] + MHP["foot_l"][1]) / 2 + 0.06
+        haengt = MHP["spine_03"][1] - 0.08
+        spalten, zeilen, ketten, glieder = 11, 18, 5, 4
+        UMHANG_KOERPER = 0.25     # Anteil, mit dem der hängende Teil dem Körper (Beine) folgt; der Rest an den Ketten
+        g, gz = bahn_flaeche(oberflaeche_u, MHP["pelvis"][2], -1, y_o, y_u, schulter_b, schulter_b * 1.75, haengt,
+                             spalten, zeilen, 0.05, 0.02)
+        reihen = [gz + int(round((zeilen - 1 - gz) * k / (glieder - 1))) for k in range(glieder)]
+        spalten_k = [int(round((spalten - 1) * c / (ketten - 1))) for c in range(ketten)]
+        erster = len(qnamen) + len(zusatz)
+        for c, sk in enumerate(spalten_k):
+            for k, zr in enumerate(reihen):
+                ort = g[zr, sk]
+                runter = (g[reihen[k + 1], sk] - ort) if k + 1 < glieder else (ort - g[reihen[k - 1], sk])
+                yb = runter / np.linalg.norm(runter)
+                xb = np.cross(yb, [0.0, 0.0, 1.0]); xb /= (np.linalg.norm(xb) + 1e-9)
+                zb = np.cross(xb, yb)
+                b = np.eye(4); b[:3, 0] = xb; b[:3, 1] = yb; b[:3, 2] = zb; b[:3, 3] = ort
+                zusatz.append((f"umhang_{c}_{k}", "spine_03" if k == 0 else f"umhang_{c}_{k - 1}", b))
+        gewichte = []
+        for zi in range(zeilen):
+            for si in range(spalten):
+                _, naechste = baum_u.query(g[zi, si])
+                unter = ecken_jw[quellen_u[naechste]]
+                if zi <= gz:                  # auf Schultern und Rücken: folgt dem Körper
+                    gewichte.append(unter)
+                    continue
+                cf = si / (spalten - 1) * (ketten - 1)
+                c0 = min(int(cf), ketten - 2); fc = cf - c0
+                tf = (zi - gz) / (zeilen - 1 - gz) * (glieder - 1)
+                k0 = min(int(tf), glieder - 1); fk = tf - k0
+                gk = {k0: 1.0 - 0.5 * fk, min(k0 + 1, glieder - 1): 0.5 * fk}
+                d = {}
+                for c, wc in ((c0, 1.0 - fc), (c0 + 1, fc)):
+                    for k, wk in gk.items():
+                        j = erster + c * glieder + k
+                        d[j] = d.get(j, 0.0) + wc * wk * (1.0 - UMHANG_KOERPER)
+                for j, wv in zip(*unter):
+                    if wv > 0:
+                        d[j] = d.get(j, 0.0) + wv * UMHANG_KOERPER
+                p_ = sorted(d.items(), key=lambda kv: -kv[1])[:4]
+                sm = sum(x for _, x in p_)
+                gewichte.append(([j for j, _ in p_] + [0] * (4 - len(p_)), [x / sm for _, x in p_] + [0.0] * (4 - len(p_))))
+        bahnen.append(("Umhang", "umhang", g, gewichte))
     alle = qnamen + [z[0] for z in zusatz]
 
     import random as _random
@@ -1238,6 +1299,11 @@ def main():
                                    normal_uri=rel("kittel_normal.jpg"), doppelt=True)
             m_lederbahn = gl.material("Lederbahn", rel("leder_farbe.jpg"), (0.7, 0.58, 0.46, 1.0), rau=0.75,
                                       normal_uri=rel("leder_normal.jpg"), doppelt=True)
+            m_umhang = None
+            if any(pf_ == "umhang" for _, pf_, _, _ in bahnen):
+                umhangfarbe = [float(x) for x in opt.get("umhangfarbe", "0.07,0.08,0.13").split(",")] + [1.0]
+                m_umhang = gl.material("Umhang", rel("beinlinge_farbe.jpg"), tuple(umhangfarbe), rau=0.95,
+                                       normal_uri=rel("beinlinge_normal.jpg"), doppelt=True)
             for teilname, praefix, g, gewichte in bahnen:
                 zeilen, spalten = g.shape[:2]
                 pos = g.reshape(-1, 3)
@@ -1247,9 +1313,10 @@ def main():
                     for si in range(spalten - 1):
                         a_ = zi * spalten + si; b_ = a_ + 1; c_ = a_ + spalten; d_ = c_ + 1
                         # Vorderseite nach außen: vorn (+z) gegen, hinten (-z) mit dem Uhrzeigersinn der Zeilen
-                        tri += [(a_, c_, b_), (b_, c_, d_)] if praefix != "whinten" else [(a_, b_, c_), (b_, d_, c_)]
+                        tri += [(a_, c_, b_), (b_, c_, d_)] if praefix not in ("whinten", "umhang") else [(a_, b_, c_), (b_, d_, c_)]
                 tri = np.array(tri)
-                mat = m_lederbahn if praefix == "lederschuerze" else m_wappen if praefix.startswith("w") else m_schuerze
+                mat = m_lederbahn if praefix == "lederschuerze" else m_wappen if praefix.startswith("w") else \
+                    m_umhang if praefix == "umhang" else m_schuerze
                 teil(teilname, pos, tex, gewichte, tri, mat, None, "leder" if mat == m_lederbahn else "stoff")
         # Haut unter der Kleidung weglassen: Ecken nahe an benutztem Stoff
         bedeckt_von = np.array(sorted(oben_ids | unten_ids)) if (oben_ids | unten_ids) else np.zeros(0, int)

@@ -453,3 +453,21 @@ statt des Shaders `fahne.gdshader`), Umhänge und Mäntel, Abstufung nach Entfer
   Figurenbau (`werkzeuge/mensch_bauen.py`), der die MakeHuman-Daten braucht (in dieser Umgebung nicht vorhanden).
 - **Tests**: `tests/test_cloth.gd` (Fahne weht mit dem Wind, reißt nicht aus, Banner liegt an der Wand an und nicht
   dahinter, Abstufung, Stoffarten), Kerntest in der Engine 16 Prüfungen.
+
+## CLOTH: Umhänge im Spiel (29.11.2026)
+
+- **Figurenbau**: `werkzeuge/mensch_bauen.py` mit `umhang=1` baut einen Wollumhang (Waidblau) über dem Rücken: oben
+  von Schulter zu Schulter auf Schultern und Rücken, darunter lotrecht bis zur Wadenmitte, unten 1,75-mal so breit.
+  Für die Ferne Federknochen-Ketten `umhang_<Kette>_<Glied>` an `spine_03`. Die MakeHuman-Daten (CC0) lassen sich
+  in dieser Umgebung selbst holen (Bezug im Kopf des Skripts); der neu gebaute Vorrat ist für alle Figuren ohne
+  Umhang byte-gleich mit dem bisherigen. Wachen (`wache_1`, `wache_2`, `wache_frau`) tragen jetzt einen Umhang.
+- **Nah echter Stoff** (`figur.gd`, `STOFF_TEILE["Umhang"]`): Wolle, haftet nur oben (7 cm unter dem Nacken, 16 cm
+  Übergang), Kapseln an Rumpf (Gesäß samt Rock), Hals, Oberarmen und Beinen, liegt über dem Wappenrock (Lagen mit
+  3 cm Abstand und 25 cm Reichweite).
+- **Fehler im Modul behoben**: Die Seite einer Lage (vor oder hinter der Unterlage) wurde in jedem Bild aus der
+  Lage am Körper bestimmt. Folgt die Unterlage den Beinen stärker als der Stoff darüber (Wappenrock 80 %, Umhang
+  25 %), kippte sie beim Ausschreiten, und der Stoff wurde durch die Unterlage nach vorn geschoben. Jetzt wird die
+  Seite einmal in der Ruhelage festgelegt. Über 10 cm hinaus bekommen nur Punkte einen Partner, die über der
+  Unterlage liegen. Wirkung auf die übrigen Lagen (Schürze, Wappenrock, Kettenhemd-Schoß): im Mittel 0,4 mm,
+  höchstens 6 cm (dort, wo die Seite vorher kippte; vermutlich die Ursache des alten Mangels „am Saum der Schürze
+  sticht der Rock stellenweise durch").

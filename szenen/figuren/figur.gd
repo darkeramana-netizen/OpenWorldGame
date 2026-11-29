@@ -675,7 +675,7 @@ func _baue_mensch(w: bool) -> bool:
 static func stoff_einrichten(skelett: Skeleton3D) -> SpringBoneSimulator3D:
 	# Ketten aller Stoffteile: Rock, Schürzen, Wappenrock vorn und hinten (rock_0_0 … <Präfix>_<Kette>_<Glied>)
 	var ketten: Array = []      # [Wurzel, Ende]
-	for praefix in ["rock", "schuerze", "lederschuerze", "wvorn", "whinten"]:
+	for praefix in ["rock", "schuerze", "lederschuerze", "wvorn", "whinten", "umhang"]:
 		var c := 0
 		while skelett.find_bone("%s_%d_0" % [praefix, c]) >= 0:
 			var g := 0
@@ -741,7 +741,14 @@ const STOFF_TEILE := {
 	"Lederschuerze": [0.00003, 0.42, 0.105, 0.08, 0.035, "leder"],
 	"Wappenrock": [0.00012, 0.32, 0.105, 0.08, 0.04, "wolle"],
 	"Wappenrock_hinten": [0.00012, 0.32, 0.105, 0.08, 0.04, "wolle"],
+	"Umhang": [0.00015, 0.25, 0.115, 0.09, 0.3, "wolle"],
 }
+## Umhang: haftet nur oben auf den Schultern (bis so weit unter dem Nacken, dann ein Übergang) und liegt an Rumpf und
+## Armen an (Kapseln zusätzlich zu den Beinen)
+const UMHANG_HAFTUNG := [0.07, 0.16]
+## Rumpfkapsel dick genug für Gesäß samt Rock und Wappenrock (sonst sticht der Wappenrock durch den Umhang)
+const UMHANG_KAPSELN := [["pelvis", "spine_03", 0.19], ["spine_03", "neck_01", 0.13], ["upperarm_l", "lowerarm_l", 0.055],
+	["upperarm_r", "lowerarm_r", 0.055]]
 ## Wind am Stoff (EDEN, Stoffart aus STOFF_TEILE): Der Körper schirmt Rock und Schürzen ab, daher nur ein Teil des
 ## Luftdrucks einer frei hängenden Bahn
 const STOFF_WINDSCHATTEN := 0.6
@@ -752,6 +759,7 @@ const STOFF_LAGEN := {
 	"Wappenrock": ["Kettenhemd_rock", "Kittelrock"],
 	"Wappenrock_hinten": ["Kettenhemd_rock", "Kittelrock"],
 	"Kettenhemd_rock": ["Kittelrock"],
+	"Umhang": ["Wappenrock_hinten", "Kettenhemd_rock", "Kittelrock"],
 }
 ## Unter Bahnen hat der Rock eine Aussparung (werkzeuge/mensch_bauen.py, hinter_bahn), unter dem Kettenhemd ist er nur
 ## ein schmaler Streifen: dann bleibt er nah an seinem Platz.
@@ -796,15 +804,28 @@ static func stoff_echt_einrichten(skelett: Skeleton3D) -> Array:
 		# Haftung: oben fest am Körper bis zur Hüfte (oder ab der Oberkante, wenn das Teil erst tiefer beginnt), dann
 		# ein Übergang; der schmale Streifen unter dem Kettenhemd haftet nur oben (sonst kippt er als steifer Ring mit)
 		var rampe := 0.04 if teil == "Kittelrock" and skelett.has_node("Kettenhemd_rock") else 0.12
-		var ok: bool = stoff.call("einrichten_huefte", quelle, huefte, rampe)
+		var fest_bis := huefte
+		if teil == "Umhang":
+			var nacken := skelett.find_bone("neck_01")
+			fest_bis = (skelett.get_bone_global_rest(nacken).origin.y if nacken >= 0 else 1.45) - float(UMHANG_HAFTUNG[0])
+			rampe = UMHANG_HAFTUNG[1]
+		if teil == "Umhang":
+			# der Umhang hängt vom Rücken lotrecht und liegt unten bis gut 20 cm hinter dem Wappenrock: weiter suchen
+			stoff.set("lage_reichweite", 0.25)
+			# grobes Netz (6–9 cm): mehr Abstand, damit keine Masche des Wappenrocks zwischen den Punkten durchsticht
+			stoff.set("lage_abstand", 0.03)
+		var ok: bool = stoff.call("einrichten_huefte", quelle, fest_bis, rampe)
 		if quelle != sichtbar:
 			quelle.visible = false
 		if not ok:
 			stoff.free()
 			sichtbar.visible = true
 			continue
-		for b: Array in [["thigh_l", "calf_l", werte[2]], ["thigh_r", "calf_r", werte[2]],
-				["calf_l", "foot_l", werte[3]], ["calf_r", "foot_r", werte[3]]]:
+		var kapseln: Array = [["thigh_l", "calf_l", werte[2]], ["thigh_r", "calf_r", werte[2]],
+				["calf_l", "foot_l", werte[3]], ["calf_r", "foot_r", werte[3]]]
+		if teil == "Umhang":
+			kapseln += UMHANG_KAPSELN
+		for b: Array in kapseln:
 			stoff.call("kapsel_hinzufuegen", b[0], b[1], b[2])
 		# zu Beginn fern: Teil mit Federknochen sichtbar, der Stoff wartet
 		stoff.visible = false

@@ -31,6 +31,12 @@ func _lauf() -> void:
 		await process_frame
 		Figur.stoff_daten_vorgeben(pfad, skelett)
 		var neu: Array = Figur.stoff_echt_einrichten(skelett)
+		# STOFF_OHNE="Umhang,…": diese Teile weglassen (Vergleich mit einem Stand ohne sie)
+		for weg in OS.get_environment("STOFF_OHNE").split(",", false):
+			for st: Node in neu.duplicate():
+				if String(st.get_meta("quelle")) == weg:
+					neu.erase(st)
+					st.queue_free()
 		for st: MeshInstance3D in neu:
 			st.visible = true
 			# STOFF_STUFE=1: halbe Schrittrate (Abstufung im Modul), zum Messen

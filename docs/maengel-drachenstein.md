@@ -314,6 +314,13 @@ Einzelheiten in `docs/technik-weg.md`.
 - Figurenstoff rechnet ab 6 m oder außer Sicht mit halber Rate (spart etwa 40 %).
 - Umhang als Probe gebaut (Bilder im Bericht); für das Spiel fehlt der Bau im Figurenvorrat.
 
+## Umhänge (29.11.2026)
+
+- Wachen tragen einen Wollumhang (Waidblau), nah als echter Stoff im Wind, fern mit Federknochen. Zur Prüfung im
+  Spiel: Farbe, Länge, Sitz an den Schultern, Bewegung beim Gehen und im Wind.
+- Lagen im Stoffmodul: Die Seite wird jetzt fest bestimmt; das könnte auch das Durchstechen des Rocks am Saum der
+  Schürze beheben (bitte darauf achten).
+
 ## Nächste Schritte
 
 1. Neuer Rundgang (Hoch und Episch) zur Bestätigung von M1–M3, M9, M11, M22, M25–M29.
