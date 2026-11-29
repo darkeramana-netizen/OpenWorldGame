@@ -321,6 +321,15 @@ Einzelheiten in `docs/technik-weg.md`.
 - Lagen im Stoffmodul: Die Seite wird jetzt fest bestimmt; das könnte auch das Durchstechen des Rocks am Saum der
   Schürze beheben (bitte darauf achten).
 
+## Rückmeldung 29.11.2026: Menschen und Kleidung grundlegend überarbeiten
+
+- Körperbau wirkt unnatürlich.
+- Kleidung wirkt wie übereinandergelegte Texturen (keine Stoffdicke, keine Nähte, kein Schnitt).
+- Umhänge kleben am Rücken, mit vielen offenen Stellen.
+- Haare wirken wie Plastik; Bärte sind nur dunkler gemalte Hautstellen.
+- Entscheidung offen: jetzt angehen oder erst die Engine-Module (ORBIT, ANIMA, PATHFINDER, PULSE …) und danach als
+  eigenes Vorhaben „Figuren-Neubau“ (Körper, Kleidung mit Schnitt und Dicke, Haar- und Bartkarten, Umhänge).
+
 ## Nächste Schritte
 
 1. Neuer Rundgang (Hoch und Episch) zur Bestätigung von M1–M3, M9, M11, M22, M25–M29.
