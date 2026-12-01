@@ -308,6 +308,9 @@ func _jemand_kommt(sp: Node3D, spieler_nah: bool) -> bool:
 		return true
 	if _ist_tuerartig():
 		return false
+	var nexus := get_tree().root.get_node_or_null("Nexus")
+	if nexus != null and nexus.aktiv:
+		return nexus.jemand_kommt(global_position, reichweite)
 	for p: Node3D in get_tree().get_nodes_in_group("personen"):
 		if p.visible and p.has_method("unterwegs") and p.unterwegs() and _nah(p, reichweite):
 			return true

@@ -353,6 +353,12 @@ Einzelheiten in `docs/technik-weg.md`.
 - Gesetzlose mit Muskete treffen nur, wenn ihre Kugel wirklich trifft (Deckung hilft); ihr Schuss ist zu hören.
 - Zur Prüfung im Spiel: Schuss auf die Übungspuppe aus 10 und 50 m, Gesetzlose an den Landwegen.
 
+## NEXUS (1.12.2026)
+
+- Ansprechen (E): Es zählt, was man anschaut; durch Wände kann man nichts mehr ansprechen.
+- Bei Regen stellen sich die Leute nebeneinander unter (vorher standen alle auf demselben Punkt).
+- Zur Prüfung im Spiel: Ansprechen in Gedränge (Markt, Wachstube), an Türen; Regen am Markt und im Hof.
+
 ## Nächste Schritte
 
 1. Neuer Rundgang (Hoch und Episch) zur Bestätigung von M1–M3, M9, M11, M22, M25–M29.

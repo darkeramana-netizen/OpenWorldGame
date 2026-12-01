@@ -550,3 +550,25 @@ des Spielers ein gerader Strahl ohne Flugzeit (Treffer sofort, bis 80 m), der Sc
 Nächste Stufen: Durchschlag (Stoff, Bretter, Laub) und Abpraller an Stein, Einschläge sichtbar (Staub, Splitter),
 Pistolen und Flinten (Schrot), Pfeile und Wurfgeschosse; danach Körper (Fässer, Karren) und Trefferzonen am Körper.
 
+## NEXUS Stufe 1: Grundlage der Interaktion (1.12.2026)
+
+Engine-Modul nach `custodum-engine/docs/architektur.md` (Abschnitt 13). Gemessen in Drachenstein: 31 Türen und Tore,
+193 Personen, 183 ansprechbare Dinge. Vorher fragte jede Tür alle 0,25 s alle Personen ab (alle Türen einmal: 2,9 ms),
+das Ziel des Spielers war das Nächste in Reichweite (auch hinter ihm oder hinter einer Wand), und wer sich bei Regen
+unterstellte, ging zum selben Punkt wie alle anderen (Abstand 0,00 m).
+
+- **Kern** (`src/nexus`): Register im Raster, Zielwahl nach Blick, Nähe-Abfragen, Platzvergabe mit Mindestabstand.
+- **Im Spiel** (Autoload `Nexus`, `autoload/nexus.gd`):
+  - Ziel des Spielers: was er anschaut (Kegel von 70° um den Blick der Kamera, ganz nah auch seitlich) und sehen
+    kann (Strahl von den Augen); schaut er auf nichts, das Nächste, das er sehen kann.
+  - Türen (`fluegel.gd`): „Kommt jemand?“ über das Raster (alle Türen zusammen wenige µs).
+  - Unterstellen (`person.gd`): jeder bekommt einen eigenen Platz unter dem Dach (0,8 m Abstand, begehbar und
+    gedeckt laut PATHFINDER); der Platz wird frei, sobald er weitergeht.
+  - Ohne Bibliothek oder mit `NEXUS_AUS=1` wie bisher.
+- **Test**: `tests/test_nexus.gd` (Ziel nach Blick, nicht durch die Wand, Ersatzziel; Tür mit gehender und stehender
+  Person; sechs Leute bei Regen unter einem Dach, kleinster Abstand 0,7 m); in der Engine `tests/nexus` (15).
+
+Nächste Stufen: Angebote der Dinge für Leute (Bank, Brunnen, Werkbank, Marktstand) mit Belegung und Ablauf
+(hingehen, ausrichten, Handlung, Dauer), Zustände (offen, verschlossen, kaputt) mit Speicherung, Werkzeuge und
+Gegenstände in der Hand, Tiere an Tränke und Futter.
+

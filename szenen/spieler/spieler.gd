@@ -281,14 +281,19 @@ func _zeige_kordel() -> void:
 ## Sucht das nächste ansprechbare Objekt in Reichweite.
 ## Bewusst über den Abstand statt über einen Area3D-Bereich: Die Physik-Engine Jolt
 ## (Standard seit Godot 4.6) meldet StaticBody3D in Bereichen nicht.
+## Mit NEXUS (autoload/nexus.gd): was die Figur anschaut und sehen kann, sonst das Nächste, das sie sehen kann.
 func _aktualisiere_ziel() -> void:
 	var naechstes: Node3D = null
-	var beste_distanz := reichweite * reichweite
-	for kandidat: Node3D in get_tree().get_nodes_in_group("interagierbar"):
-		var distanz := global_position.distance_squared_to(kandidat.global_position)
-		if distanz < beste_distanz:
-			beste_distanz = distanz
-			naechstes = kandidat
+	if Nexus.aktiv:
+		var blick := -_kamera_drehpunkt.global_basis.z
+		naechstes = Nexus.ziel_fuer(self, blick, reichweite)
+	else:
+		var beste_distanz := reichweite * reichweite
+		for kandidat: Node3D in get_tree().get_nodes_in_group("interagierbar"):
+			var distanz := global_position.distance_squared_to(kandidat.global_position)
+			if distanz < beste_distanz:
+				beste_distanz = distanz
+				naechstes = kandidat
 	if naechstes != ziel:
 		ziel = naechstes
 		ziel_gewechselt.emit(ziel)

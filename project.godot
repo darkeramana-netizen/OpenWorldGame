@@ -30,6 +30,7 @@ Zellwelt="*res://autoload/zellwelt.gd"
 Grafik="*res://autoload/grafik.gd"
 Klang="*res://autoload/klang.gd"
 Kinetic="*res://autoload/kinetic.gd"
+Nexus="*res://autoload/nexus.gd"
 
 [display]
 

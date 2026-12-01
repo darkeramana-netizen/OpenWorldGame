@@ -80,6 +80,7 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	Anima.abmelde(self)
+	Nexus.platz_frei(self)
 
 
 static func _schluessel(v: Vector3) -> Vector2i:
@@ -493,6 +494,8 @@ func anima_handlung(e: Dictionary) -> void:
 		return
 	var alt := _handlung
 	_handlung = String(e["handlung"])
+	if alt == "unterstellen" and _handlung != "unterstellen":
+		Nexus.platz_frei(self)
 	var ziel: Vector3 = e["ziel"]
 	var wache: bool = $Figur.beruf in ["wache", "ritter"]
 	var jetzt := Time.get_ticks_msec() / 1000.0
@@ -528,7 +531,7 @@ func anima_handlung(e: Dictionary) -> void:
 				if randf() < 0.5:
 					_zurufen(["Das schüttet ja!", "Schnell ins Trockene.", "Verdammter Regen."][randi() % 3], 2.0)
 				$Figur.haltung = ""
-				_gehe_zu(dach, 1.6)
+				_gehe_zu(Nexus.platz(self, dach), 1.6)   # eigener Platz unter dem Dach (NEXUS)
 		"ablauf":
 			if alt in ["warnen", "eilen"] and wache and haltung != "schwert" and _ziel_eintrag.get("haltung", "") != "schwert":
 				$Figur.haltung = ""
