@@ -560,8 +560,12 @@ unterstellte, ging zum selben Punkt wie alle anderen (Abstand 0,00 m).
 - **Kern** (`src/nexus`): Register im Raster, Zielwahl nach Blick, Nähe-Abfragen, Platzvergabe mit Mindestabstand.
 - **Im Spiel** (Autoload `Nexus`, `autoload/nexus.gd`):
   - Ziel des Spielers: was er anschaut (Kegel von 70° um den Blick der Kamera, ganz nah auch seitlich) und sehen
-    kann (Strahl von den Augen); schaut er auf nichts, das Nächste, das er sehen kann.
-  - Türen (`fluegel.gd`): „Kommt jemand?“ über das Raster (alle Türen zusammen wenige µs).
+    kann (Strahl von den Augen); schaut er auf nichts, das Nächste, das er sehen kann. Die Kandidaten sammelt
+    `nexus.gd` frisch aus der Gruppe (sonst wären Personen, die gerade versetzt wurden, bis zu einer Sekunde am alten
+    Ort), NEXUS wertet sie und prüft die Sicht (zusammen etwa 0,04 ms je Bild).
+  - Türen (`fluegel.gd`): „Kommt jemand?“ über das Raster: alle 31 Türen einmal 0,16 ms statt 2,9 ms. Das Register
+    kostet dafür etwa 1 ms je Sekunde für den Abgleich (einmal je Sekunde und sofort bei Änderungen der Gruppen oder
+    der Szene) und 0,1 ms zehnmal je Sekunde für die Orte der Personen nahe der Kamera.
   - Unterstellen (`person.gd`): jeder bekommt einen eigenen Platz unter dem Dach (0,8 m Abstand, begehbar und
     gedeckt laut PATHFINDER); der Platz wird frei, sobald er weitergeht.
   - Ohne Bibliothek oder mit `NEXUS_AUS=1` wie bisher.
