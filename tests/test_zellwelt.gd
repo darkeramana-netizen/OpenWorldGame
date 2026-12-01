@@ -1,6 +1,7 @@
 extends SceneTree
 ## Tests für den Nachlader der Zellen (autoload/zellwelt.gd) mit Probe-Inhalten: Laden nach Abstand, nah zuerst,
-## Zeitbudget je Bild, Entladen erst mit Puffer, Vorladen von Dateien im Hintergrund, Abschalten, freigegebene Knoten.
+## Zeitbudget je Bild, Entladen erst mit Puffer, Vorladen von Dateien im Hintergrund, Abschalten, freigegebene Knoten;
+## mit dem Planer aus dem Engine-Modul ORBIT dazu Vorausschau und teure Aufbauten (ORBIT_GDSCRIPT=1: altes Verfahren).
 ## Starten: godot --headless --path . --script res://tests/test_zellwelt.gd
 
 const DATEI := "res://icon.svg"
@@ -132,6 +133,36 @@ func _initialize() -> void:
 	Z.pruefe_sofort()
 	await bilder(2)
 	pruefe(true, "Freigegebener Inhalt ohne Fehler übergangen")
+
+	# ORBIT (Engine-Modul): Vorausschau entlang der Bewegung, teure Aufbauten, Zahlen
+	if Z.orbit != null:
+		pruefe(Z.zahlen()["planer"] == "ORBIT", "Planer: ORBIT aus dem Engine-Modul")
+		reihenfolge.clear()
+		var voraus := probe("Voraus", 7065, 7000)       # Rand 60 m vor dem Beobachter
+		var hinten := probe("Hinten", 6935, 7000)       # gleich weit dahinter
+		Z.melde(voraus)
+		Z.melde(hinten)
+		Z.ziel_position = Vector3(7000, 0, 7000)
+		Z.ziel_geschwindigkeit = Vector3(10, 0, 0)      # 2 s voraus: 20 m
+		Z.pruefe_sofort()
+		await bilder(2)
+		pruefe(voraus.gebaut and not hinten.gebaut, "Vorausschau: in Fahrtrichtung schon geladen, dahinter nicht")
+		Z.ziel_geschwindigkeit = null
+		var teuer: Array[Probe] = []
+		for i in 4:
+			var p := probe("T%d" % i, 8000 + i * 3, 8000, 50.0, 6.0)
+			teuer.append(p)
+			Z.melde(p)
+		Z.ziel_position = Vector3(8000, 0, 8000)
+		Z.ziel_geschwindigkeit = Vector3.ZERO
+		Z.pruefe_sofort()
+		await process_frame
+		await process_frame
+		var je_bild := teuer.filter(func(p: Probe) -> bool: return p.gebaut).size()
+		pruefe(je_bild <= 2, "Teure Aufbauten (6 ms, Budget 3 ms): einer je Bild, kein zweiter am Ende (%d nach 2 Bildern)" % je_bild)
+		await bilder(4)
+		pruefe(teuer.all(func(p: Probe) -> bool: return p.gebaut), "Trotzdem nach wenigen Bildern alle gebaut")
+		Z.ziel_geschwindigkeit = null
 
 	# Abgeschaltet: sofort gebaut
 	Z.aus = true

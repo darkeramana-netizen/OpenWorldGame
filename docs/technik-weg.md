@@ -471,3 +471,14 @@ statt des Shaders `fahne.gdshader`), Umhänge und Mäntel, Abstufung nach Entfer
   Unterlage liegen. Wirkung auf die übrigen Lagen (Schürze, Wappenrock, Kettenhemd-Schoß): im Mittel 0,4 mm,
   höchstens 6 cm (dort, wo die Seite vorher kippte; vermutlich die Ursache des alten Mangels „am Saum der Schürze
   sticht der Rock stellenweise durch").
+
+## ORBIT Stufe 1: Planer für das Nachladen (1.12.2026)
+
+Engine-Modul nach `custodum-engine/docs/architektur.md` (Abschnitt 5). Stufe 1 übernimmt die Entscheidungen der
+Zellwelt (`autoload/zellwelt.gd`): was geladen sein soll, in welcher Reihenfolge, was vorgeladen und was frei wird.
+Einzelheiten und Messung in `docs/05-phase2-zellen.md` (Schritt 3a). Tests: `custodum-engine/tests/orbit/` (19
+Prüfungen ohne Godot), `tests/test_zellwelt.gd` (mit ORBIT und mit `ORBIT_GDSCRIPT=1`).
+
+Nächste Stufen für ORBIT: Regionen ohne Ladebildschirm aneinanderhängen (zusammenhängende Welt), Fernmodelle (HLOD)
+für Burg und Städte, Spielstand je Zelle, Speicherbudget mit echten Messwerten je Zelle (heute nur grob über den
+statischen Speicher).

@@ -106,6 +106,27 @@ immer geladen.
      aus dem Cache und ohne eine geladene Zelle: dieselben Bäume).
      Container, ohne Grafik: erstes Bild nach dem Laden 950 ms ohne und 341 ms mit Baum-Cache, bis 5 Bilder 9,6 statt
      9,2 s.
+3a. ✔ **Planer im Engine-Modul ORBIT** (1.12.2026, `custodum-engine/src/orbit`, Klasse `OrbitPlaner`): Die Zellwelt
+   lädt und baut weiter selbst, entscheidet aber nicht mehr; das tut ORBIT (reines C++ ohne Godot, eigener Test).
+   Neu gegenüber dem bisherigen Verfahren: Vorausschau entlang der Bewegung (2 s: lädt voraus, gibt Angesteuertes
+   nicht frei), Blickrichtung (vor der Kamera bis 15 % früher), Vorrang je Inhalt (`zell_vorrang()`), Zeitbudget mit
+   gelernten Aufbaukosten (startet am Ende eines Bildes keinen teuren Aufbau mehr), wahlweise Speicherbudget. Ohne
+   Bibliothek oder mit `ORBIT_GDSCRIPT=1` gilt das bisherige Verfahren.
+
+   Container, ohne Grafik, Stadtstrecke Markt → Palas, Baucache warm:
+
+   | | bisher (GDScript) | ORBIT |
+   |---|---|---|
+   | Bilder je Sekunde in der Fahrt | 96,9 | 101,9 |
+   | Frame p50 / p95 | 9,4 / 17,4 ms | 8,8 / 16,6 ms |
+   | Hänger > 50 ms | 19 | 18 |
+   | Zellen gebaut / freigegeben | 129 / 41 | 143 / 55 |
+   | längster Aufbau einer Zelle | 8,0 ms | 8,4 ms |
+   | spielbar nach | 12,0 s | 12,0 s |
+
+   Kein messbarer Unterschied auf dieser Strecke (alle Zellaufbauten zusammen kosten in der ganzen Fahrt etwa 0,1 s;
+   die Hänger kommen nicht von den Zellen). ORBIT lädt etwas mehr, weil es in Laufrichtung früher lädt. Der Nutzen
+   zeigt sich erst mit mehr und teurerem Inhalt (zusammenhängende Welt) und schneller Bewegung (Pferd, Reise).
 4. **Spielstand je Zelle** für veränderliche Dinge.
 5. **Fernmodelle** für Burg, Gravecrest und Gravemarch, danach auch diese in Zellen.
 6. **Entscheidung** zusammenhängende Welt ja oder nein.
