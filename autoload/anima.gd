@@ -80,6 +80,11 @@ func laerm(ort: Vector3, art: String) -> void:
 	if _laerm_zuletzt.get(schl, -1) == Engine.get_process_frames():
 		return
 	_laerm_zuletzt[schl] = Engine.get_process_frames()
+	# Orte sofort nachführen (sonst bis 0,25 s alt; frisch Hingestellte stünden noch am Ort der Anmeldung)
+	for id: int in _personen:
+		var p: Variant = _personen[id]
+		if is_instance_valid(p):
+			leiter.ort_setzen(id, (p as Node3D).global_position)
 	var gedaempft := {}
 	var welt := get_viewport().find_world_3d() if get_viewport() != null else null
 	if welt != null:
