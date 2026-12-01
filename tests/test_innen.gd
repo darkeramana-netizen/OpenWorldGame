@@ -121,6 +121,10 @@ func _initialize() -> void:
 	SP.neues_spiel("Ansel")
 	await scene_changed
 	for i in 5: await process_frame
+	# Ladevorhang abwarten (unter Last dauert der Aufbau länger; solange ist die Eingabe gesperrt)
+	var bis := Time.get_ticks_msec() + 180000
+	while S.eingabe_gesperrt and Time.get_ticks_msec() < bis:
+		await process_frame
 	var turm = current_scene.get_node("SchwarzerBergfried")
 	var mitte: Vector3 = turm.global_position
 	var winkel: float = turm.treppen_winkel
