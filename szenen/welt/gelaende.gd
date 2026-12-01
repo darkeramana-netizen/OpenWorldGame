@@ -216,14 +216,37 @@ func _markiere_loecher() -> void:
 				_loch[iz * breite + ix] = 1
 
 
+## Mit ATLAS (Engine-Modul, Klasse AtlasGelaende; docs/technik-weg.md) entstehen die Kacheln in C++ und bekommen
+## Detailstufen: innen jeder 2., 4., 8. Rasterpunkt, der Rand der Kachel bleibt voll (kein Spalt zum Nachbarn). Je
+## Stufe ist der größte Höhenfehler gemessen; Godot nimmt sie erst, wenn dieser Fehler auf dem Bild unter einem Pixel
+## liegt (rendering/mesh_lod/lod_change/threshold_pixels). Kacheln mit Loch haben keine Stufen, Kacheln mit genauen
+## Schnitten baut weiter dieses Skript. Ohne Bibliothek oder mit ATLAS_AUS=1 alles wie bisher.
 func _baue_kacheln() -> void:
+	var atlas: RefCounted = null
+	if ClassDB.class_exists("AtlasGelaende") and OS.get_environment("ATLAS_AUS") == "":
+		atlas = ClassDB.instantiate("AtlasGelaende")
+		if not atlas.setze(_hoehen, _loch, breite, tiefe, abstand, ursprung):
+			atlas = null
 	for kz in range(0, tiefe - 1, KACHEL):
 		for kx in range(0, breite - 1, KACHEL):
+			var nx := mini(KACHEL, breite - 1 - kx)
+			var nz := mini(KACHEL, tiefe - 1 - kz)
 			var kachel := MeshInstance3D.new()
 			kachel.name = "Kachel_%d_%d" % [kx / KACHEL, kz / KACHEL]
-			kachel.mesh = _kachel_mesh(kx, kz, mini(KACHEL, breite - 1 - kx), mini(KACHEL, tiefe - 1 - kz))
+			if atlas != null and not _hat_schnitt(kx, kz, nx, nz):
+				kachel.mesh = atlas.kachel_mesh(kx, kz, nx, nz, true)
+			else:
+				kachel.mesh = _kachel_mesh(kx, kz, nx, nz)
 			kachel.material_override = material
 			add_child(kachel)
+
+
+func _hat_schnitt(x0: int, z0: int, nx: int, nz: int) -> bool:
+	var kachel_rahmen := Rect2(ursprung.x + x0 * abstand, ursprung.y + z0 * abstand, nx * abstand, nz * abstand)
+	for sch: Array in _schnitt_ecken():
+		if (sch[2] as Rect2).intersects(kachel_rahmen):
+			return true
+	return false
 
 
 func _kachel_mesh(x0: int, z0: int, nx: int, nz: int) -> ArrayMesh:
