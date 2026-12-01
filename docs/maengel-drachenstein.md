@@ -346,6 +346,13 @@ Einzelheiten in `docs/technik-weg.md`.
 - Bekannt: Lange Röcke sind gehäutet, nicht Stoff; steht ein Bein tiefer, sieht man darunter das Bein (gehört zum
   Figuren-Neubau).
 
+## KINETIC (1.12.2026)
+
+- Die Musketenkugel fliegt: Auf weite Entfernung muss man höher halten (100 m: knapp 40 cm), Wind versetzt die
+  Kugel, der Treffer kommt nach der Flugzeit. Fernschüsse wirken schwächer.
+- Gesetzlose mit Muskete treffen nur, wenn ihre Kugel wirklich trifft (Deckung hilft); ihr Schuss ist zu hören.
+- Zur Prüfung im Spiel: Schuss auf die Übungspuppe aus 10 und 50 m, Gesetzlose an den Landwegen.
+
 ## Nächste Schritte
 
 1. Neuer Rundgang (Hoch und Episch) zur Bestätigung von M1–M3, M9, M11, M22, M25–M29.

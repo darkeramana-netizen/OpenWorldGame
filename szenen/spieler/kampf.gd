@@ -18,7 +18,6 @@ const ANGRIFFE := {
 	"bajonett": [28.0, 2.8, 0.3, 1.0],
 }
 const SCHUSS_SCHADEN := 90.0
-const SCHUSS_WEITE := 80.0
 ## Ein Block mit dem Säbel fängt drei Viertel eines Hiebs von vorn ab, gegen Kugeln hilft er nicht.
 const BLOCK_FAKTOR := 0.25
 
@@ -160,15 +159,18 @@ func _schiessen() -> void:
 	var kamera := get_viewport().get_camera_3d()
 	var von := kamera.global_position
 	var richtung := -kamera.global_basis.z
-	var abfrage := PhysicsRayQueryParameters3D.create(von, von + richtung * SCHUSS_WEITE, 1 | 4)
-	abfrage.exclude = [_spieler.get_rid()]
-	var treffer_info := _spieler.get_world_3d().direct_space_state.intersect_ray(abfrage)
+	# KINETIC: die Kugel fliegt (Fall, Luftwiderstand, Wind, Streuung); Treffer nach der Flugzeit
+	Kinetic.schiessen(von, richtung, "muskete", _spieler, 1 | 4, 0.0, _kugel_trifft)
 	Spielstand.meldung.emit("Der Schuss kracht. Pulverdampf hängt in der Luft.")
 	_klang("schuss", 6.0, Vector3.INF, 300.0)
 	get_tree().call_group("personen", "hoere_laerm", _spieler.global_position, "schuss")
-	if treffer_info and treffer_info.collider.has_method("treffer"):
-		treffer_info.collider.treffer(SCHUSS_SCHADEN, _spieler, "schuss")
 	zustand_geaendert.emit()
+
+
+## Die Kugel des Spielers kommt an (ziel null: sie traf nichts); die Wirkung hängt von der Restenergie ab
+func _kugel_trifft(ziel: Object, _ort: Vector3, energie: float) -> void:
+	if ziel != null and ziel.has_method("treffer") and is_instance_valid(_spieler):
+		ziel.treffer(SCHUSS_SCHADEN * maxf(Kinetic.wirkung(energie), 0.25), _spieler, "schuss")
 
 
 ## Die Figur wird getroffen. art: "hieb", "bajonett" oder "schuss".

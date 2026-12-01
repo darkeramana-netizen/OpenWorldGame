@@ -530,3 +530,23 @@ die Animation sie setzte: auf Treppen und Stufen hing ein Fuß in der Luft oder 
 Nächste Stufen: Schritte auf Treppen planen (Fußziele auf Stufen statt nur Bodenhöhe), Hände an Geländer und Türen,
 Blick zu Personen und Lärm, Gewicht beim Tragen, Tiere (Vierbeiner) mit derselben IK.
 
+## KINETIC Stufe 1: Außenballistik (1.12.2026)
+
+Engine-Modul nach `custodum-engine/docs/architektur.md` (Abschnitt 10). Eigene Technik nur, wo sie gegenüber der
+Physik von Godot einen Mehrwert hat: Godot rechnet Körper und Kollisionen, aber keine Geschosse. Vorher war der Schuss
+des Spielers ein gerader Strahl ohne Flugzeit (Treffer sofort, bis 80 m), der Schuss der Gesetzlosen ein Würfelwurf.
+
+- **Kern** (`src/kinetic`): Rundkugel unter Schwerkraft und Luftwiderstand (Beiwert über der Machzahl), Luftdichte
+  aus Temperatur und Höhe, Wind, Streuung des glatten Laufs. Musketenkugel um 1750 (Kaliber .75, Kugel 17,5 mm,
+  31,8 g, 420 m/s, Streuung 4 mrad): auf 100 m 289 m/s, 1330 J, 37 cm Fall, 0,29 s Flugzeit; auf 200 m 1,9 m Fall.
+- **Im Spiel** (Autoload `Kinetic`, `autoload/kinetic.gd`): Spieler und Gesetzlose schießen über KINETIC; Temperatur
+  und Wind kommen von EDEN. Der Treffer kommt nach der Flugzeit, die Wirkung nach der Restenergie (volle Wirkung bis
+  etwa 75 m). Die Gesetzlosen legen auf die Brust an; ihr Zielfehler (30 mrad, gegen ein laufendes Ziel mehr) ergibt
+  auf 10 m etwa 60 %, auf 25 m gut 20 % Treffer. Ihr Schuss ist jetzt zu hören, und die Leute reagieren darauf.
+  Ohne Bibliothek oder mit `KINETIC_AUS=1` ein gerader Strahl.
+- **Test**: `tests/test_kinetic.gd` (Scheibe in 100 m: Flugzeit, Fall, Restenergie; Seitenwind; der Schütze trifft
+  sich nicht; Trefferquote auf einen Mann); in der Engine `tests/kinetic` (18).
+
+Nächste Stufen: Durchschlag (Stoff, Bretter, Laub) und Abpraller an Stein, Einschläge sichtbar (Staub, Splitter),
+Pistolen und Flinten (Schrot), Pfeile und Wurfgeschosse; danach Körper (Fässer, Karren) und Trefferzonen am Körper.
+

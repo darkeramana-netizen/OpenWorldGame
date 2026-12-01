@@ -24,6 +24,9 @@ const SCHUSS_SCHADEN := 40.0
 const ZIELZEIT := 1.6
 const NACHLADEZEIT := 8.0
 const SCHUSSWEITE := 28.0
+## Zielfehler beim Anlegen (rad, je Achse); gegen ein laufendes Ziel kommt mehr hinzu
+const ZIELFEHLER := 0.03
+const ZIELFEHLER_LAUF := 0.03
 
 var leben: float
 var besiegt: bool = false
@@ -209,10 +212,28 @@ func _hole_aus(werte: Array) -> void:
 func _feuern(spieler: Node3D, d: float) -> void:
 	_geladen = false
 	_nachladen = NACHLADEZEIT
+	# KINETIC: angelegt auf die Brust; der Zielfehler eines hastigen Schützen (gut 2 Grad) und ein laufendes Ziel
+	# streuen die Kugel, dazu die Streuung des Laufs. Getroffen ist, wen die Kugel wirklich trifft.
 	var schnell: bool = Vector2(spieler.velocity.x, spieler.velocity.z).length() > 5.0
-	var chance := clampf(0.85 - d * 0.02 - (0.25 if schnell else 0.0), 0.15, 0.9)
-	if randf() < chance:
-		spieler.treffer(SCHUSS_SCHADEN, self, "schuss")
+	var muendung := global_position + Vector3.UP * 1.45
+	var ziel: Vector3 = spieler.global_position + Vector3.UP * 1.25
+	var fehler := ZIELFEHLER + (ZIELFEHLER_LAUF if schnell else 0.0)
+	Kinetic.schiessen(muendung, ziel - muendung, "muskete", self, 1 | 2, fehler, _kugel_trifft.bind(spieler))
+	_klang_schuss(muendung)
+	get_tree().call_group("personen", "hoere_laerm", muendung, "schuss")
+
+
+func _kugel_trifft(ziel: Object, _ort: Vector3, energie: float, spieler: Node3D) -> void:
+	if not is_instance_valid(spieler):
+		return
+	if ziel == spieler:
+		spieler.treffer(SCHUSS_SCHADEN * maxf(Kinetic.wirkung(energie), 0.25), self, "schuss")
 		Spielstand.meldung.emit("Ein Schuss! Die Kugel trifft dich.")
 	else:
 		Spielstand.meldung.emit("Ein Schuss! Die Kugel pfeift an dir vorbei.")
+
+
+func _klang_schuss(ort: Vector3) -> void:
+	var klang := get_node_or_null("/root/Klang")
+	if klang != null:
+		klang.spiele("schuss", ort, 6.0, 300.0)
