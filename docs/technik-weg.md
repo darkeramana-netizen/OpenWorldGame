@@ -511,3 +511,22 @@ Reaktionen standen verstreut in `person.gd`.
 
 Nächste Stufen: Gegner und Tiere auf PATHFINDER (Verfolgen um Ecken, Herden), ANIMA Social (Gespräche, Gruppen),
 Tagesabläufe mit Bedürfnissen statt fester Wegpunkte, Laufkarte vorab für die ganze Region (Baucache füllen).
+
+## PULSE Stufe 1: Körper auf dem Boden (1.12.2026)
+
+Engine-Modul nach `custodum-engine/docs/architektur.md` (Abschnitt 8). Vorher standen die Füße der Leute dort, wohin
+die Animation sie setzte: auf Treppen und Stufen hing ein Fuß in der Luft oder steckte in der Stufe, am Hang im Boden.
+
+- **Kern** (`src/pulse`): Zwei-Knochen-IK je Bein (Knie in der Beugeebene der Animation), das Becken sinkt um den
+  tieferen Fuß, stehende Füße legen sich auf die Bodenneigung, das Schwungbein bleibt, wie die Animation es führt.
+  Dazu eine leichte Körperneigung in Richtung der Beschleunigung (Anfahren, Bremsen, Kurven).
+- **Im Spiel** (`szenen/figuren/figur.gd`): Modifikator `PulseKoerper` am Skelett der realistischen Menschen, nach
+  der Haltung; aktiv nur bis 25 m vom Beobachter (je Figur und Bild zwei Strahlen und etwas Rechnung). Ohne
+  Bibliothek oder mit `PULSE_AUS=1` wie bisher.
+- **Test**: `tests/test_pulse.gd` (Person an einer Stufe von 20 cm: beide Knöchel 7–8 cm über ihrem Boden, ohne PULSE
+  steckt der obere Fuß 13 cm tiefer; am Hang von 15° beide Füße auf dem Boden); in der Engine `tests/pulse` (14).
+  Probebild lokal: `tests/_pulse_bild.gd`.
+
+Nächste Stufen: Schritte auf Treppen planen (Fußziele auf Stufen statt nur Bodenhöhe), Hände an Geländer und Türen,
+Blick zu Personen und Lärm, Gewicht beim Tragen, Tiere (Vierbeiner) mit derselben IK.
+

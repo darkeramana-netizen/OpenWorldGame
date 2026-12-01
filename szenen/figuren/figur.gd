@@ -107,6 +107,9 @@ var _wartet_auf_koerper := false   # realistischer Körper lädt noch im Hinterg
 static var _modell_mats := {}
 static var _koepfe := {}
 var _anim: AnimationPlayer
+## Füße, Becken und Neigung über PULSE (nah; PULSE_NAH)
+var _pulse: SkeletonModifier3D = null
+const PULSE_NAH := 25.0
 var _modell: Node3D
 var _name_text := ""
 var _bau_geplant := false
@@ -204,6 +207,7 @@ func _baue() -> void:
 	_teile.clear()
 	_modell = null
 	_anim = null
+	_pulse = null
 	_blick = null
 	_stoff = null
 	_stoff_echt = []
@@ -629,6 +633,12 @@ func _baue_mensch(w: bool) -> bool:
 	haltung_mod.name = "Haltung"
 	skelett.add_child(haltung_mod)
 	skelett.move_child(haltung_mod, 0)
+	# Füße auf den echten Boden, Becken, Neigung (Engine-Modul PULSE), gleich nach der Haltung
+	if ClassDB.class_exists("PulseKoerper") and OS.get_environment("PULSE_AUS") == "" and skelett.find_bone("thigh_l") >= 0:
+		_pulse = ClassDB.instantiate("PulseKoerper")
+		_pulse.name = "Pulse"
+		skelett.add_child(_pulse)
+		skelett.move_child(_pulse, 1)
 	_stoff = stoff_einrichten(skelett)
 	# echter Stoff erst nah (_stoff_umschalten): spart Einrichtung und Speicher für alle Figuren in der Ferne
 	_stoff_skelett = skelett if ClassDB.class_exists("Stoff") and OS.get_environment("STOFF_AUS") == "" else null
@@ -1539,6 +1549,11 @@ func _spiele_animation(delta: float) -> void:
 			_stoff_umschalten(d)
 		if _stoff != null and not _stoff_nah:
 			_stoff.active = d < 30.0      # schwingender Stoff nur nah
+		if _pulse != null:
+			var nah := d < PULSE_NAH
+			if nah and not _pulse.active:
+				_pulse.call("zuruecksetzen")
+			_pulse.active = nah
 		n = 0
 		for stufe: Array in ANIM_STUFEN:
 			if d < float(stufe[0]):

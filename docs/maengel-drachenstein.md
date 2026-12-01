@@ -338,6 +338,14 @@ Einzelheiten in `docs/technik-weg.md`.
 - Der erste Besuch einer Gegend vermisst die Laufkarte im Hintergrund (1 ms je Bild); bis dahin gehen die Leute
   dort wie bisher gerade.
 
+## PULSE (1.12.2026)
+
+- Füße der Leute stehen auf Stufen, Treppen und Hängen auf dem Boden (nicht mehr in der Luft oder im Boden); das
+  Becken senkt sich, stehende Füße liegen auf der Neigung. Leichte Körperneigung beim Anfahren und Bremsen.
+- Zur Prüfung im Spiel: Leute auf den Mauertreppen, an Bordsteinen und am Burgberg; Wachen auf Stufen.
+- Bekannt: Lange Röcke sind gehäutet, nicht Stoff; steht ein Bein tiefer, sieht man darunter das Bein (gehört zum
+  Figuren-Neubau).
+
 ## Nächste Schritte
 
 1. Neuer Rundgang (Hoch und Episch) zur Bestätigung von M1–M3, M9, M11, M22, M25–M29.
