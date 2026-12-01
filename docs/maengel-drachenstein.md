@@ -359,6 +359,12 @@ Einzelheiten in `docs/technik-weg.md`.
 - Bei Regen stellen sich die Leute nebeneinander unter (vorher standen alle auf demselben Punkt).
 - Zur Prüfung im Spiel: Ansprechen in Gedränge (Markt, Wachstube), an Türen; Regen am Markt und im Hof.
 
+## ATLAS (1.12.2026)
+
+- Gelände lädt schneller (die Kacheln entstehen in C++), weit hinten werden ebene Flächen gröber gezeichnet, ohne dass
+  es auf dem Bild zu sehen ist (Fehler unter einem Pixel, kein Spalt zwischen Kacheln).
+- Zur Prüfung im Spiel: Blick über das Land vom Bergfried und vom Pass, auf Spalten oder springende Hügel achten.
+
 ## Nächste Schritte
 
 1. Neuer Rundgang (Hoch und Episch) zur Bestätigung von M1–M3, M9, M11, M22, M25–M29.

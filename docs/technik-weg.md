@@ -576,3 +576,29 @@ Nächste Stufen: Angebote der Dinge für Leute (Bank, Brunnen, Werkbank, Marktst
 (hingehen, ausrichten, Handlung, Dauer), Zustände (offen, verschlossen, kaputt) mit Speicherung, Werkzeuge und
 Gegenstände in der Hand, Tiere an Tränke und Futter.
 
+## ATLAS Stufe 1: Geländekacheln mit Detailstufen (1.12.2026)
+
+Engine-Modul nach `custodum-engine/docs/architektur.md` (Abschnitt 8). Terrain3D bleibt als Schalter (gemessen:
+Gewinn 1 bis 2 %, siehe `docs/03-messgrundlage.md`); ATLAS verbessert das eigene Gelände dort, wo es kostet.
+
+Vorher baute `gelaende.gd` die 140 Kacheln von Drachenstein (881 × 581 Punkte zu 2,5 m, gut 1 Mio. Dreiecke) in
+GDScript: 1,6 s im Container bei jedem Laden der Region (auf dem Referenzrechner der größte Teil der 0,66 s des
+Geländes). Und jede Kachel wurde in voller Auflösung gezeichnet, auch weit hinten.
+
+- **Kern** (`src/atlas`): Höhenfeld und Kachelbau wie im Skript (gleiche Punkte, Normalen, Dreiecke, Löcher), dazu
+  Detailstufen mit jedem 2., 4., 8. Punkt. Der Rand jeder Kachel bleibt voll, darum passen Nachbarn in jeder
+  Kombination ohne Spalt. Je Stufe wird der größte Höhenfehler gemessen und als Schlüssel ins Mesh gelegt: Godot
+  nimmt die Stufe erst, wenn dieser Fehler auf dem Bild unter einem Pixel liegt. Das Bild ändert sich also nicht;
+  Kacheln mit Felswänden behalten ihre volle Auflösung bis weit hinaus, ebene Kacheln werden früh grob. Kacheln mit
+  Loch (Tunnel) haben keine Stufen, Kacheln mit genauen Schnitten (Abgänge) baut weiter das Skript.
+- **Im Spiel**: `gelaende.gd` baut die Kacheln über `AtlasGelaende`; Kollision, `hoehe_bei()` und alles, was auf den
+  Boden gesetzt wird, bleiben unverändert (volle Auflösung). Ohne Bibliothek oder mit `ATLAS_AUS=1` wie bisher.
+- **Gemessen** (Container): Kacheln bauen 1.603 ms → 99 ms. Vergleichsbild Drachenstein von oben (Software-Grafik):
+  11,70 → 11,24 Mio. Dreiecke je Bild (−0,46 Mio., der Rest sind Bauten und Pflanzen); Bildvergleich ohne
+  Unterschied am Gelände (Abweichungen nur bei Laub, Wasser und Ackerfurchen durch Wind und Zeitpunkt).
+- **Test**: `tests/test_atlas.gd` (volle Auflösung gleich dem Skript in fünf Kacheln mit Loch und Rand, alle Stufen
+  aller Kacheln dicht, Mesh mit drei Stufen, Höhenabfragen gleich, Bauzeit); in der Engine `tests/atlas` (17).
+
+Nächste Stufen: Kollision und Verdecker ebenfalls in C++ (zusammen 170 ms), Gelände in Kacheln nachladen (mit ORBIT),
+Felsen und Überhänge als eigene Formen, Übergänge zwischen Gelände und Bauten (Fundamente, Böschungen).
+
