@@ -135,13 +135,15 @@ func _lauf() -> void:
 	E.erzwinge("", 0.0)
 	E.immer_klar = true
 	var min_abstand := 1e9
-	for i in leute.size():
-		for j in range(i + 1, leute.size()):
-			var d := Vector2(leute[i].global_position.x - leute[j].global_position.x, leute[i].global_position.z - leute[j].global_position.z)
+	var da := leute.filter(func(p: Node3D) -> bool: return A.wegnetz.gedeckt(p.global_position) and not p.unterwegs())
+	for i in da.size():
+		for j in range(i + 1, da.size()):
+			var d := Vector2(da[i].global_position.x - da[j].global_position.x, da[i].global_position.z - da[j].global_position.z)
 			min_abstand = minf(min_abstand, d.length())
 	print("       gedeckt %d von 6, belegte Plätze %d, kleinster Abstand %.2f m" % [gedeckt, N.welt.plaetze_belegt(), min_abstand])
 	pruefe(gedeckt >= 5, "Bei Regen stehen die Leute unter dem Dach (%d von 6)" % gedeckt)
-	pruefe(min_abstand > 0.55, "Jeder auf eigenem Platz, nicht alle auf einem Fleck (kleinster Abstand %.2f m)" % min_abstand)
+	# (gemessen zwischen denen, die angekommen sind) Plätze liegen 0,8 m auseinander; wer ankommt, hält mit etwas Spiel an (ohne NEXUS: 0,00 m, alle auf einem Punkt)
+	pruefe(min_abstand > 0.4 and N.welt.plaetze_belegt() >= 5, "Jeder auf eigenem Platz, nicht alle auf einem Fleck (kleinster Abstand %.2f m)" % min_abstand)
 	welt.queue_free()
 	_ende()
 
