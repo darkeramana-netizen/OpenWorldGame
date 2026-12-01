@@ -74,6 +74,12 @@ func _ready() -> void:
 	_ablauf = lies_ablauf(tagesablauf)
 	_folge_ablauf(true)
 	_pruefe_sichtbarkeit()
+	# Verhalten über ANIMA (autoload/anima.gd), wenn das Engine-Modul geladen ist
+	Anima.melde(self, figur.beruf in ["wache", "ritter"])
+
+
+func _exit_tree() -> void:
+	Anima.abmelde(self)
 
 
 static func _schluessel(v: Vector3) -> Vector2i:
@@ -147,6 +153,7 @@ func _folge_ablauf(sofort: bool) -> void:
 		return
 	_ziel_eintrag = eintrag
 	$Figur.haltung = eintrag.get("haltung", haltung)
+	Anima.arbeit(self, eintrag.get("haltung", haltung) != "")
 	_halte = eintrag.get("halte", {})
 	_rast = 0.0
 	var punkte: Array[Vector3] = eintrag["punkte"]
@@ -167,6 +174,12 @@ func _folge_ablauf(sofort: bool) -> void:
 			_angekommen()
 	else:
 		_route.assign(punkte)
+		# nach Flucht, Unterstand oder Eilen: auf echtem Weg zurück zum ersten Wegpunkt (PATHFINDER)
+		if Anima.aktiv and _anima_weg and global_position.distance_to(punkte[0]) > 2.0:
+			var hin: Array[Vector3] = Anima.weg(global_position, punkte[0])
+			hin.pop_back()
+			_route.assign(hin + _route)
+		_anima_weg = false
 
 
 func _angekommen() -> void:
@@ -225,6 +238,9 @@ func _physics_process(delta: float) -> void:
 				_traegt_nach = ""
 		if _route.is_empty():
 			_tempo_eile = 1.0
+			if _anima_ziel:
+				_anima_ziel = false
+				Anima.angekommen(self)
 			if not _runde.is_empty():
 				_route.assign(_runde)
 			else:
@@ -288,7 +304,7 @@ func _process(delta: float) -> void:
 	# Gespräche zwischen Wartenden ohne feste Arbeit
 	var jetzt := Time.get_ticks_msec() / 1000.0
 	# nach einem Schreck (Lärm, gezogene Waffe) wieder an die Arbeit bzw. den Platz aus dem Tagesablauf
-	if _zurueck and jetzt > _laerm_bis and _route.is_empty():
+	if _zurueck and jetzt > _laerm_bis and _route.is_empty() and not Anima.aktiv:
 		_zurueck = false
 		_ziel_eintrag = {}
 		_folge_ablauf(false)
@@ -368,7 +384,10 @@ func _wahrnehmung(delta: float, sp: Node3D) -> void:
 	# gezogene Waffe in der Nähe: Bürger weichen zurück, Wachen ziehen selbst und warnen
 	var kampf := sp.get_node_or_null("Kampf")
 	var waffe: bool = kampf != null and kampf.get("gezogen") == true
-	if waffe and abstand < 7.0 and (not _waffe_vorher or jetzt > _erschrocken_bis + 6.0):
+	if Anima.aktiv:
+		if waffe and abstand < 7.0 and _sieht(sp):
+			Anima.waffe_gesehen(self, sp.global_position)
+	elif waffe and abstand < 7.0 and (not _waffe_vorher or jetzt > _erschrocken_bis + 6.0):
 		_erschrocken_bis = jetzt + 4.0
 		if wache:
 			$Figur.haltung = "schwert"
@@ -382,8 +401,8 @@ func _wahrnehmung(delta: float, sp: Node3D) -> void:
 				_zurueck = true
 				_laerm_bis = maxf(_laerm_bis, jetzt + 6.0)
 	_waffe_vorher = waffe
-	if not waffe and jetzt > _erschrocken_bis and wache and $Figur.haltung == "schwert" and haltung != "schwert" \
-			and _ziel_eintrag.get("haltung", "") != "schwert":
+	if not Anima.aktiv and not waffe and jetzt > _erschrocken_bis and wache and $Figur.haltung == "schwert" \
+			and haltung != "schwert" and _ziel_eintrag.get("haltung", "") != "schwert":
 		$Figur.haltung = ""
 	# Gruß: wer dem Spieler nah kommt und frei ist, grüßt (dieselbe Person höchstens alle 90 s)
 	if not waffe and abstand < 3.2 and jetzt > _gegruesst_bis and _gespraech_bis == 0.0 and _rast <= 0.0:
@@ -415,6 +434,9 @@ func _wahrnehmung(delta: float, sp: Node3D) -> void:
 ## Lärm (kampf.gd ruft das für alle Leute): art "schuss" (bis 60 m) oder "kampf" (Hiebe, bis 18 m). Bürger schreien
 ## auf und laufen vom Lärm fort, Wachen ziehen und eilen hin (bis 4 m an den Ort heran).
 func hoere_laerm(ort: Vector3, art: String) -> void:
+	if Anima.aktiv:
+		Anima.laerm(ort, art)      # ANIMA entscheidet für alle (anima_handlung)
+		return
 	if not visible or _spricht or _im_haus:
 		return
 	var weite := 60.0 if art == "schuss" else 18.0
@@ -447,6 +469,84 @@ func hoere_laerm(ort: Vector3, art: String) -> void:
 		_runde.clear()
 		_tempo_eile = 2.4
 	_schaue_zu(ort)
+
+
+# ---------- ANIMA: Entscheidungen ausführen ----------
+
+var _anima_ziel := false        # die Route führt zu einem Ziel von ANIMA (Ankunft melden)
+var _anima_weg := false         # zurück zum Tagesablauf über einen echten Weg
+var _handlung := "ablauf"
+
+
+## Sieht die Person den Spieler (keine Wand dazwischen)?
+func _sieht(sp: Node3D) -> bool:
+	var q := PhysicsRayQueryParameters3D.create(global_position + Vector3.UP * 1.6, sp.global_position + Vector3.UP * 1.4, 1,
+		[get_rid()])
+	var t := get_world_3d().direct_space_state.intersect_ray(q)
+	# andere Leute verdecken die Sicht nicht (man sieht an ihnen vorbei)
+	return t.is_empty() or t["collider"] == sp or (t["collider"] as Node).is_in_group("personen")
+
+
+## ANIMA hat entschieden (autoload/anima.gd): {handlung, ziel}
+func anima_handlung(e: Dictionary) -> void:
+	if not visible or _im_haus or _spricht:
+		return
+	var alt := _handlung
+	_handlung = String(e["handlung"])
+	var ziel: Vector3 = e["ziel"]
+	var wache: bool = $Figur.beruf in ["wache", "ritter"]
+	var jetzt := Time.get_ticks_msec() / 1000.0
+	_gespraech_bis = 0.0
+	_thema = []
+	_partner = null
+	match _handlung:
+		"fliehen":
+			_rast = 0.0
+			_zurufen(["Heilige Mutter!", "Hilfe!", "Was war das?!", "Lauft!"][randi() % 4], 2.5)
+			_gehe_zu(Anima.flucht(global_position, ziel, randf_range(9.0, 13.0)), 2.4)
+		"zurueckweichen":
+			_zurufen(["Heilige Mutter …!", "Steckt das weg, um Himmels willen!", "Nicht! Ich hab nichts getan!"][randi() % 3])
+			_gehe_zu(Anima.flucht(global_position, ziel, 3.0), 1.2)
+		"warnen":
+			$Figur.haltung = "schwert"
+			_zurufen(["Waffe weg!", "Steckt das Eisen ein!", "Keinen Schritt weiter mit der Klinge!"][randi() % 3])
+			_route.clear()
+			_runde.clear()
+			_schaue_zu(ziel)
+		"eilen":
+			$Figur.haltung = "schwert"
+			_zurufen(["Was war das?!", "Da drüben!", "Zu den Waffen!"][randi() % 3], 2.5)
+			var d := global_position - ziel
+			d.y = 0.0
+			if d.length() > 4.0:
+				_gehe_zu(ziel + d.normalized() * 4.0, 2.6)
+			else:
+				Anima.angekommen(self)
+		"unterstellen":
+			var dach := Anima.unterstand(global_position, 40.0)
+			if dach != Vector3.INF:
+				if randf() < 0.5:
+					_zurufen(["Das schüttet ja!", "Schnell ins Trockene.", "Verdammter Regen."][randi() % 3], 2.0)
+				$Figur.haltung = ""
+				_gehe_zu(dach, 1.6)
+		"ablauf":
+			if alt in ["warnen", "eilen"] and wache and haltung != "schwert" and _ziel_eintrag.get("haltung", "") != "schwert":
+				$Figur.haltung = ""
+			_tempo_eile = 1.0
+			_anima_ziel = false
+			_anima_weg = alt != "warnen"
+			_ziel_eintrag = {}
+			_folge_ablauf(false)
+	_laerm_bis = jetzt + 1.0
+
+
+## Über einen echten Weg (PATHFINDER) zu einem Ort; tempo als Faktor
+func _gehe_zu(ziel: Vector3, tempo_faktor: float) -> void:
+	_route.assign(Anima.weg(global_position, ziel))
+	_runde.clear()
+	_rast = 0.0
+	_tempo_eile = tempo_faktor
+	_anima_ziel = true
 
 
 var _laerm_bis := 0.0

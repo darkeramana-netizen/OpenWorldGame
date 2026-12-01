@@ -482,3 +482,32 @@ Prüfungen ohne Godot), `tests/test_zellwelt.gd` (mit ORBIT und mit `ORBIT_GDSCR
 Nächste Stufen für ORBIT: Regionen ohne Ladebildschirm aneinanderhängen (zusammenhängende Welt), Fernmodelle (HLOD)
 für Burg und Städte, Spielstand je Zelle, Speicherbudget mit echten Messwerten je Zelle (heute nur grob über den
 statischen Speicher).
+
+## ANIMA und PATHFINDER Stufe 1 (1.12.2026)
+
+Engine-Module nach `custodum-engine/docs/architektur.md` (Abschnitte 6 und 12). Vorher gingen die Leute nur gerade
+von Wegpunkt zu Wegpunkt; auch Flucht und Hineilen liefen gerade auf das Ziel zu (notfalls durch Mauern), und die
+Reaktionen standen verstreut in `person.gd`.
+
+- **PATHFINDER** (Knoten `Wegnetz`, Kern `src/pathfinder`): Laufkarte in Kacheln von 32 × 32 m (0,5 m Raster) mit
+  bis zu vier Stockwerken je Stelle (Hof, Wehrgang, Turmzimmer), Kopfhöhe und Dach; hinauf höchstens eine Stufe
+  (0,45 m), hinab bis 1 m. Vermessen mit Strahlen von oben um die Kamera (72 m), 1 ms je Bild, hinter dem
+  Ladebildschirm 25 ms. A* mit geglätteten Wegen, Fluchtpunkt, nächster Unterstand.
+  Drachenstein (Container): alle 11 Mauertreppen mit Weg auf den Wehrgang (Suche 1,4–3 ms), Unterstand für 11 von 12
+  geprüften Leuten. Vermessen 150 ms je Kachel (gut 12 000 Strahlen); darum ein **Zwischenspeicher**
+  (`user://wegnetz/<Region>_<Schlüssel>/`, Schlüssel wie im Baucache): beim zweiten Besuch 94 Kacheln in 23 ms.
+- **ANIMA** (Klasse `AnimaLeiter`, Kern `src/anima`, Autoload `Anima`): je Person Wahrnehmung (Lärm mit Reichweite
+  und Dämpfung hinter Wänden, gezogene Waffe in Sicht, Regen und Dach), Gedächtnis (Angst und Alarm verfliegen),
+  Persönlichkeit (Mut, Pflicht, Neugier; fest aus dem Namen) und Rolle (Bürger, Wache). Daraus die Handlung:
+  Tagesablauf, fliehen, zurückweichen, zum Lärm eilen, warnen, sich unterstellen. Nah am Beobachter denkt eine Person
+  alle 0,2 s, fern alle 3 s.
+- **Im Spiel** (`person.gd`): Flucht, Hineilen, Unterstellen und der Rückweg zum Tagesablauf laufen über echte Wege.
+  Neu: Bürger stellen sich bei Regen (und Schnee) unter, wer arbeitet erst bei Landregen; Wachen bleiben auf dem
+  Posten. Ohne Bibliothek oder mit `ANIMA_AUS=1` gilt das bisherige Verhalten.
+- **Tests**: `tests/test_anima.gd` (gebaute Welt: Laufkarte, Wege um eine Mauer, Treppe auf eine Bühne, Unterstand,
+  Speichern und Laden einer Kachel, Unterstellen bei Regen, Flucht auf echtem Weg), `tests/test_leute.gd` mit und ohne
+  ANIMA; in der Engine `tests/anima` (19) und `tests/pathfinder` (13) ohne Godot. Probe in Drachenstein:
+  `tests/_wegnetz_probe.gd` (lokal).
+
+Nächste Stufen: Gegner und Tiere auf PATHFINDER (Verfolgen um Ecken, Herden), ANIMA Social (Gespräche, Gruppen),
+Tagesabläufe mit Bedürfnissen statt fester Wegpunkte, Laufkarte vorab für die ganze Region (Baucache füllen).

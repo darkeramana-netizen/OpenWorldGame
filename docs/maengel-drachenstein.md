@@ -330,6 +330,14 @@ Einzelheiten in `docs/technik-weg.md`.
 - Entscheidung offen: jetzt angehen oder erst die Engine-Module (ORBIT, ANIMA, PATHFINDER, PULSE …) und danach als
   eigenes Vorhaben „Figuren-Neubau“ (Körper, Kleidung mit Schnitt und Dicke, Haar- und Bartkarten, Umhänge).
 
+## ANIMA und PATHFINDER (1.12.2026)
+
+- Leute fliehen, eilen zum Lärm und gehen zurück an ihre Arbeit auf echten Wegen (nicht mehr durch Mauern).
+- Neu: Bürger stellen sich bei Regen unter (Vordächer, Torbögen, Lauben), Wachen bleiben auf dem Posten.
+- Zur Prüfung im Spiel: Schuss im Markt (wer flieht wohin, wer kommt nachsehen), Regen in Stadt und Hof.
+- Der erste Besuch einer Gegend vermisst die Laufkarte im Hintergrund (1 ms je Bild); bis dahin gehen die Leute
+  dort wie bisher gerade.
+
 ## Nächste Schritte
 
 1. Neuer Rundgang (Hoch und Episch) zur Bestätigung von M1–M3, M9, M11, M22, M25–M29.

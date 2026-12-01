@@ -20,6 +20,7 @@ config/icon="res://icon.svg"
 
 Spielzeit="*res://autoload/spielzeit.gd"
 Eden="*res://autoload/eden.gd"
+Anima="*res://autoload/anima.gd"
 Spielstand="*res://autoload/spielstand.gd"
 Dialog="*res://autoload/dialog.gd"
 Speicher="*res://autoload/speicher.gd"
