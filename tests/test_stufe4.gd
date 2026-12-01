@@ -267,7 +267,8 @@ func _initialize() -> void:
 		await klick(MOUSE_BUTTON_LEFT)
 		await warte(1.0)
 	pruefe(S.zaehler_wert("verweise") == 3 and int(S.verfahren.get("stufe", 0)) == 2 and "Kammerhüter" in S.ziel,
-			"Drei Verweise für die erhobene Waffe: Anzeige, Verfahren Stufe 2")
+			"Drei Verweise für die erhobene Waffe: Anzeige, Verfahren Stufe 2 (%d Verweise, Stufe %d, Ziel „%s“)" % [S.zaehler_wert("verweise"),
+			int(S.verfahren.get("stufe", 0)), S.ziel])
 	await druecke(KEY_F)
 	await setze(kammerhueter.global_position + Vector3(0, 0.3, 1.4))
 	await rede([KEY_1, KEY_1])
