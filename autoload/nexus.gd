@@ -3,7 +3,9 @@ extends Node
 ##
 ## - Ziel des Spielers: was er anschaut (Blick der Kamera) und was er sehen kann (keine Wand dazwischen); schaut er auf
 ##   nichts, das Nächste, das er sehen kann.
-## - Türen fragen, ob jemand kommt, über das Raster statt über alle Personen.
+## - Türen fragen, ob jemand kommt, über das Raster statt über alle Personen (Register: Gruppen „interagierbar“ und
+##   „personen“, abgeglichen einmal je Sekunde und sobald sich eine Gruppe oder die Szene ändert; Orte der Personen
+##   nahe der Kamera zehnmal je Sekunde).
 ## - Plätze: Wer sich unterstellt, bekommt einen eigenen Platz unter dem Dach (Abstand zu den anderen).
 ## Ohne Bibliothek (oder mit NEXUS_AUS=1) gilt das bisherige Verhalten (das Nächste in Reichweite).
 
@@ -25,16 +27,25 @@ func _ready() -> void:
 		aktiv = true
 
 
-## Ziel des Spielers: vorn im Blick und sichtbar, sonst das nächste sichtbare in Reichweite (oder null)
+## Ziel des Spielers: vorn im Blick und sichtbar, sonst das nächste sichtbare in Reichweite (oder null).
+## Die Kandidaten kommen frisch aus der Gruppe (das Register wird nur einmal je Sekunde abgeglichen).
 func ziel_fuer(spieler: CollisionObject3D, blick: Vector3, reichweite: float) -> Node3D:
-	var augen := spieler.global_position + Vector3.UP * 1.6
+	var ort := spieler.global_position
+	var r2 := reichweite * reichweite
+	var kandidaten: Array[Node3D] = []
+	for k: Node3D in get_tree().get_nodes_in_group("interagierbar"):
+		if k != spieler and ort.distance_squared_to(k.global_position) <= r2:
+			kandidaten.append(k)
+	if kandidaten.is_empty():
+		return null
+	var augen := ort + Vector3.UP * 1.6
 	var aus: Array[RID] = [spieler.get_rid()]
 	welt.reichweite = reichweite
 	welt.kegel_grad = 70.0
-	var z: Node3D = welt.ziel(spieler.global_position, blick, augen, aus, spieler)
+	var z: Node3D = welt.ziel_aus(kandidaten, ort, blick, augen, aus, spieler)
 	if z == null:
 		welt.kegel_grad = 180.0
-		z = welt.ziel(spieler.global_position, blick, augen, aus, spieler)
+		z = welt.ziel_aus(kandidaten, ort, blick, augen, aus, spieler)
 	return z
 
 
