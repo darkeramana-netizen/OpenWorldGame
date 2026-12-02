@@ -2,8 +2,9 @@
 // Die Leithaare stehen je Bild in der Textur leit (x: Punkt, y: Leithaar, Weltkoordinaten). Jedes sichtbare Haar liegt
 // zwischen drei Leithaaren (CUSTOM0.xyz: Nummern, CUSTOM1.xyz: Gewichte), zur Spitze hin zieht es sich zum ersten
 // zusammen (Büschel, Strähnen). Es ist ein schmales Band, das sich zur Kamera dreht (CUSTOM1.w: Seite).
-// Licht nach Kajiya-Kay mit zwei Glanzlinien wie bei echtem Haar: eine helle, zur Wurzel verschobene (an der
-// Oberfläche gespiegelt) und eine farbige, zur Spitze verschobene (durch das Haar gegangen).
+// Licht: eingebaute anisotrope Beleuchtung mit der Tangente entlang des Haars (der Glanz liegt als Band quer über den
+// Strähnen); eine eigene light()-Funktion und BACKLIGHT
+// hängen im Software-Vulkan (lavapipe) beim Übersetzen.
 shader_type spatial;
 render_mode world_vertex_coords, cull_disabled, depth_draw_opaque;
 
@@ -13,13 +14,9 @@ uniform vec3 kopf_mitte = vec3(0.0);
 uniform vec3 farbe : source_color = vec3(0.12, 0.08, 0.05);
 uniform float breite = 0.0007;              // Breite eines Haars an der Wurzel (m); ein Band steht für mehrere Haare
 uniform float bueschel = 0.65;              // wie stark die Haare zur Spitze zum Büschel zusammenlaufen
-uniform float glanz1 = 0.35;
-uniform float glanz2 = 0.25;
-uniform float verschiebung1 = -0.08;
-uniform float verschiebung2 = 0.12;
+uniform float rauheit = 0.5;
+uniform float anisotropie = 0.85;
 
-varying vec3 tangente_welt;
-varying vec3 normale_welt;
 varying float entlang;
 varying float ton;
 
@@ -58,8 +55,9 @@ void vertex() {
 	vec3 n = normalize(p - kopf_mitte);
 	n = normalize(n - tang * dot(n, tang));
 	NORMAL = n;
-	tangente_welt = tang;
-	normale_welt = n;
+	// Tangente entlang des Haars: die eingebaute anisotrope Beleuchtung zieht den Glanz quer über die Strähnen
+	TANGENT = tang;
+	BINORMAL = normalize(cross(n, tang));
 	entlang = t;
 	ton = COLOR.r;
 }
@@ -68,28 +66,10 @@ void fragment() {
 	// an der Wurzel dunkler (Schatten im Haar), leichte Unterschiede je Haar
 	float wurzel = mix(0.45, 1.0, smoothstep(0.0, 0.35, entlang));
 	ALBEDO = farbe * wurzel * mix(0.8, 1.2, ton);
-	ROUGHNESS = 0.6;
+	ROUGHNESS = rauheit;
+	SPECULAR = 0.3;
+	ANISOTROPY = anisotropie;
 	// Spitze läuft aus
 	ALPHA = 1.0 - smoothstep(0.85, 1.0, entlang);
 	ALPHA_HASH_SCALE = 1.0;
-}
-
-void light() {
-	vec3 t = normalize((VIEW_MATRIX * vec4(tangente_welt, 0.0)).xyz);
-	vec3 n = NORMAL;
-	vec3 l = LIGHT;
-	vec3 v = VIEW;
-	// Kajiya-Kay: diffus nach dem Winkel zwischen Haar und Licht, abgeschwächt auf der lichtabgewandten Seite
-	float tl = dot(t, l);
-	float diffus = sqrt(max(1.0 - tl * tl, 0.0));
-	float seite = clamp(dot(n, l) * 0.6 + 0.4, 0.0, 1.0);
-	DIFFUSE_LIGHT += diffus * seite * ATTENUATION * LIGHT_COLOR / PI;
-	vec3 h = normalize(l + v);
-	vec3 t1 = normalize(t + n * verschiebung1);
-	vec3 t2 = normalize(t + n * verschiebung2);
-	float th1 = dot(t1, h);
-	float th2 = dot(t2, h);
-	float s1 = pow(sqrt(max(1.0 - th1 * th1, 0.0)), 90.0) * glanz1;
-	float s2 = pow(sqrt(max(1.0 - th2 * th2, 0.0)), 22.0) * glanz2;
-	SPECULAR_LIGHT += (vec3(s1) + s2 * ALBEDO * 2.0) * seite * ATTENUATION * LIGHT_COLOR;
 }

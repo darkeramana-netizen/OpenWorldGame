@@ -944,7 +944,7 @@ func _straehnen(skelett: Skeleton3D, ordner: String) -> void:
 	var haar: Node = ClassDB.instantiate("HaarStraenge")
 	haar.name = "Straehnen"
 	var mat := ShaderMaterial.new()
-	mat.shader = HAAR_SHADER
+	mat.shader = load(OS.get_environment("HAAR_SHADER")) if OS.get_environment("HAAR_SHADER") != "" else HAAR_SHADER
 	var f: Array = st.get("farbe", [0.05, 0.035, 0.022])
 	# Farbe der Haarhülle (linear), etwas aufgehellt: auch dunkles Haar zeigt im Licht Braun
 	mat.set_shader_parameter("farbe", Color(maxf(f[0], 0.05), maxf(f[1], 0.035), maxf(f[2], 0.022)).linear_to_srgb())
@@ -964,7 +964,8 @@ func _straehnen(skelett: Skeleton3D, ordner: String) -> void:
 	haar.kapsel("clavicle_l", "upperarm_l", 0.065)
 	haar.kapsel("clavicle_r", "upperarm_r", 0.065)
 	haar.kapsel("spine_03", "neck_01", 0.1)
-	haar.haare_erzeugen(12000 if lang else 9000, absi(hash(_name_text)))
+	var anzahl_h := int(OS.get_environment("HAAR_ANZAHL")) if OS.get_environment("HAAR_ANZAHL") != "" else (12000 if lang else 9000)
+	haar.haare_erzeugen(anzahl_h, absi(hash(_name_text)))
 	_haar = haar
 	# die Hülle darunter dunkler (Tiefe im Haar)
 	for k in skelett.get_children():
@@ -974,8 +975,10 @@ func _straehnen(skelett: Skeleton3D, ordner: String) -> void:
 				var basis := m.mesh.surface_get_material(i) as StandardMaterial3D
 				if basis != null:
 					var dunkel: StandardMaterial3D = basis.duplicate()
-					dunkel.albedo_color = basis.albedo_color * Color(0.55, 0.55, 0.55)
-					dunkel.roughness = 0.9
+					dunkel.albedo_color = basis.albedo_color * Color(0.45, 0.45, 0.45)
+					dunkel.roughness = 1.0
+					dunkel.metallic_specular = 0.0          # matt: sonst glänzt die Hülle als Kappe durch
+					dunkel.anisotropy_enabled = false
 					m.set_surface_override_material(i, dunkel)
 
 
