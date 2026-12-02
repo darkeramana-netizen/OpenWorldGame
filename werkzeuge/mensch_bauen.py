@@ -760,6 +760,74 @@ def flaechen_punkte(pos, tri, anzahl, zufall_np):
     return pts, nor, wahl
 
 
+def wachse_leithaare(PH, tri_h, kopf_ids, Vk, tri_k, kopf_mitte, anzahl, punkte, lang, zufall_np):
+    """Leithaare für das Strähnenhaar (CLOTH, Stufe 3): Wurzeln auf der Kopfhaut unter der Haarform von MakeHuman
+    (PH, tri_h), jedes Haar wächst entlang der Außenseite der Haarform (1,5 mm darüber) vom Wirbel aus, bis die Form
+    endet, und wird auf punkte gleich lange Glieder verteilt. Gibt eine Liste von Punktreihen zurück."""
+    from scipy.spatial import cKDTree
+    nor_h = _ecken_normalen(PH, tri_h, kopf_mitte)
+    baum_h = cKDTree(PH)
+    # Kopfhaut unter der Haarform: Ecken des Kopfes, über denen (außen) die Haarform liegt
+    nor_k = _ecken_normalen(Vk, tri_k, kopf_mitte)
+    d, j = baum_h.query(Vk)
+    ueber = np.einsum("ij,ij->i", PH[j] - Vk, nor_k) > -0.003
+    bedeckt = (d < 0.045) & ueber
+    tri_b = np.array([t for t in tri_k if bedeckt[t].all()])
+    if len(tri_b) == 0:
+        return []
+    wurzeln, nw, _ = flaechen_punkte(Vk, tri_b, anzahl, zufall_np)
+    aussen = np.einsum("ij,ij->i", nw, wurzeln - kopf_mitte) < 0
+    nw[aussen] *= -1
+    wirbel = kopf_mitte + np.array([0.0, 0.085, -0.045])
+    unten = np.array([0.0, -1.0, 0.0])
+    schritt = 0.003
+    laenge_max = 0.7 if lang else 0.13
+    haare = []
+    for r, n in zip(wurzeln, nw):
+        linie = [r - n * 0.001]
+        # erst hinaus bis knapp unter die Außenseite der Haarform
+        _, k = baum_h.query(r)
+        ziel = PH[k] + nor_h[k] * 0.0015
+        if np.dot(ziel - r, n) > 0.002:
+            linie.append(ziel)
+        p = linie[-1].copy()
+        d0 = p - wirbel
+        d0 -= nor_h[k] * np.dot(d0, nor_h[k])
+        richt = d0 / (np.linalg.norm(d0) + 1e-9)
+        gelaufen = 0.0
+        while gelaufen < laenge_max:
+            richt = richt + unten * (0.08 if lang else 0.02)
+            q = p + richt / (np.linalg.norm(richt) + 1e-9) * schritt
+            # Fläche der Haarform hier: Mittel der vier nächsten Ecken (ihr Gitter ist grob, Ecken liegen 1 bis 2 cm
+            # auseinander)
+            dd, kk = baum_h.query(q, k=4)
+            gw = 1.0 / (dd + 1e-4)
+            mitte_f = (PH[kk] * gw[:, None]).sum(0) / gw.sum()
+            n_ = (nor_h[kk] * gw[:, None]).sum(0); n_ /= (np.linalg.norm(n_) + 1e-9)
+            k = kk[0]
+            seitlich = (q - mitte_f) - n_ * np.dot(q - mitte_f, n_)
+            if dd[0] > 0.025 or np.linalg.norm(seitlich) > 0.018:     # die Haarform endet hier
+                break
+            q = mitte_f + seitlich + n_ * 0.0015      # knapp außerhalb: die Haarform bleibt als dunkle Unterlage
+            richt = q - p
+            richt -= n_ * np.dot(richt, n_)
+            richt /= (np.linalg.norm(richt) + 1e-9)
+            gelaufen += np.linalg.norm(q - p)
+            p = q
+            linie.append(p.copy())
+        if gelaufen < 0.012:                          # am Rand: wenigstens 1,2 cm in Wuchsrichtung
+            for _ in range(4):
+                p = p + richt * schritt
+                linie.append(p.copy())
+        # gleich lange Glieder
+        linie = np.array(linie)
+        seg = np.linalg.norm(np.diff(linie, axis=0), axis=1)
+        s_ = np.concatenate([[0.0], np.cumsum(seg)])
+        ziele = np.linspace(0.0, s_[-1], punkte)
+        haare.append(np.stack([np.interp(ziele, s_, linie[:, a]) for a in range(3)], axis=1))
+    return haare
+
+
 def zeichne_kettengeflecht(farbe_datei, normal_datei):
     """Kachel aus versetzten Ringen (8 x 8): Farbe mit Lücken (Alpha), Normalkarte aus der Ringhöhe."""
     g, n = 256, 8
@@ -1504,6 +1572,7 @@ def main():
         koerper_fl = [(e, t) for e, t in koerper_fl if not all(i in bedeckt for i in e)]
     pos, tex, jw, tri = zerlege_nach_uv(V, vt, koerper_fl, ecken_jw)
     teil("Koerper", pos, tex, jw, tri, m_haut)
+    straehnen_info = {}
     # (für Haar- und Bartkarten) fester Zufall je Name und die Mitte des Kopfes
     zufall_np = np.random.default_rng(zlib.crc32(name.encode()) ^ 0x5bd1e995)
     kopf_ids_ = [i for i in koerper_ids if V[i][1] > MHP["Head"][1] + 0.02]
@@ -1663,12 +1732,34 @@ def main():
         erg_h = proxy(sysa / "hair" / haare / f"{haare}.mhclo", "Haare", m_haare)
         if erg_h is not None and opt.get("karten", "0") == "1":
             haarkarten(erg_h, haare, hm2)
+        if erg_h is not None and opt.get("straehnen", "1") == "1":
+            PH_, _, pfl_ = erg_h
+            tri_h_ = np.array(dreiecke(pfl_))
+            kopf_ecken = np.array([i for i in koerper_ids if V[i][1] > MHP["neck_01"][1] + 0.03])
+            idx_ = {e: k for k, e in enumerate(kopf_ecken)}
+            tri_k_ = np.array([[idx_[a] for a in t] for t in dreiecke([e for g_, e, _ in flaechen if g_ == "body"])
+                               if all(a in idx_ for a in t)])
+            lang_ = haare.startswith(("long", "braid", "ponytail", "bob", "afro"))
+            punkte_ = 12 if lang_ else 6
+            leit = wachse_leithaare(PH_, tri_h_, kopf_ecken, V[kopf_ecken], tri_k_, kopf_mitte, 320 if lang_ else 260,
+                                    punkte_, lang_, zufall_np)
+            if leit:
+                inv_kopf = np.linalg.inv(bindung["Head"])
+                alle_p = np.vstack(leit)
+                lokal = (inv_kopf[:3, :3] @ alle_p.T).T + inv_kopf[:3, 3]
+                (ziel / "leithaare.bin").write_bytes(lokal.astype("<f4").tobytes())
+                km = inv_kopf[:3, :3] @ kopf_mitte + inv_kopf[:3, 3]
+                straehnen_info.update({"punkte": punkte_, "anzahl": len(leit), "lang": lang_,
+                                       "kopf_mitte": [round(float(x), 4) for x in km],
+                                       "kopf_radius": round(float(np.linalg.norm(V[kopf_ecken] - kopf_mitte, axis=1).mean()) * 0.92, 4),
+                                       "farbe": [round(float(x), 4) for x in haarton(hm2)]})
 
     gl.schreibe(ziel / f"{name}.gltf")
     info = {"quelle": "MakeHuman 1.x (CC0)", "geschlecht": geschlecht, "alter": alter, "muskeln": muskeln,
             "gewicht": gewicht, "groesse": groesse, "haut": haut, "haare": haare, "massstab": round(float(s), 4),
             "hoehe_m": round(float((v[koerper_ids, 1].max() - boden) * s), 3), "haut_merkmale": haut_info,
-            "kleidung": kleidung, "ueber": ueber, "bart": bart_art, "panzer": opt.get("panzer", "")}
+            "kleidung": kleidung, "ueber": ueber, "bart": bart_art, "panzer": opt.get("panzer", ""),
+            "straehnen": straehnen_info}
     (ziel / "mensch.json").write_text(json.dumps(info, indent=1))
     print("gebaut:", name, info)
 

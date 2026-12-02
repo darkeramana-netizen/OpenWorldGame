@@ -666,6 +666,8 @@ func _baue_mensch(w: bool) -> bool:
 		for k in skelett.get_children():
 			if k is MeshInstance3D and String(k.name).begins_with("Haarkarten"):
 				k.visible = false
+	else:
+		_straehnen(skelett, pfad.get_base_dir())
 	_blick_einrichten(skelett)
 	_setze_handding()
 	_halte_alle()
@@ -914,6 +916,67 @@ func _stoff_takt_sicher() -> void:
 	_stoff_takt = ClassDB.instantiate("StoffTakt")
 	_stoff_takt.name = "StoffTakt"
 	get_tree().root.add_child.call_deferred(_stoff_takt)
+
+
+## Haar aus Strähnen (Engine-Klasse HaarStraenge, CLOTH Stufe 3; werkzeuge/mensch_bauen.py, wachse_leithaare): Die
+## Leithaare des Modells (leithaare.bin, Angaben in mensch.json) werden am Kopf gerechnet (Schwerkraft, Trägheit, Wind,
+## Kopf, Hals und Schultern), die Grafikkarte legt dazwischen die sichtbaren Haare aus (haar_straenge.gdshader). Die
+## Haarhülle des Modells bleibt als dunkle Unterlage. Nur nah (STRAEHNEN_BIS); ohne Bibliothek oder mit HAAR_AUS=1
+## bleibt es bei der Hülle.
+const STRAEHNEN_BIS := 15.0
+const HAAR_SHADER := preload("res://szenen/figuren/haar_straenge.gdshader")
+var _haar: Node = null
+func _straehnen(skelett: Skeleton3D, ordner: String) -> void:
+	if not ClassDB.class_exists("HaarStraenge") or OS.get_environment("HAAR_AUS") != "":
+		return
+	var info_text := FileAccess.get_file_as_string(ordner + "/mensch.json")
+	var info: Variant = JSON.parse_string(info_text) if info_text != "" else null
+	if not info is Dictionary or not (info as Dictionary).has("straehnen") or (info["straehnen"] as Dictionary).is_empty():
+		return
+	var st: Dictionary = info["straehnen"]
+	var roh := FileAccess.get_file_as_bytes(ordner + "/leithaare.bin")
+	var zahlen := roh.to_float32_array()
+	var punkte := PackedVector3Array()
+	punkte.resize(zahlen.size() / 3)
+	for i in punkte.size():
+		punkte[i] = Vector3(zahlen[3 * i], zahlen[3 * i + 1], zahlen[3 * i + 2])
+	var lang: bool = st.get("lang", false)
+	var haar: Node = ClassDB.instantiate("HaarStraenge")
+	haar.name = "Straehnen"
+	var mat := ShaderMaterial.new()
+	mat.shader = HAAR_SHADER
+	var f: Array = st.get("farbe", [0.05, 0.035, 0.022])
+	# Farbe der Haarhülle (linear), etwas aufgehellt: auch dunkles Haar zeigt im Licht Braun
+	mat.set_shader_parameter("farbe", Color(maxf(f[0], 0.05), maxf(f[1], 0.035), maxf(f[2], 0.022)).linear_to_srgb())
+	haar.material_override = mat
+	haar.visibility_range_end = STRAEHNEN_BIS
+	haar.visibility_range_end_margin = 2.0
+	haar.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+	skelett.add_child(haar)
+	var werte := {"form_wurzel": 0.5, "form_spitze": 0.12, "biegung": 0.5} if not lang else \
+		{"form_wurzel": 0.35, "form_spitze": 0.005, "biegung": 0.12}
+	if not haar.aufbauen(skelett, "Head", punkte, int(st["punkte"]), werte):
+		haar.queue_free()
+		return
+	var km: Array = st.get("kopf_mitte", [0.0, 0.05, 0.06])
+	haar.setze_kopfkugel(Vector3(km[0], km[1], km[2]), float(st.get("kopf_radius", 0.07)))
+	haar.kapsel("neck_01", "Head", 0.055)
+	haar.kapsel("clavicle_l", "upperarm_l", 0.065)
+	haar.kapsel("clavicle_r", "upperarm_r", 0.065)
+	haar.kapsel("spine_03", "neck_01", 0.1)
+	haar.haare_erzeugen(12000 if lang else 9000, absi(hash(_name_text)))
+	_haar = haar
+	# die Hülle darunter dunkler (Tiefe im Haar)
+	for k in skelett.get_children():
+		if k is MeshInstance3D and String(k.name).begins_with("Haare"):
+			var m := k as MeshInstance3D
+			for i in m.mesh.get_surface_count():
+				var basis := m.mesh.surface_get_material(i) as StandardMaterial3D
+				if basis != null:
+					var dunkel: StandardMaterial3D = basis.duplicate()
+					dunkel.albedo_color = basis.albedo_color * Color(0.55, 0.55, 0.55)
+					dunkel.roughness = 0.9
+					m.set_surface_override_material(i, dunkel)
 
 
 ## Haut und Augen der realistischen Menschen: Licht scheint durch die Haut (Subsurface Scattering im Hautmodus, an

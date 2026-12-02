@@ -19,5 +19,21 @@
  "kleidung": "kleid",
  "ueber": "",
  "bart": "keiner",
- "panzer": ""
+ "panzer": "",
+ "straehnen": {
+  "punkte": 12,
+  "anzahl": 320,
+  "lang": true,
+  "kopf_mitte": [
+   -0.0,
+   0.0443,
+   0.0655
+  ],
+  "kopf_radius": 0.0736,
+  "farbe": [
+   0.03,
+   0.022,
+   0.016
+  ]
+ }
 }

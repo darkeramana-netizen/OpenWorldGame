@@ -19,5 +19,21 @@
  "kleidung": "kittel",
  "ueber": "",
  "bart": "voll",
- "panzer": ""
+ "panzer": "",
+ "straehnen": {
+  "punkte": 6,
+  "anzahl": 260,
+  "lang": false,
+  "kopf_mitte": [
+   -0.0,
+   0.0465,
+   0.0624
+  ],
+  "kopf_radius": 0.0713,
+  "farbe": [
+   0.03,
+   0.022,
+   0.016
+  ]
+ }
 }
