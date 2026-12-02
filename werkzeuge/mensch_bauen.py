@@ -503,7 +503,8 @@ def bearbeite_haut(farbe_bild, ziel, flaechen, vt, V, kopf, maenner, zufall, opt
     m = lambda w, b: uv_maske(g, flaechen, vt, w, b)
     # Hals vom Kinn bis zum Halsansatz: in der MakeHuman-Haut liegt er auf dem Körper (blass), das Gesicht auf der
     # Kopffläche (dunkler); ohne Angleichen leuchtet unter dem Kinn eine helle Stelle
-    hals = (np.clip((V[:, 1] - (kinn_y - 0.17)) / 0.05, 0, 1) * (V[:, 1] < kinn_y + 0.02)).astype(np.float32) * (1.0 - am_kopf)
+    hals = (np.clip((V[:, 1] - (kinn_y - 0.17)) / 0.05, 0, 1) * np.clip((kinn_y + 0.01 - V[:, 1]) / 0.02, 0, 1)
+            ).astype(np.float32) * (1.0 - vorn)          # auch die Kehle unter dem Kinn (sie liegt auf der Kopffläche)
     M_hals = m(hals, 6)
     M_sonne = m(np.maximum.reduce([gesicht, hals, haende, unterarm * 0.5]), 6)
     M_rot = m(np.maximum.reduce([nase, wangen * 0.8, ohren]), 5)
@@ -1534,7 +1535,8 @@ def main():
         m_bart = gl.material("Bart", "../stoffe/barthaar.png", tuple(ton_b) + (1.0,), rau=0.8, alpha="MASK", doppelt=True)
         maske_b = haut_masken["bart"]
         schwelle = 0.25 if bart_art == "voll" else 0.45
-        bart_fl = [e for g_, e, _ in flaechen if g_ == "body" and all(maske_b[i] > schwelle for i in e)]
+        # Grundschicht nur im Inneren der Bartfläche (die Karten geben die Kante)
+        bart_fl = [e for g_, e, _ in flaechen if g_ == "body" and all(maske_b[i] > min(schwelle * 1.6, 0.7) for i in e)]
         if bart_fl:
             ids_b = sorted({i for e in bart_fl for i in e})
             tri_b = np.array(dreiecke(bart_fl))
@@ -1568,6 +1570,7 @@ def main():
             else:
                 laengen_b = zufall_np.uniform(0.006, 0.011, anzahl_b) * (1.0 + 0.5 * kinn)
             laengen_b *= 0.6 + 0.4 * mw
+            laengen_b *= np.where(nw_b[:, 1] < -0.4, 0.45, 1.0)     # unter dem Kinn kurz (hängt sonst wie ein Vorhang)
             breiten_b = zufall_np.uniform(0.006, 0.010, anzahl_b)
             P, N, UV, T, Wi = baue_karten(wz, nw_b, d_b, laengen_b, breiten_b, V[koerper_ids],
                                           _ecken_normalen(V, np.array(dreiecke([e for g_, e, _ in flaechen if g_ == "body"])), kopf_mitte)[koerper_ids],
