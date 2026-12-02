@@ -297,7 +297,10 @@ func _baue_arten(je_art: Dictionary, ziel: Node3D) -> void:
 			mm_fern.transform_format = MultiMesh.TRANSFORM_3D
 			mm_fern.mesh = _mesh_fern(art)
 			mm_fern.instance_count = mm.instance_count
-			mm_fern.buffer = mm.buffer
+			# Lagen einzeln (nicht über buffer: ohne Grafik, z. B. in Tests, ist der Puffer leer und Godot meldet
+			# einen Größenfehler je Art)
+			for k in lagen.size():
+				mm_fern.set_instance_transform(k, lagen[k])
 			var fern := MultiMeshInstance3D.new()
 			fern.name = "Art%dFern" % art
 			fern.multimesh = mm_fern
