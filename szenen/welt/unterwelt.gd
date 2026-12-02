@@ -326,7 +326,7 @@ func _ende_offen(p: Vector3, eigener: int) -> bool:
 # ---------- Grundformen mit eigenen Normalen ----------
 
 func _dreieck_n(mat: String, a: Vector3, na: Vector3, b: Vector3, nb: Vector3, c: Vector3, nc: Vector3) -> void:
-	var st := _st(mat, true)
+	var st = _st(mat, true)
 	var ecken: Array[Vector3] = [a, b, c]
 	var normalen: Array[Vector3] = [na, nb, nc]
 	var reihe: Array[int] = [0, 1, 2]

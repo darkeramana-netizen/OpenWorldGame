@@ -602,3 +602,28 @@ Geländes). Und jede Kachel wurde in voller Auflösung gezeichnet, auch weit hin
 Nächste Stufen: Kollision und Verdecker ebenfalls in C++ (zusammen 170 ms), Gelände in Kacheln nachladen (mit ORBIT),
 Felsen und Überhänge als eigene Formen, Übergänge zwischen Gelände und Bauten (Fundamente, Böschungen).
 
+## FORGE Stufe 1: Flächenpuffer und Bausteine (2.12.2026)
+
+Engine-Modul nach `custodum-engine/docs/architektur.md` (Abschnitt 9). Die Bauten entstehen beim Laden aus den Maßen
+der Bauskripte in GDScript und liegen danach im Baucache. Nach jeder Codeänderung (also auch nach jedem Update für die
+Spieler) passt der Schlüssel nicht mehr, und der erste Start baut alles neu (Referenzrechner: Laden 22 s statt 9 s).
+
+Gemessen ohne Baucache in Drachenstein (Container): Bereitschaft der Region 16,8 s; davon Burgbauten 9,4 s,
+Stadthäuser 3,4 s, Felsmassiv 2,1 s. In den Burgbauten 609 000 Vierecke, die meisten aus Bausteinen wie `_klotz`
+(668 Aufrufstellen, vor allem die Einrichtung der Räume: 5,1 s), jeder Quader in GDScript gut 20 Lambda-Aufrufe und
+36 einzelne Punkte.
+
+- **Kern** (`src/forge`): Flächenpuffer und Bausteine (Viereck, Quader, Balken, Ring, Kegelstumpfmantel, Kegel,
+  Bogenwand), Punkte in genau der Reihenfolge und Lage der GDScript-Fassung.
+- **Im Spiel**: `burgbau.gd` (und `unterwelt.gd`) nehmen als Flächenpuffer eine `ForgeFlaeche` statt eines SurfaceTool;
+  die Bausteine sind dort ein einzelner Aufruf. Aufrufstellen, Baucache und Schattenhülle bleiben unverändert. Ohne
+  Bibliothek oder mit `FORGE_AUS=1` (Tests: `Burgbau.forge_an`) wie bisher.
+- **Gemessen**: Neubau von Drachenstein ohne Baucache 16,8 s → 11,7 s (Container). Ergebnis gleich: alle 65 Burgbauten
+  mit 213 Meshes, 1 405 Oberflächen und 6,7 Mio. Punkten stimmen mit der GDScript-Fassung überein (Punkte auf 0,1 mm,
+  Normalen, UV, Tangenten, Materialien, Kollision).
+- **Test**: `tests/test_forge.gd` (beide Fassungen bauen und vergleichen, Bauzeit); in der Engine `tests/forge` (13).
+
+Nächste Stufen: Bausteine der Stadthäuser (UV aus der Lage, gedrehte Seiten; 3,4 s) und der Felsen (2,1 s), gleiche
+Punkte zusammenlegen (heute je Viereck sechs Punkte; weniger Grafikspeicher), Detailstufen für Bauten (Zinnen,
+Scharten und Einrichtung aus der Ferne weglassen), wiederkehrende Einrichtung als Exemplare statt einzeln.
+

@@ -365,6 +365,11 @@ Einzelheiten in `docs/technik-weg.md`.
   es auf dem Bild zu sehen ist (Fehler unter einem Pixel, kein Spalt zwischen Kacheln).
 - Zur Prüfung im Spiel: Blick über das Land vom Bergfried und vom Pass, auf Spalten oder springende Hügel achten.
 
+## FORGE (2.12.2026)
+
+- Erster Start nach einem Update (Baucache wird neu gebaut) deutlich kürzer: Drachenstein im Container 16,8 s → 11,7 s.
+  Das Aussehen ist unverändert (Vergleich aller Burgbauten Punkt für Punkt).
+
 ## Nächste Schritte
 
 1. Neuer Rundgang (Hoch und Episch) zur Bestätigung von M1–M3, M9, M11, M22, M25–M29.

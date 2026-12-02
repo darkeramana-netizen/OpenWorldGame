@@ -10,6 +10,9 @@ extends Node3D
 ## Gesims und entweder ein Kegeldach mit Traufe oder einen Zinnenkranz auf Kragsteinen (Pechnasen).
 ## Tore sind Rundbögen durch die Mauer mit halb hochgezogenem Fallgitter; die Tortürme sind eckig.
 
+## FORGE an (Flächenpuffer und Bausteine in C++), sonst SurfaceTool und GDScript; Tests schalten um
+static var forge_an := ClassDB.class_exists("ForgeFlaeche") and OS.get_environment("FORGE_AUS") == ""
+
 ## Schattenhülle (eine Oberfläche je Bau, nur für den Sonnenschatten)
 const Schattenhuelle := preload("res://szenen/welt/schattenhuelle.gd")
 const Baucache := preload("res://szenen/welt/baucache.gd")
@@ -136,7 +139,7 @@ const FARBEN_INNEN := {"kraut": Color(0.3, 0.37, 0.15), "kraut_trocken": Color(0
 	"wachs": Color(0.88, 0.82, 0.62), "ton": Color(0.6, 0.36, 0.22), "zinn": Color(0.62, 0.62, 0.6)}
 
 static var _bauten_je_region := {}   # Großelternknoten → alle burgbau-Knoten darunter
-var _flach := {}   # Material → SurfaceTool, Normalen werden erzeugt (kantig)
+var _flach := {}   # Material → Flächenpuffer (_st), Normalen werden erzeugt (kantig)
 var _nachbarn_mauern: Array = []    # [a, b, Krone, Dicke] aller Mauerstücke dieses Baus und seiner Geschwister
 var _hohle: Array = []              # [Mitte, Radius, Innenradius, Wehrganghöhe] der hohlen Rundtürme
 var _hohle_eckig: Array = []        # [Mitte, u, n, halbe Breite innen, halbe Tiefe innen, Kammerboden] der hohlen Tortürme
@@ -145,7 +148,7 @@ var _koerper: Array = []            # Baukörper der Region, vor denen kein Fens
                                     # halbe Breite, halbe Tiefe, unten, oben] oder ["rund", Mitte, Radius, unten, oben]
 var _nachbarn_bauten: Array = []    # [Mitte, nx, uz, halbe Breite, halbe Länge, Boden, Traufe] der Gebäude der Geschwister
 var _riegel: Array[Vector2] = []    # riegel_tuerme aller Bauten der Region
-var _rund := {}    # Material → SurfaceTool, Normalen von Hand (glatte Rundungen)
+var _rund := {}    # Material → Flächenpuffer (_st), Normalen von Hand (glatte Rundungen)
 ## > 0: Geometrie, Lichter und Kollision zusätzlich nach Zellen dieser Größe trennen (Meter, Welt-x/z), jede Zelle
 ## ein eigener Knoten "Zelle_x_z". Mit zell_laden_ab > 0 werden die Zellen nach Abstand zum Spieler nachgeladen
 ## (autoload/zellwelt.gd, szenen/welt/zellteil.gd, docs/05-phase2-zellen.md).
@@ -155,7 +158,7 @@ var _rund := {}    # Material → SurfaceTool, Normalen von Hand (glatte Rundung
 ## Zelle für alles, was keinem Bauteil gehört (Fahnen)
 const REST := Vector2i(-2147483648, 0)
 var _zelle := REST
-var _zellen_flach := {}   # Zelle → Material → SurfaceTool
+var _zellen_flach := {}   # Zelle → Material → Flächenpuffer
 var _zellen_rund := {}
 var _zellen_knoten := {}  # Zelle → Node3D
 var _bereit := false
@@ -359,7 +362,7 @@ func _fertige(flach: Dictionary, rund: Dictionary, ziel: Node3D) -> void:
 	var fest := ArrayMesh.new()   # nur Stein und Boden: Fallgitter und Schießscharten halten niemanden auf
 	var namen := PackedStringArray()   # Material je Oberfläche (für die Schattenhülle)
 	for mat: String in flach:
-		var st: SurfaceTool = flach[mat]
+		var st = flach[mat]
 		if mat == "rampe":
 			st.commit(fest)   # unsichtbare Lauffläche über Treppenstufen, nur Kollision
 			continue
@@ -372,7 +375,7 @@ func _fertige(flach: Dictionary, rund: Dictionary, ziel: Node3D) -> void:
 		if not mat.begins_with("metall") and mat != "dunkel" and not mat.begins_with("zier_"):
 			st.commit(fest)
 	for mat: String in rund:
-		var st: SurfaceTool = rund[mat]
+		var st = rund[mat]
 		if mat.ends_with("_uv"):
 			st.generate_tangents()   # Kegeldächer: ohne Tangenten wird die Schieferstruktur falsch schattiert
 		st.commit(mesh)
@@ -539,10 +542,14 @@ func _zerlege() -> void:
 
 # ---------- Grundformen ----------
 
-func _st(mat: String, rund := false) -> SurfaceTool:
+## Flächenpuffer einer Oberfläche: mit FORGE (Engine-Modul, Klasse ForgeFlaeche; docs/technik-weg.md) ein Puffer in
+## C++ mit der Schnittstelle eines SurfaceTool und den Bausteinen (Viereck, Quader, Balken, Mantel …) als einzelnen
+## Aufrufen; ohne Bibliothek oder mit FORGE_AUS=1 ein SurfaceTool und die Bausteine in GDScript (gleiches Ergebnis).
+## Rückgabe ungetypt, weil es eins von beiden ist.
+func _st(mat: String, rund := false):
 	var d := _rund if rund else _flach
 	if not d.has(mat):
-		var st := SurfaceTool.new()
+		var st = ClassDB.instantiate("ForgeFlaeche") if forge_an else SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
 		if not rund:
 			st.set_smooth_group(-1)   # kantig: sonst glättet generate_normals über die Kanten hinweg
@@ -552,7 +559,10 @@ func _st(mat: String, rund := false) -> SurfaceTool:
 
 ## Viereck, die Vorderseite zeigt nach "aussen" (beliebige Richtung, die Reihenfolge wird passend gedreht).
 func _viereck(mat: String, a: Vector3, b: Vector3, c: Vector3, d: Vector3, aussen: Vector3) -> void:
-	var st := _st(mat)
+	var st = _st(mat)
+	if forge_an:
+		st.viereck(a, b, c, d, aussen)
+		return
 	# Normale über die Diagonalen: bleibt richtig, wenn zwei Ecken zusammenfallen (Kreisscheiben aus _ring mit r0 = 0,
 	# z. B. die Turmböden; sonst zeigten sie nach unten und waren von oben unsichtbar)
 	var n := (c - a).cross(d - b)
@@ -566,7 +576,10 @@ func _viereck(mat: String, a: Vector3, b: Vector3, c: Vector3, d: Vector3, ausse
 
 ## Viereck mit eigenen UV (in Metern): für Dachflächen, damit Ziegel- und Schieferreihen waagrecht liegen.
 func _viereck_uv(mat: String, p: Array, uv: Array, aussen: Vector3) -> void:
-	var st := _st(mat + "_uv")
+	var st = _st(mat + "_uv")
+	if forge_an:
+		st.viereck_uv(PackedVector3Array(p), PackedVector2Array(uv), aussen)
+		return
 	var reihe := [0, 2, 1, 0, 3, 2] if (p[1] - p[0]).cross(p[2] - p[0]).dot(aussen) > 0.0 else [0, 1, 2, 0, 2, 3]
 	for i in reihe:
 		st.set_uv(uv[i])
@@ -574,7 +587,10 @@ func _viereck_uv(mat: String, p: Array, uv: Array, aussen: Vector3) -> void:
 
 
 func _dreieck_uv(mat: String, p: Array, uv: Array, aussen: Vector3) -> void:
-	var st := _st(mat + "_uv")
+	var st = _st(mat + "_uv")
+	if forge_an:
+		st.dreieck_uv(PackedVector3Array(p), PackedVector2Array(uv), aussen)
+		return
 	var reihe := [0, 2, 1] if (p[1] - p[0]).cross(p[2] - p[0]).dot(aussen) > 0.0 else [0, 1, 2]
 	for i in reihe:
 		st.set_uv(uv[i])
@@ -582,7 +598,10 @@ func _dreieck_uv(mat: String, p: Array, uv: Array, aussen: Vector3) -> void:
 
 
 func _dreieck(mat: String, a: Vector3, b: Vector3, c: Vector3, aussen: Vector3) -> void:
-	var st := _st(mat)
+	var st = _st(mat)
+	if forge_an:
+		st.dreieck(a, b, c, aussen)
+		return
 	if (b - a).cross(c - a).dot(aussen) > 0.0:
 		for p in [a, c, b]:
 			st.add_vertex(p)
@@ -595,6 +614,9 @@ func _dreieck(mat: String, a: Vector3, b: Vector3, c: Vector3, aussen: Vector3) 
 ## Ausdehnung von u0 bis u1 entlang u, n0 bis n1 entlang n, y0 bis y1.
 func _klotz(mat: String, m: Vector2, u: Vector2, n: Vector2, u0: float, u1: float, n0: float, n1: float,
 		y0: float, y1: float, unterseite := false) -> void:
+	if forge_an:
+		_st(mat).klotz(m, u, n, u0, u1, n0, n1, y0, y1, unterseite)
+		return
 	var p := func(su: float, sn: float, y: float) -> Vector3:
 		var q := m + u * su + n * sn
 		return Vector3(q.x, y, q.y)
@@ -611,7 +633,10 @@ func _klotz(mat: String, m: Vector2, u: Vector2, n: Vector2, u0: float, u1: floa
 
 ## Mantel eines Kegelstumpfs mit glatten Normalen (r0 unten bei y0, r1 oben bei y1).
 func _mantel(mat: String, c: Vector2, r0: float, r1: float, y0: float, y1: float, teile: int, innen := false) -> void:
-	var st := _st(mat, true)
+	var st = _st(mat, true)
+	if forge_an:
+		st.mantel(c, r0, r1, y0, y1, teile, innen)
+		return
 	var steig := (r0 - r1) / maxf(y1 - y0, 0.001)
 	for k in teile:
 		var w0 := TAU * k / teile
@@ -635,6 +660,9 @@ func _mantel(mat: String, c: Vector2, r0: float, r1: float, y0: float, y1: float
 
 ## Waagrechter Ring (Kreisring) zwischen r0 und r1 in Höhe y, Vorderseite nach oben oder unten.
 func _ring(mat: String, c: Vector2, r0: float, r1: float, y: float, teile: int, nach_oben := true) -> void:
+	if forge_an:
+		_st(mat).ring(c, r0, r1, y, teile, nach_oben)
+		return
 	for k in teile:
 		var w0 := TAU * k / teile
 		var w1 := TAU * (k + 1) / teile
@@ -646,7 +674,10 @@ func _ring(mat: String, c: Vector2, r0: float, r1: float, y: float, teile: int, 
 
 ## Kegel (Dach) mit glatten Normalen, Spitze bei y + h.
 func _kegel(mat: String, c: Vector2, r: float, y: float, h: float, teile: int) -> void:
-	var st := _st(mat + "_uv", true)
+	var st = _st(mat + "_uv", true)
+	if forge_an:
+		st.kegel(c, r, y, h, teile)
+		return
 	var schraege := Vector2(r, h).length()
 	var spitze := Vector3(c.x, y + h, c.y)
 	for k in teile:
@@ -775,6 +806,9 @@ func _scharte(m: Vector2, u: Vector2, n: Vector2, ym: float, hl: float) -> void:
 
 ## Balken (Quader) von a nach b mit Querschnitt breite × hoehe; die Höhe liegt möglichst in Richtung "hoch".
 func _balken(mat: String, a: Vector3, b: Vector3, breite: float, hoehe: float, hoch := Vector3.UP) -> void:
+	if forge_an:
+		_st(mat).balken(a, b, breite, hoehe, hoch)
+		return
 	var d := (b - a).normalized()
 	var s_ := d.cross(hoch)
 	if s_.length() < 0.01:
@@ -1867,7 +1901,7 @@ func _rundturm_hohl(c: Vector2, unten: float, oben: float, r: float, dach: int, 
 	else:
 		_untergeschoss(c, r, ri, teile, fu, fb, unter)
 	# Kammerwand: je Teilstück außen und innen; Türen schneiden die Wand bis th auf, Scharten in jedem dritten Stück
-	var st := _st(stein, true)
+	var st = _st(stein, true)
 	var p3 := func(rad: float, w: float, y: float) -> Vector3:
 		return Vector3(c.x + cos(w) * rad, y, c.y + sin(w) * rad)
 	var s0 := fb + 0.95
@@ -2221,7 +2255,7 @@ func _riegeltuer(c: Vector2, r: float, unter: Dictionary) -> void:
 ## an der Innenwand hinauf (_unter_rampe), zwei Scharten und ein Licht.
 func _untergeschoss(c: Vector2, r: float, ri: float, teile: int, fu: float, fb: float, unter: Dictionary) -> void:
 	var seg := TAU / teile
-	var st := _st(stein, true)
+	var st = _st(stein, true)
 	var p3 := func(rad: float, w: float, y: float) -> Vector3:
 		return Vector3(c.x + cos(w) * rad, y, c.y + sin(w) * rad)
 	var hw := 0.75 / r
@@ -2388,7 +2422,7 @@ func _schalenturm(c: Vector2, unten: float, oben: float, r: float, innen_winkel:
 			gang = float(mm[2])
 	if not is_nan(gang):
 		oben = gang + 0.06 + 2.5
-	var st_aussen := _st(stein, true)
+	var st_aussen = _st(stein, true)
 	var w_start := innen_winkel + PI * 0.5          # die offene Hälfte zeigt nach innen
 	var schritte := teile / 2
 	var punkte := func(rad: float, y: float, k: int) -> Vector3:
@@ -2499,8 +2533,11 @@ func _schalenturm(c: Vector2, unten: float, oben: float, r: float, innen_winkel:
 
 ## Gewölbtes Wandstück (Zylinderfläche) mit Radius rad zwischen den Winkeln wa und wb und den Höhen ya und yb;
 ## innen: die Fläche zeigt zur Mitte.
-func _bogenwand(st: SurfaceTool, c: Vector2, rad: float, wa: float, wb: float, ya: float, yb: float, innen: bool) -> void:
+func _bogenwand(st, c: Vector2, rad: float, wa: float, wb: float, ya: float, yb: float, innen: bool) -> void:
 	if wb - wa < 0.0001 or yb - ya < 0.0001:
+		return
+	if forge_an:
+		st.bogenwand(c, rad, wa, wb, ya, yb, innen)
 		return
 	var da := Vector3(cos(wa), 0, sin(wa))
 	var db := Vector3(cos(wb), 0, sin(wb))
