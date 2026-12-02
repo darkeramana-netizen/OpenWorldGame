@@ -501,7 +501,11 @@ def bearbeite_haut(farbe_bild, ziel, flaechen, vt, V, kopf, maenner, zufall, opt
     lippen = gesicht * np.clip(1.0 - np.abs(V[:, 1] - mund_y) / 0.007, 0, 1) * np.clip(1.0 - np.abs(V[:, 0] - hx) / 0.026, 0, 1)
     stirn = gesicht * np.clip((V[:, 1] - (nase_y + 0.05)) / 0.03, 0, 1) * np.clip(1.0 - np.abs(V[:, 0] - hx) / 0.06, 0, 1)
     m = lambda w, b: uv_maske(g, flaechen, vt, w, b)
-    M_sonne = m(np.maximum.reduce([gesicht, hals * 0.8, haende, unterarm * 0.5]), 6)
+    # Hals vom Kinn bis zum Halsansatz: in der MakeHuman-Haut liegt er auf dem Körper (blass), das Gesicht auf der
+    # Kopffläche (dunkler); ohne Angleichen leuchtet unter dem Kinn eine helle Stelle
+    hals = (np.clip((V[:, 1] - (kinn_y - 0.17)) / 0.05, 0, 1) * (V[:, 1] < kinn_y + 0.02)).astype(np.float32) * (1.0 - am_kopf)
+    M_hals = m(hals, 6)
+    M_sonne = m(np.maximum.reduce([gesicht, hals, haende, unterarm * 0.5]), 6)
     M_rot = m(np.maximum.reduce([nase, wangen * 0.8, ohren]), 5)
     bart = np.maximum(bart, oberlippe) * (1.0 - np.clip(lippen * 2.5, 0, 1))      # die Lippen bleiben frei
     M_bart = m(bart, 3)
@@ -527,6 +531,11 @@ def bearbeite_haut(farbe_bild, ziel, flaechen, vt, V, kopf, maenner, zufall, opt
         return np.asarray(im, np.float32) / 255.0
     fleckig = rauschen(24, 6)                                           # ungleichmäßige Bräune
     a = a * ton
+    M_g = m(gesicht * np.clip((kinn_y + 0.06 - V[:, 1]) / 0.03, 0, 1), 4)       # unterer Teil des Gesichts
+    if (M_g > 0.5).any() and ((M_hals > 0.5) & (M_g < 0.05)).any():
+        verh = a[M_g > 0.5].mean(0) / np.maximum(a[(M_hals > 0.5) & (M_g < 0.05)].mean(0), 1e-3)
+        verh = np.clip(verh, 0.6, 1.05)
+        a = a * (1.0 - M_hals[..., None]) + a * verh * M_hals[..., None]
     sonne = M_sonne[..., None] * braeune * (0.75 + 0.5 * fleckig[..., None])
     a = a * (1.0 - sonne) + a * np.array([0.9, 0.8, 0.72]) * sonne       # gebräunt: etwas dunkler, wärmer
     rot = M_rot[..., None] * roete
@@ -705,7 +714,7 @@ def baue_karten(wurzeln, normalen_w, richtungen, laengen, breiten, flaeche_pts, 
                     break
                 # auf den Abstand über der Fläche bringen (nicht hinein, nicht weit weg)
                 hoehe = np.dot(p - flaeche_pts[j], n_neu)
-                ziel = abstand * (1.0 + 0.6 * k / glieder) + (0.012 * (k / glieder) ** 2 if steht_ab else 0.0)
+                ziel = abstand * (1.0 + 0.3 * k / glieder) + (0.008 * (k / glieder) ** 2 if steht_ab else 0.0)
                 p = p + n_neu * (ziel - hoehe) * (0.9 if hoehe < ziel else 0.5)
                 n = n_neu
             punkte.append(p.copy()); nor_.append(n.copy())
@@ -1541,17 +1550,24 @@ def main():
             weich_fl = [e for g_, e, _ in flaechen if g_ == "body" and all(maske_b[i] > schwelle * 0.6 for i in e)]
             tri_w = np.array(dreiecke(weich_fl))
             anzahl_b = 1700 if bart_art == "voll" else 900
-            wz, nw_b, _ = flaechen_punkte(V, tri_w, anzahl_b, zufall_np)
+            wz, nw_b, wahl_b = flaechen_punkte(V, tri_w, anzahl_b * 2, zufall_np)
+            # am Rand der Bartfläche dünner (weiche Kante): Wurzeln nach dem Maskenwert behalten
+            mw = np.clip((maske_b[tri_w].mean(1)[wahl_b] - schwelle * 0.6) / (schwelle * 0.8), 0, 1)
+            behalten = zufall_np.random(len(wz)) < mw * mw * (3 - 2 * mw) * 0.5
+            wz, nw_b, mw = wz[behalten], nw_b[behalten], mw[behalten]
+            anzahl_b = len(wz)
             aussen_b = np.einsum("ij,ij->i", nw_b, wz - kopf_mitte) < 0
             nw_b[aussen_b] *= -1
             d_b = np.tile([0.0, -1.0, 0.25], (anzahl_b, 1))
             d_b -= nw_b * np.einsum("ij,ij->i", d_b, nw_b)[:, None]
             d_b /= np.linalg.norm(d_b, axis=1)[:, None] + 1e-9
-            kinn = np.clip((MHP["Head"][1] + 0.02 - wz[:, 1]) / 0.06, 0.0, 1.0)     # tiefer am Gesicht: länger
+            # vorn am Kinn am längsten, unter dem Kinn und an den Wangen kürzer
+            kinn = np.clip((wz[:, 2] - kopf_mitte[2] - 0.03) / 0.06, 0.0, 1.0) * np.clip((wz[:, 1].max() - wz[:, 1]) / 0.06, 0.0, 1.0)
             if bart_art == "voll":
                 laengen_b = zufall_np.uniform(0.012, 0.022, anzahl_b) * (1.0 + 1.2 * kinn)
             else:
                 laengen_b = zufall_np.uniform(0.006, 0.011, anzahl_b) * (1.0 + 0.5 * kinn)
+            laengen_b *= 0.6 + 0.4 * mw
             breiten_b = zufall_np.uniform(0.006, 0.010, anzahl_b)
             P, N, UV, T, Wi = baue_karten(wz, nw_b, d_b, laengen_b, breiten_b, V[koerper_ids],
                                           _ecken_normalen(V, np.array(dreiecke([e for g_, e, _ in flaechen if g_ == "body"])), kopf_mitte)[koerper_ids],
@@ -1594,7 +1610,8 @@ def main():
         else:
             laengen = zufall_np.uniform(0.03, 0.055, anzahl); breiten = zufall_np.uniform(0.011, 0.017, anzahl); g_ = 0.12
         P, N, UV, T, Wi = baue_karten(wurzeln, nw, d0, laengen, breiten, PH, _ecken_normalen(PH, tri, kopf_mitte), g_,
-                                      0.002, 4, zufall_, abstehen=0.1 if lang else 0.04)
+                                      0.002, 4, zufall_, abstehen=0.08 if lang else 0.015,
+                                      rand_max=0.015 if lang else 0.003)
         ton = haarton(hm_)
         m_k = gl.material("Haarkarten", "../stoffe/haarstraehnen.png", tuple(x * 0.95 for x in ton) + (1.0,), rau=0.55,
                           alpha="MASK", doppelt=True)
