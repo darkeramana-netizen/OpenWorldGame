@@ -1537,48 +1537,50 @@ def main():
         maske_b = haut_masken["bart"]
         schwelle = 0.25 if bart_art == "voll" else 0.45
         # Grundschicht nur im Inneren der Bartfläche (die Karten geben die Kante)
-        bart_fl = [e for g_, e, _ in flaechen if g_ == "body" and all(maske_b[i] > min(schwelle * 1.6, 0.7) for i in e)]
+        karten = opt.get("karten", "0") == "1"      # Haar- und Bartkarten (Versuch 2.12.2026, verworfen: wirkten wie Teer)
+        bart_fl = [e for g_, e, _ in flaechen if g_ == "body" and all(maske_b[i] > (min(schwelle * 1.6, 0.7) if karten else schwelle) for i in e)]
         if bart_fl:
             ids_b = sorted({i for e in bart_fl for i in e})
             tri_b = np.array(dreiecke(bart_fl))
             n_b = normalen(V, tri_b)
-            for schicht, abst in enumerate([0.0015]):
+            for schicht, abst in enumerate([0.0015] if karten else ([0.002, 0.006] if bart_art == "voll" else [0.0015])):
                 vb = V.copy(); vb[ids_b] += n_b[ids_b] * abst
                 pos, nor, tex, jw, tri = zerlege_kasten(vb, n_b, bart_fl, ecken_jw, 12.0)
                 teil(f"Bart{schicht}", pos, tex, jw, tri, m_bart, nor, fern=False)
-            # Bartkarten: kurze Büschel, die vom Kinn, den Wangen und der Oberlippe nach unten wachsen; am Kinn am
-            # längsten. Wurzeln etwas über den Rand der Grundschicht hinaus (weiche Kante statt Schnitt)
-            if not (stoffe_b / "haarstraehnen.png").exists():
-                zeichne_haarstraehnen(stoffe_b / "haarstraehnen.png", _random.Random(11))
-            weich_fl = [e for g_, e, _ in flaechen if g_ == "body" and all(maske_b[i] > schwelle * 0.6 for i in e)]
-            tri_w = np.array(dreiecke(weich_fl))
-            anzahl_b = 1700 if bart_art == "voll" else 900
-            wz, nw_b, wahl_b = flaechen_punkte(V, tri_w, anzahl_b * 2, zufall_np)
-            # am Rand der Bartfläche dünner (weiche Kante): Wurzeln nach dem Maskenwert behalten
-            mw = np.clip((maske_b[tri_w].mean(1)[wahl_b] - schwelle * 0.6) / (schwelle * 0.8), 0, 1)
-            behalten = zufall_np.random(len(wz)) < mw * mw * (3 - 2 * mw) * 0.5
-            wz, nw_b, mw = wz[behalten], nw_b[behalten], mw[behalten]
-            anzahl_b = len(wz)
-            aussen_b = np.einsum("ij,ij->i", nw_b, wz - kopf_mitte) < 0
-            nw_b[aussen_b] *= -1
-            d_b = np.tile([0.0, -1.0, 0.25], (anzahl_b, 1))
-            d_b -= nw_b * np.einsum("ij,ij->i", d_b, nw_b)[:, None]
-            d_b /= np.linalg.norm(d_b, axis=1)[:, None] + 1e-9
-            # vorn am Kinn am längsten, unter dem Kinn und an den Wangen kürzer
-            kinn = np.clip((wz[:, 2] - kopf_mitte[2] - 0.03) / 0.06, 0.0, 1.0) * np.clip((wz[:, 1].max() - wz[:, 1]) / 0.06, 0.0, 1.0)
-            if bart_art == "voll":
-                laengen_b = zufall_np.uniform(0.012, 0.022, anzahl_b) * (1.0 + 1.2 * kinn)
-            else:
-                laengen_b = zufall_np.uniform(0.006, 0.011, anzahl_b) * (1.0 + 0.5 * kinn)
-            laengen_b *= 0.6 + 0.4 * mw
-            laengen_b *= np.where(nw_b[:, 1] < -0.4, 0.45, 1.0)     # unter dem Kinn kurz (hängt sonst wie ein Vorhang)
-            breiten_b = zufall_np.uniform(0.006, 0.010, anzahl_b)
-            P, N, UV, T, Wi = baue_karten(wz, nw_b, d_b, laengen_b, breiten_b, V[koerper_ids],
-                                          _ecken_normalen(V, np.array(dreiecke([e for g_, e, _ in flaechen if g_ == "body"])), kopf_mitte)[koerper_ids],
-                                          0.35, 0.0015, 4, zufall_, abstehen=0.25, glieder=3)
-            m_bk = gl.material("Bartkarten", "../stoffe/haarstraehnen.png", tuple(ton_b) + (1.0,), rau=0.7,
-                               alpha="MASK", doppelt=True)
-            karten_teil("Bartkarten", P, N, UV, T, Wi, karten_gewichte(wz, V, ecken_jw), m_bk)
+            if karten:
+                # Bartkarten: kurze Büschel, die vom Kinn, den Wangen und der Oberlippe nach unten wachsen; am Kinn am
+                # längsten. Wurzeln etwas über den Rand der Grundschicht hinaus (weiche Kante statt Schnitt)
+                if not (stoffe_b / "haarstraehnen.png").exists():
+                    zeichne_haarstraehnen(stoffe_b / "haarstraehnen.png", _random.Random(11))
+                weich_fl = [e for g_, e, _ in flaechen if g_ == "body" and all(maske_b[i] > schwelle * 0.6 for i in e)]
+                tri_w = np.array(dreiecke(weich_fl))
+                anzahl_b = 1700 if bart_art == "voll" else 900
+                wz, nw_b, wahl_b = flaechen_punkte(V, tri_w, anzahl_b * 2, zufall_np)
+                # am Rand der Bartfläche dünner (weiche Kante): Wurzeln nach dem Maskenwert behalten
+                mw = np.clip((maske_b[tri_w].mean(1)[wahl_b] - schwelle * 0.6) / (schwelle * 0.8), 0, 1)
+                behalten = zufall_np.random(len(wz)) < mw * mw * (3 - 2 * mw) * 0.5
+                wz, nw_b, mw = wz[behalten], nw_b[behalten], mw[behalten]
+                anzahl_b = len(wz)
+                aussen_b = np.einsum("ij,ij->i", nw_b, wz - kopf_mitte) < 0
+                nw_b[aussen_b] *= -1
+                d_b = np.tile([0.0, -1.0, 0.25], (anzahl_b, 1))
+                d_b -= nw_b * np.einsum("ij,ij->i", d_b, nw_b)[:, None]
+                d_b /= np.linalg.norm(d_b, axis=1)[:, None] + 1e-9
+                # vorn am Kinn am längsten, unter dem Kinn und an den Wangen kürzer
+                kinn = np.clip((wz[:, 2] - kopf_mitte[2] - 0.03) / 0.06, 0.0, 1.0) * np.clip((wz[:, 1].max() - wz[:, 1]) / 0.06, 0.0, 1.0)
+                if bart_art == "voll":
+                    laengen_b = zufall_np.uniform(0.012, 0.022, anzahl_b) * (1.0 + 1.2 * kinn)
+                else:
+                    laengen_b = zufall_np.uniform(0.006, 0.011, anzahl_b) * (1.0 + 0.5 * kinn)
+                laengen_b *= 0.6 + 0.4 * mw
+                laengen_b *= np.where(nw_b[:, 1] < -0.4, 0.45, 1.0)     # unter dem Kinn kurz (hängt sonst wie ein Vorhang)
+                breiten_b = zufall_np.uniform(0.006, 0.010, anzahl_b)
+                P, N, UV, T, Wi = baue_karten(wz, nw_b, d_b, laengen_b, breiten_b, V[koerper_ids],
+                                              _ecken_normalen(V, np.array(dreiecke([e for g_, e, _ in flaechen if g_ == "body"])), kopf_mitte)[koerper_ids],
+                                              0.35, 0.0015, 4, zufall_, abstehen=0.25, glieder=3)
+                m_bk = gl.material("Bartkarten", "../stoffe/haarstraehnen.png", tuple(ton_b) + (1.0,), rau=0.7,
+                                   alpha="MASK", doppelt=True)
+                karten_teil("Bartkarten", P, N, UV, T, Wi, karten_gewichte(wz, V, ecken_jw), m_bk)
     # Haar- und Bartkarten (Figuren-Neubau, 2.12.2026): schmale Streifen mit selbst gezeichneten Strähnen
     # (stoffe/haarstraehnen.png), die auf der Haarhülle bzw. der Bartfläche wurzeln und dem Wuchs folgen. Die Hülle
     # bleibt darunter (dicht, keine Kopfhaut zu sehen); die Karten geben Strähnen, Glanz entlang des Haars und eine
@@ -1659,7 +1661,7 @@ def main():
                               alpha="MASK", doppelt=True, rau=0.6,
                               normal_uri=bild(sysa / "hair" / haare / normal_h, "haare_normal.png", 1024) if normal_h else None)
         erg_h = proxy(sysa / "hair" / haare / f"{haare}.mhclo", "Haare", m_haare)
-        if erg_h is not None and opt.get("karten", "1") == "1":
+        if erg_h is not None and opt.get("karten", "0") == "1":
             haarkarten(erg_h, haare, hm2)
 
     gl.schreibe(ziel / f"{name}.gltf")
