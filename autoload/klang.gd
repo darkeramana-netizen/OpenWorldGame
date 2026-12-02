@@ -13,6 +13,12 @@ extends Node
 ##   keine Brandung, dafür ein tiefes Grollen, fallende Tropfen um den Hörer und Hall auf allem (Effekt am Master-Bus).
 ## - Amboss: wo ein Knoten in der Gruppe "klang_amboss" steht (die Schmiede, ausstattung.gd), hämmert tagsüber jemand.
 ##
+## - Raumklang (SONORA, Engine-Modul, Klasse SonoraHoerer; docs/technik-weg.md): Ein Hörer an der Kamera tastet die
+##   Umgebung mit Strahlen ab und stellt den Hall nach dem Raum ein (Saal, Kammer, Hof, Gasse, Höhle, freies Feld).
+##   Geräusche hinter Mauern, Türen oder Gebüsch werden leiser und dumpfer (Busse Verdeckt_Leicht, Verdeckt_Stark).
+##   Ferne Geräusche kommen mit der Laufzeit des Schalls an (Schuss in 300 m: 0,9 s später). Ohne Bibliothek oder mit
+##   SONORA_AUS=1 wie bisher (Hall nur unter Tage).
+##
 ## Lautstärke: Busse "Umgebung" und "Geraeusche" unter Master (Schalter im Menü folgen später).
 
 const ORDNER := "res://klaenge/"
@@ -47,6 +53,10 @@ var _maske_groesse := Vector2.ONE
 var _glocken: Array = []            # [Ort, groß?]
 var _glocken_noch := 0
 var _glocken_in := 0.0
+var hoerer: Node3D = null            # SONORA (oder null)
+var _verzoegert: Array = []         # [Restzeit, Argumente von spiele]
+## Ab dieser Entfernung kommt ein Geräusch mit der Laufzeit des Schalls (darunter merkt man sie nicht)
+const LAUFZEIT_AB := 25.0
 
 
 ## Gesamtlautstärke (Menü: „Ton“), gespeichert in user://einstellungen.cfg (wie die Grafikstufe)
@@ -113,6 +123,25 @@ func _ready() -> void:
 	_hall.wet = 0.0
 	_hall.dry = 1.0
 	AudioServer.add_bus_effect(0, _hall)
+	# SONORA: gedämpfte Busse für verdeckte Geräusche (Tiefpass), der Hörer an der Kamera
+	for b: Array in [["Verdeckt_Leicht", 3000.0], ["Verdeckt_Stark", 700.0]]:
+		if AudioServer.get_bus_index(b[0]) < 0:
+			AudioServer.add_bus()
+			var i := AudioServer.bus_count - 1
+			AudioServer.set_bus_name(i, b[0])
+			AudioServer.set_bus_send(i, "Geraeusche")
+			var tp := AudioEffectLowPassFilter.new()
+			tp.cutoff_hz = b[1]
+			AudioServer.add_bus_effect(i, tp)
+	if ClassDB.class_exists("SonoraHoerer") and OS.get_environment("SONORA_AUS") == "":
+		hoerer = ClassDB.instantiate("SonoraHoerer")
+		hoerer.name = "Hoerer"
+		hoerer.stoff = _stoff
+		hoerer.hall = _hall
+		add_child(hoerer)
+		for p in _pool:
+			hoerer.verfolge(p)
+		hoerer.verfolge(_markt)
 	var zeit := get_node_or_null("/root/Spielzeit")
 	if zeit != null and zeit.has_signal("minute_vergangen"):
 		zeit.minute_vergangen.connect(_minute)
@@ -153,6 +182,16 @@ func varianten(name_: String) -> int:
 
 ## Ein Geräusch am Ort (Welt). reichweite: ab hier nicht mehr zu hören; laut in dB.
 func spiele(name_: String, ort: Vector3, laut := 0.0, reichweite := 25.0, tonhoehe := 1.0, streuen := true) -> void:
+	# Laufzeit des Schalls: ferne Geräusche später (SONORA)
+	if hoerer != null:
+		var abstand: float = hoerer.global_position.distance_to(ort)
+		if abstand > LAUFZEIT_AB:
+			_verzoegert.append([float(hoerer.laufzeit(abstand)), [name_, ort, laut, reichweite, tonhoehe, streuen]])
+			return
+	_spiele_jetzt(name_, ort, laut, reichweite, tonhoehe, streuen)
+
+
+func _spiele_jetzt(name_: String, ort: Vector3, laut: float, reichweite: float, tonhoehe: float, streuen: bool) -> void:
 	var n := varianten(name_)
 	var s := stream("%s_%d" % [name_, randi() % n + 1]) if n > 0 else stream(name_)
 	if s == null:
@@ -165,8 +204,11 @@ func spiele(name_: String, ort: Vector3, laut := 0.0, reichweite := 25.0, tonhoe
 	p.max_distance = reichweite
 	p.unit_size = maxf(reichweite / 6.0, 1.0)
 	p.volume_db = laut + (randf_range(-1.5, 1.0) if streuen else 0.0)
+	p.set_meta("sonora_db", p.volume_db)
 	p.pitch_scale = tonhoehe * (randf_range(0.94, 1.06) if streuen else 1.0)
 	p.play()
+	if hoerer != null:
+		hoerer.pruefe_sofort(p)      # hinter einer Mauer gleich gedämpft, nicht erst im nächsten Bild
 
 
 ## Ein Schritt am Ort (Fuß), Untergrund "stein", "erde", "gras" oder "holz"
@@ -219,7 +261,17 @@ func dauerklang(eltern: Node3D, name_: String, laut := -8.0, reichweite := 14.0,
 	eltern.add_child(p)
 	if p.is_inside_tree() and not p.playing:
 		p.play(randf() * 4.0)
+	if hoerer != null:
+		p.set_meta("sonora_db", laut)
+		hoerer.verfolge(p)
 	return p
+
+
+## Stoff einer Fläche für SONORA: wie der Untergrund der Schritte, Bäume und Büsche als Laub
+func _stoff(collider: Object, ort: Vector3) -> String:
+	if collider is Node and "Bewuchs" in String((collider as Node).get_path()):
+		return "laub"
+	return untergrund(collider, ort)
 
 
 func _process(delta: float) -> void:
@@ -232,6 +284,11 @@ func _process(delta: float) -> void:
 		_hoehle.volume_db = -80.0
 		return
 	var k := kamera.global_position
+	if hoerer != null:
+		hoerer.global_position = k
+		hoerer.temperatur = float((get_node("/root/Eden").hier as Dictionary).get("temperatur", 15.0)) \
+			if get_node_or_null("/root/Eden") != null and get_node("/root/Eden").get("hier") is Dictionary else 15.0
+		_laufzeit(delta)
 	_pruef -= delta
 	if _pruef <= 0.0:
 		_pruef = 0.5
@@ -255,8 +312,9 @@ func _process(delta: float) -> void:
 	else:
 		_brandung.volume_db = -80.0
 	_hoehle.volume_db = linear_to_db(maxf(0.5 * _unter_tage, 0.0001))
-	_hall.wet = 0.32 * _unter_tage
-	_hall.dry = 1.0 - 0.25 * _unter_tage
+	if hoerer == null:
+		_hall.wet = 0.32 * _unter_tage      # ohne SONORA: Hall nur unter Tage
+		_hall.dry = 1.0 - 0.25 * _unter_tage
 	_tropfen(delta, k)
 	_voegel(delta, k)
 	_hammer(delta, k)
@@ -264,11 +322,27 @@ func _process(delta: float) -> void:
 	_glocken_schlagen(delta)
 
 
+## Geräusche, die mit der Laufzeit des Schalls unterwegs sind
+func _laufzeit(delta: float) -> void:
+	var i := 0
+	while i < _verzoegert.size():
+		_verzoegert[i][0] -= delta
+		if _verzoegert[i][0] <= 0.0:
+			var a: Array = _verzoegert[i][1]
+			_verzoegert.remove_at(i)
+			_spiele_jetzt(a[0], a[1], a[2], a[3], a[4], a[5])
+		else:
+			i += 1
+
+
 ## Region, Höhe über dem Boden und ob über dem Kopf eine Decke ist (alle halbe Sekunde)
 func _umgebung_pruefen(kamera: Camera3D) -> void:
 	var szene := get_tree().current_scene
 	if szene != _region:
 		_region = szene
+		if hoerer != null:
+			hoerer.global_position = kamera.global_position
+			hoerer.sofort.call_deferred()      # neuer Ort: Raum gleich ganz abtasten
 		_maske = null
 		_meer_y = NAN
 		_glocken_finden()

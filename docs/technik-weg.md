@@ -700,3 +700,23 @@ Prüfsumme und keine Sicherung, und für die Beschreibung im Menü wurde jeder S
 Nächste Stufen: Weltgedächtnis (Zustand einzelner Dinge, Türen, Leute je Region und Zelle, nur Änderungen),
 Umzug alter Spielstände als Kette von Schritten je Version, Speichern im Hintergrund.
 
+## SONORA Stufe 1: Raumklang, Verdeckung, Laufzeit (2.12.2026)
+
+Engine-Modul nach `custodum-engine/docs/architektur.md` (Abschnitt 16). Vorher wurden Geräusche nur mit der Entfernung
+leiser; Hall gab es nur unter Tage (ein fester Wert), und hinter Mauern klang alles wie im Freien.
+
+- **Kern** (`src/sonora`): Raumschätzung aus Strahlen (Nachhall nach Sabine, Halleinstellungen), Verdeckung nach Stoff
+  und Dicke, Beugung um Kanten (Maekawa), Laufzeit des Schalls.
+- **Im Spiel** (`autoload/klang.gd`): Ein Hörer an der Kamera tastet die Umgebung ab (48 Richtungen, 8 Strahlen je
+  Bild, 60 m) und stellt den Hall am Master-Bus ein: Saal und Gewölbe hallen, Kammern mit Holz kaum, der Hof ein wenig,
+  das freie Feld nicht, Höhlen und Gänge lange. Stoffe über die Untergrund-Erkennung der Schritte (Bäume und Büsche als
+  Laub). Alle Geräusche des Klangpools, Dauergeräusche (Feuer) und der Markt werden verfolgt: hinter einer Mauer leiser
+  und dumpfer (Busse `Verdeckt_Leicht` um 3 kHz, `Verdeckt_Stark` um 700 Hz), über die Mauerkrone oder um die Ecke
+  gebeugt noch zu hören; ein geschlossener Raum dämpft stärker. Geräusche ab 25 m kommen mit der Laufzeit des Schalls
+  (Temperatur aus EDEN): ein Schuss in 300 m 0,9 s später. Ohne Bibliothek oder mit `SONORA_AUS=1` wie bisher.
+- **Test**: `tests/test_sonora.gd` (10: Hall in Feld, Saal und Kammer, Mauer, geschlossene Kammer, Laufzeit); in der
+  Engine `tests/sonora` (18).
+
+Nächste Stufen: Klang je Frequenzband (tiefe Töne tragen weiter), Erstreflexionen von nahen Wänden, Hall auch für
+Geräusche in anderen Räumen als dem des Hörers, Klanglandschaften je Ort (Stadt, Hafen, Wald, Moor) aus CIVITAS und EDEN.
+
