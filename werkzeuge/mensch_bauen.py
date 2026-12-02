@@ -809,7 +809,7 @@ def wachse_leithaare(PH, tri_h, kopf_ids, Vk, tri_k, kopf_mitte, anzahl, punkte,
             if dd[0] > 0.025 or np.linalg.norm(seitlich) > 0.018:     # die Haarform endet hier
                 break
             # kurzes Haar: an den Schläfen (vordere Kopfhälfte) nicht tiefer als bis zum Ohransatz
-            if not lang and q[2] > kopf_mitte[2] - 0.01 and q[1] < kopf_mitte[1] - 0.005:
+            if not lang and q[2] > kopf_mitte[2] - 0.015 and q[1] < kopf_mitte[1] + 0.025:
                 break
             q = mitte_f + seitlich + n_ * 0.0015      # knapp außerhalb: die Haarform bleibt als dunkle Unterlage
             richt = q - p

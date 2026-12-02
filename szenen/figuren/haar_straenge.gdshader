@@ -67,9 +67,9 @@ void fragment() {
 	float wurzel = mix(0.45, 1.0, smoothstep(0.0, 0.35, entlang));
 	ALBEDO = farbe * wurzel * mix(0.8, 1.2, ton);
 	ROUGHNESS = rauheit;
-	SPECULAR = 0.3;
+	SPECULAR = 0.2;
 	ANISOTROPY = anisotropie;
 	// Spitze läuft aus
-	ALPHA = 1.0 - smoothstep(0.85, 1.0, entlang);
+	ALPHA = 1.0 - smoothstep(0.92, 1.0, entlang);
 	ALPHA_HASH_SCALE = 1.0;
 }
