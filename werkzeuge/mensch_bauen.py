@@ -619,9 +619,10 @@ def ausbluten(im, schritte=24):
 
 
 def zeichne_haarstraehnen(datei, zufall, spalten=4):
-    """Atlas für Haar- und Bartkarten (selbst gezeichnet, CC0): spalten nebeneinanderliegende Karten, je Karte viele
-    feine Haare von oben (Wurzel, dicht) nach unten (Spitze, ausgedünnt, durchsichtig auslaufend). Weiß mit leichten
-    Unterschieden in der Helligkeit, die Figur färbt; die Wurzel etwas dunkler (Schatten im Haar)."""
+    """Atlas für Haar- und Bartkarten (selbst gezeichnet, CC0): spalten nebeneinanderliegende Karten. Jede Karte
+    hält einige Büschel (Strähnen) mit Lücken dazwischen, jedes aus vielen feinen Haaren; zur Spitze hin laufen die
+    Büschel einzeln und durchsichtig aus. Der Rand der Karte bleibt frei (die Karte darf nicht als Rechteck zu sehen
+    sein). Weiß mit leichten Unterschieden, die Figur färbt; an der Wurzel dunkler (Schatten im Haar)."""
     from PIL import ImageDraw, ImageFilter
     b, h = 1024, 1024
     breite = b // spalten
@@ -630,39 +631,46 @@ def zeichne_haarstraehnen(datei, zufall, spalten=4):
         im = Image.new("L", (breite, h), 0)
         hell_im = Image.new("L", (breite, h), 0)
         z = ImageDraw.Draw(im); zh = ImageDraw.Draw(hell_im)
-        anzahl = 260 + 40 * sp
-        for _ in range(anzahl):
-            x0 = zufall.uniform(breite * 0.08, breite * 0.92)
-            laenge = h * zufall.uniform(0.55, 1.0)          # nicht alle Haare reichen bis zur Spitze
-            schwung = zufall.uniform(-0.06, 0.06) * breite
-            dicke = 2 if zufall.random() < 0.6 else 3
-            hell = zufall.uniform(0.7, 1.0)
-            punkte = []
-            for k in range(12):
-                t = k / 11
-                x = x0 + schwung * t * t + np.sin(t * 3.0 + x0) * 2.0
-                x = x0 + (x - x0) * 1.0
-                # zur Spitze hin zur Mitte der Karte (Strähne läuft zusammen)
-                x = x + (breite / 2 - x) * 0.35 * t
-                punkte.append((x, t * laenge))
-            for k in range(11):
-                t = k / 11
-                deckung = int(255 * (1.0 - max(0.0, t - 0.55) / 0.45 * 0.9))
-                z.line([punkte[k], punkte[k + 1]], fill=deckung, width=dicke if t < 0.7 else max(1, dicke - 1))
-                zh.line([punkte[k], punkte[k + 1]], fill=int(255 * hell), width=dicke)
-        a = np.asarray(im.filter(ImageFilter.GaussianBlur(0.7)), np.float32) / 255.0
-        hl = np.asarray(hell_im.filter(ImageFilter.GaussianBlur(0.7)), np.float32) / 255.0
+        buschel = 3 + sp % 3
+        for bi in range(buschel):
+            mitte = breite * (0.2 + 0.6 * (bi + zufall.uniform(0.25, 0.75)) / buschel)
+            halb = breite * zufall.uniform(0.06, 0.1)
+            ende = h * zufall.uniform(0.6, 0.98)          # Büschel enden verschieden
+            schwung = zufall.uniform(-0.08, 0.08) * breite
+            for _ in range(int(55 * halb / (breite * 0.08))):
+                x0 = mitte + zufall.gauss(0.0, halb * 0.5)
+                laenge = ende * zufall.uniform(0.7, 1.0)
+                dicke = 2 if zufall.random() < 0.7 else 3
+                hell = zufall.uniform(0.7, 1.0)
+                punkte = []
+                for k in range(12):
+                    t = k / 11
+                    x = x0 + schwung * t * t + (mitte - x0) * 0.55 * t      # zur Spitze hin zusammen
+                    punkte.append((x, t * laenge))
+                for k in range(11):
+                    t = k / 11
+                    deckung = int(255 * (1.0 - max(0.0, t - 0.45) / 0.55))
+                    z.line([punkte[k], punkte[k + 1]], fill=deckung, width=dicke if t < 0.6 else max(1, dicke - 1))
+                    zh.line([punkte[k], punkte[k + 1]], fill=int(255 * hell), width=dicke)
+        # einzelne lose Haare zwischen den Büscheln
+        for _ in range(25):
+            x0 = zufall.uniform(breite * 0.15, breite * 0.85)
+            laenge = h * zufall.uniform(0.3, 0.8)
+            z.line([(x0, 0), (x0 + zufall.uniform(-10, 10), laenge)], fill=int(zufall.uniform(120, 220)), width=1)
+            zh.line([(x0, 0), (x0, laenge)], fill=230, width=1)
+        a = np.asarray(im.filter(ImageFilter.GaussianBlur(0.6)), np.float32) / 255.0
+        hl = np.asarray(hell_im.filter(ImageFilter.GaussianBlur(0.6)), np.float32) / 255.0
         y = np.linspace(0, 1, h)[:, None]
-        wurzel = 0.72 + 0.28 * np.clip(y / 0.35, 0, 1)    # an der Wurzel dunkler
+        wurzel = 0.65 + 0.35 * np.clip(y / 0.3, 0, 1)
         ton = np.where(a > 0.02, hl / np.maximum(a, 1e-3), 0.85).clip(0.6, 1.0) * wurzel
         farbe[:, sp * breite:(sp + 1) * breite] = ton[..., None]
-        alpha[:, sp * breite:(sp + 1) * breite] = np.clip(a * 1.15, 0, 1)
+        alpha[:, sp * breite:(sp + 1) * breite] = np.clip(a, 0, 1)
     bild = np.dstack([farbe * 255, alpha * 255]).clip(0, 255).astype(np.uint8)
     ausbluten(Image.fromarray(bild, "RGBA")).save(datei, optimize=True)
 
 
 def baue_karten(wurzeln, normalen_w, richtungen, laengen, breiten, flaeche_pts, flaeche_nor, schwerkraft, abstand,
-                spalten, zufall, abstehen=0.0, glieder=4):
+                spalten, zufall, abstehen=0.0, glieder=4, rand_max=0.012):
     """Haarkarten: je Wurzel ein schmaler Streifen aus glieder Abschnitten, der der Fläche (flaeche_pts mit Normalen)
     im Abstand abstand folgt und sich mit schwerkraft (0 … 1) nach unten neigt. Die Kartenebene liegt in der Fläche
     (Strähnen liegen auf), die Normalen sind die der Fläche (weich wie ein Volumen beleuchtet). abstehen: Anteil der
@@ -685,14 +693,23 @@ def baue_karten(wurzeln, normalen_w, richtungen, laengen, breiten, flaeche_pts, 
                 d = d - n * np.dot(d, n)
                 d /= (np.linalg.norm(d) + 1e-9)
                 p = p + d * (L / glieder)
-                _, j = baum.query(p)
+                abst_, j = baum.query(p)
                 n_neu = flaeche_nor[j]
+                # über den Rand der Fläche hinaus (Stirn, Nacken, Schläfe): die Karte endet hier
+                seitlich = (p - flaeche_pts[j]) - n_neu * np.dot(p - flaeche_pts[j], n_neu)
+                if np.linalg.norm(seitlich) > rand_max:
+                    p = punkte[-1] + d * (L / glieder) * 0.3
+                    for _k in range(k, glieder + 1):
+                        punkte.append(p.copy()); nor_.append(n.copy())
+                        p = p + d * 0.0005
+                    break
                 # auf den Abstand über der Fläche bringen (nicht hinein, nicht weit weg)
                 hoehe = np.dot(p - flaeche_pts[j], n_neu)
                 ziel = abstand * (1.0 + 0.6 * k / glieder) + (0.012 * (k / glieder) ** 2 if steht_ab else 0.0)
                 p = p + n_neu * (ziel - hoehe) * (0.9 if hoehe < ziel else 0.5)
                 n = n_neu
             punkte.append(p.copy()); nor_.append(n.copy())
+        punkte = punkte[:glieder + 1]; nor_ = nor_[:glieder + 1]
         basis = len(P)
         for k in range(glieder + 1):
             t = k / glieder
@@ -1577,7 +1594,7 @@ def main():
         else:
             laengen = zufall_np.uniform(0.03, 0.055, anzahl); breiten = zufall_np.uniform(0.011, 0.017, anzahl); g_ = 0.12
         P, N, UV, T, Wi = baue_karten(wurzeln, nw, d0, laengen, breiten, PH, _ecken_normalen(PH, tri, kopf_mitte), g_,
-                                      0.0025, 4, zufall_, abstehen=0.18)
+                                      0.002, 4, zufall_, abstehen=0.1 if lang else 0.04)
         ton = haarton(hm_)
         m_k = gl.material("Haarkarten", "../stoffe/haarstraehnen.png", tuple(x * 0.95 for x in ton) + (1.0,), rau=0.55,
                           alpha="MASK", doppelt=True)
