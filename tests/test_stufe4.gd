@@ -265,7 +265,7 @@ func _initialize() -> void:
 	for k in 3:
 		await vor_ziel(kammerhueter, 1.5)
 		await klick(MOUSE_BUTTON_LEFT)
-		await warte(1.0)
+		await warte(1.3)   # Hieb: 0,25 s Ausholen und 0,8 s Pause; ein Klick in der Pause zählt nicht
 	pruefe(S.zaehler_wert("verweise") == 3 and int(S.verfahren.get("stufe", 0)) == 2 and "Kammerhüter" in S.ziel,
 			"Drei Verweise für die erhobene Waffe: Anzeige, Verfahren Stufe 2 (%d Verweise, Stufe %d, Ziel „%s“)" % [S.zaehler_wert("verweise"),
 			int(S.verfahren.get("stufe", 0)), S.ziel])
