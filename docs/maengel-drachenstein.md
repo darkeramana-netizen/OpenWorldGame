@@ -414,6 +414,19 @@ Einzelheiten in `docs/technik-weg.md`.
 - Kein Ruckler mehr alle 12 m: das Gras am Rand entsteht über mehrere Bilder verteilt (vorher bis etwa 60 ms in einem
   Bild). Bitte beim Gehen über Wiesen und durch den Wald darauf achten, ob noch etwas hakt.
 
+## Figuren-Neubau, Stufe 1: Haare und Bärte (2.12.2026)
+
+- Haare aus Strähnenkarten statt einer glatten Haube: schmale Streifen mit selbst gezeichneten Strähnen
+  (`modelle/figuren/menschen/stoffe/haarstraehnen.png`), die auf der Haarform von MakeHuman wurzeln, vom Wirbel aus
+  wachsen und mit der Länge nach unten fallen; kurzes Haar liegt an, langes fällt in Strähnen. Nur nah (bis 20 m),
+  unter Hüten, Hauben und Kopftüchern verborgen.
+- Bärte aus kurzen Büscheln (am Kinn am längsten, an den Rändern dünner) statt einer dunkel gemalten Hautschicht.
+- Keine hellen Säume und Flecken mehr in Haaren und Brauen (die Farbe der Texturen ist in die durchsichtigen Bereiche
+  ausgeblutet); Hals und Kehle haben dieselbe Bräune wie das Gesicht (vorher eine helle Stelle unter dem Kinn).
+- Zur Prüfung: Gesichter nah ansehen (Gespräch), Frauen mit langem Haar, Zopf, Pferdeschwanz; Männer mit Vollbart.
+  Achten auf abstehende Karten und darauf, ob der Bart noch zu dunkel und blockig wirkt.
+- Weiter im Figuren-Neubau: Kleidung mit Dicke, Säumen und Gürtel; Umhänge; Körperbau.
+
 ## Nächste Schritte
 
 1. Neuer Rundgang (Hoch und Episch) zur Bestätigung von M1–M3, M9, M11, M22, M25–M29.
