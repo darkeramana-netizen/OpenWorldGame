@@ -21,6 +21,15 @@
  "bart": "voll",
  "panzer": "",
  "straehnen": {
+  "bart": {
+   "punkte": 4,
+   "anzahl": 541,
+   "farbe": [
+    0.028,
+    0.02,
+    0.014
+   ]
+  },
   "punkte": 6,
   "anzahl": 260,
   "lang": false,

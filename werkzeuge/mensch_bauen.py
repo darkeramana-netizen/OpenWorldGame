@@ -1619,6 +1619,39 @@ def main():
                 vb = V.copy(); vb[ids_b] += n_b[ids_b] * abst
                 pos, nor, tex, jw, tri = zerlege_kasten(vb, n_b, bart_fl, ecken_jw, 12.0)
                 teil(f"Bart{schicht}", pos, tex, jw, tri, m_bart, nor, fern=False)
+            # Bart aus Strähnen (CLOTH, Stufe 3): Leithaare auf der Bartfläche, am Rand dünner, vorn am Kinn am
+            # längsten; sie wachsen nach unten und stehen etwas ab. figur.gd zeigt dann nah die Strähnen statt der
+            # Bartschichten (die bleiben für die Ferne).
+            if opt.get("straehnen", "1") == "1":
+                weich_fl = [e for g_, e, _ in flaechen if g_ == "body" and all(maske_b[i] > schwelle * 0.6 for i in e)]
+                tri_w = np.array(dreiecke(weich_fl))
+                n_ecken = _ecken_normalen(V, np.array(dreiecke([e for g_, e, _ in flaechen if g_ == "body"])), kopf_mitte)
+                wz, nw_b, wahl_b = flaechen_punkte(V, tri_w, 900 if bart_art == "voll" else 700, zufall_np)
+                mw = np.clip((maske_b[tri_w].mean(1)[wahl_b] - schwelle * 0.6) / (schwelle * 0.8), 0, 1)
+                behalten = zufall_np.random(len(wz)) < mw * mw * (3 - 2 * mw) * 0.6
+                wz, nw_b, mw = wz[behalten], nw_b[behalten], mw[behalten]
+                aussen_b = np.einsum("ij,ij->i", nw_b, wz - kopf_mitte) < 0
+                nw_b[aussen_b] *= -1
+                kinn = np.clip((wz[:, 2] - kopf_mitte[2] - 0.03) / 0.06, 0, 1) * np.clip((wz[:, 1].max() - wz[:, 1]) / 0.06, 0, 1)
+                if bart_art == "voll":
+                    laengen_b = zufall_np.uniform(0.010, 0.016, len(wz)) * (1.0 + 1.0 * kinn) * (0.6 + 0.4 * mw)
+                else:
+                    laengen_b = zufall_np.uniform(0.004, 0.007, len(wz)) * (0.7 + 0.3 * mw)
+                laengen_b *= np.where(nw_b[:, 1] < -0.4, 0.5, 1.0)         # unter dem Kinn kurz
+                P_B = 4
+                bart_leit = []
+                for r, n, L in zip(wz, nw_b, laengen_b):
+                    d = np.array([0.0, -1.0, 0.3]); d -= n * np.dot(d, n); d /= (np.linalg.norm(d) + 1e-9)
+                    pkt = [r - n * 0.0005 + d * L * (k / (P_B - 1)) + n * L * 0.45 * np.sin(np.pi * 0.5 * k / (P_B - 1))
+                           for k in range(P_B)]
+                    bart_leit.append(np.array(pkt))
+                if bart_leit:
+                    inv_k = np.linalg.inv(bindung["Head"])
+                    alle_b = np.vstack(bart_leit)
+                    lok_b = (inv_k[:3, :3] @ alle_b.T).T + inv_k[:3, 3]
+                    (ziel / "bart.bin").write_bytes(lok_b.astype("<f4").tobytes())
+                    straehnen_info["bart"] = {"punkte": P_B, "anzahl": len(bart_leit),
+                                              "farbe": [round(float(x), 4) for x in ton_b]}
             if karten:
                 # Bartkarten: kurze Büschel, die vom Kinn, den Wangen und der Oberlippe nach unten wachsen; am Kinn am
                 # längsten. Wurzeln etwas über den Rand der Grundschicht hinaus (weiche Kante statt Schnitt)

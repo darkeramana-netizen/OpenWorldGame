@@ -668,6 +668,7 @@ func _baue_mensch(w: bool) -> bool:
 				k.visible = false
 	else:
 		_straehnen(skelett, pfad.get_base_dir())
+	_bart_straehnen(skelett, pfad.get_base_dir())
 	_blick_einrichten(skelett)
 	_setze_handding()
 	_halte_alle()
@@ -926,33 +927,71 @@ func _stoff_takt_sicher() -> void:
 const STRAEHNEN_BIS := 15.0
 const HAAR_SHADER := preload("res://szenen/figuren/haar_straenge.gdshader")
 var _haar: Node = null
-func _straehnen(skelett: Skeleton3D, ordner: String) -> void:
-	if not ClassDB.class_exists("HaarStraenge") or OS.get_environment("HAAR_AUS") != "":
-		return
+static func _straehnen_info(ordner: String) -> Dictionary:
 	var info_text := FileAccess.get_file_as_string(ordner + "/mensch.json")
 	var info: Variant = JSON.parse_string(info_text) if info_text != "" else null
-	if not info is Dictionary or not (info as Dictionary).has("straehnen") or (info["straehnen"] as Dictionary).is_empty():
-		return
-	var st: Dictionary = info["straehnen"]
-	var roh := FileAccess.get_file_as_bytes(ordner + "/leithaare.bin")
-	var zahlen := roh.to_float32_array()
+	if not info is Dictionary or not (info as Dictionary).has("straehnen"):
+		return {}
+	return info["straehnen"]
+
+
+static func _punkte_lesen(datei: String) -> PackedVector3Array:
+	var zahlen := FileAccess.get_file_as_bytes(datei).to_float32_array()
 	var punkte := PackedVector3Array()
 	punkte.resize(zahlen.size() / 3)
 	for i in punkte.size():
 		punkte[i] = Vector3(zahlen[3 * i], zahlen[3 * i + 1], zahlen[3 * i + 2])
-	var lang: bool = st.get("lang", false)
+	return punkte
+
+
+func _straehnen_knoten(skelett: Skeleton3D, name_: String, farbe_: Array) -> Node:
 	var haar: Node = ClassDB.instantiate("HaarStraenge")
-	haar.name = "Straehnen"
+	haar.name = name_
 	var mat := ShaderMaterial.new()
 	mat.shader = load(OS.get_environment("HAAR_SHADER")) if OS.get_environment("HAAR_SHADER") != "" else HAAR_SHADER
-	var f: Array = st.get("farbe", [0.05, 0.035, 0.022])
 	# Farbe der Haarhülle (linear), etwas aufgehellt: auch dunkles Haar zeigt im Licht Braun
-	mat.set_shader_parameter("farbe", Color(maxf(f[0], 0.05), maxf(f[1], 0.035), maxf(f[2], 0.022)).linear_to_srgb())
+	mat.set_shader_parameter("farbe", Color(maxf(farbe_[0], 0.05), maxf(farbe_[1], 0.035), maxf(farbe_[2], 0.022)).linear_to_srgb())
 	haar.material_override = mat
 	haar.visibility_range_end = STRAEHNEN_BIS
 	haar.visibility_range_end_margin = 2.0
 	haar.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 	skelett.add_child(haar)
+	return haar
+
+
+## Bart aus Strähnen (bart.bin): steif, kurze dünne Haare; nah statt der Bartschichten, die für die Ferne bleiben
+func _bart_straehnen(skelett: Skeleton3D, ordner: String) -> void:
+	if not ClassDB.class_exists("HaarStraenge") or OS.get_environment("HAAR_AUS") != "":
+		return
+	var st := _straehnen_info(ordner)
+	if not st.has("bart"):
+		return
+	var b: Dictionary = st["bart"]
+	var bart := _straehnen_knoten(skelett, "Bartstraehnen", b.get("farbe", [0.04, 0.03, 0.02]))
+	var mat := bart.material_override as ShaderMaterial
+	mat.set_shader_parameter("breite", 0.00045)
+	mat.set_shader_parameter("bueschel", 0.35)
+	if not bart.aufbauen(skelett, "Head", _punkte_lesen(ordner + "/bart.bin"), int(b["punkte"]),
+			{"form_wurzel": 0.85, "form_spitze": 0.55, "biegung": 0.8, "daempfung": 0.2}):
+		bart.queue_free()
+		return
+	bart.haare_erzeugen(int(OS.get_environment("BART_ANZAHL")) if OS.get_environment("BART_ANZAHL") != "" else 6000,
+		absi(hash(_name_text + "bart")))
+	for k in skelett.get_children():
+		if k is MeshInstance3D and String(k.name).begins_with("Bart") and String(k.name) != "Bartstraehnen":
+			(k as MeshInstance3D).visibility_range_begin = STRAEHNEN_BIS - 1.0
+			(k as MeshInstance3D).visibility_range_begin_margin = 2.0
+
+
+func _straehnen(skelett: Skeleton3D, ordner: String) -> void:
+	if not ClassDB.class_exists("HaarStraenge") or OS.get_environment("HAAR_AUS") != "":
+		return
+	var st := _straehnen_info(ordner)
+	if not st.has("punkte") or not FileAccess.file_exists(ordner + "/leithaare.bin"):
+		return
+	var punkte := _punkte_lesen(ordner + "/leithaare.bin")
+	var lang: bool = st.get("lang", false)
+	var haar := _straehnen_knoten(skelett, "Straehnen", st.get("farbe", [0.05, 0.035, 0.022]))
 	var werte := {"form_wurzel": 0.5, "form_spitze": 0.12, "biegung": 0.5} if not lang else \
 		{"form_wurzel": 0.35, "form_spitze": 0.005, "biegung": 0.12}
 	if not haar.aufbauen(skelett, "Head", punkte, int(st["punkte"]), werte):

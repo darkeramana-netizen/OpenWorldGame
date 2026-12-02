@@ -45,19 +45,25 @@ void vertex() {
 	vec3 p0 = haar_ort(g, w, k0, t_l);
 	vec3 p1 = haar_ort(g, w, k0 + 1, t_l);
 	vec3 p = mix(p0, p1, f);
-	vec3 tang = normalize(p1 - p0 + vec3(0.0, -1e-6, 0.0));
-	// zur Kamera gedrehtes Band
+	// Richtung des Haars; ein Glied der Länge null (Spitze) zeigt nach unten
+	vec3 d = p1 - p0;
+	float dl = length(d);
+	vec3 tang = dl > 1e-7 ? d / dl : vec3(0.0, -1.0, 0.0);
+	// zur Kamera gedrehtes Band; zeigt das Haar genau zur Kamera, quer dazu irgendeine Seite (sonst NaN-Ecken)
 	vec3 zur_kamera = normalize(CAMERA_POSITION_WORLD - p);
-	vec3 seite = normalize(cross(tang, zur_kamera));
+	vec3 quer = cross(tang, zur_kamera);
+	float ql = length(quer);
+	vec3 seite = ql > 1e-5 ? quer / ql : normalize(cross(tang, abs(tang.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0)));
 	float b = breite * (1.0 - 0.75 * t);
 	VERTEX = p + seite * b * CUSTOM1.w;
 	// Normale: vom Kopf weg (das Haar als Volumen beleuchtet), senkrecht zum Haar
-	vec3 n = normalize(p - kopf_mitte);
-	n = normalize(n - tang * dot(n, tang));
+	vec3 n = normalize(p - kopf_mitte + vec3(0.0, 1e-5, 0.0));
+	vec3 n2 = n - tang * dot(n, tang);
+	n = length(n2) > 1e-5 ? normalize(n2) : seite;
 	NORMAL = n;
 	// Tangente entlang des Haars: die eingebaute anisotrope Beleuchtung zieht den Glanz quer über die Strähnen
 	TANGENT = tang;
-	BINORMAL = normalize(cross(n, tang));
+	BINORMAL = cross(n, tang);
 	entlang = t;
 	ton = COLOR.r;
 }
