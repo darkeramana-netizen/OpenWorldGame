@@ -275,6 +275,12 @@ func _stoff(collider: Object, ort: Vector3) -> String:
 
 
 func _process(delta: float) -> void:
+	var t := Scope.beginne()
+	_takt_klang(delta)
+	Scope.ende("klang.gd", t)
+
+
+func _takt_klang(delta: float) -> void:
 	var kamera := get_viewport().get_camera_3d() if get_viewport() != null else null
 	if kamera == null:
 		_wind_sanft.volume_db = -80.0

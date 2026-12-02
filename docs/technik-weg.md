@@ -720,3 +720,31 @@ leiser; Hall gab es nur unter Tage (ein fester Wert), und hinter Mauern klang al
 Nächste Stufen: Klang je Frequenzband (tiefe Töne tragen weiter), Erstreflexionen von nahen Wänden, Hall auch für
 Geräusche in anderen Räumen als dem des Hörers, Klanglandschaften je Ort (Stadt, Hafen, Wald, Moor) aus CIVITAS und EDEN.
 
+## SCOPE Stufe 1: Messpunkte aller Module, Messanzeige, Vergleich (2.12.2026)
+
+Engine-Modul nach `custodum-engine/docs/architektur.md` (Abschnitt 18). Das Messwerkzeug (`werkzeuge/messen/messung.gd`)
+maß bisher die ganze Region (Laden, Bildzeiten, Draw Calls, Speicher, GPU-Aufschlüsselung); was die einzelnen Module
+kosten, sah man nicht, und zwei Messungen musste man von Hand vergleichen.
+
+- **Kern** (`src/scope`): Messpunkte (`SCOPE_ZONE`, etwa 60 ns), thread-sicher, je Bild, Statistik über 300 Bilder;
+  alle Module messen ihre Hauptpfade (Liste im Engine-README).
+- **Im Spiel** (Autoload `Scope`, `autoload/scope.gd`): schließt jedes Bild ab, misst die Bildzeit („bild“); eigene
+  Messpunkte aus GDScript (`anima.gd`, `klang.gd`, `zellwelt.gd`). **F8** blendet die Messanzeige ein: Bildrate,
+  Bildzeit (Mittel, p95, Spitze) und die teuersten Messpunkte.
+- **Messwerkzeug**: schreibt die Messpunkte über die Messfahrt mit (Abschnitt „module“ in JSON und Text).
+- **Vergleich** (`werkzeuge/messen/vergleich.gd -- alt.json neu.json [--ausgabe datei.txt]`): Laden, Bildzeiten,
+  Hänger, Render-CPU, Grafikkarte, Draw Calls, Dreiecke, Speicher und jeder Messpunkt; Urteil ab 5 % und einem
+  spürbaren Betrag.
+- **Erste Messung** (Container, kurze Fahrt durch Drachenstein, ohne Grafik): Laufkarte vermessen 1,3 ms je Bild (nur,
+  bis die Gegend vermessen ist; beim zweiten Besuch aus dem Zwischenspeicher: 0), SONORA 0,59 ms (p95 1,7 ms), Stoff
+  0,31 ms im Hauptstrang (0,32 ms Rechenzeit über alle Stränge), Leute (`anima.gd`) 0,15 ms, PULSE 0,11 ms, Klang 0,04 ms,
+  EDEN 0,02 ms, ANIMA 0,01 ms. Daraufhin SONORA verbessert (Umwege der Länge nach, beim ersten freien Schluss; 4 statt 6
+  Quellen je Bild): Mittel −10 %, p95 −17 % (mit dem Vergleichswerkzeug gemessen).
+- **Hinweis**: Im Container schwanken die Bildzeiten zwischen zwei Läufen um 10 bis 15 % (geteilte Rechenkerne); die
+  Messpunkte der Module sind stabiler. Vergleiche der ganzen Bildzeit auf dem Referenzrechner.
+- **Test**: `tests/test_scope.gd` (10), `tests/test_messung.gd` prüft die Messpunkte im Ergebnis; in der Engine
+  `tests/scope` (7).
+
+Nächste Stufen: Grafikkarte je Durchgang (Schatten, Gelände, Bauten), Speicher je Modul, Messfahrten als Teil des
+Testlaufs mit Grenzwerten (Warnung, wenn ein Modul teurer wird), Verlauf über die Entwicklungsstände.
+

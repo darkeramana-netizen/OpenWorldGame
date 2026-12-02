@@ -130,6 +130,12 @@ func pruefe_sofort() -> void:
 func _process(delta: float) -> void:
 	if _inhalte.is_empty():
 		return
+	var t := Scope.beginne()
+	_takt_zellwelt(delta)
+	Scope.ende("zellwelt.gd", t)
+
+
+func _takt_zellwelt(delta: float) -> void:
 	_seit_pruefung += delta
 	if _neu_pruefen or _seit_pruefung >= PRUEF_S:
 		_pruefe()

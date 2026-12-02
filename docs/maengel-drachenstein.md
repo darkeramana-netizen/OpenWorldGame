@@ -396,6 +396,12 @@ Einzelheiten in `docs/technik-weg.md`.
 - Zur Prüfung im Spiel (mit Kopfhörern): Palas-Saal, Wachstube, Hof, Gassen, Untergrund; Schmied oder Feuer hinter einer
   Mauer; Schuss vom Wehrgang aus der Ferne.
 
+## SCOPE (2.12.2026)
+
+- F8 zeigt eine Messanzeige (Bildrate, Bildzeit, die teuersten Engine-Module). Bitte bei Rucklern einschalten und ein
+  Bildschirmfoto schicken.
+- Messungen lassen sich jetzt vergleichen: `werkzeuge/messen/vergleich.gd -- alt.json neu.json`.
+
 ## Nächste Schritte
 
 1. Neuer Rundgang (Hoch und Episch) zur Bestätigung von M1–M3, M9, M11, M22, M25–M29.

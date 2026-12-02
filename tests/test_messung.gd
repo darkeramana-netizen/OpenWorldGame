@@ -46,6 +46,10 @@ func _initialize() -> void:
 	var g: Dictionary = (e.get("szene", {}) as Dictionary).get("gesamt", {})
 	pruefe(int(g.get("knoten", 0)) > 1000 and int(g.get("dreiecke", 0)) > 100000 and int(g.get("lichter", 0)) > 0,
 		"Szene ausgezählt (%d Knoten, %d Dreiecke, %d Lichter)" % [g.get("knoten", 0), g.get("dreiecke", 0), g.get("lichter", 0)])
+	# Messpunkte der Module (SCOPE) über die Fahrt
+	var mo: Dictionary = e.get("module", {})
+	pruefe(mo.has("bild") and mo.size() >= 4 and float((mo["bild"] as Dictionary).get("mittel_ms", 0.0)) > 0.0,
+		"Messpunkte der Module mitgeschrieben (%s)" % ", ".join(mo.keys()))
 	var fa: Dictionary = e.get("fahrt", {})
 	pruefe(int(fa.get("erreicht", 0)) == 3 and String(fa.get("abbruch", "x")) == "", "Kurze Messfahrt: 3 von 3 Wegpunkten")
 	var mf: Dictionary = e.get("messfahrt", {})

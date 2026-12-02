@@ -200,6 +200,12 @@ func karte_vorbereiten(ort: Vector3, radius: float, n := 16) -> void:
 func _process(delta: float) -> void:
 	if not aktiv or _personen.is_empty():
 		return
+	var _t := Scope.beginne()
+	_takt_anima(delta)
+	Scope.ende("anima.gd", _t)
+
+
+func _takt_anima(delta: float) -> void:
 	var vp := get_viewport()
 	var kamera := vp.get_camera_3d() if vp != null else null
 	var beob := kamera.global_position if kamera != null else Vector3.ZERO

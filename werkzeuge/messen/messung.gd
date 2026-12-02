@@ -26,6 +26,9 @@ extends SceneTree
 ## „alles an“ am Anfang und am Ende. --bilder N: Bilder je Messung (Standard 60).
 ## Die Uhrzeit steht während der ganzen Messung fest (--uhrzeit, Standard 10 Uhr).
 ##
+## Messpunkte der Module (SCOPE, autoload/scope.gd): je Bild über die Messfahrt (Abschnitt „module“); zwei Messungen
+## vergleicht werkzeuge/messen/vergleich.gd.
+##
 ## Weitere Angaben nach "--": --region drachenstein, --strecke stadt_palas|kurz|keine, --aufloesung 1920x1080,
 ## --ausgabe <Ordner> (Standard user://messungen/). Ergebnis: <Ordner>/messung_<region>_<name>_<Zeit>.json und .txt.
 
@@ -140,11 +143,15 @@ func _initialize() -> void:
 	var szene := _zaehle_szene()
 
 	# --- 3. Messfahrt ---
+	var scope := root.get_node_or_null("Scope")
+	if scope != null:
+		scope.zuruecksetzen()          # Messpunkte der Module (SCOPE) nur über die Fahrt
 	var fahrt := {}
 	var strecke: String = _args.get("strecke", "stadt_palas")
 	if STRECKEN.has(strecke) and STRECKEN[strecke]["region"] == region:
 		fahrt = await _fahre(STRECKEN[strecke])
 	_phase = "ende"
+	var module: Dictionary = scope.bericht() if scope != null else {}
 	process_frame.disconnect(_bild)
 	var aufschl := {}
 	if String(_args.get("aufschluesselung", "")) in ["ja", "1", "true"]:
@@ -162,6 +169,7 @@ func _initialize() -> void:
 		"messfahrt": _statistik("fahrt"), "rundblick": _statistik("rundblick"),
 		"lod": _lod_wechsel(), "aufschluesselung": aufschl,
 		"zellen": root.get_node("Zellwelt").zahlen(),
+		"module": module,
 	}
 	_schreibe(ergebnis)
 	quit(0)
@@ -825,6 +833,19 @@ func _zusammenfassung(e: Dictionary) -> String:
 	if not ze.is_empty():
 		z.append("Zellen: %d nachladbare Inhalte, %d gebaut, %d freigegeben, längster Aufbau %.1f ms, zusammen %.0f ms" % [
 			ze["gemeldet"], ze["gebaut"], ze["geleert"], ze["groesster_bau_ms"], ze["bau_ms_summe"]])
+	# Messpunkte der Module (SCOPE): je Bild über die Messfahrt, die teuersten zuerst
+	var mo: Dictionary = e.get("module", {})
+	if not mo.is_empty():
+		z.append("Module (SCOPE, je Bild über die Fahrt): Mittel / p95 / Spitze ms, Aufrufe")
+		var liste: Array = []
+		for name: String in mo:
+			if name != "bild":
+				liste.append([float(mo[name]["mittel_ms"]), name])
+		liste.sort()
+		liste.reverse()
+		for eintrag: Array in liste:
+			var m: Dictionary = mo[eintrag[1]]
+			z.append("    %-24s %7.3f %7.3f %8.3f %9.1f" % [eintrag[1], m["mittel_ms"], m["p95_ms"], m["max_ms"], m["aufrufe"]])
 	var au: Dictionary = e.get("aufschluesselung", {})
 	for bp: String in au:
 		if bp.begins_with("_"):

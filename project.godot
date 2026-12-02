@@ -33,6 +33,7 @@ Kinetic="*res://autoload/kinetic.gd"
 Nexus="*res://autoload/nexus.gd"
 Civitas="*res://autoload/civitas.gd"
 Chronos="*res://autoload/chronos.gd"
+Scope="*res://autoload/scope.gd"
 
 [display]
 
