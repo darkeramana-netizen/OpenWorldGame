@@ -89,7 +89,7 @@ func _zeige(knoten_id: String) -> void:
 	var sprecher: String = knoten.get("sprecher", _gespraechspartner)
 	zeile_gezeigt.emit(
 		sprecher,
-		Spielstand.text_einsetzen(Civitas.text_einsetzen(_waehle_text(knoten.get("text", "")), sprecher)).strip_edges(),
+		Spielstand.text_einsetzen(Chronos.text_einsetzen(Civitas.text_einsetzen(_waehle_text(knoten.get("text", "")), sprecher), sprecher)).strip_edges(),
 		Array(texte).map(Spielstand.text_einsetzen))
 
 
@@ -116,6 +116,11 @@ func _gehe_weiter(eintrag: Dictionary) -> void:
 		_zeige(eintrag["weiter"])
 	else:
 		beende()
+
+
+## Wirkungen (Format wie in den Dialogen) auch für andere, z. B. Ereignisse (autoload/chronos.gd)
+func wirkungen_anwenden(eintrag: Dictionary) -> void:
+	_wende_wirkungen_an(eintrag)
 
 
 ## Wirkungen eines Knotens oder einer Antwort. Alle Felder stehen im README.

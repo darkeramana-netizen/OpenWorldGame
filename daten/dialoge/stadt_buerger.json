@@ -83,6 +83,10 @@
 				{
 					"text": "Seit dem Winter sieht man mehr Wächter auf der Straße. Wachsamkeit, sagt der Rat. Ich sage: Angst.",
 					"bedingung": "akt2_begonnen"
+				},
+				{
+					"text": "{chronik}",
+					"bedingung": "chronik_neu>=1"
 				}
 			],
 			"weiter": "fragen"

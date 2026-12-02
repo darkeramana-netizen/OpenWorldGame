@@ -19,14 +19,18 @@ func _ready() -> void:
 
 
 func _bei_neuem_tag(_tag: int) -> void:
+	# Mit CHRONOS (autoload/chronos.gd) stehen Sold und Fristen in daten/ereignisse.json; hier nur der Rückfall
+	var chronos := get_node_or_null("/root/Chronos")
+	if chronos != null and chronos.aktiv:
+		return
 	if Spielzeit.tag_im_monat() == 1:   # Monatsanfang (Kalender in spielzeit.gd: Monate zu sieben Tagen)
-		_zahle_sold()
+		zahle_sold()
 	_pruefe_gold()
 	_pruefe_bewerber()
 	_pruefe_bestechung()
 
 
-func _zahle_sold() -> void:
+func zahle_sold() -> void:
 	var schillinge: int = SOLD[clampi(Spielstand.rang, 0, SOLD.size() - 1)]
 	if schillinge == 0:
 		return

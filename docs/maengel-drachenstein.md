@@ -377,6 +377,12 @@ Einzelheiten in `docs/technik-weg.md`.
 - Zur Prüfung im Spiel: nach einem Sturm die Fischhändlerin am Markt fragen („Wie läuft der Handel?“), im Winter nach
   Torf, Grete Lohm nach dem Brotpreis.
 
+## CHRONOS (2.12.2026)
+
+- Alle zehn Tage legt ein Schiff aus Velmund an (bei offenem Handel); im Sturm kann ein Boot verloren gehen. Die Leute
+  erzählen davon („Was hört man in der Stadt?“).
+- Sold und die Fristen der Prüfer kommen jetzt aus `daten/ereignisse.json`, mit gleichem Verhalten.
+
 ## Nächste Schritte
 
 1. Neuer Rundgang (Hoch und Episch) zur Bestätigung von M1–M3, M9, M11, M22, M25–M29.

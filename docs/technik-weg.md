@@ -655,3 +655,27 @@ Nächste Stufen: Waren auf den Marktständen sichtbar nach Vorrat, Kaufen für B
 Wege der Waren zwischen den Märkten (Karren auf den Landwegen, Schiffe auf der Valn), Berufe und Arbeitsplätze der
 Leute aus CIVITAS (ANIMA: wer wann wo arbeitet), Räumung und Handel der Zwölf (zerstörte Höfe und Märkte).
 
+## CHRONOS Stufe 1: Ereignisse und Fristen (2.12.2026)
+
+Engine-Modul nach `custodum-engine/docs/architektur.md` (Abschnitt 15). Vorher stand jede Frist einzeln im Code von
+`autoload/ereignisse.gd` (Flag, gemerkter Tag, Konstante, eigene Prüfung): Sold zum Monatsanfang, Gold über dem Sold
+(drei Tage), der Bürge (vier Tage), das Gold des Fälschers (fünf Tage). Ereignisse in der Welt gab es nicht.
+
+- **Kern** (`src/chronos`): Zeitplan mit wiederkehrenden Ereignissen, Fristen, Zufall und festen Tagen, Weltzuständen,
+  Chronik; Zeitsprünge werden Tag für Tag nachgeholt.
+- **Daten** (`daten/ereignisse.json`): der Sold und die drei Fristen (Wirkungen im Format der Dialoge: setze, anzeige,
+  verweis, meldung, ansehen), dazu neu: alle zehn Tage ein Schiff aus Velmund (nur bei offenem Handel; zwei Tage im
+  Hafen, bringt 3 000 Pfund Salz, 400 Pfund Eisen und 1 500 Bündel Holz auf den Markt von Drachenstein, CIVITAS) und
+  im Sturm mit 20 % je Tag ein Boot, das nicht zurückkommt.
+- **Im Spiel** (Autoload `Chronos`, `autoload/chronos.gd`): an jeder Tagesgrenze; Bedingungen wie in den Dialogen
+  und `sturm_heute` (EDEN); gespeichert mit dem Spielstand; beim Zeitsprung über Jahre (Ende des Probejahrs) wird
+  nichts nachgeholt. `ereignisse.gd` bleibt als Rückfall ohne Bibliothek (oder mit `CHRONOS_AUS=1`).
+- **Die Leute erzählen davon**: Platzhalter `{chronik}` (das Neueste der letzten fünf Tage, „Gestern hat der Sturm ein
+  Boot genommen …“) in den Gerüchten der Bürger, Händler, Handwerker und Fischer; Bedingungen `chronik_neu`,
+  `seit_<ereignis>`, `zustand_<ereignis>`.
+- **Test**: `tests/test_chronos.gd` (15); die Fristen prüfen weiter `test_spaehwesen`, `test_akt2` und `test_stufe4`;
+  in der Engine `tests/chronos` (14).
+
+Nächste Stufen: Ereignisse mit Folgen über Wochen (Rufer-Umtriebe, Räumungen, Feuer), Weltzustände sichtbar (Schiff am
+Kai, Trauer im Hafenviertel), Tagesabläufe der Leute nach Ereignissen (ANIMA), Erinnerung der Leute an den Spieler.
+

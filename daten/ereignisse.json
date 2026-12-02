@@ -1,0 +1,41 @@
+{
+	"_beschreibung": "Ereignisse für CHRONOS (autoload/chronos.gd, docs/technik-weg.md). Geprüft an jeder Tagesgrenze, in dieser Reihenfolge. art: wiederkehrend (alle_tage, am_tag: Tage mit (gesamttag − am_tag) % alle_tage == 0; Monatsanfang: alle_tage 7, am_tag 1), frist (ausloeser: Bedingung, mit der sie beginnt; ab: gemerkter Tag in einem Zähler, sonst der erste Tag mit Auslöser; frist_tage; abbruch), zufall (chance je Tag, an dem die bedingung gilt), einmal (am_tag). bedingung wie in den Dialogen, dazu sturm_heute. dauer_tage: Weltzustand so lange (Bedingung zustand_<name>). wirkung: wie in den Dialogen (setze, anzeige, verweis, meldung, ansehen, …), dazu aufruf (sold). lieferung: Waren an einen Markt (CIVITAS). erzaehlt: Sätze für den Platzhalter {chronik} (die Leute erzählen davon), {tage} wird zu „Gestern“, „Vorgestern“, „Vor drei Tagen“.",
+	"ereignisse": {
+		"sold": {
+			"art": "wiederkehrend", "alle_tage": 7, "am_tag": 1,
+			"wirkung": {"aufruf": "sold"}
+		},
+		"gold_anzeige": {
+			"art": "frist", "ausloeser": "gold_angenommen,!gold_gemeldet,!gold_angezeigt", "ab": "gold_tag", "frist_tage": 3,
+			"wirkung": {"setze": ["gold_angezeigt"], "anzeige": {"stufe": 3, "grund": "Gold über dem Sold angenommen und nicht gemeldet"}}
+		},
+		"kerrin_gefasst": {
+			"art": "frist", "ausloeser": "kerrin_anwaerter,!kerrin_gefasst", "ab": "kerrin_tag", "frist_tage": 4,
+			"wirkung": {
+				"setze": ["kerrin_gefasst"],
+				"verweis": "Als Bürge für Kerrin Fahl mitverhandelt: Er hat nach den Fluchtgängen gefragt, und du hast es nicht gemeldet.",
+				"ansehen": {"treue": -5},
+				"meldung": "Die Prüfer haben Kerrin Fahl festgenommen. Als sein Bürge stehst du mit in der Akte."
+			}
+		},
+		"dorn_anzeige": {
+			"art": "frist", "ausloeser": "dorn_bestochen,!dorn_gestanden,!dorn_angezeigt", "ab": "dorn_tag", "frist_tage": 5,
+			"wirkung": {"setze": ["dorn_angezeigt"], "anzeige": {"stufe": 5, "grund": "Gold vom Fälscher Lukas Dorn angenommen und geschwiegen: Hilfe für Valdrenn"}}
+		},
+		"velmund_schiff": {
+			"art": "wiederkehrend", "alle_tage": 10, "am_tag": 4, "bedingung": "alarm<2", "dauer_tage": 2,
+			"lieferung": {"markt": "drachenstein", "salz": 3000, "eisen": 400, "holz": 1500},
+			"erzaehlt": [
+				"{tage} hat ein Schiff aus Velmund am Drachenkai festgemacht. Salz und Eisen, sagen die Träger, und Holz aus den Wäldern drüben.",
+				"{tage} kam ein Velmunder Schiff mit dem Lotsen herein. Die Händler sind zufrieden, das Salz wird wieder billiger."
+			]
+		},
+		"boot_verloren": {
+			"art": "zufall", "bedingung": "sturm_heute", "chance": 0.2,
+			"erzaehlt": [
+				"{tage} ist im Sturm ein Boot nicht zurückgekommen. Zwei Männer aus dem Hafenviertel. In St. Georg haben sie für sie gebetet.",
+				"{tage} hat der Sturm ein Boot genommen. Die Frauen stehen seitdem jeden Morgen an der Mole und schauen aufs Meer."
+			]
+		}
+	}
+}

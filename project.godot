@@ -32,6 +32,7 @@ Klang="*res://autoload/klang.gd"
 Kinetic="*res://autoload/kinetic.gd"
 Nexus="*res://autoload/nexus.gd"
 Civitas="*res://autoload/civitas.gd"
+Chronos="*res://autoload/chronos.gd"
 
 [display]
 

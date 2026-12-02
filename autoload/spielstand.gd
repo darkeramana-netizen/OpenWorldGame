@@ -232,6 +232,9 @@ func zahlenwert(name: String) -> int:
 		return int(verfahren.get("stufe", 0))
 	if name.begins_with("ansehen_"):
 		return ansehen_wert(name.substr(8))
+	if name.begins_with("seit_") or name.begins_with("zustand_") or name == "chronik_neu":
+		var chronos := get_node_or_null("/root/Chronos")      # Ereignisse (autoload/chronos.gd)
+		return int(chronos.zahlenwert(name)) if chronos != null else 0
 	if name.begins_with("lage_") or name.begins_with("preis_"):
 		var civitas := get_node_or_null("/root/Civitas")      # Märkte (autoload/civitas.gd)
 		return int(civitas.zahlenwert(name)) if civitas != null else 100
