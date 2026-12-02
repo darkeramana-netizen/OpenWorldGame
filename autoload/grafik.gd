@@ -20,22 +20,22 @@ const STUFEN := [
 	{   # Niedrig
 		"msaa": Viewport.MSAA_DISABLED, "fxaa": true, "sdfgi": false, "sdfgi_stufen": 4, "ssao": false, "ssil": false,
 		"ssr": false, "lichtnebel": false, "schattenkarte": 2048, "schatten_stufen": 2, "schatten_weite": 200.0,
-		"weiche_schatten": 1, "ohne_schatten_unter": 2.0, "lod_schwelle": 2.0, "anisotrop": 2, "fern_schatten": false,
+		"weiche_schatten": 1, "ohne_schatten_unter": 2.0, "lod_schwelle": 2.0, "anisotrop": 2, "fern_schatten": false, "licht_schatten": 0,
 	},
 	{   # Mittel
 		"msaa": Viewport.MSAA_2X, "fxaa": false, "sdfgi": false, "sdfgi_stufen": 4, "ssao": true, "ssil": false,
 		"ssr": false, "lichtnebel": false, "schattenkarte": 4096, "schatten_stufen": 2, "schatten_weite": 300.0,
-		"weiche_schatten": 2, "ohne_schatten_unter": 1.0, "lod_schwelle": 1.5, "anisotrop": 4, "fern_schatten": false,
+		"weiche_schatten": 2, "ohne_schatten_unter": 1.0, "lod_schwelle": 1.5, "anisotrop": 4, "fern_schatten": false, "licht_schatten": 2,
 	},
 	{   # Hoch: wie die Szenen und project.godot
 		"msaa": Viewport.MSAA_2X, "fxaa": false, "sdfgi": true, "sdfgi_stufen": 4, "ssao": true, "ssil": true,
 		"ssr": false, "lichtnebel": false, "schattenkarte": 4096, "schatten_stufen": 2, "schatten_weite": 500.0,
-		"weiche_schatten": 3, "ohne_schatten_unter": 1.0, "lod_schwelle": 1.0, "anisotrop": 4, "fern_schatten": false,
+		"weiche_schatten": 3, "ohne_schatten_unter": 1.0, "lod_schwelle": 1.0, "anisotrop": 4, "fern_schatten": false, "licht_schatten": 4,
 	},
 	{   # Episch
 		"msaa": Viewport.MSAA_4X, "fxaa": false, "sdfgi": true, "sdfgi_stufen": 6, "ssao": true, "ssil": true,
 		"ssr": true, "lichtnebel": true, "schattenkarte": 8192, "schatten_stufen": 4, "schatten_weite": 800.0,
-		"weiche_schatten": 5, "ohne_schatten_unter": 0.0, "lod_schwelle": 0.5, "anisotrop": 16, "fern_schatten": true,
+		"weiche_schatten": 5, "ohne_schatten_unter": 0.0, "lod_schwelle": 0.5, "anisotrop": 16, "fern_schatten": true, "licht_schatten": 8,
 	},
 ]
 
@@ -104,6 +104,10 @@ func _anwenden_global() -> void:
 	RenderingServer.directional_shadow_atlas_set_size(int(w["schattenkarte"]), true)
 	RenderingServer.directional_soft_shadow_filter_set_quality(int(w["weiche_schatten"]))
 	RenderingServer.positional_soft_shadow_filter_set_quality(int(w["weiche_schatten"]))
+	# Lampen und Feuer: so viele werfen Schatten (LUMEN, autoload/lumen.gd)
+	var lumen := get_node_or_null("/root/Lumen")
+	if lumen != null and lumen.aktiv:
+		lumen.regie.schatten = int(w["licht_schatten"])
 	if stufe == EPISCH:
 		RenderingServer.environment_set_ssao_quality(RenderingServer.ENV_SSAO_QUALITY_ULTRA, false, 0.5, 3, 50.0, 300.0)
 		RenderingServer.environment_set_ssil_quality(RenderingServer.ENV_SSIL_QUALITY_ULTRA, false, 0.5, 4, 50.0, 300.0)

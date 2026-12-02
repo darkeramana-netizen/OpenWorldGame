@@ -402,6 +402,13 @@ Einzelheiten in `docs/technik-weg.md`.
   Bildschirmfoto schicken.
 - Messungen lassen sich jetzt vergleichen: `werkzeuge/messen/vergleich.gd -- alt.json neu.json`.
 
+## LUMEN (2.12.2026)
+
+- Alle Kerzen, Lampen, Kohlebecken und Fackeln flackern jetzt (bisher nur die Unterwelt), mit wandernder Farbe.
+- Lampen nahe der Kamera werfen Schatten (Hoch: 4, Episch: 8, Mittel: 2, Niedrig: keine).
+- Zur Prüfung bei Nacht: Palas-Saal (Kronleuchter), Turmkammern, Wachstube, Markt, Unterwelt; achten auf Flackern,
+  das zu unruhig wirkt, und auf Schatten, die beim Gehen auffällig umspringen.
+
 ## Nächste Schritte
 
 1. Neuer Rundgang (Hoch und Episch) zur Bestätigung von M1–M3, M9, M11, M22, M25–M29.

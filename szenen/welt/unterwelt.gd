@@ -93,6 +93,9 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if Engine.is_editor_hint() or _flackern.is_empty():
 		return
+	var lumen := get_node_or_null("/root/Lumen")
+	if lumen != null and lumen.aktiv:
+		return                    # LUMEN lässt die Fackeln flackern (autoload/lumen.gd)
 	var kamera := get_viewport().get_camera_3d()
 	if kamera == null or not ist_unter_tage(kamera.global_position, 30.0):
 		return

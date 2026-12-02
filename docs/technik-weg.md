@@ -748,3 +748,28 @@ kosten, sah man nicht, und zwei Messungen musste man von Hand vergleichen.
 Nächste Stufen: Grafikkarte je Durchgang (Schatten, Gelände, Bauten), Speicher je Modul, Messfahrten als Teil des
 Testlaufs mit Grenzwerten (Warnung, wenn ein Modul teurer wird), Verlauf über die Entwicklungsstände.
 
+
+## LUMEN Stufe 1: Lichtregie für Lampen und Feuer (2.12.2026)
+
+Engine-Modul nach `custodum-engine/docs/architektur.md` (Abschnitt 19, „nur bei konkretem Bedarf“). Bestand: 441
+Lichter in Drachenstein, davon nur 16 mit Schatten (Unterwelt), 175 mit Ausblenden; geflackert hat nur die Unterwelt
+(in GDScript). Nachtbilder (Palas-Vorhof, Oberburg, Markt um 23 Uhr) zeigen kein Licht, das durch Mauern dringt; eigene
+Beleuchtungstechnik dafür ist also nicht nötig. Der Bedarf liegt bei der Führung der vielen kleinen Lichter.
+
+- **Kern** (`src/lumen`): Flackern je Flammenart aus geglättetem Rauschen (Kerze, Fackel, Kamin, Laterne; dunkler wird
+  röter), Auswahl der Schattenwerfer nach Wichtigkeit mit Spielraum.
+- **Im Spiel** (Autoload `Lumen`, `autoload/lumen.gd`): meldet jedes OmniLight3D und SpotLight3D beim Eintritt in den
+  Baum. Art über die Meta `lumen_art`, sonst aus der Farbe (warm → Kerze, sehr rot → Kamin/Kohlebecken, kalt → still),
+  Unterwelt-Fackeln (Meta `flackern`) → Fackel, die Fackel in der Hand (`figur.gd`) → Fackel. Flackern nur bis 40 m
+  um die Kamera; Ausblenden ab 40 m für Lichter ohne eigene Einstellung (die Fachwerkhäuser behalten 28 m).
+- **Schatten-Budget** je Grafikstufe (`grafik.gd`, `licht_schatten`): Niedrig 0, Mittel 2, Hoch 4, Episch 8 Lichter
+  mit Schatten, die wichtigsten innerhalb 30 m; was das Bauskript mit Schatten anlegt, geht vor. Damit werfen jetzt
+  auch die Lampen in Burg und Häusern nahe der Kamera Schatten (Licht dringt nicht mehr durch Möbel und Zwischenwände),
+  und ferne Unterwelt-Fackeln kosten keine Schatten mehr.
+- Die Unterwelt flackert nicht mehr selbst, wenn LUMEN läuft. Ohne Bibliothek (oder `LUMEN_AUS=1`) bleibt alles wie
+  gebaut.
+- **Kosten**: 400 Lampen mit Schattenwahl 0,15 ms je Bild (Test im Container); Messpunkt `lumen` in der Messanzeige.
+- **Test**: `tests/test_lumen.gd` (21); in der Engine `tests/lumen` (13).
+
+Nächste Stufen nur bei Bedarf: Lichter nach Tageszeit an- und ausmachen (Kerzen nachts, Kamin im Winter, aus EDEN und
+ANIMA), Fensterleuchten der Häuser von außen, Materialwerte (Rauheit nach Nässe aus EDEN).

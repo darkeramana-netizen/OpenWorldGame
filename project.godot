@@ -34,6 +34,7 @@ Nexus="*res://autoload/nexus.gd"
 Civitas="*res://autoload/civitas.gd"
 Chronos="*res://autoload/chronos.gd"
 Scope="*res://autoload/scope.gd"
+Lumen="*res://autoload/lumen.gd"
 
 [display]
 

@@ -1195,6 +1195,7 @@ func _in_hand(skelett: Skeleton3D, was: String) -> void:
 		licht.light_energy = 1.2
 		licht.omni_range = 6.0
 		licht.position = Vector3(0, 0.55, 0)
+		licht.set_meta("lumen_art", "fackel")
 		halter.add_child(licht)
 	elif was == "schwert":
 		teile = [[Vector3(0.035, 0.18, 0.035), Vector3(0, 0.02, 0), "griff"], [Vector3(0.2, 0.03, 0.04), Vector3(0, 0.12, 0), "eisen"],
