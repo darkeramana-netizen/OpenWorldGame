@@ -77,7 +77,7 @@ func _initialize() -> void:
 	await process_frame
 	D = root.get_node("Dialog"); S = root.get_node("Spielstand"); Z = root.get_node("Spielzeit"); SP = root.get_node("Speicher")
 	SP.ordner = "user://speicher_test/"
-	for p in ["auto", "schnell", "1", "2", "3"]: DirAccess.remove_absolute(SP._pfad(p))
+	for p in ["auto", "schnell", "1", "2", "3"]: SP.loesche(p)
 	D.zeile_gezeigt.connect(func(s, t, o): zeile = {"s": s, "t": t, "o": o})
 	S.blende.connect(func(t, a): blenden.append(a))
 

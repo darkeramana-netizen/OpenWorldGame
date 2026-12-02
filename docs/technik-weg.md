@@ -679,3 +679,24 @@ Engine-Modul nach `custodum-engine/docs/architektur.md` (Abschnitt 15). Vorher s
 Nächste Stufen: Ereignisse mit Folgen über Wochen (Rufer-Umtriebe, Räumungen, Feuer), Weltzustände sichtbar (Schiff am
 Kai, Trauer im Hafenviertel), Tagesabläufe der Leute nach Ereignissen (ANIMA), Erinnerung der Leute an den Spieler.
 
+## ARCHIVE Stufe 1: sichere Spielstände (2.12.2026)
+
+Engine-Modul nach `custodum-engine/docs/architektur.md` (Abschnitt 17). Vorher schrieb `speicher.gd` den Spielstand
+als Text direkt über den alten: Ein Absturz oder Stromausfall beim Schreiben hätte den Platz zerstört, es gab keine
+Prüfsumme und keine Sicherung, und für die Beschreibung im Menü wurde jeder Stand ganz gelesen.
+
+- **Kern** (`src/archive`): Container mit Prüfsumme (CRC32), sicheres Schreiben (Zwischendatei, auf den Datenträger,
+  zurückgelesen, dann umbenannt), Sicherungskette, Lesen des neuesten heilen Stands.
+- **Im Spiel** (`autoload/speicher.gd`): Spielstände heißen `platz_<n>.spiel` (gepackt mit zstd, etwa ein Sechzehntel
+  des Texts: 1,4 KB statt 22 KB), je Platz drei Sicherungen. Ist der Stand beschädigt, lädt das Spiel den neuesten
+  heilen und sagt es nach dem Laden („Der Spielstand war beschädigt … Geladen wurde die Sicherung vom …“). Die
+  Menüs lesen nur den Kopf. Alte Spielstände (`platz_<n>.json`) bleiben lesbar; der nächste Stand desselben Platzes
+  löst sie ab. `Speicher.loesche(platz)` entfernt Stand und Sicherungen. Ohne Bibliothek oder mit `ARCHIVE_AUS=1`
+  wie bisher.
+- **Test**: `tests/test_archive.gd` (14: Ablage, Packen, Beschreibung, Sicherungen, beschädigter Stand, Absturz beim
+  Umbenennen, alter Stand, Löschen); Speichern und Laden im Spiel prüfen weiter `test_akt1` und `test_region`; in der
+  Engine `tests/archive` (15).
+
+Nächste Stufen: Weltgedächtnis (Zustand einzelner Dinge, Türen, Leute je Region und Zelle, nur Änderungen),
+Umzug alter Spielstände als Kette von Schritten je Version, Speichern im Hintergrund.
+

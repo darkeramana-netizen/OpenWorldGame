@@ -43,10 +43,19 @@ var letzte_ankunft: String = ""
 var wechselt_szene: bool = false
 
 var _autospeichern_vorgemerkt := false
+## ARCHIVE (Engine-Modul, Klasse ArchivAblage; docs/technik-weg.md): Spielstände sicher schreiben (erst in eine
+## Zwischendatei, dann umbenennen), mit Prüfsumme, gepackt, mit drei Sicherungen je Platz; beim Laden der neueste heile
+## Stand. Dateien platz_<n>.spiel. Alte Spielstände (platz_<n>.json, reiner Text) bleiben lesbar. Ohne Bibliothek oder
+## mit ARCHIVE_AUS=1 wie bisher reiner Text.
+var _ablage: RefCounted = null
+## Hinweis, der nach dem Laden erscheint (z. B. wenn eine Sicherung statt des beschädigten Stands geladen wurde)
+var _hinweis_nach_laden := ""
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	if ClassDB.class_exists("ArchivAblage") and OS.get_environment("ARCHIVE_AUS") == "":
+		_ablage = ClassDB.instantiate("ArchivAblage")
 	_alte_spielstaende_uebernehmen()
 	DirAccess.make_dir_recursive_absolute(ordner)
 	# Nach Rangwechsel und Zeitsprung automatisch speichern,
@@ -122,16 +131,29 @@ func speichern(platz: String) -> bool:
 		"region": region,
 		"letzte_ankunft": letzte_ankunft,
 	}
+	return _schreibe_daten(platz, daten)
+
+
+## Einen fertigen Spielstand auf einen Platz schreiben (ARCHIVE oder reiner Text)
+func _schreibe_daten(platz: String, daten: Dictionary) -> bool:
+	var text := JSON.stringify(daten, "\t")
+	if _ablage != null:
+		if not _ablage.schreibe(_pfad(platz), text.to_utf8_buffer(), _beschreibung_aus(daten)):
+			push_error("Speichern fehlgeschlagen: %s" % _ablage.fehler())
+			return false
+		if FileAccess.file_exists(_alter_pfad(platz)):
+			DirAccess.remove_absolute(_alter_pfad(platz))   # vom neuen Stand desselben Platzes abgelöst
+		return true
 	var datei := FileAccess.open(_pfad(platz), FileAccess.WRITE)
 	if datei == null:
 		push_error("Speichern fehlgeschlagen: %s" % error_string(FileAccess.get_open_error()))
 		return false
-	datei.store_string(JSON.stringify(daten, "\t"))
+	datei.store_string(text)
 	return true
 
 
 func laden(platz: String) -> bool:
-	var daten := _lies(platz)
+	var daten := _lies(platz, true)
 	if daten.is_empty():
 		return false
 	_autospeichern_vorgemerkt = false
@@ -155,14 +177,34 @@ func laden(platz: String) -> bool:
 
 
 func existiert(platz: String) -> bool:
-	return FileAccess.file_exists(_pfad(platz))
+	if _ablage != null and (_ablage.existiert(_pfad(platz)) or _ablage.existiert(_pfad(platz) + ".neu")):
+		return true
+	return FileAccess.file_exists(_pfad(platz)) or FileAccess.file_exists(_alter_pfad(platz))
+
+
+## Einen Platz ganz löschen: Stand, Sicherungen und einen alten Stand
+func loesche(platz: String) -> void:
+	if _ablage != null:
+		_ablage.loesche(_pfad(platz))
+	for p in [_pfad(platz), _alter_pfad(platz)]:
+		if FileAccess.file_exists(p):
+			DirAccess.remove_absolute(p)
 
 
 ## Kurzbeschreibung für die Menüs, z. B. "Anwärter Ansel · 2. Ostermond 1750 · 12.03.2027 14:05".
 func beschreibung(platz: String) -> String:
+	# Mit ARCHIVE steht die Beschreibung im Kopf der Datei (ohne den Stand zu entpacken)
+	if _ablage != null and _ablage.existiert(_pfad(platz)):
+		var kopf: Dictionary = _ablage.kopf(_pfad(platz))
+		if bool(kopf.get("ok", false)):
+			return String(kopf["beschreibung"])
 	var daten := _lies(platz)
 	if daten.is_empty():
 		return "leer"
+	return _beschreibung_aus(daten)
+
+
+func _beschreibung_aus(daten: Dictionary) -> String:
 	var stand: Dictionary = daten.get("spielstand", {})
 	var zeit: Dictionary = daten.get("spielzeit", {})
 	var rang: int = clampi(int(stand.get("rang", 0)), 0, Spielstand.RAENGE.size() - 1)
@@ -179,7 +221,8 @@ func neuester_platz() -> String:
 	var beste_zeit := 0
 	for platz in ["auto", "schnell"] + PLAETZE:
 		if existiert(platz):
-			var zeit := FileAccess.get_modified_time(_pfad(platz))
+			var datei := _pfad(platz) if FileAccess.file_exists(_pfad(platz)) else _alter_pfad(platz)
+			var zeit := FileAccess.get_modified_time(datei)
 			if zeit > beste_zeit:
 				beste_zeit = zeit
 				bester = platz
@@ -213,6 +256,9 @@ func _wechsle_zu(szene: String) -> void:
 	wechselt_szene = false
 	if vorhang:
 		await Ladevorhang.warte_und_blende_aus()
+	if _hinweis_nach_laden != "":
+		Spielstand.meldung.emit(_hinweis_nach_laden)
+		_hinweis_nach_laden = ""
 
 
 func _lade_im_hintergrund(szene: String, mit_fortschritt: bool) -> PackedScene:
@@ -299,14 +345,36 @@ func _im_spiel() -> bool:
 	return get_tree().get_first_node_in_group("spieler") != null
 
 
-func _lies(platz: String) -> Dictionary:
-	if not existiert(platz):
-		return {}
-	var daten: Variant = JSON.parse_string(FileAccess.get_file_as_string(_pfad(platz)))
+func _lies(platz: String, beim_laden := false) -> Dictionary:
+	var text := ""
+	if _ablage != null and (_ablage.existiert(_pfad(platz)) or _ablage.existiert(_pfad(platz) + ".neu")) \
+			and (_ablage.ist_ablage(_pfad(platz)) or not FileAccess.file_exists(_pfad(platz))):
+		var r: Dictionary = _ablage.lies(_pfad(platz))
+		if bool(r.get("ok", false)):
+			text = (r["daten"] as PackedByteArray).get_string_from_utf8()
+			if beim_laden and int(r.get("stufe", 0)) != 0:
+				_hinweis_nach_laden = "Der Spielstand war beschädigt (Absturz oder Datenträger). Geladen wurde %s." % \
+					("der zuletzt geschriebene Stand" if int(r["stufe"]) < 0 else "die Sicherung vom %s" % \
+						Time.get_datetime_string_from_unix_time(int(r.get("zeit", 0)), true).left(16))
+				push_warning("Spielstand %s: %s; gelesen %s" % [platz, ", ".join(r.get("beschaedigt", [])), r.get("quelle", "")])
+		elif beim_laden:
+			push_error("Spielstand %s nicht lesbar: %s" % [platz, ", ".join(r.get("beschaedigt", []))])
+	if text == "":
+		# alter Stand (reiner Text), auch unter dem neuen Namen (z. B. von Hand oder von Tests geschrieben)
+		for p in [_pfad(platz), _alter_pfad(platz)]:
+			if FileAccess.file_exists(p) and (_ablage == null or not _ablage.ist_ablage(p)):
+				text = FileAccess.get_file_as_string(p)
+				break
+	var daten: Variant = JSON.parse_string(text) if text != "" else null
 	return daten if daten is Dictionary else {}
 
 
 func _pfad(platz: String) -> String:
+	return ordner + ("platz_%s.spiel" if _ablage != null else "platz_%s.json") % platz
+
+
+## Name der Spielstände vor ARCHIVE (reiner Text)
+func _alter_pfad(platz: String) -> String:
 	return ordner + "platz_%s.json" % platz
 
 

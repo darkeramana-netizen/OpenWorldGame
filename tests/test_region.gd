@@ -99,7 +99,7 @@ func _initialize() -> void:
 	await process_frame
 	D = root.get_node("Dialog"); S = root.get_node("Spielstand"); SP = root.get_node("Speicher")
 	SP.ordner = "user://speicher_test_region/"
-	for p in ["auto", "schnell", "1", "2", "3"]: DirAccess.remove_absolute(SP._pfad(p))
+	for p in ["auto", "schnell", "1", "2", "3"]: SP.loesche(p)
 	S.ort_betreten.connect(func(n, _u): orte.append(n))
 	S.meldung.connect(func(t): meldungen.append(t))
 

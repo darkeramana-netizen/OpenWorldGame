@@ -383,6 +383,12 @@ Einzelheiten in `docs/technik-weg.md`.
   erzählen davon („Was hört man in der Stadt?“).
 - Sold und die Fristen der Prüfer kommen jetzt aus `daten/ereignisse.json`, mit gleichem Verhalten.
 
+## ARCHIVE (2.12.2026)
+
+- Spielstände sind jetzt gegen Abstürze beim Speichern gesichert, haben eine Prüfsumme und drei Sicherungen je Platz;
+  ein beschädigter Stand wird erkannt und die letzte heile Sicherung geladen (mit Hinweis).
+- Neue Dateien heißen `platz_<n>.spiel`; alte `.json`-Stände werden weiter gelesen.
+
 ## Nächste Schritte
 
 1. Neuer Rundgang (Hoch und Episch) zur Bestätigung von M1–M3, M9, M11, M22, M25–M29.
