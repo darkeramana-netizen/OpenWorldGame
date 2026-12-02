@@ -592,6 +592,147 @@ def zeichne_barthaar(datei, zufall):
     im.save(datei, optimize=True)
 
 
+def ausbluten(im, schritte=24):
+    """Farbe in die durchsichtigen Bereiche eines RGBA-Bilds ausbluten (sonst ziehen Mipmaps und Filter die Farbe
+    dort, meist Weiß, an die Ränder: helle Säume und Flecken an Haaren und Brauen)."""
+    from PIL import ImageFilter
+    a = np.asarray(im.convert("RGBA"), np.float32)
+    rgb, al = a[..., :3].copy(), a[..., 3]
+    gueltig = (al > 8).astype(np.float32)
+    summe = rgb * gueltig[..., None]
+    for _ in range(schritte):
+        if gueltig.min() > 0:
+            break
+        # Mittel der gültigen Nachbarn in die ungültigen Pixel
+        nb = np.zeros_like(summe); ng = np.zeros_like(gueltig)
+        for dy, dx in ((-1, 0), (1, 0), (0, -1), (0, 1), (-1, -1), (1, 1), (-1, 1), (1, -1)):
+            nb += np.roll(np.roll(summe, dy, 0), dx, 1)
+            ng += np.roll(np.roll(gueltig, dy, 0), dx, 1)
+        neu = (gueltig == 0) & (ng > 0)
+        summe[neu] = nb[neu] / ng[neu][:, None]
+        gueltig[neu] = 1.0
+    if gueltig.min() == 0:
+        mittel = summe[gueltig > 0].mean(0) if (gueltig > 0).any() else np.array([128.0, 128.0, 128.0])
+        summe[gueltig == 0] = mittel
+    out = np.dstack([np.where(al[..., None] > 8, rgb, summe), al]).clip(0, 255).astype(np.uint8)
+    return Image.fromarray(out, "RGBA")
+
+
+def zeichne_haarstraehnen(datei, zufall, spalten=4):
+    """Atlas für Haar- und Bartkarten (selbst gezeichnet, CC0): spalten nebeneinanderliegende Karten, je Karte viele
+    feine Haare von oben (Wurzel, dicht) nach unten (Spitze, ausgedünnt, durchsichtig auslaufend). Weiß mit leichten
+    Unterschieden in der Helligkeit, die Figur färbt; die Wurzel etwas dunkler (Schatten im Haar)."""
+    from PIL import ImageDraw, ImageFilter
+    b, h = 1024, 1024
+    breite = b // spalten
+    farbe = np.zeros((h, b, 3), np.float32); alpha = np.zeros((h, b), np.float32)
+    for sp in range(spalten):
+        im = Image.new("L", (breite, h), 0)
+        hell_im = Image.new("L", (breite, h), 0)
+        z = ImageDraw.Draw(im); zh = ImageDraw.Draw(hell_im)
+        anzahl = 260 + 40 * sp
+        for _ in range(anzahl):
+            x0 = zufall.uniform(breite * 0.08, breite * 0.92)
+            laenge = h * zufall.uniform(0.55, 1.0)          # nicht alle Haare reichen bis zur Spitze
+            schwung = zufall.uniform(-0.06, 0.06) * breite
+            dicke = 2 if zufall.random() < 0.6 else 3
+            hell = zufall.uniform(0.7, 1.0)
+            punkte = []
+            for k in range(12):
+                t = k / 11
+                x = x0 + schwung * t * t + np.sin(t * 3.0 + x0) * 2.0
+                x = x0 + (x - x0) * 1.0
+                # zur Spitze hin zur Mitte der Karte (Strähne läuft zusammen)
+                x = x + (breite / 2 - x) * 0.35 * t
+                punkte.append((x, t * laenge))
+            for k in range(11):
+                t = k / 11
+                deckung = int(255 * (1.0 - max(0.0, t - 0.55) / 0.45 * 0.9))
+                z.line([punkte[k], punkte[k + 1]], fill=deckung, width=dicke if t < 0.7 else max(1, dicke - 1))
+                zh.line([punkte[k], punkte[k + 1]], fill=int(255 * hell), width=dicke)
+        a = np.asarray(im.filter(ImageFilter.GaussianBlur(0.7)), np.float32) / 255.0
+        hl = np.asarray(hell_im.filter(ImageFilter.GaussianBlur(0.7)), np.float32) / 255.0
+        y = np.linspace(0, 1, h)[:, None]
+        wurzel = 0.72 + 0.28 * np.clip(y / 0.35, 0, 1)    # an der Wurzel dunkler
+        ton = np.where(a > 0.02, hl / np.maximum(a, 1e-3), 0.85).clip(0.6, 1.0) * wurzel
+        farbe[:, sp * breite:(sp + 1) * breite] = ton[..., None]
+        alpha[:, sp * breite:(sp + 1) * breite] = np.clip(a * 1.15, 0, 1)
+    bild = np.dstack([farbe * 255, alpha * 255]).clip(0, 255).astype(np.uint8)
+    ausbluten(Image.fromarray(bild, "RGBA")).save(datei, optimize=True)
+
+
+def baue_karten(wurzeln, normalen_w, richtungen, laengen, breiten, flaeche_pts, flaeche_nor, schwerkraft, abstand,
+                spalten, zufall, abstehen=0.0, glieder=4):
+    """Haarkarten: je Wurzel ein schmaler Streifen aus glieder Abschnitten, der der Fläche (flaeche_pts mit Normalen)
+    im Abstand abstand folgt und sich mit schwerkraft (0 … 1) nach unten neigt. Die Kartenebene liegt in der Fläche
+    (Strähnen liegen auf), die Normalen sind die der Fläche (weich wie ein Volumen beleuchtet). abstehen: Anteil der
+    Karten, die mit der Spitze leicht abstehen (lockere Silhouette).
+    Gibt Ecken, Normalen, UV, Dreiecke und je Ecke den Index der Wurzel zurück."""
+    from scipy.spatial import cKDTree
+    baum = cKDTree(flaeche_pts)
+    unten = np.array([0.0, -1.0, 0.0])
+    P, N, UV, T, W = [], [], [], [], []
+    for i in range(len(wurzeln)):
+        p = wurzeln[i].copy(); n = normalen_w[i]; d = richtungen[i]
+        L = laengen[i]; b = breiten[i]
+        spalte = zufall.randrange(spalten)
+        steht_ab = zufall.random() < abstehen
+        punkte, nor_ = [], []
+        for k in range(glieder + 1):
+            if k > 0:
+                # Richtung: zur Fläche tangential, mit Schwerkraft nach unten
+                d = d + unten * schwerkraft * (1.0 / glieder) * 2.0
+                d = d - n * np.dot(d, n)
+                d /= (np.linalg.norm(d) + 1e-9)
+                p = p + d * (L / glieder)
+                _, j = baum.query(p)
+                n_neu = flaeche_nor[j]
+                # auf den Abstand über der Fläche bringen (nicht hinein, nicht weit weg)
+                hoehe = np.dot(p - flaeche_pts[j], n_neu)
+                ziel = abstand * (1.0 + 0.6 * k / glieder) + (0.012 * (k / glieder) ** 2 if steht_ab else 0.0)
+                p = p + n_neu * (ziel - hoehe) * (0.9 if hoehe < ziel else 0.5)
+                n = n_neu
+            punkte.append(p.copy()); nor_.append(n.copy())
+        basis = len(P)
+        for k in range(glieder + 1):
+            t = k / glieder
+            if k < glieder:
+                dk = punkte[k + 1] - punkte[k]
+            else:
+                dk = punkte[k] - punkte[k - 1]
+            seite = np.cross(nor_[k], dk); seite /= (np.linalg.norm(seite) + 1e-9)
+            halb = b * 0.5 * (1.0 - 0.45 * t)
+            for sgn, u in ((-1, 0.0), (1, 1.0)):
+                P.append(punkte[k] + seite * halb * sgn)
+                N.append(nor_[k])
+                UV.append(((spalte + 0.03 + 0.94 * u) / spalten, 0.01 + 0.98 * t))
+                W.append(i)
+        for k in range(glieder):
+            a = basis + 2 * k
+            T += [(a, a + 1, a + 2), (a + 1, a + 3, a + 2)]
+    return np.array(P), np.array(N), np.array(UV), np.array(T, dtype=np.int64), np.array(W)
+
+
+def _ecken_normalen(pos, tri, mitte):
+    """Normalen je Ecke (gemittelt), nach außen gerichtet (von mitte weg)."""
+    n = normalen(pos, tri)
+    innen = np.einsum("ij,ij->i", n, pos - mitte) < 0
+    n[innen] *= -1
+    return n
+
+
+def flaechen_punkte(pos, tri, anzahl, zufall_np):
+    """Zufällige Punkte auf einer Dreiecksfläche (nach Fläche gewichtet) mit Normalen und dem Dreieck."""
+    a, b, c = pos[tri[:, 0]], pos[tri[:, 1]], pos[tri[:, 2]]
+    kreuz = np.cross(b - a, c - a)
+    fl = np.linalg.norm(kreuz, axis=1)
+    wahl = zufall_np.choice(len(tri), size=anzahl, p=fl / fl.sum())
+    r1 = np.sqrt(zufall_np.random(anzahl)); r2 = zufall_np.random(anzahl)
+    pts = a[wahl] * (1 - r1)[:, None] + b[wahl] * (r1 * (1 - r2))[:, None] + c[wahl] * (r1 * r2)[:, None]
+    nor = kreuz[wahl] / (fl[wahl][:, None] + 1e-12)
+    return pts, nor, wahl
+
+
 def zeichne_kettengeflecht(farbe_datei, normal_datei):
     """Kachel aus versetzten Ringen (8 x 8): Farbe mit Lücken (Alpha), Normalkarte aus der Ringhöhe."""
     g, n = 256, 8
@@ -1133,6 +1274,8 @@ def main():
         if zielname.endswith(".jpg"):
             im.convert("RGB").save(ziel / zielname, quality=90)
         else:
+            if im.mode in ("RGBA", "LA", "P") and "normal" not in zielname:
+                im = ausbluten(im)            # keine hellen Säume aus den durchsichtigen Bereichen
             im.save(ziel / zielname, optimize=True)
         return zielname
 
@@ -1334,6 +1477,19 @@ def main():
         koerper_fl = [(e, t) for e, t in koerper_fl if not all(i in bedeckt for i in e)]
     pos, tex, jw, tri = zerlege_nach_uv(V, vt, koerper_fl, ecken_jw)
     teil("Koerper", pos, tex, jw, tri, m_haut)
+    # (für Haar- und Bartkarten) fester Zufall je Name und die Mitte des Kopfes
+    zufall_np = np.random.default_rng(zlib.crc32(name.encode()) ^ 0x5bd1e995)
+    kopf_ids_ = [i for i in koerper_ids if V[i][1] > MHP["Head"][1] + 0.02]
+    kopf_mitte = V[kopf_ids_].mean(0) if kopf_ids_ else MHP["Head"] + np.array([0.0, 0.09, 0.0])
+    def karten_gewichte(punkte, quell_pts, quell_jw):
+        from scipy.spatial import cKDTree
+        _, j = cKDTree(quell_pts).query(punkte)
+        return [quell_jw[k] for k in j]
+
+    def karten_teil(teilname, P, N, UV, T, Wi, wurzel_jw, mat):
+        jw_ = [wurzel_jw[k] for k in Wi]
+        teil(teilname, P, UV, jw_, T, mat, N, fern=False)
+
     # Bart: zwei Schichten über Kinn, Wangen und Oberlippe mit selbst gezeichnetem Barthaar
     bart_art = opt.get("bart_art", "keiner" if w else zufall_.choice(["keiner", "kurz", "voll"]))
     if bart_art != "keiner":
@@ -1357,10 +1513,76 @@ def main():
             ids_b = sorted({i for e in bart_fl for i in e})
             tri_b = np.array(dreiecke(bart_fl))
             n_b = normalen(V, tri_b)
-            for schicht, abst in enumerate([0.002, 0.006] if bart_art == "voll" else [0.0015]):
+            for schicht, abst in enumerate([0.0015]):
                 vb = V.copy(); vb[ids_b] += n_b[ids_b] * abst
                 pos, nor, tex, jw, tri = zerlege_kasten(vb, n_b, bart_fl, ecken_jw, 12.0)
                 teil(f"Bart{schicht}", pos, tex, jw, tri, m_bart, nor, fern=False)
+            # Bartkarten: kurze Büschel, die vom Kinn, den Wangen und der Oberlippe nach unten wachsen; am Kinn am
+            # längsten. Wurzeln etwas über den Rand der Grundschicht hinaus (weiche Kante statt Schnitt)
+            if not (stoffe_b / "haarstraehnen.png").exists():
+                zeichne_haarstraehnen(stoffe_b / "haarstraehnen.png", _random.Random(11))
+            weich_fl = [e for g_, e, _ in flaechen if g_ == "body" and all(maske_b[i] > schwelle * 0.6 for i in e)]
+            tri_w = np.array(dreiecke(weich_fl))
+            anzahl_b = 1700 if bart_art == "voll" else 900
+            wz, nw_b, _ = flaechen_punkte(V, tri_w, anzahl_b, zufall_np)
+            aussen_b = np.einsum("ij,ij->i", nw_b, wz - kopf_mitte) < 0
+            nw_b[aussen_b] *= -1
+            d_b = np.tile([0.0, -1.0, 0.25], (anzahl_b, 1))
+            d_b -= nw_b * np.einsum("ij,ij->i", d_b, nw_b)[:, None]
+            d_b /= np.linalg.norm(d_b, axis=1)[:, None] + 1e-9
+            kinn = np.clip((MHP["Head"][1] + 0.02 - wz[:, 1]) / 0.06, 0.0, 1.0)     # tiefer am Gesicht: länger
+            if bart_art == "voll":
+                laengen_b = zufall_np.uniform(0.012, 0.022, anzahl_b) * (1.0 + 1.2 * kinn)
+            else:
+                laengen_b = zufall_np.uniform(0.006, 0.011, anzahl_b) * (1.0 + 0.5 * kinn)
+            breiten_b = zufall_np.uniform(0.006, 0.010, anzahl_b)
+            P, N, UV, T, Wi = baue_karten(wz, nw_b, d_b, laengen_b, breiten_b, V[koerper_ids],
+                                          _ecken_normalen(V, np.array(dreiecke([e for g_, e, _ in flaechen if g_ == "body"])), kopf_mitte)[koerper_ids],
+                                          0.35, 0.0015, 4, zufall_, abstehen=0.25, glieder=3)
+            m_bk = gl.material("Bartkarten", "../stoffe/haarstraehnen.png", tuple(ton_b) + (1.0,), rau=0.7,
+                               alpha="MASK", doppelt=True)
+            karten_teil("Bartkarten", P, N, UV, T, Wi, karten_gewichte(wz, V, ecken_jw), m_bk)
+    # Haar- und Bartkarten (Figuren-Neubau, 2.12.2026): schmale Streifen mit selbst gezeichneten Strähnen
+    # (stoffe/haarstraehnen.png), die auf der Haarhülle bzw. der Bartfläche wurzeln und dem Wuchs folgen. Die Hülle
+    # bleibt darunter (dicht, keine Kopfhaut zu sehen); die Karten geben Strähnen, Glanz entlang des Haars und eine
+    # lockere Silhouette. Nur nah (figur.gd: bis 20 m).
+    stoffe_k = REPO / "modelle" / "figuren" / "menschen" / "stoffe"
+    stoffe_k.mkdir(parents=True, exist_ok=True)
+    if not (stoffe_k / "haarstraehnen.png").exists():
+        zeichne_haarstraehnen(stoffe_k / "haarstraehnen.png", _random.Random(11))
+
+    def haarton(hm_):
+        ton = (0.25, 0.18, 0.12)
+        if hm_.get("diffuseTexture"):
+            hb = np.asarray(Image.open(sysa / "hair" / haare / hm_["diffuseTexture"]).convert("RGBA").resize((128, 128)), np.float32) / 255
+            gw_ = hb[..., 3:4]
+            ton = tuple(float(x) ** 2.2 for x in (hb[..., :3] * gw_).sum((0, 1)) / max(float(gw_.sum()), 1.0))
+        return ton
+
+    def haarkarten(erg, haare_, hm_):
+        PH, pjw, pfl = erg
+        tri = np.array(dreiecke(pfl))
+        lang = haare_.startswith(("long", "braid", "ponytail", "bob", "afro"))
+        anzahl = 1900 if lang else 1500
+        wurzeln, nw, wahl = flaechen_punkte(PH, tri, anzahl, zufall_np)
+        aussen_w = np.einsum("ij,ij->i", nw, wurzeln - kopf_mitte) < 0
+        nw[aussen_w] *= -1
+        # Wuchs vom Wirbel (oben am Hinterkopf) nach außen
+        wirbel = kopf_mitte + np.array([0.0, 0.085, -0.045])
+        d0 = wurzeln - wirbel
+        d0 -= nw * np.einsum("ij,ij->i", d0, nw)[:, None]
+        d0 /= np.linalg.norm(d0, axis=1)[:, None] + 1e-9
+        if lang:
+            laengen = zufall_np.uniform(0.07, 0.15, anzahl); breiten = zufall_np.uniform(0.014, 0.022, anzahl); g_ = 0.55
+        else:
+            laengen = zufall_np.uniform(0.03, 0.055, anzahl); breiten = zufall_np.uniform(0.011, 0.017, anzahl); g_ = 0.12
+        P, N, UV, T, Wi = baue_karten(wurzeln, nw, d0, laengen, breiten, PH, _ecken_normalen(PH, tri, kopf_mitte), g_,
+                                      0.0025, 4, zufall_, abstehen=0.18)
+        ton = haarton(hm_)
+        m_k = gl.material("Haarkarten", "../stoffe/haarstraehnen.png", tuple(x * 0.95 for x in ton) + (1.0,), rau=0.55,
+                          alpha="MASK", doppelt=True)
+        karten_teil("Haarkarten", P, N, UV, T, Wi, karten_gewichte(wurzeln, PH, pjw), m_k)
+
     # Proxies: Augen, Brauen, Wimpern, Haare (jede Ecke erbt die Gewichte ihrer drei Bezugsecken)
     def proxy(datei, teilname, mat):
         if not datei.exists():
@@ -1378,6 +1600,7 @@ def main():
             pjw.append(([k for k, _ in p] + [0] * (4 - len(p)), [x / sm for _, x in p] + [0.0] * (4 - len(p))))
         pos, tex, jw, tri = zerlege_nach_uv(um(pe), pvt, [(e, t) for _, e, t in pf], pjw)
         teil(teilname, pos, tex, jw, tri, mat)
+        return um(pe), pjw, [e for _, e, _ in pf]
 
     am = lies_material(sysa / "eyes" / "materials" / f"{augen}.mhmat")
     m_augen = gl.material("Augen", bild(sysa / "eyes" / "materials" / am["diffuseTexture"], "augen.png", 512), rau=0.15)
@@ -1396,7 +1619,9 @@ def main():
         m_haare = gl.material("Haare", bild(sysa / "hair" / haare / hm2["diffuseTexture"], "haare.png", 1024),
                               alpha="MASK", doppelt=True, rau=0.6,
                               normal_uri=bild(sysa / "hair" / haare / normal_h, "haare_normal.png", 1024) if normal_h else None)
-        proxy(sysa / "hair" / haare / f"{haare}.mhclo", "Haare", m_haare)
+        erg_h = proxy(sysa / "hair" / haare / f"{haare}.mhclo", "Haare", m_haare)
+        if erg_h is not None and opt.get("karten", "1") == "1":
+            haarkarten(erg_h, haare, hm2)
 
     gl.schreibe(ziel / f"{name}.gltf")
     info = {"quelle": "MakeHuman 1.x (CC0)", "geschlecht": geschlecht, "alter": alter, "muskeln": muskeln,

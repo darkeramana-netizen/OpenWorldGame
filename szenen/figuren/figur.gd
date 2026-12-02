@@ -659,7 +659,12 @@ func _baue_mensch(w: bool) -> bool:
 	# unter dem Eisenhut trägt man eine Polsterhaube: keine Haare, die durch die Glocke stechen
 	if _kopfbedeckung(w) == "eisenhut":
 		for k in skelett.get_children():
-			if k is MeshInstance3D and String(k.name).begins_with("Haare"):
+			if k is MeshInstance3D and String(k.name).begins_with("Haar"):
+				k.visible = false
+	# unter Hut, Haube, Mütze und Kopftuch keine Haarkarten (sie stünden durch den Stoff); die Hülle bleibt
+	elif _kopfbedeckung(w) != "" or (frisur == 3 and beruf in ["", "haendler"]):
+		for k in skelett.get_children():
+			if k is MeshInstance3D and String(k.name).begins_with("Haarkarten"):
 				k.visible = false
 	_blick_einrichten(skelett)
 	_setze_handding()
@@ -918,7 +923,7 @@ static func haut_verfeinern(modell: Node) -> void:
 	for m: MeshInstance3D in modell.find_children("*", "MeshInstance3D", true, false):
 		for i in m.mesh.get_surface_count():
 			var basis := m.mesh.surface_get_material(i) as StandardMaterial3D
-			if basis == null or not basis.resource_name in ["Haut", "Augen", "Haare", "Bart", "Brauen", "Wimpern"]:
+			if basis == null or not basis.resource_name in ["Haut", "Augen", "Haare", "Bart", "Brauen", "Wimpern", "Haarkarten", "Bartkarten"]:
 				continue
 			if not _haut_mats.has(basis.get_instance_id()):
 				var neu: StandardMaterial3D = basis.duplicate()
@@ -932,9 +937,13 @@ static func haut_verfeinern(modell: Node) -> void:
 					# Haar: weiche Kanten statt harter Schnitte (Alpha zu Abdeckung), leichter Glanz entlang der Strähnen
 					neu.alpha_antialiasing_mode = BaseMaterial3D.ALPHA_ANTIALIASING_ALPHA_TO_COVERAGE_AND_TO_ONE
 					neu.alpha_scissor_threshold = 0.3
-					if basis.resource_name == "Haare":
+					if basis.resource_name in ["Haare", "Haarkarten", "Bartkarten"]:
 						neu.anisotropy_enabled = true
-						neu.anisotropy = 0.4
+						neu.anisotropy = 0.4 if basis.resource_name == "Haare" else 0.6
+					if basis.resource_name in ["Haarkarten", "Bartkarten"]:
+						# Karten: Normalen der Fläche darunter (weich wie ein Volumen), kein harter Glanz
+						neu.specular_mode = BaseMaterial3D.SPECULAR_SCHLICK_GGX
+						neu.metallic_specular = 0.35
 				_haut_mats[basis.get_instance_id()] = neu
 			m.set_surface_override_material(i, _haut_mats[basis.get_instance_id()])
 
@@ -1522,7 +1531,7 @@ func _faerbe_modell() -> void:
 				ton = klar.call(HOSEN[(absi(hash(_name_text)) / 3) % HOSEN.size()], 1.4)
 			elif mat_name == "Leder" and kordel_farbe.a > 0.0 and "Guertel" in name_:
 				ton = klar.call(kordel_farbe, 1.6)
-			elif mat_name in ["Haut", "Augen", "Brauen", "Wimpern", "Leder", "Schuhleder", "Haare", "Lederbahn", "Bart", "Kettenhemd", "Flicken"]:
+			elif mat_name in ["Haut", "Augen", "Brauen", "Wimpern", "Leder", "Schuhleder", "Haare", "Lederbahn", "Bart", "Kettenhemd", "Flicken", "Haarkarten", "Bartkarten"]:
 				continue
 			elif "Eye" in mat_name:
 				continue
@@ -1598,7 +1607,10 @@ func _sichtweiten() -> void:
 		m.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 		# realistische Menschen: nah die volle Fassung, ab SICHT_FERN die vereinfachte (<Teil>_fern)
 		var name_ := String(m.name)
-		if name_.ends_with("_fern"):
+		if name_.begins_with("Haarkarten") or name_.begins_with("Bartkarten"):
+			m.visibility_range_end = SICHT_FERN      # Strähnen nur nah; weiter weg genügt die Hülle
+			m.visibility_range_end_margin = 2.0
+		elif name_.ends_with("_fern"):
 			m.visibility_range_begin = SICHT_FERN
 			m.visibility_range_begin_margin = 2.0
 		elif m.get_parent() != null and m.get_parent().has_node(name_ + "_fern"):
