@@ -1532,6 +1532,7 @@ def main():
             # Mittel der Haartextur (sRGB) in lineare Farbe (der glTF-Farbfaktor ist linear; sonst wurde der Bart grau
             # statt in der Haarfarbe), etwas dunkler: Barthaar steht dichter
             ton_b = tuple(float(x) ** 2.2 * 0.85 for x in (hb[..., :3] * gw_).sum((0, 1)) / max(float(gw_.sum()), 1.0))
+            ton_b = tuple(max(x, y) for x, y in zip(ton_b, (0.028, 0.02, 0.014)))
         m_bart = gl.material("Bart", "../stoffe/barthaar.png", tuple(ton_b) + (1.0,), rau=0.8, alpha="MASK", doppelt=True)
         maske_b = haut_masken["bart"]
         schwelle = 0.25 if bart_art == "voll" else 0.45
@@ -1593,7 +1594,8 @@ def main():
             hb = np.asarray(Image.open(sysa / "hair" / haare / hm_["diffuseTexture"]).convert("RGBA").resize((128, 128)), np.float32) / 255
             gw_ = hb[..., 3:4]
             ton = tuple(float(x) ** 2.2 for x in (hb[..., :3] * gw_).sum((0, 1)) / max(float(gw_.sum()), 1.0))
-        return ton
+        # auch schwarzes Haar ist im Licht dunkelbraun, nie ganz schwarz (sonst ein Block ohne Strähnen)
+        return tuple(max(x, y) for x, y in zip(ton, (0.03, 0.022, 0.016)))
 
     def haarkarten(erg, haare_, hm_):
         PH, pjw, pfl = erg
