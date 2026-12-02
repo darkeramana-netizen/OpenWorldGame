@@ -773,3 +773,23 @@ Beleuchtungstechnik dafür ist also nicht nötig. Der Bedarf liegt bei der Führ
 
 Nächste Stufen nur bei Bedarf: Lichter nach Tageszeit an- und ausmachen (Kerzen nachts, Kamin im Winter, aus EDEN und
 ANIMA), Fensterleuchten der Häuser von außen, Materialwerte (Rauheit nach Nässe aus EDEN).
+
+## GROW geprüft: kein eigenes Modul, Gras über Bilder verteilt (2.12.2026)
+
+Nach `custodum-engine/docs/architektur.md` (Abschnitt 20) ist GROW ausdrücklich freigestellt: nur, wenn Verteilung und
+Darstellung des Bewuchses nicht sinnvoll in vorhandenen Systemen gehen. Messung in Drachenstein (`bewuchs.gd`):
+
+- Bäume, Büsche, Felsen: 201 ms für 3500 Exemplare, aber nur nach einer Änderung (danach aus dem Baucache). Kein Bedarf.
+- Gras: eine Zelle (12 × 12 m, rund 100 Büschel aus 576 Versuchen) kostet im Mittel 2,4 ms, bis 8,3 ms; bei jedem
+  Zellwechsel (alle 12 m) entstanden sieben Zellen in einem Bild: 17 ms im Mittel, bis etwa 60 ms. Ein Ruckler.
+- Aufteilung je Versuch: Strahl gegen Bauten 3,2 µs, Steilheit 2,9 µs, Freiflächen/Stadt/Flur 2,5 µs, Höhe 0,7 µs.
+  In C++ blieben die Strahlen; eine Reihe von sieben Zellen bliebe bei mehreren Millisekunden in einem Bild.
+
+Die Abhilfe gehört deshalb in `bewuchs.gd` selbst: fehlende Graszellen kommen in eine Warteschlange (die nächsten
+zuerst) und entstehen mit höchstens 1 ms Rechenzeit je Bild (`GRAS_BUDGET_MS`); beim Ankommen in einer Region entstehen
+die Zelle unter dem Spieler und ihre Nachbarn sofort. Ergebnis: Spitze 1,05 ms je Bild, ein Zellwechsel verteilt sich
+auf etwa fünf Bilder; die neuen Zellen liegen am Rand, wo das Gras ohnehin ausgeblendet ist. Das Gras ist dasselbe wie
+vorher (gleicher Zufall, gleiche Reihenfolge). Test: `tests/test_baucache.gd` (Abschnitt 5).
+
+GROW bleibt damit offen für später, falls ein konkreter Bedarf entsteht (etwa natürliche Abstände der Bäume nach
+Kronengröße, Waldmäntel aus Büschen am Waldrand, Arten nach Höhe und Feuchte).

@@ -132,6 +132,44 @@ func _initialize() -> void:
 	Z.ziel_position = null
 	Z.aus = true
 
+	# 5. Gras beim Gehen: entsteht über mehrere Bilder verteilt (höchstens etwa 1 ms je Bild), gleich wie auf einmal
+	var r4 := await _lade()
+	await _baeume(r4)
+	var bw: Node = r4.get_node("Bewuchs")
+	var g: Node = bw._gelaende
+	var mitte := Vector2i(floori((g.ursprung.x + g.groesse().x * 0.3) / 12.0), floori((g.ursprung.y + g.groesse().y * 0.3) / 12.0))
+	bw.set_process(false)
+	bw._erneuere_gras(mitte)
+	while not bw._gras_warten.is_empty() or not bw._gras_arbeit.is_empty():
+		bw._gras_weiter()
+	var spitze := 0.0
+	var bilder := 0
+	for schritt in 4:
+		mitte += Vector2i(1, 0)
+		bw._erneuere_gras(mitte)
+		while true:
+			var t_bild := Time.get_ticks_usec()
+			bw._gras_weiter()
+			spitze = maxf(spitze, float(Time.get_ticks_usec() - t_bild) / 1000.0)
+			bilder += 1
+			if bw._gras_warten.is_empty() and bw._gras_arbeit.is_empty():
+				break
+	pruefe(bw._gras_zellen.size() == 49 and spitze < 4.0 and bilder > 4,
+		"Gras beim Gehen über Bilder verteilt: Spitze %.2f ms je Bild, %d Bilder für 4 Zellwechsel" % [spitze, bilder])
+	var gleich := true
+	for z: Vector2i in bw._gras_zellen:
+		var n: Node3D = bw._graszelle(z)
+		var a := 0
+		var b := 0
+		for m in n.find_children("*", "MultiMeshInstance3D", true, false):
+			a += (m as MultiMeshInstance3D).multimesh.instance_count
+		for m in (bw._gras_zellen[z] as Node).find_children("*", "MultiMeshInstance3D", true, false):
+			b += (m as MultiMeshInstance3D).multimesh.instance_count
+		n.free()
+		gleich = gleich and a == b
+	pruefe(gleich, "Nach und nach entstanden: dasselbe Gras wie auf einmal")
+	r4.free()
+
 	print("\nFehler: %d" % fehler)
 	quit(1 if fehler > 0 else 0)
 

@@ -409,6 +409,11 @@ Einzelheiten in `docs/technik-weg.md`.
 - Zur Prüfung bei Nacht: Palas-Saal (Kronleuchter), Turmkammern, Wachstube, Markt, Unterwelt; achten auf Flackern,
   das zu unruhig wirkt, und auf Schatten, die beim Gehen auffällig umspringen.
 
+## Gras beim Gehen (2.12.2026)
+
+- Kein Ruckler mehr alle 12 m: das Gras am Rand entsteht über mehrere Bilder verteilt (vorher bis etwa 60 ms in einem
+  Bild). Bitte beim Gehen über Wiesen und durch den Wald darauf achten, ob noch etwas hakt.
+
 ## Nächste Schritte
 
 1. Neuer Rundgang (Hoch und Episch) zur Bestätigung von M1–M3, M9, M11, M22, M25–M29.

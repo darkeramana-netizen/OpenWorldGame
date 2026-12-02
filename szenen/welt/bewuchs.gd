@@ -106,6 +106,7 @@ func _process(delta: float) -> void:
 	if zelle != _letzte_zelle:
 		_letzte_zelle = zelle
 		_erneuere_gras(zelle)
+	_gras_weiter()
 
 
 # ---------- Wo etwas wachsen darf ----------
@@ -574,6 +575,14 @@ func _material(biegsam: float, detail: float, spitze: float, rau: float, art := 
 
 # ---------- Gras um den Spieler ----------
 
+## Graszellen um den Spieler: fehlende kommen in eine Warteschlange (die nächsten zuerst) und entstehen nach und nach,
+## mit höchstens GRAS_BUDGET_MS Rechenzeit je Bild (sonst entstehen bei jedem Zellwechsel sieben Zellen in einem Bild,
+## gemessen 16 ms, im schlimmsten Fall 60 ms: ein Ruckler alle 12 m). Am Rand sind die Zellen ohnehin ausgeblendet.
+const GRAS_BUDGET_MS := 1.0
+var _gras_warten: Array[Vector2i] = []
+var _gras_arbeit: Dictionary = {}       # die Zelle, die gerade entsteht
+
+
 func _erneuere_gras(mitte: Vector2i) -> void:
 	var noetig := {}
 	for dx in range(-GRAS_RADIUS, GRAS_RADIUS + 1):
@@ -583,20 +592,59 @@ func _erneuere_gras(mitte: Vector2i) -> void:
 		if not noetig.has(zelle):
 			_gras_zellen[zelle].queue_free()
 			_gras_zellen.erase(zelle)
+	if not _gras_arbeit.is_empty() and not noetig.has(_gras_arbeit["zelle"]):
+		_gras_arbeit = {}
+	_gras_warten.clear()
 	for zelle: Vector2i in noetig:
-		if not _gras_zellen.has(zelle):
-			_gras_zellen[zelle] = _graszelle(zelle)
+		if not _gras_zellen.has(zelle) and (_gras_arbeit.is_empty() or _gras_arbeit["zelle"] != zelle):
+			_gras_warten.append(zelle)
+	_gras_warten.sort_custom(func(a: Vector2i, b: Vector2i) -> bool:
+		return (a - mitte).length_squared() < (b - mitte).length_squared())
+	# Die Zelle unter dem Spieler und ihre Nachbarn sofort (beim Ankommen in einer Region steht man sonst kurz ohne Gras)
+	if _gras_zellen.is_empty():
+		while not _gras_warten.is_empty() and (_gras_warten[0] - mitte).length_squared() <= 2:
+			var z := _gras_warten.pop_front() as Vector2i
+			_gras_zellen[z] = _graszelle(z)
 
 
+## Arbeitet die Warteschlange ab, bis die Zeit dieses Bildes verbraucht ist
+func _gras_weiter() -> void:
+	var bis := Time.get_ticks_usec() + int(GRAS_BUDGET_MS * 1000.0)
+	while Time.get_ticks_usec() < bis:
+		if _gras_arbeit.is_empty():
+			if _gras_warten.is_empty():
+				return
+			_gras_arbeit = _graszelle_beginnen(_gras_warten.pop_front())
+		if _graszelle_rechnen(_gras_arbeit, bis):
+			_gras_zellen[_gras_arbeit["zelle"]] = _graszelle_zeigen(_gras_arbeit)
+			_gras_arbeit = {}
+
+
+## Eine Zelle auf einmal (Ankunft, Tests)
 func _graszelle(zelle: Vector2i) -> Node3D:
+	var e := _graszelle_beginnen(zelle)
+	_graszelle_rechnen(e, -1)
+	return _graszelle_zeigen(e)
+
+
+func _graszelle_beginnen(zelle: Vector2i) -> Dictionary:
 	var zufall := RandomNumberGenerator.new()
 	zufall.seed = hash(Vector3i(zelle.x, zelle.y, saat))
-	var exemplare := []
-	var anzahl_ := int(GRAS_ZELLE * GRAS_ZELLE * gras_dichte * 1.6)   # dichter (die Büschel sind kleiner)
-	var grund := Color(1.0, 1.0, 1.0) * laub_farbe
-	for i in anzahl_:
-		var x := (zelle.x + zufall.randf()) * GRAS_ZELLE
-		var z := (zelle.y + zufall.randf()) * GRAS_ZELLE
+	return {"zelle": zelle, "zufall": zufall, "i": 0, "exemplare": [],
+		"anzahl": int(GRAS_ZELLE * GRAS_ZELLE * gras_dichte * 1.6),   # dichter (die Büschel sind kleiner)
+		"grund": Color(1.0, 1.0, 1.0) * laub_farbe}
+
+
+## Rechnet Büschel, bis die Zelle fertig ist (true) oder die Zeit bis (µs, −1: ohne Grenze) um ist
+func _graszelle_rechnen(e: Dictionary, bis: int) -> bool:
+	var zelle: Vector2i = e["zelle"]
+	var z_: RandomNumberGenerator = e["zufall"]
+	while e["i"] < e["anzahl"]:
+		if bis > 0 and (e["i"] & 15) == 0 and Time.get_ticks_usec() >= bis:
+			return false
+		e["i"] += 1
+		var x := (zelle.x + z_.randf()) * GRAS_ZELLE
+		var z := (zelle.y + z_.randf()) * GRAS_ZELLE
 		if bereich.size != Vector2.ZERO and not bereich.has_point(Vector2(x, z)):
 			continue
 		var h := _platz(x, z, STEIL_GRAS, 0.0)
@@ -607,26 +655,31 @@ func _graszelle(zelle: Vector2i) -> Node3D:
 		var fl := _flur_bei(x, z)
 		if fl.r > 0.5:
 			continue
-		var ex := _exemplar(zufall, x, h - 0.05, z, 0.6, 1.4)
+		var ex := _exemplar(z_, x, h - 0.05, z, 0.6, 1.4)
 		var c: Color = ex[1]
-		var ton := grund
+		var ton: Color = e["grund"]
 		if fl.g > 0.5:
 			ton = Color(1.55, 1.18, 0.5)
 			var t: Transform3D = ex[0]
 			t.basis = t.basis.scaled(Vector3(0.8, 2.6, 0.8))
 			ex[0] = t
-			var ex2 := _exemplar(zufall, x + zufall.randf_range(-0.4, 0.4), h - 0.05, z + zufall.randf_range(-0.4, 0.4), 0.7, 1.2)
+			var ex2 := _exemplar(z_, x + z_.randf_range(-0.4, 0.4), h - 0.05, z + z_.randf_range(-0.4, 0.4), 0.7, 1.2)
 			var t2: Transform3D = ex2[0]
 			t2.basis = t2.basis.scaled(Vector3(0.8, 2.4, 0.8))
-			exemplare.append([t2, Color(1.5, 1.14, 0.48, c.a)])
+			e["exemplare"].append([t2, Color(1.5, 1.14, 0.48, c.a)])
 		elif fl.b > 0.3 and fl.b < 0.7:
 			var t: Transform3D = ex[0]
 			t.basis = t.basis.scaled(Vector3(1.0, 0.55, 1.0))
 			ex[0] = t
-		elif fl.b >= 0.7 and zufall.randf() < 0.16:
-			ton = Color(2.4, 2.1, 0.5) if zufall.randf() < 0.6 else Color(2.5, 2.5, 2.3)
+		elif fl.b >= 0.7 and z_.randf() < 0.16:
+			ton = Color(2.4, 2.1, 0.5) if z_.randf() < 0.6 else Color(2.5, 2.5, 2.3)
 		ex[1] = Color(ton.r * c.r, ton.g * c.g, ton.b * c.b, c.a)
-		exemplare.append(ex)
+		e["exemplare"].append(ex)
+	return true
+
+
+func _graszelle_zeigen(e: Dictionary) -> Node3D:
+	var exemplare: Array = e["exemplare"]
 	var knoten := Node3D.new()
 	add_child(knoten)
 	if not exemplare.is_empty():
