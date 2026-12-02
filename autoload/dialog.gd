@@ -85,9 +85,11 @@ func _zeige(knoten_id: String) -> void:
 		if Spielstand.pruefe_bedingung(option.get("bedingung", "")):
 			_sichtbare_optionen.append(option)
 			texte.append(option["text"])
+	# Platzhalter: {name}, {buerge} (Spielstand) und Märkte wie {ware}, {preis:brot} (autoload/civitas.gd)
+	var sprecher: String = knoten.get("sprecher", _gespraechspartner)
 	zeile_gezeigt.emit(
-		knoten.get("sprecher", _gespraechspartner),
-		Spielstand.text_einsetzen(_waehle_text(knoten.get("text", ""))),
+		sprecher,
+		Spielstand.text_einsetzen(Civitas.text_einsetzen(_waehle_text(knoten.get("text", "")), sprecher)).strip_edges(),
 		Array(texte).map(Spielstand.text_einsetzen))
 
 

@@ -42,7 +42,7 @@
 			]
 		},
 		"handel": {
-			"text": "Salz und Pelze aus Valdrenn, dafür Fisch und Torf zurück. Keine Waffen, kein Pulver, keine Pferde. Ich weiß, was verboten ist, und meine Ladung wurde zweimal durchsucht.",
+			"text": "{markt:salz} Salz und Pelze aus Valdrenn, dafür Fisch und Torf zurück. Keine Waffen, kein Pulver, keine Pferde. Ich weiß, was verboten ist, und meine Ladung wurde zweimal durchsucht.",
 			"weiter": "fragen"
 		},
 		"velmund": {

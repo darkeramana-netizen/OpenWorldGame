@@ -1,7 +1,7 @@
 {
 	"knoten": {
 		"start": {
-			"text": "Wächter! Frisches Brot, ein Heller der Laib. Stiefel hab ich keine, die macht der Schuster zwei Häuser weiter, vier Schillinge das Paar.",
+			"text": "Wächter! Frisches Brot, {preis:brot} der Laib. Stiefel hab ich keine, die macht der Schuster zwei Häuser weiter, vier Schillinge das Paar.",
 			"weiter": "fragen"
 		},
 		"fragen": {
@@ -27,7 +27,7 @@
 			]
 		},
 		"handel": {
-			"text": "Gut, solange der Fluss offen ist. Die Häuser von Velmund kaufen alles, was wir haben. Aber man hört, in Valdrenn rüstet der junge König. Wenn Krieg kommt, ist der Markt das Erste, was brennt. Das weiß hier jedes Kind.",
+			"text": "{ware}Gut, solange der Fluss offen ist. Die Häuser von Velmund kaufen alles, was wir haben. Aber man hört, in Valdrenn rüstet der junge König. Wenn Krieg kommt, ist der Markt das Erste, was brennt. Das weiß hier jedes Kind.",
 			"weiter": "fragen"
 		},
 		"stadt": {

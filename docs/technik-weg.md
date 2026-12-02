@@ -627,3 +627,31 @@ Nächste Stufen: Bausteine der Stadthäuser (UV aus der Lage, gedrehte Seiten; 3
 Punkte zusammenlegen (heute je Viereck sechs Punkte; weniger Grafikspeicher), Detailstufen für Bauten (Zinnen,
 Scharten und Einrichtung aus der Ferne weglassen), wiederkehrende Einrichtung als Exemplare statt einzeln.
 
+## CIVITAS Stufe 1: Märkte und Preise (2.12.2026)
+
+Engine-Modul nach `custodum-engine/docs/architektur.md` (Abschnitt 14). Vorher stand die Wirtschaft nur in festen
+Sätzen (Brot ein Heller der Laib, „Seit Riverlock schwankt, sind die Preise für Salz gestiegen“), unabhängig von
+Wetter, Jahreszeit und Lage.
+
+- **Kern** (`src/civitas`): Marktwirtschaft je Siedlung, Waren und Betriebe als Daten (siehe Engine-README).
+- **Daten** (`daten/wirtschaft.json`): neun Güter (Korn, Brot, Fisch, Torf, Holz, Salz, Eisen, Tuch, Töpferware) mit
+  Preisen nach der Lore (Brot ein Heller, 1 Schilling = 12 Heller), drei Märkte: Drachenstein (20 000 Einwohner:
+  Korn aus den Dörfern zur Ernte im Ernting, Bäcker, Fischer, Torfstich Lenzing bis Ernting, Salz, Eisen und Holz aus
+  Valdrenn über Riverlock, Ausfuhr von Korn und Fisch), Riverlock (3 000, Salz- und Eisenhallen, Flussfischer), Dörfer
+  (400, eigenes Korn und Torf, wenig Seefisch).
+- **Im Spiel** (Autoload `Civitas`, `autoload/civitas.gd`): je Spieltag (steht für gut vier echte Tage) ein Schritt
+  mit dem Wetter des Tages aus EDEN (Sturm: Fischer bleiben im Hafen; Regen: halber Fang), der Jahreszeit und dem
+  Handel (ab Alarmstufe 2 kommt über Riverlock nichts mehr). Gespeichert mit dem Spielstand.
+- **Dialoge**: Platzhalter `{ware}` (eigene Ware des Sprechers, Zuordnung über Wortteile im Namen), `{markt:gut}`,
+  `{preis:gut}`, `{lage}` (die auffälligste Ware) und Bedingungen `lage_<gut>`, `preis_<gut>` (Prozent). Grete Lohm nennt
+  den Brotpreis, die Händler am Markt, Bäcker und Schmied sprechen über ihre Ware, Bürger über das, was auffällt, die
+  Fischer über den Fang, der Kaufmann aus Velmund über das Salz.
+- **Beispiele** (Test): zwei Sturmtage: „Fisch ist kaum zu bekommen: das Pfund kostet sechs Heller statt zwei Heller.
+  Seit dem Sturm bleiben die Boote im Hafen.“ Zehn Tage Alarm: Salz einen Schilling und acht Heller statt vier. Übers
+  Jahr: Korn vor der Ernte gut 1,4-mal so teuer wie danach, Brot folgt; Torf im Spätwinter knapp.
+- **Test**: `tests/test_civitas.gd` (17); in der Engine `tests/civitas` (13).
+
+Nächste Stufen: Waren auf den Marktständen sichtbar nach Vorrat, Kaufen für Bürger (und was der Orden darf),
+Wege der Waren zwischen den Märkten (Karren auf den Landwegen, Schiffe auf der Valn), Berufe und Arbeitsplätze der
+Leute aus CIVITAS (ANIMA: wer wann wo arbeitet), Räumung und Handel der Zwölf (zerstörte Höfe und Märkte).
+

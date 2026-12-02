@@ -1,0 +1,329 @@
+{
+	"_beschreibung": "Güter und Märkte für CIVITAS (autoload/civitas.gd, docs/technik-weg.md). Preise in Heller (1 Schilling = 12 Heller, 1 Gulden = 20 Schillinge; Lore 3.8: Brot ein Heller der Laib). Bedarf je Einwohner und echtem Tag; ein Spieltag steht für 365/84 echte Tage. winter: Faktor auf den Bedarf von Nebelung bis Hornung. vorrat_tage: Sollvorrat in Tagen Bedarf zur stärksten Zeit. Betriebe: menge je echtem Tag (Ernte: einmal im Jahr), monate [von, bis], wetter (ruht bei Sturm), einfuhr (nur bei offenem Handel über Riverlock), einsatz (Einheiten je Einheit). bedarf (je Markt): Faktor auf den Bedarf der Einwohner. regionen: welche Region welchen Markt hat (sonst dorf). sprecher: Wortteil im Namen des Gesprächspartners → seine Ware (Platzhalter {ware}).",
+	"gueter": {
+		"korn": {
+			"anzeige": "Korn",
+			"einheit": "der Scheffel",
+			"grundpreis": 36.0,
+			"bedarf": 0.0,
+			"verderb": 0.0005,
+			"vorrat_tage": 200.0,
+			"elastizitaet": 0.4,
+			"max": 3.0
+		},
+		"brot": {
+			"anzeige": "Brot",
+			"einheit": "der Laib",
+			"grundpreis": 1.0,
+			"bedarf": 0.5,
+			"verderb": 0.2,
+			"vorrat_tage": 1.0,
+			"elastizitaet": 0.6,
+			"max": 4.0
+		},
+		"fisch": {
+			"anzeige": "Fisch",
+			"einheit": "das Pfund",
+			"grundpreis": 2.0,
+			"bedarf": 0.15,
+			"verderb": 0.35,
+			"vorrat_tage": 1.5,
+			"elastizitaet": 0.6,
+			"max": 3.0
+		},
+		"torf": {
+			"anzeige": "Torf",
+			"einheit": "der Korb",
+			"grundpreis": 2.0,
+			"bedarf": 0.05,
+			"winter": 4.0,
+			"vorrat_tage": 170.0,
+			"elastizitaet": 0.6,
+			"max": 3.0
+		},
+		"holz": {
+			"anzeige": "Holz",
+			"einheit": "das Bündel",
+			"grundpreis": 3.0,
+			"bedarf": 0.03,
+			"winter": 3.0,
+			"vorrat_tage": 130.0,
+			"elastizitaet": 0.6,
+			"max": 3.0
+		},
+		"salz": {
+			"anzeige": "Salz",
+			"einheit": "das Pfund",
+			"grundpreis": 4.0,
+			"bedarf": 0.03,
+			"vorrat_tage": 30.0,
+			"elastizitaet": 0.8,
+			"max": 5.0
+		},
+		"eisen": {
+			"anzeige": "Eisen",
+			"einheit": "das Pfund",
+			"grundpreis": 6.0,
+			"bedarf": 0.004,
+			"vorrat_tage": 60.0,
+			"elastizitaet": 0.7,
+			"max": 4.0
+		},
+		"tuch": {
+			"anzeige": "Tuch",
+			"einheit": "die Elle",
+			"grundpreis": 14.0,
+			"bedarf": 0.004,
+			"vorrat_tage": 40.0,
+			"elastizitaet": 0.5,
+			"max": 3.0
+		},
+		"toepfe": {
+			"anzeige": "Töpferware",
+			"einheit": "der Topf",
+			"grundpreis": 3.0,
+			"bedarf": 0.004,
+			"vorrat_tage": 40.0,
+			"elastizitaet": 0.5,
+			"max": 3.0,
+			"mit_ware": false
+		}
+	},
+	"maerkte": {
+		"drachenstein": {
+			"einwohner": 20000,
+			"ausfuhr": {
+				"korn": 20.0,
+				"fisch": 300.0
+			},
+			"betriebe": [
+				{
+					"name": "Dörfer (Naturalien und Kornhandel)",
+					"gut": "korn",
+					"menge": 101000.0,
+					"ernte": true,
+					"monate": [
+						8
+					]
+				},
+				{
+					"name": "Bäcker",
+					"gut": "brot",
+					"menge": 15000.0,
+					"einsatz": {
+						"korn": 0.02
+					}
+				},
+				{
+					"name": "Fischer",
+					"gut": "fisch",
+					"menge": 7000.0,
+					"wetter": true,
+					"winter": 0.5
+				},
+				{
+					"name": "Torfstich",
+					"gut": "torf",
+					"menge": 8000.0,
+					"monate": [
+						3,
+						8
+					]
+				},
+				{
+					"name": "Holzfäller",
+					"gut": "holz",
+					"menge": 1600.0,
+					"monate": [
+						10,
+						3
+					]
+				},
+				{
+					"name": "Holz aus Valdrenn",
+					"gut": "holz",
+					"menge": 500.0,
+					"einfuhr": true
+				},
+				{
+					"name": "Salz aus Valdrenn",
+					"gut": "salz",
+					"menge": 1200.0,
+					"einfuhr": true
+				},
+				{
+					"name": "Eisen aus Valdrenn",
+					"gut": "eisen",
+					"menge": 160.0,
+					"einfuhr": true
+				},
+				{
+					"name": "Weber",
+					"gut": "tuch",
+					"menge": 120.0
+				},
+				{
+					"name": "Töpfer",
+					"gut": "toepfe",
+					"menge": 120.0
+				}
+			]
+		},
+		"riverlock": {
+			"einwohner": 3000,
+			"ausfuhr": {
+				"korn": 60.0
+			},
+			"betriebe": [
+				{
+					"name": "Kornhandel mit dem Land",
+					"gut": "korn",
+					"menge": 40000.0,
+					"ernte": true,
+					"monate": [
+						9
+					]
+				},
+				{
+					"name": "Bäcker",
+					"gut": "brot",
+					"menge": 2300.0,
+					"einsatz": {
+						"korn": 0.02
+					}
+				},
+				{
+					"name": "Flussfischer",
+					"gut": "fisch",
+					"menge": 900.0,
+					"wetter": true,
+					"winter": 0.5
+				},
+				{
+					"name": "Torf über die Südstraße",
+					"gut": "torf",
+					"menge": 1000.0,
+					"monate": [
+						4,
+						9
+					]
+				},
+				{
+					"name": "Holz aus Valdrenn",
+					"gut": "holz",
+					"menge": 600.0,
+					"einfuhr": true
+				},
+				{
+					"name": "Salzhallen",
+					"gut": "salz",
+					"menge": 300.0,
+					"einfuhr": true
+				},
+				{
+					"name": "Eisenhallen",
+					"gut": "eisen",
+					"menge": 60.0,
+					"einfuhr": true
+				},
+				{
+					"name": "Weber",
+					"gut": "tuch",
+					"menge": 20.0
+				},
+				{
+					"name": "Töpfer",
+					"gut": "toepfe",
+					"menge": 20.0
+				}
+			],
+			"bedarf": {
+				"fisch": 0.6
+			}
+		},
+		"dorf": {
+			"einwohner": 400,
+			"betriebe": [
+				{
+					"name": "Felder",
+					"gut": "korn",
+					"menge": 3800.0,
+					"ernte": true,
+					"monate": [
+						8
+					]
+				},
+				{
+					"name": "Backofen",
+					"gut": "brot",
+					"menge": 300.0,
+					"einsatz": {
+						"korn": 0.02
+					}
+				},
+				{
+					"name": "Fischhändler von der Küste",
+					"gut": "fisch",
+					"menge": 10.0,
+					"wetter": true
+				},
+				{
+					"name": "Torfstich",
+					"gut": "torf",
+					"menge": 180.0,
+					"monate": [
+						4,
+						8
+					]
+				},
+				{
+					"name": "Holz aus dem Wald",
+					"gut": "holz",
+					"menge": 50.0,
+					"monate": [
+						10,
+						3
+					]
+				},
+				{
+					"name": "Salz vom Händler",
+					"gut": "salz",
+					"menge": 25.0,
+					"einfuhr": true
+				},
+				{
+					"name": "Eisen vom Händler",
+					"gut": "eisen",
+					"menge": 4.0,
+					"einfuhr": true
+				},
+				{
+					"name": "Weberin",
+					"gut": "tuch",
+					"menge": 3.0
+				},
+				{
+					"name": "Töpfer",
+					"gut": "toepfe",
+					"menge": 3.0
+				}
+			],
+			"bedarf": {
+				"fisch": 0.05
+			}
+		}
+	},
+	"regionen": {
+		"drachenstein": "drachenstein",
+		"riverlock": "riverlock"
+	},
+	"sprecher": {
+		"Fischhändlerin": "fisch",
+		"Fischer": "fisch",
+		"Töpfer": "toepfe",
+		"Tuchhändler": "tuch",
+		"Händlerin Grete": "brot",
+		"Bäcker": "brot",
+		"Schmied": "eisen"
+	}
+}

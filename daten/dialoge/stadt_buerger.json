@@ -89,9 +89,9 @@
 		},
 		"thema": {
 			"text": [
-				"Eng, laut und teuer. Aber sicher. Solange oben in der Burg die Lichter brennen, schläft man hier gut.",
-				"Die Häuser steigen den Berg hinauf wie Treppenstufen. Wer unten am Kai wohnt, riecht nach Fisch, wer oben wohnt, nach Geld.",
-				"Zwanzigtausend Leute und eine Burg voller Leute, die nicht reden dürfen. Man gewöhnt sich an alles."
+				"{lage}Eng, laut und teuer. Aber sicher. Solange oben in der Burg die Lichter brennen, schläft man hier gut.",
+				"{lage}Die Häuser steigen den Berg hinauf wie Treppenstufen. Wer unten am Kai wohnt, riecht nach Fisch, wer oben wohnt, nach Geld.",
+				"{lage}Zwanzigtausend Leute und eine Burg voller Leute, die nicht reden dürfen. Man gewöhnt sich an alles."
 			],
 			"weiter": "fragen"
 		},

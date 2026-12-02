@@ -84,9 +84,9 @@
 		},
 		"thema": {
 			"text": [
-				"Gut genug. Das Salz kommt über Riverlock, der Fisch aus dem Meer, das Geld von oben.",
-				"Seit Riverlock schwankt, sind die Preise für Salz gestiegen. Die Leute merken es zuerst am Brot.",
-				"Wer handeln will, zahlt Marktgebühr an den Orden und Steuer an die Stadt. Zweimal zahlen für einmal verkaufen."
+				"{ware}Gut genug. Das Salz kommt über Riverlock, der Fisch aus dem Meer, das Geld von oben.",
+				"{ware}Seit Riverlock schwankt, sind die Preise für Salz gestiegen. Die Leute merken es zuerst am Brot.",
+				"{ware}Wer handeln will, zahlt Marktgebühr an den Orden und Steuer an die Stadt. Zweimal zahlen für einmal verkaufen."
 			],
 			"weiter": "fragen"
 		},

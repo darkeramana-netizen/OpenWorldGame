@@ -85,9 +85,9 @@
 		},
 		"thema": {
 			"text": [
-				"Hart und früh. Wer bei Morgengrauen nicht draußen ist, fängt nichts.",
-				"Der Orden nimmt den Zehnten vom Fang und gibt uns dafür die Mole und die Lotsen. Ein fairer Handel, sagt mein Vater. Ich weiß nicht.",
-				"Jorin war ein Fischer, weißt du. Der erste Name auf eurer Ordenswand. Daran denken hier alle, wenn sie über den Orden fluchen."
+				"{markt:fisch} Hart und früh. Wer bei Morgengrauen nicht draußen ist, fängt nichts.",
+				"{markt:fisch} Der Orden nimmt den Zehnten vom Fang und gibt uns dafür die Mole und die Lotsen. Ein fairer Handel, sagt mein Vater. Ich weiß nicht.",
+				"{markt:fisch} Jorin war ein Fischer, weißt du. Der erste Name auf eurer Ordenswand. Daran denken hier alle, wenn sie über den Orden fluchen."
 			],
 			"weiter": "fragen"
 		},

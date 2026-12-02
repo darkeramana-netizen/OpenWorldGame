@@ -79,6 +79,7 @@ func neues_spiel(name: String) -> void:
 	Spielstand.zuruecksetzen(name if name.strip_edges() != "" else "Vertriebener")
 	Spielzeit.zuruecksetzen()
 	Eden.neues_spiel()
+	Civitas.neues_spiel()
 	ausstehender_spieler = {}
 	region = START_REGION
 	letzte_ankunft = ""
@@ -114,6 +115,7 @@ func speichern(platz: String) -> bool:
 		"spielstand": Spielstand.als_dict(),
 		"spielzeit": Spielzeit.als_dict(),
 		"eden": Eden.als_dict(),
+		"civitas": Civitas.als_dict(),
 		"spieler": _spieler_daten(),
 		"region": region,
 		"letzte_ankunft": letzte_ankunft,
@@ -136,6 +138,10 @@ func laden(platz: String) -> bool:
 	Spielstand.aus_dict(daten.get("spielstand", {}))
 	Spielzeit.aus_dict(daten.get("spielzeit", {}))
 	Eden.aus_dict(daten.get("eden", {}))
+	if daten.has("civitas"):
+		Civitas.aus_dict(daten["civitas"])
+	else:
+		Civitas.neues_spiel()     # Spielstand von vor CIVITAS: Märkte beginnen gewöhnlich
 	ausstehender_spieler = daten.get("spieler", {})
 	region = daten.get("region", START_REGION)
 	letzte_ankunft = daten.get("letzte_ankunft", "")

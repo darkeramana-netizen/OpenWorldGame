@@ -370,6 +370,13 @@ Einzelheiten in `docs/technik-weg.md`.
 - Erster Start nach einem Update (Baucache wird neu gebaut) deutlich kürzer: Drachenstein im Container 16,8 s → 11,7 s.
   Das Aussehen ist unverändert (Vergleich aller Burgbauten Punkt für Punkt).
 
+## CIVITAS (2.12.2026)
+
+- Preise ändern sich mit Wetter, Jahreszeit und Alarm, und die Leute reden darüber: Händler am Markt über ihre Ware,
+  Bürger über das, was auffällt, Fischer über den Fang.
+- Zur Prüfung im Spiel: nach einem Sturm die Fischhändlerin am Markt fragen („Wie läuft der Handel?“), im Winter nach
+  Torf, Grete Lohm nach dem Brotpreis.
+
 ## Nächste Schritte
 
 1. Neuer Rundgang (Hoch und Episch) zur Bestätigung von M1–M3, M9, M11, M22, M25–M29.

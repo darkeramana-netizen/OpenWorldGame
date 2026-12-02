@@ -84,9 +84,9 @@
 		},
 		"thema": {
 			"text": [
-				"Was gebraucht wird. Kessel, Riemen, Fässer, Brot. Der Orden ist der beste Kunde, aber er zahlt spät.",
-				"Meine Lehrlinge sind alle beim Orden gelandet. Ich bilde sie aus, ihr nehmt sie mir weg.",
-				"Seit meinem Großvater stehen wir hier. Die Werkstatt hat drei Brände gesehen und den letzten Krieg."
+				"{ware}Was gebraucht wird. Kessel, Riemen, Fässer, Brot. Der Orden ist der beste Kunde, aber er zahlt spät.",
+				"{ware}Meine Lehrlinge sind alle beim Orden gelandet. Ich bilde sie aus, ihr nehmt sie mir weg.",
+				"{ware}Seit meinem Großvater stehen wir hier. Die Werkstatt hat drei Brände gesehen und den letzten Krieg."
 			],
 			"weiter": "fragen"
 		},

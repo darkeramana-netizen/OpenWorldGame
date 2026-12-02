@@ -222,7 +222,7 @@ func text_einsetzen(text: String) -> String:
 
 
 ## Zahlenwerte für Bedingungen: Rang, Alarmstufe, Ansehen ("ansehen_doerfer"), Stufe des
-## laufenden Verfahrens ("verfahren_stufe") oder ein Zähler.
+## laufenden Verfahrens ("verfahren_stufe"), Märkte ("lage_fisch", "preis_salz" in Prozent) oder ein Zähler.
 func zahlenwert(name: String) -> int:
 	if name == "rang":
 		return rang
@@ -232,6 +232,9 @@ func zahlenwert(name: String) -> int:
 		return int(verfahren.get("stufe", 0))
 	if name.begins_with("ansehen_"):
 		return ansehen_wert(name.substr(8))
+	if name.begins_with("lage_") or name.begins_with("preis_"):
+		var civitas := get_node_or_null("/root/Civitas")      # Märkte (autoload/civitas.gd)
+		return int(civitas.zahlenwert(name)) if civitas != null else 100
 	return zaehler_wert(name)
 
 
