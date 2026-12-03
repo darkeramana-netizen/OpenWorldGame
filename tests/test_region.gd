@@ -153,7 +153,8 @@ func _initialize() -> void:
 					nah_.append("%s %.1f m" % [p_.name, p_.global_position.distance_to(f_.global_position)])
 			print("       offen: %s (%s) bei %s, nah: %s" % [f_.get_path(), f_.regel, f_.global_position.snapped(Vector3.ONE * 0.1), nah_])
 	pruefe(tag_tore.size() >= 3 and zu_tore.size() >= 8 and tueren.size() >= 10 and tag_tore.all(func(n): return n.ist_offen())
-			and zu_tore.all(func(n): return not n.ist_offen()) and tueren.all(func(n): return not n.ist_offen() or _jemand_an(n)),
+			and zu_tore.all(func(n): return not n.ist_offen() or _jemand_an(n))   # die Wache öffnet Leuten der Burg (fluegel.gd)
+			and tueren.all(func(n): return not n.ist_offen() or _jemand_an(n)),
 			"Torflügel und Türen: %d Tore tagsüber offen, %d Tore und %d Türen zu" % [tag_tore.size(), zu_tore.size(), tueren.size()])
 	var bei_osttor := func(a, b): return a if a.global_position.distance_to(Vector3(30.8, -8, 134)) < b.global_position.distance_to(Vector3(30.8, -8, 134)) else b
 	var osttor: Node3D = zu_tore.reduce(bei_osttor)

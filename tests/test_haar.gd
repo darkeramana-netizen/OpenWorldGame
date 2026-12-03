@@ -47,6 +47,7 @@ func haar_von(f: Node3D) -> Node:
 func _lauf() -> void:
 	await process_frame
 	OS.set_environment("HAAR_AN", "1")      # Strähnenhaar ist im Spiel noch abgeschaltet
+	OS.set_environment("PERSONA_AUS", "1")  # die Leithaare gehören zu den festen Körpern (Baukasten: Schritt 3)
 	pruefe(ClassDB.class_exists("HaarStraenge"), "Engine-Klasse HaarStraenge geladen")
 	Figur.realistisch = true
 	var mann := figur("mann_2", 0)
