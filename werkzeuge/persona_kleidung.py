@@ -1,0 +1,255 @@
+"""Kleidung für den Figurenbaukasten (PERSONA): Kleidungssätze als Anhänge, die jeder Körperform folgen.
+
+Jeder Satz wird mit werkzeuge/mensch_bauen.py auf einem neutralen Körper gebaut (Mann oder Frau, 25 Jahre, alles
+mittel; Haar, Bart und Flicken weggelassen). Danach hängt jede Ecke jedes Kleidungsstücks an der nächsten Stelle der
+Haut oder der Hilfsflächen von MakeHuman (Strumpfhose, Rock): drei Ecken mit Gewichten und ein Versatz, der wie bei
+MakeHuman-Kleidung nach Körpermaßen skaliert wird. Die Knochengewichte bleiben die des Bauskripts, auch die der
+Zusatzknochen (Ketten für Rock, Schürzen, Wappenrock, Umhang); deren Lage hängt ebenso am Körper.
+
+Schreibt nach modelle/figuren/persona/:
+  kleidung.bin.gz   Anhänge (Fassung 2: eigene Knochengewichte, Farben je Ecke, Zusatzknochen)
+  kleidung.json     je Stück: Satz, Material (Name, Farbe, Texturen, Rauheit, Durchsicht, beidseitig)
+
+Aufruf aus dem Projektordner:  python3 werkzeuge/persona_kleidung.py MH_DATA SYSTEM_ASSETS
+"""
+import gzip, json, shutil, struct, subprocess, sys
+from pathlib import Path
+
+import numpy as np
+from scipy.spatial import cKDTree
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import mensch_bauen as mb  # noqa: E402
+from persona_daten import schreibe_text  # noqa: E402
+
+REPO = Path(__file__).resolve().parent.parent
+ZIEL = REPO / "modelle" / "figuren" / "persona"
+MENSCHEN = REPO / "modelle" / "figuren" / "menschen"
+NEUTRAL = "alter=25 muskeln=0.5 gewicht=0.5 groesse=0.5 haare=keine bart_art=keiner flicken=0 straehnen=0"
+SAETZE = {
+    "kittel": "geschlecht=1 kleidung=kittel kittelfarbe=0.42,0.34,0.24",
+    "kleid": "geschlecht=0 kleidung=kleid kittelfarbe=0.35,0.16,0.12",
+    "schmied": "geschlecht=1 ueber=lederschuerze kittelfarbe=0.3,0.3,0.32",
+    "koch": "geschlecht=1 ueber=schuerze kittelfarbe=0.4,0.38,0.32",
+    "magd": "geschlecht=0 kleidung=kleid ueber=schuerze kittelfarbe=0.22,0.28,0.38",
+    "wache": "geschlecht=1 ueber=wappenrock panzer=kettenhemd umhang=1 kittelfarbe=0.3,0.28,0.25",
+    "wache_frau": "geschlecht=0 ueber=wappenrock panzer=kettenhemd umhang=1 kittelfarbe=0.3,0.28,0.25",
+    "moench": "geschlecht=1 kleidung=kleid kittelfarbe=0.3,0.22,0.14",
+}
+KOERPERTEILE = ("Koerper", "Augen", "Brauen", "Wimpern", "Haare", "Bart", "Haarkarten", "Bartkarten")
+# Bezugsmaße wie MakeHuman-Kleidung (Breite, Höhe, Tiefe des Körpers)
+MASSE = {"x": (5399, 11998, 0), "y": (791, 881, 1), "z": (962, 5320, 2)}
+
+
+def lies_gltf(datei):
+    g = json.loads(datei.read_text())
+    roh = (datei.parent / g["buffers"][0]["uri"]).read_bytes()
+
+    def acc(i):
+        a = g["accessors"][i]
+        bv = g["bufferViews"][a["bufferView"]]
+        typ = {5126: np.float32, 5123: np.uint16, 5125: np.uint32, 5121: np.uint8}[a["componentType"]]
+        n = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}[a["type"]]
+        off = bv.get("byteOffset", 0) + a.get("byteOffset", 0)
+        return np.frombuffer(roh, typ, a["count"] * n, off).reshape(a["count"], n) if n > 1 else \
+            np.frombuffer(roh, typ, a["count"], off)
+    return g, acc
+
+
+def naechster_punkt_dreieck(p, a, b, c):
+    """Nächster Punkt auf dem Dreieck abc zu p und seine baryzentrischen Gewichte (Ericson, Real-Time Collision Detection)."""
+    ab, ac, ap = b - a, c - a, p - a
+    d1, d2 = ab @ ap, ac @ ap
+    if d1 <= 0 and d2 <= 0:
+        return a, (1.0, 0.0, 0.0)
+    bp = p - b
+    d3, d4 = ab @ bp, ac @ bp
+    if d3 >= 0 and d4 <= d3:
+        return b, (0.0, 1.0, 0.0)
+    vc = d1 * d4 - d3 * d2
+    if vc <= 0 and d1 >= 0 and d3 <= 0:
+        v = d1 / (d1 - d3)
+        return a + ab * v, (1 - v, v, 0.0)
+    cp = p - c
+    d5, d6 = ab @ cp, ac @ cp
+    if d6 >= 0 and d5 <= d6:
+        return c, (0.0, 0.0, 1.0)
+    vb = d5 * d2 - d1 * d6
+    if vb <= 0 and d2 >= 0 and d6 <= 0:
+        w = d2 / (d2 - d6)
+        return a + ac * w, (1 - w, 0.0, w)
+    va = d3 * d6 - d5 * d4
+    if va <= 0 and (d4 - d3) >= 0 and (d5 - d6) >= 0:
+        w = (d4 - d3) / ((d4 - d3) + (d5 - d6))
+        return b + (c - b) * w, (0.0, 1 - w, w)
+    den = 1.0 / (va + vb + vc)
+    v, w = vb * den, vc * den
+    return a + ab * v + ac * w, (1 - v - w, v, w)
+
+
+class Flaeche:
+    """Haut und Hilfsflächen eines neutralen Körpers (Meter) zum Befestigen."""
+
+    def __init__(self, V, tri):
+        self.V, self.tri = V, tri
+        self.mitte = V[tri].mean(1)
+        self.baum = cKDTree(self.mitte)
+
+    def binde(self, p):
+        _, kand = self.baum.query(p, k=12)
+        beste = (1e9, None, None)
+        for t in kand:
+            q, w = naechster_punkt_dreieck(p, *self.V[self.tri[t]])
+            d = float(np.linalg.norm(p - q))
+            if d < beste[0]:
+                beste = (d, t, w, q)
+        _, t, w, q = beste
+        return self.tri[t], w, p - q
+
+
+def main():
+    mh, sysa = Path(sys.argv[1]), Path(sys.argv[2])
+    v, vt, flaechen = mb.lies_obj(mh / "3dobjs" / "base.obj")
+    skel = json.loads((mh / "rigs" / "default.mhskel").read_text())
+    qnamen, qeltern, qwelt = mb.lies_quaternius()
+    gruppen = ("body", "helper-tights", "helper-skirt")
+    tri_all = np.array(mb.dreiecke([e for g, e, _ in flaechen if g in gruppen]))
+    koerper_ids = sorted({i for g, e, _ in flaechen if g == "body" for i in e})
+    stuecke, info = [], {}
+    probe = []      # Vergleichswerte: Ecken und Kettenknochen auf dem neutralen Körper
+    for satz, opt in SAETZE.items():
+        name = f"_persona_{satz}"
+        r = subprocess.run([sys.executable, str(Path(__file__).with_name("mensch_bauen.py")), str(mh), str(sysa), name] +
+                           (opt + " " + NEUTRAL).split(), capture_output=True, text=True)
+        if r.returncode != 0:
+            print(satz, "FEHLER", r.stderr[-600:])
+            continue
+        ordner = MENSCHEN / name
+        g, acc = lies_gltf(ordner / f"{name}.gltf")
+        mensch = json.loads((ordner / "mensch.json").read_text())
+        # neutraler Körper wie im Bauskript (Meter): Boden, Maßstab
+        geschl = float(opt.split("geschlecht=")[1].split()[0])
+        vv, _, _ = mb.baue_koerper(mh, geschl, 25, 0.5, 0.5, 0.5)
+        boden = vv[koerper_ids, 1].min()
+        s = float(mensch["massstab"])
+        Vm = (vv + np.array([0.0, -boden, 0.0])) * s
+        flaeche = Flaeche(Vm, tri_all)
+        masse = {k: abs(vv[a][ax] - vv[b][ax]) for k, (a, b, ax) in MASSE.items()}
+        # Knochen der Haut: Namen und Bindungen (Zusatzknochen: Ketten)
+        sk = g["skins"][0]
+        gelenk_namen = [g["nodes"][j]["name"] for j in sk["joints"]]
+        ibm = acc(sk["inverseBindMatrices"]).reshape(-1, 4, 4).transpose(0, 2, 1).astype(np.float64)
+        eltern = {}
+        for j in sk["joints"]:
+            for c in g["nodes"][j].get("children", []):
+                eltern[g["nodes"][c]["name"]] = g["nodes"][j]["name"]
+        zusatz = [n for n in gelenk_namen if n not in qnamen]
+        zusatz_daten = []
+        for n in zusatz:
+            b = np.linalg.inv(ibm[gelenk_namen.index(n)])
+            idx, w, off = flaeche.binde(b[:3, 3])
+            zusatz_daten.append((n, eltern.get(n, "pelvis"), b[:3, :3], idx, w, off / s))
+        for mi, m in enumerate(g["meshes"]):
+            teil = m["name"]
+            if teil.startswith(KOERPERTEILE):
+                continue
+            prim = m["primitives"][0]
+            at = prim["attributes"]
+            pos = acc(at["POSITION"]).astype(np.float64)
+            uv = acc(at["TEXCOORD_0"]).astype(np.float64)
+            joints = acc(at["JOINTS_0"]).astype(np.int64)
+            gewichte = acc(at["WEIGHTS_0"]).astype(np.float64)
+            farben = acc(at["COLOR_0"]).astype(np.float64) if "COLOR_0" in at else None
+            tri = acc(prim["indices"]).astype(np.int64).reshape(-1, 3)
+            bindung = [flaeche.binde(p) for p in pos]
+            # Knochen dieses Stücks (lokale Tabelle)
+            benutzt = sorted({int(j) for jj, ww in zip(joints, gewichte) for j, x in zip(jj, ww) if x > 0})
+            tabelle = [gelenk_namen[j] for j in benutzt]
+            lokal = {j: i for i, j in enumerate(benutzt)}
+            ketten = [z for z in zusatz_daten if z[0] in tabelle]
+            # Ketten brauchen ihre Eltern (bis zu den Hauptknochen)
+            namen_k = {z[0] for z in ketten}
+            for z in zusatz_daten:
+                if z[0] not in namen_k and any(k[1] == z[0] for k in ketten):
+                    ketten.append(z)
+                    namen_k.add(z[0])
+            ketten.sort(key=lambda z: zusatz.index(z[0]))
+            schluessel = f"kleidung/{satz}/{teil}"
+            if teil in ("Kittel", "Kittelrock", "Wappenrock", "Umhang", "Schuerze"):
+                for i in (0, len(pos) // 3, len(pos) - 1):
+                    probe.append("K %s %s %d %.9g %.9g %.9g" % (geschl, schluessel, i, *pos[i]))
+                for z in ketten[:3]:
+                    b = np.linalg.inv(ibm[gelenk_namen.index(z[0])])
+                    probe.append("Z %s %s %s %.9g %.9g %.9g" % (geschl, schluessel, z[0], *b[:3, 3]))
+            stuecke.append((schluessel, pos, uv, joints, gewichte, farben, tri, bindung, tabelle, lokal, ketten, s, masse))
+            mat = g["materials"][prim["material"]] if "material" in prim else {}
+            pbr = mat.get("pbrMetallicRoughness", {})
+
+            def tex(eintrag):
+                if not eintrag:
+                    return ""
+                uri = g["images"][g["textures"][eintrag["index"]]["source"]]["uri"]
+                ziel_p = (ordner / uri).resolve()
+                if ziel_p.parent == ordner.resolve():          # Textur nur dieses Bauten: mitnehmen
+                    neu = ZIEL / "kleidung" / f"{satz}_{ziel_p.name}"
+                    neu.parent.mkdir(exist_ok=True)
+                    shutil.copy(ziel_p, neu)
+                    return "res://" + str(neu.relative_to(REPO))
+                return "res://" + str(ziel_p.relative_to(REPO))
+            info[schluessel] = {
+                "satz": satz, "teil": teil, "material": mat.get("name", ""),
+                "farbe": pbr.get("baseColorFactor", [1, 1, 1, 1]), "rauheit": pbr.get("roughnessFactor", 0.9),
+                "metall": pbr.get("metallicFactor", 0.0), "textur": tex(pbr.get("baseColorTexture")),
+                "normal": tex(mat.get("normalTexture")), "rau_textur": tex(pbr.get("metallicRoughnessTexture")),
+                "alpha": mat.get("alphaMode", "OPAQUE"), "beidseitig": mat.get("doubleSided", False),
+                "fern": teil.endswith("_fern"), "verschleiss": farben is not None,
+            }
+        shutil.rmtree(ordner)
+        print(satz, "ok", len([k for k in info if info[k]["satz"] == satz]), "Stücke,", len(zusatz), "Zusatzknochen")
+
+    def schreibe_bindung(f, idx, w, off_mh):
+        f.write(struct.pack("<3I3f3f", *[int(x) for x in idx], *[float(x) for x in w], *[float(x) for x in off_mh]))
+
+    with open(ZIEL / "kleidung.bin", "wb") as f:
+        f.write(b"PRSA")
+        f.write(struct.pack("<II", 2, len(stuecke)))
+        for schl, pos, uv, joints, gewichte, farben, tri, bindung, tabelle, lokal, ketten, s, masse in stuecke:
+            schreibe_text(f, schl)
+            f.write(struct.pack("<I", len(pos)))
+            for idx, w, off in bindung:
+                schreibe_bindung(f, idx, w, off / s)
+            for k in ("x", "y", "z"):
+                a, b, _ = MASSE[k]
+                f.write(struct.pack("<IIf", a, b, float(masse[k])))
+            # Render-Ecken = Ecken (glTF ist schon nach UV getrennt)
+            f.write(struct.pack("<I", len(pos)))
+            f.write(np.arange(len(pos), dtype="<u4").tobytes())
+            f.write(np.column_stack([uv[:, 0], 1.0 - uv[:, 1]]).astype("<f4").tobytes())   # wie OBJ (v nach oben)
+            f.write(struct.pack("<I", len(tri)))
+            f.write(tri.astype("<u4").tobytes())                                              # Umlauf wie OBJ
+            # Fassung 2: eigene Knochen und Gewichte, Farben, Zusatzknochen
+            f.write(struct.pack("<I", len(tabelle)))
+            for n in tabelle:
+                schreibe_text(f, n)
+            for jj, ww in zip(joints, gewichte):
+                j4 = [lokal.get(int(j), 0) if x > 0 else 0 for j, x in zip(jj, ww)]
+                f.write(struct.pack("<4H4f", *j4, *[float(x) for x in ww]))
+            f.write(struct.pack("<B", 1 if farben is not None else 0))
+            if farben is not None:
+                f.write(farben.astype("<f4").tobytes())
+            f.write(struct.pack("<I", len(ketten)))
+            for n, e, rot, idx, w, off_mh in ketten:
+                schreibe_text(f, n)
+                schreibe_text(f, e)
+                f.write(np.asarray(rot, "<f4").tobytes())
+                schreibe_bindung(f, idx, w, off_mh)
+    roh = (ZIEL / "kleidung.bin").read_bytes()
+    (ZIEL / "kleidung.bin.gz").write_bytes(gzip.compress(roh, 9))
+    (ZIEL / "kleidung.bin").unlink()
+    (ZIEL / "kleidung.json").write_text(json.dumps(info, indent=1, ensure_ascii=False))
+    (ZIEL / "kleidung_probe.txt").write_text("\n".join(probe) + "\n")
+    print(f"{len(stuecke)} Kleidungsstücke, {(ZIEL / 'kleidung.bin.gz').stat().st_size / 1e6:.1f} MB")
+
+
+if __name__ == "__main__":
+    main()

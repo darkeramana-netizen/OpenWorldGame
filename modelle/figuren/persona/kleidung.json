@@ -1,0 +1,1762 @@
+{
+ "kleidung/kittel/Kittel": {
+  "satz": "kittel",
+  "teil": "Kittel",
+  "material": "Kittel",
+  "farbe": [
+   0.42,
+   0.34,
+   0.24,
+   1.0
+  ],
+  "rauheit": 0.95,
+  "metall": 0.0,
+  "textur": "res://modelle/figuren/menschen/stoffe/kittel_farbe.jpg",
+  "normal": "res://modelle/figuren/menschen/stoffe/kittel_normal.jpg",
+  "rau_textur": "",
+  "alpha": "OPAQUE",
+  "beidseitig": true,
+  "fern": false,
+  "verschleiss": true
+ },
+ "kleidung/kittel/Kittel_fern": {
+  "satz": "kittel",
+  "teil": "Kittel_fern",
+  "material": "Kittel",
+  "farbe": [
+   0.42,
+   0.34,
+   0.24,
+   1.0
+  ],
+  "rauheit": 0.95,
+  "metall": 0.0,
+  "textur": "res://modelle/figuren/menschen/stoffe/kittel_farbe.jpg",
+  "normal": "res://modelle/figuren/menschen/stoffe/kittel_normal.jpg",
+  "rau_textur": "",
+  "alpha": "OPAQUE",
+  "beidseitig": true,
+  "fern": true,
+  "verschleiss": true
+ },
+ "kleidung/kittel/Kittelrock": {
+  "satz": "kittel",
+  "teil": "Kittelrock",
+  "material": "Kittel",
+  "farbe": [
+   0.42,
+   0.34,
+   0.24,
+   1.0
+  ],
+  "rauheit": 0.95,
+  "metall": 0.0,
+  "textur": "res://modelle/figuren/menschen/stoffe/kittel_farbe.jpg",
+  "normal": "res://modelle/figuren/menschen/stoffe/kittel_normal.jpg",
+  "rau_textur": "",
+  "alpha": "OPAQUE",
+  "beidseitig": true,
+  "fern": false,
+  "verschleiss": true
+ },
+ "kleidung/kittel/Kittelrock_fern": {
+  "satz": "kittel",
+  "teil": "Kittelrock_fern",
+  "material": "Kittel",
+  "farbe": [
+   0.42,
+   0.34,
+   0.24,
+   1.0
+  ],
+  "rauheit": 0.95,
+  "metall": 0.0,
+  "textur": "res://modelle/figuren/menschen/stoffe/kittel_farbe.jpg",
+  "normal": "res://modelle/figuren/menschen/stoffe/kittel_normal.jpg",
+  "rau_textur": "",
+  "alpha": "OPAQUE",
+  "beidseitig": true,
+  "fern": true,
+  "verschleiss": true
+ },
+ "kleidung/kittel/Beinlinge": {
+  "satz": "kittel",
+  "teil": "Beinlinge",
+  "material": "Beinlinge",
+  "farbe": [
+   0.2,
+   0.18,
+   0.16,
+   1.0
+  ],
+  "rauheit": 0.95,
+  "metall": 0.0,
+  "textur": "res://modelle/figuren/menschen/stoffe/beinlinge_farbe.jpg",
+  "normal": "res://modelle/figuren/menschen/stoffe/beinlinge_normal.jpg",
+  "rau_textur": "",
+  "alpha": "OPAQUE",
+  "beidseitig": false,
+  "fern": false,
+  "verschleiss": true
+ },
+ "kleidung/kittel/Beinlinge_fern": {
+  "satz": "kittel",
+  "teil": "Beinlinge_fern",
+  "material": "Beinlinge",
+  "farbe": [
+   0.2,
+   0.18,
+   0.16,
+   1.0
+  ],
+  "rauheit": 0.95,
+  "metall": 0.0,
+  "textur": "res://modelle/figuren/menschen/stoffe/beinlinge_farbe.jpg",
+  "normal": "res://modelle/figuren/menschen/stoffe/beinlinge_normal.jpg",
+  "rau_textur": "",
+  "alpha": "OPAQUE",
+  "beidseitig": false,
+  "fern": true,
+  "verschleiss": true
+ },
+ "kleidung/kittel/Guertel": {
+  "satz": "kittel",
+  "teil": "Guertel",
+  "material": "Leder",
+  "farbe": [
+   0.75,
+   0.62,
+   0.5,
+   1.0
+  ],
+  "rauheit": 0.7,
+  "metall": 0.0,
+  "textur": "res://modelle/figuren/menschen/stoffe/leder_farbe.jpg",
+  "normal": "res://modelle/figuren/menschen/stoffe/leder_normal.jpg",
+  "rau_textur": "",
+  "alpha": "OPAQUE",
+  "beidseitig": false,
+  "fern": false,
+  "verschleiss": true
+ },
+ "kleidung/kittel/Schuhe": {
+  "satz": "kittel",
+  "teil": "Schuhe",
+  "material": "Schuhleder",
+  "farbe": [
+   0.36,
+   0.26,
+   0.19,
+   1.0
+  ],
+  "rauheit": 0.62,
+  "metall": 0.0,
+  "textur": "res://modelle/figuren/menschen/stoffe/leder_farbe.jpg",
+  "normal": "res://modelle/figuren/menschen/stoffe/leder_normal.jpg",
+  "rau_textur": "",
+  "alpha": "OPAQUE",
+  "beidseitig": false,
+  "fern": false,
+  "verschleiss": true
+ },
+ "kleidung/kittel/Schuhe_fern": {
+  "satz": "kittel",
+  "teil": "Schuhe_fern",
+  "material": "Schuhleder",
+  "farbe": [
+   0.36,
+   0.26,
+   0.19,
+   1.0
+  ],
+  "rauheit": 0.62,
+  "metall": 0.0,
+  "textur": "res://modelle/figuren/menschen/stoffe/leder_farbe.jpg",
+  "normal": "res://modelle/figuren/menschen/stoffe/leder_normal.jpg",
+  "rau_textur": "",
+  "alpha": "OPAQUE",
+  "beidseitig": false,
+  "fern": true,
+  "verschleiss": true
+ },
+ "kleidung/kleid/Kittel": {
+  "satz": "kleid",
+  "teil": "Kittel",
+  "material": "Kittel",
+  "farbe": [
+   0.35,
+   0.16,
+   0.12,
+   1.0
+  ],
+  "rauheit": 0.95,
+  "metall": 0.0,
+  "textur": "res://modelle/figuren/menschen/stoffe/kittel_farbe.jpg",
+  "normal": "res://modelle/figuren/menschen/stoffe/kittel_normal.jpg",
+  "rau_textur": "",
+  "alpha": "OPAQUE",
+  "beidseitig": true,
+  "fern": false,
+  "verschleiss": true
+ },
+ "kleidung/kleid/Kittel_fern": {
+  "satz": "kleid",
+  "teil": "Kittel_fern",
+  "material": "Kittel",
+  "farbe": [
+   0.35,
+   0.16,
+   0.12,
+   1.0
+  ],
+  "rauheit": 0.95,
+  "metall": 0.0,
+  "textur": "res://modelle/figuren/menschen/stoffe/kittel_farbe.jpg",
+  "normal": "res://modelle/figuren/menschen/stoffe/kittel_normal.jpg",
+  "rau_textur": "",
+  "alpha": "OPAQUE",
+  "beidseitig": true,
+  "fern": true,
+  "verschleiss": true
+ },
+ "kleidung/kleid/Kittelrock": {
+  "satz": "kleid",
+  "teil": "Kittelrock",
+  "material": "Kittel",
+  "farbe": [
+   0.35,
+   0.16,
+   0.12,
+   1.0
+  ],
+  "rauheit": 0.95,
+  "metall": 0.0,
+  "textur": "res://modelle/figuren/menschen/stoffe/kittel_farbe.jpg",
+  "normal": "res://modelle/figuren/menschen/stoffe/kittel_normal.jpg",
+  "rau_textur": "",
+  "alpha": "OPAQUE",
+  "beidseitig": true,
+  "fern": false,
+  "verschleiss": true
+ },
+ "kleidung/kleid/Kittelrock_fern": {
+  "satz": "kleid",
+  "teil": "Kittelrock_fern",
+  "material": "Kittel",
+  "farbe": [
+   0.35,
+   0.16,
+   0.12,
+   1.0
+  ],
+  "rauheit": 0.95,
+  "metall": 0.0,
+  "textur": "res://modelle/figuren/menschen/stoffe/kittel_farbe.jpg",
+  "normal": "res://modelle/figuren/menschen/stoffe/kittel_normal.jpg",
+  "rau_textur": "",
+  "alpha": "OPAQUE",
+  "beidseitig": true,
+  "fern": true,
+  "verschleiss": true
+ },
+ "kleidung/kleid/Beinlinge": {
+  "satz": "kleid",
+  "teil": "Beinlinge",
+  "material": "Beinlinge",
+  "farbe": [
+   0.2,
+   0.18,
+   0.16,
+   1.0
+  ],
+  "rauheit": 0.95,
+  "metall": 0.0,
+  "textur": "res://modelle/figuren/menschen/stoffe/beinlinge_farbe.jpg",
+  "normal": "res://modelle/figuren/menschen/stoffe/beinlinge_normal.jpg",
+  "rau_textur": "",
+  "alpha": "OPAQUE",
+  "beidseitig": false,
+  "fern": false,
+  "verschleiss": true
+ },
+ "kleidung/kleid/Beinlinge_fern": {
+  "satz": "kleid",
+  "teil": "Beinlinge_fern",
+  "material": "Beinlinge",
+  "farbe": [
+   0.2,
+   0.18,
+   0.16,
+   1.0
+  ],
+  "rauheit": 0.95,
+  "metall": 0.0,
+  "textur": "res://modelle/figuren/menschen/stoffe/beinlinge_farbe.jpg",
+  "normal": "res://modelle/figuren/menschen/stoffe/beinlinge_normal.jpg",
+  "rau_textur": "",
+  "alpha": "OPAQUE",
+  "beidseitig": false,
+  "fern": true,
+  "verschleiss": true
+ },
+ "kleidung/kleid/Guertel": {
+  "satz": "kleid",
+  "teil": "Guertel",
+  "material": "Leder",
+  "farbe": [
+   0.75,
+   0.62,
+   0.5,
+   1.0
+  ],
+  "rauheit": 0.7,
+  "metall": 0.0,
+  "textur": "res://modelle/figuren/menschen/stoffe/leder_farbe.jpg",
+  "normal": "res://modelle/figuren/menschen/stoffe/leder_normal.jpg",
+  "rau_textur": "",
+  "alpha": "OPAQUE",
+  "beidseitig": false,
+  "fern": false,
+  "verschleiss": true
+ },
+ "kleidung/kleid/Schuhe": {
+  "satz": "kleid",
+  "teil": "Schuhe",
+  "material": "Schuhleder",
+  "farbe": [
+   0.36,
+   0.26,
+   0.19,
+   1.0
+  ],
+  "rauheit": 0.62,
+  "metall": 0.0,
+  "textur": "res://modelle/figuren/menschen/stoffe/leder_farbe.jpg",
+  "normal": "res://modelle/figuren/menschen/stoffe/leder_normal.jpg",
+  "rau_textur": "",
+  "alpha": "OPAQUE",
+  "beidseitig": false,
+  "fern": false,
+  "verschleiss": true
+ },
+ "kleidung/kleid/Schuhe_fern": {
+  "satz": "kleid",
+  "teil": "Schuhe_fern",
+  "material": "Schuhleder",
+  "farbe": [
+   0.36,
+   0.26,
+   0.19,
+   1.0
+  ],
+  "rauheit": 0.62,
+  "metall": 0.0,
+  "textur": "res://modelle/figuren/menschen/stoffe/leder_farbe.jpg",
+  "normal": "res://modelle/figuren/menschen/stoffe/leder_normal.jpg",
+  "rau_textur": "",
+  "alpha": "OPAQUE",
+  "beidseitig": false,
+  "fern": true,
+  "verschleiss": true
+ },
+ "kleidung/schmied/Kittel": {
+  "satz": "schmied",
+  "teil": "Kittel",
+  "material": "Kittel",
+  "farbe": [
+   0.3,
+   0.3,
+   0.32,
+   1.0
+  ],
+  "rauheit": 0.95,
+  "metall": 0.0,
+  "textur": "res://modelle/figuren/menschen/stoffe/kittel_farbe.jpg",
+  "normal": "res://modelle/figuren/menschen/stoffe/kittel_normal.jpg",
+  "rau_textur": "",
+  "alpha": "OPAQUE",
+  "beidseitig": true,
+  "fern": false,
+  "verschleiss": true
+ },
+ "kleidung/schmied/Kittel_fern": {
+  "satz": "schmied",
+  "teil": "Kittel_fern",
+  "material": "Kittel",
+  "farbe": [
+   0.3,
+   0.3,
+   0.32,
+   1.0
+  ],
+  "rauheit": 0.95,
+  "metall": 0.0,
+  "textur": "res://modelle/figuren/menschen/stoffe/kittel_farbe.jpg",
+  "normal": "res://modelle/figuren/menschen/stoffe/kittel_normal.jpg",
+  "rau_textur": "",
+  "alpha": "OPAQUE",
+  "beidseitig": true,
+  "fern": true,
+  "verschleiss": true
+ },
+ "kleidung/schmied/Kittelrock": {
+  "satz": "schmied",
+  "teil": "Kittelrock",
+  "material": "Kittel",
+  "farbe": [
+   0.3,
+   0.3,
+   0.32,
+   1.0
+  ],
+  "rauheit": 0.95,
+  "metall": 0.0,
+  "textur": "res://modelle/figuren/menschen/stoffe/kittel_farbe.jpg",
+  "normal": "res://modelle/figuren/menschen/stoffe/kittel_normal.jpg",
+  "rau_textur": "",
+  "alpha": "OPAQUE",
+  "beidseitig": true,
+  "fern": false,
+  "verschleiss": true
+ },
+ "kleidung/schmied/Kittelrock_fern": {
+  "satz": "schmied",
+  "teil": "Kittelrock_fern",
+  "material": "Kittel",
+  "farbe": [
+   0.3,
+   0.3,
+   0.32,
+   1.0
+  ],
+  "rauheit": 0.95,
+  "metall": 0.0,
+  "textur": "res://modelle/figuren/menschen/stoffe/kittel_farbe.jpg",
+  "normal": "res://modelle/figuren/menschen/stoffe/kittel_normal.jpg",
+  "rau_textur": "",
+  "alpha": "OPAQUE",
+  "beidseitig": true,
+  "fern": true,
+  "verschleiss": true
+ },
+ "kleidung/schmied/Kittelrock_voll": {
+  "satz": "schmied",
+  "teil": "Kittelrock_voll",
+  "material": "Kittel",
+  "farbe": [
+   0.3,
+   0.3,
+   0.32,
+   1.0
+  ],
+  "rauheit": 0.95,
+  "metall": 0.0,
+  "textur": "res://modelle/figuren/menschen/stoffe/kittel_farbe.jpg",
+  "normal": "res://modelle/figuren/menschen/stoffe/kittel_normal.jpg",
+  "rau_textur": "",
+  "alpha": "OPAQUE",
+  "beidseitig": true,
+  "fern": false,
+  "verschleiss": true
+ },
+ "kleidung/schmied/Beinlinge": {
+  "satz": "schmied",
+  "teil": "Beinlinge",
+  "material": "Beinlinge",
+  "farbe": [
+   0.2,
+   0.18,
+   0.16,
+   1.0
+  ],
+  "rauheit": 0.95,
+  "metall": 0.0,
+  "textur": "res://modelle/figuren/menschen/stoffe/beinlinge_farbe.jpg",
+  "normal": "res://modelle/figuren/menschen/stoffe/beinlinge_normal.jpg",
+  "rau_textur": "",
+  "alpha": "OPAQUE",
+  "beidseitig": false,
+  "fern": false,
+  "verschleiss": true
+ },
+ "kleidung/schmied/Beinlinge_fern": {
+  "satz": "schmied",
+  "teil": "Beinlinge_fern",
+  "material": "Beinlinge",
+  "farbe": [
+   0.2,
+   0.18,
+   0.16,
+   1.0
+  ],
+  "rauheit": 0.95,
+  "metall": 0.0,
+  "textur": "res://modelle/figuren/menschen/stoffe/beinlinge_farbe.jpg",
+  "normal": "res://modelle/figuren/menschen/stoffe/beinlinge_normal.jpg",
+  "rau_textur": "",
+  "alpha": "OPAQUE",
+  "beidseitig": false,
+  "fern": true,
+  "verschleiss": true
+ },
+ "kleidung/schmied/Guertel": {
+  "satz": "schmied",
+  "teil": "Guertel",
+  "material": "Leder",
+  "farbe": [
+   0.75,
+   0.62,
+   0.5,
+   1.0
+  ],
+  "rauheit": 0.7,
+  "metall": 0.0,
+  "textur": "res://modelle/figuren/menschen/stoffe/leder_farbe.jpg",
+  "normal": "res://modelle/figuren/menschen/stoffe/leder_normal.jpg",
+  "rau_textur": "",
+  "alpha": "OPAQUE",
+  "beidseitig": false,
+  "fern": false,
+  "verschleiss": true
+ },
+ "kleidung/schmied/Schuhe": {
+  "satz": "schmied",
+  "teil": "Schuhe",
+  "material": "Schuhleder",
+  "farbe": [
+   0.36,
+   0.26,
+   0.19,
+   1.0
+  ],
+  "rauheit": 0.62,
+  "metall": 0.0,
+  "textur": "res://modelle/figuren/menschen/stoffe/leder_farbe.jpg",
+  "normal": "res://modelle/figuren/menschen/stoffe/leder_normal.jpg",
+  "rau_textur": "",
+  "alpha": "OPAQUE",
+  "beidseitig": false,
+  "fern": false,
+  "verschleiss": true
+ },
+ "kleidung/schmied/Schuhe_fern": {
+  "satz": "schmied",
+  "teil": "Schuhe_fern",
+  "material": "Schuhleder",
+  "farbe": [
+   0.36,
+   0.26,
+   0.19,
+   1.0
+  ],
+  "rauheit": 0.62,
+  "metall": 0.0,
+  "textur": "res://modelle/figuren/menschen/stoffe/leder_farbe.jpg",
+  "normal": "res://modelle/figuren/menschen/stoffe/leder_normal.jpg",
+  "rau_textur": "",
+  "alpha": "OPAQUE",
+  "beidseitig": false,
+  "fern": true,
+  "verschleiss": true
+ },
+ "kleidung/schmied/Lederschuerze": {
+  "satz": "schmied",
+  "teil": "Lederschuerze",
+  "material": "Lederbahn",
+  "farbe": [
+   0.7,
+   0.58,
+   0.46,
+   1.0
+  ],
+  "rauheit": 0.75,
+  "metall": 0.0,
+  "textur": "res://modelle/figuren/menschen/stoffe/leder_farbe.jpg",
+  "normal": "res://modelle/figuren/menschen/stoffe/leder_normal.jpg",
+  "rau_textur": "",
+  "alpha": "OPAQUE",
+  "beidseitig": true,
+  "fern": false,
+  "verschleiss": true
+ },
+ "kleidung/koch/Kittel": {
+  "satz": "koch",
+  "teil": "Kittel",
+  "material": "Kittel",
+  "farbe": [
+   0.4,
+   0.38,
+   0.32,
+   1.0
+  ],
+  "rauheit": 0.95,
+  "metall": 0.0,
+  "textur": "res://modelle/figuren/menschen/stoffe/kittel_farbe.jpg",
+  "normal": "res://modelle/figuren/menschen/stoffe/kittel_normal.jpg",
+  "rau_textur": "",
+  "alpha": "OPAQUE",
+  "beidseitig": true,
+  "fern": false,
+  "verschleiss": true
+ },
+ "kleidung/koch/Kittel_fern": {
+  "satz": "koch",
+  "teil": "Kittel_fern",
+  "material": "Kittel",
+  "farbe": [
+   0.4,
+   0.38,
+   0.32,
+   1.0
+  ],
+  "rauheit": 0.95,
+  "metall": 0.0,
+  "textur": "res://modelle/figuren/menschen/stoffe/kittel_farbe.jpg",
+  "normal": "res://modelle/figuren/menschen/stoffe/kittel_normal.jpg",
+  "rau_textur": "",
+  "alpha": "OPAQUE",
+  "beidseitig": true,
+  "fern": true,
+  "verschleiss": true
+ },
+ "kleidung/koch/Kittelrock": {
+  "satz": "koch",
+  "teil": "Kittelrock",
+  "material": "Kittel",
+  "farbe": [
+   0.4,
+   0.38,
+   0.32,
+   1.0
+  ],
+  "rauheit": 0.95,
+  "metall": 0.0,
+  "textur": "res://modelle/figuren/menschen/stoffe/kittel_farbe.jpg",
+  "normal": "res://modelle/figuren/menschen/stoffe/kittel_normal.jpg",
+  "rau_textur": "",
+  "alpha": "OPAQUE",
+  "beidseitig": true,
+  "fern": false,
+  "verschleiss": true
+ },
+ "kleidung/koch/Kittelrock_fern": {
+  "satz": "koch",
+  "teil": "Kittelrock_fern",
+  "material": "Kittel",
+  "farbe": [
+   0.4,
+   0.38,
+   0.32,
+   1.0
+  ],
+  "rauheit": 0.95,
+  "metall": 0.0,
+  "textur": "res://modelle/figuren/menschen/stoffe/kittel_farbe.jpg",
+  "normal": "res://modelle/figuren/menschen/stoffe/kittel_normal.jpg",
+  "rau_textur": "",
+  "alpha": "OPAQUE",
+  "beidseitig": true,
+  "fern": true,
+  "verschleiss": true
+ },
+ "kleidung/koch/Kittelrock_voll": {
+  "satz": "koch",
+  "teil": "Kittelrock_voll",
+  "material": "Kittel",
+  "farbe": [
+   0.4,
+   0.38,
+   0.32,
+   1.0
+  ],
+  "rauheit": 0.95,
+  "metall": 0.0,
+  "textur": "res://modelle/figuren/menschen/stoffe/kittel_farbe.jpg",
+  "normal": "res://modelle/figuren/menschen/stoffe/kittel_normal.jpg",
+  "rau_textur": "",
+  "alpha": "OPAQUE",
+  "beidseitig": true,
+  "fern": false,
+  "verschleiss": true
+ },
+ "kleidung/koch/Beinlinge": {
+  "satz": "koch",
+  "teil": "Beinlinge",
+  "material": "Beinlinge",
+  "farbe": [
+   0.2,
+   0.18,
+   0.16,
+   1.0
+  ],
+  "rauheit": 0.95,
+  "metall": 0.0,
+  "textur": "res://modelle/figuren/menschen/stoffe/beinlinge_farbe.jpg",
+  "normal": "res://modelle/figuren/menschen/stoffe/beinlinge_normal.jpg",
+  "rau_textur": "",
+  "alpha": "OPAQUE",
+  "beidseitig": false,
+  "fern": false,
+  "verschleiss": true
+ },
+ "kleidung/koch/Beinlinge_fern": {
+  "satz": "koch",
+  "teil": "Beinlinge_fern",
+  "material": "Beinlinge",
+  "farbe": [
+   0.2,
+   0.18,
+   0.16,
+   1.0
+  ],
+  "rauheit": 0.95,
+  "metall": 0.0,
+  "textur": "res://modelle/figuren/menschen/stoffe/beinlinge_farbe.jpg",
+  "normal": "res://modelle/figuren/menschen/stoffe/beinlinge_normal.jpg",
+  "rau_textur": "",
+  "alpha": "OPAQUE",
+  "beidseitig": false,
+  "fern": true,
+  "verschleiss": true
+ },
+ "kleidung/koch/Guertel": {
+  "satz": "koch",
+  "teil": "Guertel",
+  "material": "Leder",
+  "farbe": [
+   0.75,
+   0.62,
+   0.5,
+   1.0
+  ],
+  "rauheit": 0.7,
+  "metall": 0.0,
+  "textur": "res://modelle/figuren/menschen/stoffe/leder_farbe.jpg",
+  "normal": "res://modelle/figuren/menschen/stoffe/leder_normal.jpg",
+  "rau_textur": "",
+  "alpha": "OPAQUE",
+  "beidseitig": false,
+  "fern": false,
+  "verschleiss": true
+ },
+ "kleidung/koch/Schuhe": {
+  "satz": "koch",
+  "teil": "Schuhe",
+  "material": "Schuhleder",
+  "farbe": [
+   0.36,
+   0.26,
+   0.19,
+   1.0
+  ],
+  "rauheit": 0.62,
+  "metall": 0.0,
+  "textur": "res://modelle/figuren/menschen/stoffe/leder_farbe.jpg",
+  "normal": "res://modelle/figuren/menschen/stoffe/leder_normal.jpg",
+  "rau_textur": "",
+  "alpha": "OPAQUE",
+  "beidseitig": false,
+  "fern": false,
+  "verschleiss": true
+ },
+ "kleidung/koch/Schuhe_fern": {
+  "satz": "koch",
+  "teil": "Schuhe_fern",
+  "material": "Schuhleder",
+  "farbe": [
+   0.36,
+   0.26,
+   0.19,
+   1.0
+  ],
+  "rauheit": 0.62,
+  "metall": 0.0,
+  "textur": "res://modelle/figuren/menschen/stoffe/leder_farbe.jpg",
+  "normal": "res://modelle/figuren/menschen/stoffe/leder_normal.jpg",
+  "rau_textur": "",
+  "alpha": "OPAQUE",
+  "beidseitig": false,
+  "fern": true,
+  "verschleiss": true
+ },
+ "kleidung/koch/Schuerze": {
+  "satz": "koch",
+  "teil": "Schuerze",
+  "material": "Schuerze",
+  "farbe": [
+   0.8,
+   0.77,
+   0.68,
+   1.0
+  ],
+  "rauheit": 0.95,
+  "metall": 0.0,
+  "textur": "res://modelle/figuren/menschen/stoffe/kittel_farbe.jpg",
+  "normal": "res://modelle/figuren/menschen/stoffe/kittel_normal.jpg",
+  "rau_textur": "",
+  "alpha": "OPAQUE",
+  "beidseitig": true,
+  "fern": false,
+  "verschleiss": true
+ },
+ "kleidung/magd/Kittel": {
+  "satz": "magd",
+  "teil": "Kittel",
+  "material": "Kittel",
+  "farbe": [
+   0.22,
+   0.28,
+   0.38,
+   1.0
+  ],
+  "rauheit": 0.95,
+  "metall": 0.0,
+  "textur": "res://modelle/figuren/menschen/stoffe/kittel_farbe.jpg",
+  "normal": "res://modelle/figuren/menschen/stoffe/kittel_normal.jpg",
+  "rau_textur": "",
+  "alpha": "OPAQUE",
+  "beidseitig": true,
+  "fern": false,
+  "verschleiss": true
+ },
+ "kleidung/magd/Kittel_fern": {
+  "satz": "magd",
+  "teil": "Kittel_fern",
+  "material": "Kittel",
+  "farbe": [
+   0.22,
+   0.28,
+   0.38,
+   1.0
+  ],
+  "rauheit": 0.95,
+  "metall": 0.0,
+  "textur": "res://modelle/figuren/menschen/stoffe/kittel_farbe.jpg",
+  "normal": "res://modelle/figuren/menschen/stoffe/kittel_normal.jpg",
+  "rau_textur": "",
+  "alpha": "OPAQUE",
+  "beidseitig": true,
+  "fern": true,
+  "verschleiss": true
+ },
+ "kleidung/magd/Kittelrock": {
+  "satz": "magd",
+  "teil": "Kittelrock",
+  "material": "Kittel",
+  "farbe": [
+   0.22,
+   0.28,
+   0.38,
+   1.0
+  ],
+  "rauheit": 0.95,
+  "metall": 0.0,
+  "textur": "res://modelle/figuren/menschen/stoffe/kittel_farbe.jpg",
+  "normal": "res://modelle/figuren/menschen/stoffe/kittel_normal.jpg",
+  "rau_textur": "",
+  "alpha": "OPAQUE",
+  "beidseitig": true,
+  "fern": false,
+  "verschleiss": true
+ },
+ "kleidung/magd/Kittelrock_fern": {
+  "satz": "magd",
+  "teil": "Kittelrock_fern",
+  "material": "Kittel",
+  "farbe": [
+   0.22,
+   0.28,
+   0.38,
+   1.0
+  ],
+  "rauheit": 0.95,
+  "metall": 0.0,
+  "textur": "res://modelle/figuren/menschen/stoffe/kittel_farbe.jpg",
+  "normal": "res://modelle/figuren/menschen/stoffe/kittel_normal.jpg",
+  "rau_textur": "",
+  "alpha": "OPAQUE",
+  "beidseitig": true,
+  "fern": true,
+  "verschleiss": true
+ },
+ "kleidung/magd/Kittelrock_voll": {
+  "satz": "magd",
+  "teil": "Kittelrock_voll",
+  "material": "Kittel",
+  "farbe": [
+   0.22,
+   0.28,
+   0.38,
+   1.0
+  ],
+  "rauheit": 0.95,
+  "metall": 0.0,
+  "textur": "res://modelle/figuren/menschen/stoffe/kittel_farbe.jpg",
+  "normal": "res://modelle/figuren/menschen/stoffe/kittel_normal.jpg",
+  "rau_textur": "",
+  "alpha": "OPAQUE",
+  "beidseitig": true,
+  "fern": false,
+  "verschleiss": true
+ },
+ "kleidung/magd/Beinlinge": {
+  "satz": "magd",
+  "teil": "Beinlinge",
+  "material": "Beinlinge",
+  "farbe": [
+   0.2,
+   0.18,
+   0.16,
+   1.0
+  ],
+  "rauheit": 0.95,
+  "metall": 0.0,
+  "textur": "res://modelle/figuren/menschen/stoffe/beinlinge_farbe.jpg",
+  "normal": "res://modelle/figuren/menschen/stoffe/beinlinge_normal.jpg",
+  "rau_textur": "",
+  "alpha": "OPAQUE",
+  "beidseitig": false,
+  "fern": false,
+  "verschleiss": true
+ },
+ "kleidung/magd/Beinlinge_fern": {
+  "satz": "magd",
+  "teil": "Beinlinge_fern",
+  "material": "Beinlinge",
+  "farbe": [
+   0.2,
+   0.18,
+   0.16,
+   1.0
+  ],
+  "rauheit": 0.95,
+  "metall": 0.0,
+  "textur": "res://modelle/figuren/menschen/stoffe/beinlinge_farbe.jpg",
+  "normal": "res://modelle/figuren/menschen/stoffe/beinlinge_normal.jpg",
+  "rau_textur": "",
+  "alpha": "OPAQUE",
+  "beidseitig": false,
+  "fern": true,
+  "verschleiss": true
+ },
+ "kleidung/magd/Guertel": {
+  "satz": "magd",
+  "teil": "Guertel",
+  "material": "Leder",
+  "farbe": [
+   0.75,
+   0.62,
+   0.5,
+   1.0
+  ],
+  "rauheit": 0.7,
+  "metall": 0.0,
+  "textur": "res://modelle/figuren/menschen/stoffe/leder_farbe.jpg",
+  "normal": "res://modelle/figuren/menschen/stoffe/leder_normal.jpg",
+  "rau_textur": "",
+  "alpha": "OPAQUE",
+  "beidseitig": false,
+  "fern": false,
+  "verschleiss": true
+ },
+ "kleidung/magd/Schuhe": {
+  "satz": "magd",
+  "teil": "Schuhe",
+  "material": "Schuhleder",
+  "farbe": [
+   0.36,
+   0.26,
+   0.19,
+   1.0
+  ],
+  "rauheit": 0.62,
+  "metall": 0.0,
+  "textur": "res://modelle/figuren/menschen/stoffe/leder_farbe.jpg",
+  "normal": "res://modelle/figuren/menschen/stoffe/leder_normal.jpg",
+  "rau_textur": "",
+  "alpha": "OPAQUE",
+  "beidseitig": false,
+  "fern": false,
+  "verschleiss": true
+ },
+ "kleidung/magd/Schuhe_fern": {
+  "satz": "magd",
+  "teil": "Schuhe_fern",
+  "material": "Schuhleder",
+  "farbe": [
+   0.36,
+   0.26,
+   0.19,
+   1.0
+  ],
+  "rauheit": 0.62,
+  "metall": 0.0,
+  "textur": "res://modelle/figuren/menschen/stoffe/leder_farbe.jpg",
+  "normal": "res://modelle/figuren/menschen/stoffe/leder_normal.jpg",
+  "rau_textur": "",
+  "alpha": "OPAQUE",
+  "beidseitig": false,
+  "fern": true,
+  "verschleiss": true
+ },
+ "kleidung/magd/Schuerze": {
+  "satz": "magd",
+  "teil": "Schuerze",
+  "material": "Schuerze",
+  "farbe": [
+   0.8,
+   0.77,
+   0.68,
+   1.0
+  ],
+  "rauheit": 0.95,
+  "metall": 0.0,
+  "textur": "res://modelle/figuren/menschen/stoffe/kittel_farbe.jpg",
+  "normal": "res://modelle/figuren/menschen/stoffe/kittel_normal.jpg",
+  "rau_textur": "",
+  "alpha": "OPAQUE",
+  "beidseitig": true,
+  "fern": false,
+  "verschleiss": true
+ },
+ "kleidung/wache/Kittel": {
+  "satz": "wache",
+  "teil": "Kittel",
+  "material": "Kittel",
+  "farbe": [
+   0.3,
+   0.28,
+   0.25,
+   1.0
+  ],
+  "rauheit": 0.95,
+  "metall": 0.0,
+  "textur": "res://modelle/figuren/menschen/stoffe/kittel_farbe.jpg",
+  "normal": "res://modelle/figuren/menschen/stoffe/kittel_normal.jpg",
+  "rau_textur": "",
+  "alpha": "OPAQUE",
+  "beidseitig": true,
+  "fern": false,
+  "verschleiss": true
+ },
+ "kleidung/wache/Kittel_fern": {
+  "satz": "wache",
+  "teil": "Kittel_fern",
+  "material": "Kittel",
+  "farbe": [
+   0.3,
+   0.28,
+   0.25,
+   1.0
+  ],
+  "rauheit": 0.95,
+  "metall": 0.0,
+  "textur": "res://modelle/figuren/menschen/stoffe/kittel_farbe.jpg",
+  "normal": "res://modelle/figuren/menschen/stoffe/kittel_normal.jpg",
+  "rau_textur": "",
+  "alpha": "OPAQUE",
+  "beidseitig": true,
+  "fern": true,
+  "verschleiss": true
+ },
+ "kleidung/wache/Kettenhemd_rock": {
+  "satz": "wache",
+  "teil": "Kettenhemd_rock",
+  "material": "Kettenhemd",
+  "farbe": [
+   0.85,
+   0.86,
+   0.9,
+   1.0
+  ],
+  "rauheit": 0.45,
+  "metall": 0.85,
+  "textur": "res://modelle/figuren/menschen/stoffe/kette_farbe.png",
+  "normal": "res://modelle/figuren/menschen/stoffe/kette_normal.png",
+  "rau_textur": "",
+  "alpha": "MASK",
+  "beidseitig": true,
+  "fern": false,
+  "verschleiss": true
+ },
+ "kleidung/wache/Kettenhemd": {
+  "satz": "wache",
+  "teil": "Kettenhemd",
+  "material": "Kettenhemd",
+  "farbe": [
+   0.85,
+   0.86,
+   0.9,
+   1.0
+  ],
+  "rauheit": 0.45,
+  "metall": 0.85,
+  "textur": "res://modelle/figuren/menschen/stoffe/kette_farbe.png",
+  "normal": "res://modelle/figuren/menschen/stoffe/kette_normal.png",
+  "rau_textur": "",
+  "alpha": "MASK",
+  "beidseitig": true,
+  "fern": false,
+  "verschleiss": true
+ },
+ "kleidung/wache/Kettenhemd_fern": {
+  "satz": "wache",
+  "teil": "Kettenhemd_fern",
+  "material": "Kettenhemd",
+  "farbe": [
+   0.85,
+   0.86,
+   0.9,
+   1.0
+  ],
+  "rauheit": 0.45,
+  "metall": 0.85,
+  "textur": "res://modelle/figuren/menschen/stoffe/kette_farbe.png",
+  "normal": "res://modelle/figuren/menschen/stoffe/kette_normal.png",
+  "rau_textur": "",
+  "alpha": "MASK",
+  "beidseitig": true,
+  "fern": true,
+  "verschleiss": true
+ },
+ "kleidung/wache/Beinlinge": {
+  "satz": "wache",
+  "teil": "Beinlinge",
+  "material": "Beinlinge",
+  "farbe": [
+   0.2,
+   0.18,
+   0.16,
+   1.0
+  ],
+  "rauheit": 0.95,
+  "metall": 0.0,
+  "textur": "res://modelle/figuren/menschen/stoffe/beinlinge_farbe.jpg",
+  "normal": "res://modelle/figuren/menschen/stoffe/beinlinge_normal.jpg",
+  "rau_textur": "",
+  "alpha": "OPAQUE",
+  "beidseitig": false,
+  "fern": false,
+  "verschleiss": true
+ },
+ "kleidung/wache/Beinlinge_fern": {
+  "satz": "wache",
+  "teil": "Beinlinge_fern",
+  "material": "Beinlinge",
+  "farbe": [
+   0.2,
+   0.18,
+   0.16,
+   1.0
+  ],
+  "rauheit": 0.95,
+  "metall": 0.0,
+  "textur": "res://modelle/figuren/menschen/stoffe/beinlinge_farbe.jpg",
+  "normal": "res://modelle/figuren/menschen/stoffe/beinlinge_normal.jpg",
+  "rau_textur": "",
+  "alpha": "OPAQUE",
+  "beidseitig": false,
+  "fern": true,
+  "verschleiss": true
+ },
+ "kleidung/wache/Guertel": {
+  "satz": "wache",
+  "teil": "Guertel",
+  "material": "Leder",
+  "farbe": [
+   0.75,
+   0.62,
+   0.5,
+   1.0
+  ],
+  "rauheit": 0.7,
+  "metall": 0.0,
+  "textur": "res://modelle/figuren/menschen/stoffe/leder_farbe.jpg",
+  "normal": "res://modelle/figuren/menschen/stoffe/leder_normal.jpg",
+  "rau_textur": "",
+  "alpha": "OPAQUE",
+  "beidseitig": false,
+  "fern": false,
+  "verschleiss": true
+ },
+ "kleidung/wache/Schuhe": {
+  "satz": "wache",
+  "teil": "Schuhe",
+  "material": "Schuhleder",
+  "farbe": [
+   0.36,
+   0.26,
+   0.19,
+   1.0
+  ],
+  "rauheit": 0.62,
+  "metall": 0.0,
+  "textur": "res://modelle/figuren/menschen/stoffe/leder_farbe.jpg",
+  "normal": "res://modelle/figuren/menschen/stoffe/leder_normal.jpg",
+  "rau_textur": "",
+  "alpha": "OPAQUE",
+  "beidseitig": false,
+  "fern": false,
+  "verschleiss": true
+ },
+ "kleidung/wache/Schuhe_fern": {
+  "satz": "wache",
+  "teil": "Schuhe_fern",
+  "material": "Schuhleder",
+  "farbe": [
+   0.36,
+   0.26,
+   0.19,
+   1.0
+  ],
+  "rauheit": 0.62,
+  "metall": 0.0,
+  "textur": "res://modelle/figuren/menschen/stoffe/leder_farbe.jpg",
+  "normal": "res://modelle/figuren/menschen/stoffe/leder_normal.jpg",
+  "rau_textur": "",
+  "alpha": "OPAQUE",
+  "beidseitig": false,
+  "fern": true,
+  "verschleiss": true
+ },
+ "kleidung/wache/Wappenrock": {
+  "satz": "wache",
+  "teil": "Wappenrock",
+  "material": "Wappen",
+  "farbe": [
+   0.55,
+   0.1,
+   0.08,
+   1.0
+  ],
+  "rauheit": 0.9,
+  "metall": 0.0,
+  "textur": "res://modelle/figuren/menschen/stoffe/kittel_farbe.jpg",
+  "normal": "res://modelle/figuren/menschen/stoffe/kittel_normal.jpg",
+  "rau_textur": "",
+  "alpha": "OPAQUE",
+  "beidseitig": true,
+  "fern": false,
+  "verschleiss": true
+ },
+ "kleidung/wache/Wappenrock_hinten": {
+  "satz": "wache",
+  "teil": "Wappenrock_hinten",
+  "material": "Wappen",
+  "farbe": [
+   0.55,
+   0.1,
+   0.08,
+   1.0
+  ],
+  "rauheit": 0.9,
+  "metall": 0.0,
+  "textur": "res://modelle/figuren/menschen/stoffe/kittel_farbe.jpg",
+  "normal": "res://modelle/figuren/menschen/stoffe/kittel_normal.jpg",
+  "rau_textur": "",
+  "alpha": "OPAQUE",
+  "beidseitig": true,
+  "fern": false,
+  "verschleiss": true
+ },
+ "kleidung/wache/Umhang": {
+  "satz": "wache",
+  "teil": "Umhang",
+  "material": "Umhang",
+  "farbe": [
+   0.07,
+   0.08,
+   0.13,
+   1.0
+  ],
+  "rauheit": 0.95,
+  "metall": 0.0,
+  "textur": "res://modelle/figuren/menschen/stoffe/beinlinge_farbe.jpg",
+  "normal": "res://modelle/figuren/menschen/stoffe/beinlinge_normal.jpg",
+  "rau_textur": "",
+  "alpha": "OPAQUE",
+  "beidseitig": true,
+  "fern": false,
+  "verschleiss": true
+ },
+ "kleidung/wache/Umhang_fern": {
+  "satz": "wache",
+  "teil": "Umhang_fern",
+  "material": "Umhang",
+  "farbe": [
+   0.07,
+   0.08,
+   0.13,
+   1.0
+  ],
+  "rauheit": 0.95,
+  "metall": 0.0,
+  "textur": "res://modelle/figuren/menschen/stoffe/beinlinge_farbe.jpg",
+  "normal": "res://modelle/figuren/menschen/stoffe/beinlinge_normal.jpg",
+  "rau_textur": "",
+  "alpha": "OPAQUE",
+  "beidseitig": true,
+  "fern": true,
+  "verschleiss": true
+ },
+ "kleidung/wache_frau/Kittel": {
+  "satz": "wache_frau",
+  "teil": "Kittel",
+  "material": "Kittel",
+  "farbe": [
+   0.3,
+   0.28,
+   0.25,
+   1.0
+  ],
+  "rauheit": 0.95,
+  "metall": 0.0,
+  "textur": "res://modelle/figuren/menschen/stoffe/kittel_farbe.jpg",
+  "normal": "res://modelle/figuren/menschen/stoffe/kittel_normal.jpg",
+  "rau_textur": "",
+  "alpha": "OPAQUE",
+  "beidseitig": true,
+  "fern": false,
+  "verschleiss": true
+ },
+ "kleidung/wache_frau/Kittel_fern": {
+  "satz": "wache_frau",
+  "teil": "Kittel_fern",
+  "material": "Kittel",
+  "farbe": [
+   0.3,
+   0.28,
+   0.25,
+   1.0
+  ],
+  "rauheit": 0.95,
+  "metall": 0.0,
+  "textur": "res://modelle/figuren/menschen/stoffe/kittel_farbe.jpg",
+  "normal": "res://modelle/figuren/menschen/stoffe/kittel_normal.jpg",
+  "rau_textur": "",
+  "alpha": "OPAQUE",
+  "beidseitig": true,
+  "fern": true,
+  "verschleiss": true
+ },
+ "kleidung/wache_frau/Kettenhemd_rock": {
+  "satz": "wache_frau",
+  "teil": "Kettenhemd_rock",
+  "material": "Kettenhemd",
+  "farbe": [
+   0.85,
+   0.86,
+   0.9,
+   1.0
+  ],
+  "rauheit": 0.45,
+  "metall": 0.85,
+  "textur": "res://modelle/figuren/menschen/stoffe/kette_farbe.png",
+  "normal": "res://modelle/figuren/menschen/stoffe/kette_normal.png",
+  "rau_textur": "",
+  "alpha": "MASK",
+  "beidseitig": true,
+  "fern": false,
+  "verschleiss": true
+ },
+ "kleidung/wache_frau/Kettenhemd": {
+  "satz": "wache_frau",
+  "teil": "Kettenhemd",
+  "material": "Kettenhemd",
+  "farbe": [
+   0.85,
+   0.86,
+   0.9,
+   1.0
+  ],
+  "rauheit": 0.45,
+  "metall": 0.85,
+  "textur": "res://modelle/figuren/menschen/stoffe/kette_farbe.png",
+  "normal": "res://modelle/figuren/menschen/stoffe/kette_normal.png",
+  "rau_textur": "",
+  "alpha": "MASK",
+  "beidseitig": true,
+  "fern": false,
+  "verschleiss": true
+ },
+ "kleidung/wache_frau/Kettenhemd_fern": {
+  "satz": "wache_frau",
+  "teil": "Kettenhemd_fern",
+  "material": "Kettenhemd",
+  "farbe": [
+   0.85,
+   0.86,
+   0.9,
+   1.0
+  ],
+  "rauheit": 0.45,
+  "metall": 0.85,
+  "textur": "res://modelle/figuren/menschen/stoffe/kette_farbe.png",
+  "normal": "res://modelle/figuren/menschen/stoffe/kette_normal.png",
+  "rau_textur": "",
+  "alpha": "MASK",
+  "beidseitig": true,
+  "fern": true,
+  "verschleiss": true
+ },
+ "kleidung/wache_frau/Beinlinge": {
+  "satz": "wache_frau",
+  "teil": "Beinlinge",
+  "material": "Beinlinge",
+  "farbe": [
+   0.2,
+   0.18,
+   0.16,
+   1.0
+  ],
+  "rauheit": 0.95,
+  "metall": 0.0,
+  "textur": "res://modelle/figuren/menschen/stoffe/beinlinge_farbe.jpg",
+  "normal": "res://modelle/figuren/menschen/stoffe/beinlinge_normal.jpg",
+  "rau_textur": "",
+  "alpha": "OPAQUE",
+  "beidseitig": false,
+  "fern": false,
+  "verschleiss": true
+ },
+ "kleidung/wache_frau/Beinlinge_fern": {
+  "satz": "wache_frau",
+  "teil": "Beinlinge_fern",
+  "material": "Beinlinge",
+  "farbe": [
+   0.2,
+   0.18,
+   0.16,
+   1.0
+  ],
+  "rauheit": 0.95,
+  "metall": 0.0,
+  "textur": "res://modelle/figuren/menschen/stoffe/beinlinge_farbe.jpg",
+  "normal": "res://modelle/figuren/menschen/stoffe/beinlinge_normal.jpg",
+  "rau_textur": "",
+  "alpha": "OPAQUE",
+  "beidseitig": false,
+  "fern": true,
+  "verschleiss": true
+ },
+ "kleidung/wache_frau/Guertel": {
+  "satz": "wache_frau",
+  "teil": "Guertel",
+  "material": "Leder",
+  "farbe": [
+   0.75,
+   0.62,
+   0.5,
+   1.0
+  ],
+  "rauheit": 0.7,
+  "metall": 0.0,
+  "textur": "res://modelle/figuren/menschen/stoffe/leder_farbe.jpg",
+  "normal": "res://modelle/figuren/menschen/stoffe/leder_normal.jpg",
+  "rau_textur": "",
+  "alpha": "OPAQUE",
+  "beidseitig": false,
+  "fern": false,
+  "verschleiss": true
+ },
+ "kleidung/wache_frau/Schuhe": {
+  "satz": "wache_frau",
+  "teil": "Schuhe",
+  "material": "Schuhleder",
+  "farbe": [
+   0.36,
+   0.26,
+   0.19,
+   1.0
+  ],
+  "rauheit": 0.62,
+  "metall": 0.0,
+  "textur": "res://modelle/figuren/menschen/stoffe/leder_farbe.jpg",
+  "normal": "res://modelle/figuren/menschen/stoffe/leder_normal.jpg",
+  "rau_textur": "",
+  "alpha": "OPAQUE",
+  "beidseitig": false,
+  "fern": false,
+  "verschleiss": true
+ },
+ "kleidung/wache_frau/Schuhe_fern": {
+  "satz": "wache_frau",
+  "teil": "Schuhe_fern",
+  "material": "Schuhleder",
+  "farbe": [
+   0.36,
+   0.26,
+   0.19,
+   1.0
+  ],
+  "rauheit": 0.62,
+  "metall": 0.0,
+  "textur": "res://modelle/figuren/menschen/stoffe/leder_farbe.jpg",
+  "normal": "res://modelle/figuren/menschen/stoffe/leder_normal.jpg",
+  "rau_textur": "",
+  "alpha": "OPAQUE",
+  "beidseitig": false,
+  "fern": true,
+  "verschleiss": true
+ },
+ "kleidung/wache_frau/Wappenrock": {
+  "satz": "wache_frau",
+  "teil": "Wappenrock",
+  "material": "Wappen",
+  "farbe": [
+   0.55,
+   0.1,
+   0.08,
+   1.0
+  ],
+  "rauheit": 0.9,
+  "metall": 0.0,
+  "textur": "res://modelle/figuren/menschen/stoffe/kittel_farbe.jpg",
+  "normal": "res://modelle/figuren/menschen/stoffe/kittel_normal.jpg",
+  "rau_textur": "",
+  "alpha": "OPAQUE",
+  "beidseitig": true,
+  "fern": false,
+  "verschleiss": true
+ },
+ "kleidung/wache_frau/Wappenrock_hinten": {
+  "satz": "wache_frau",
+  "teil": "Wappenrock_hinten",
+  "material": "Wappen",
+  "farbe": [
+   0.55,
+   0.1,
+   0.08,
+   1.0
+  ],
+  "rauheit": 0.9,
+  "metall": 0.0,
+  "textur": "res://modelle/figuren/menschen/stoffe/kittel_farbe.jpg",
+  "normal": "res://modelle/figuren/menschen/stoffe/kittel_normal.jpg",
+  "rau_textur": "",
+  "alpha": "OPAQUE",
+  "beidseitig": true,
+  "fern": false,
+  "verschleiss": true
+ },
+ "kleidung/wache_frau/Umhang": {
+  "satz": "wache_frau",
+  "teil": "Umhang",
+  "material": "Umhang",
+  "farbe": [
+   0.07,
+   0.08,
+   0.13,
+   1.0
+  ],
+  "rauheit": 0.95,
+  "metall": 0.0,
+  "textur": "res://modelle/figuren/menschen/stoffe/beinlinge_farbe.jpg",
+  "normal": "res://modelle/figuren/menschen/stoffe/beinlinge_normal.jpg",
+  "rau_textur": "",
+  "alpha": "OPAQUE",
+  "beidseitig": true,
+  "fern": false,
+  "verschleiss": true
+ },
+ "kleidung/wache_frau/Umhang_fern": {
+  "satz": "wache_frau",
+  "teil": "Umhang_fern",
+  "material": "Umhang",
+  "farbe": [
+   0.07,
+   0.08,
+   0.13,
+   1.0
+  ],
+  "rauheit": 0.95,
+  "metall": 0.0,
+  "textur": "res://modelle/figuren/menschen/stoffe/beinlinge_farbe.jpg",
+  "normal": "res://modelle/figuren/menschen/stoffe/beinlinge_normal.jpg",
+  "rau_textur": "",
+  "alpha": "OPAQUE",
+  "beidseitig": true,
+  "fern": true,
+  "verschleiss": true
+ },
+ "kleidung/moench/Kittel": {
+  "satz": "moench",
+  "teil": "Kittel",
+  "material": "Kittel",
+  "farbe": [
+   0.3,
+   0.22,
+   0.14,
+   1.0
+  ],
+  "rauheit": 0.95,
+  "metall": 0.0,
+  "textur": "res://modelle/figuren/menschen/stoffe/kittel_farbe.jpg",
+  "normal": "res://modelle/figuren/menschen/stoffe/kittel_normal.jpg",
+  "rau_textur": "",
+  "alpha": "OPAQUE",
+  "beidseitig": true,
+  "fern": false,
+  "verschleiss": true
+ },
+ "kleidung/moench/Kittel_fern": {
+  "satz": "moench",
+  "teil": "Kittel_fern",
+  "material": "Kittel",
+  "farbe": [
+   0.3,
+   0.22,
+   0.14,
+   1.0
+  ],
+  "rauheit": 0.95,
+  "metall": 0.0,
+  "textur": "res://modelle/figuren/menschen/stoffe/kittel_farbe.jpg",
+  "normal": "res://modelle/figuren/menschen/stoffe/kittel_normal.jpg",
+  "rau_textur": "",
+  "alpha": "OPAQUE",
+  "beidseitig": true,
+  "fern": true,
+  "verschleiss": true
+ },
+ "kleidung/moench/Kittelrock": {
+  "satz": "moench",
+  "teil": "Kittelrock",
+  "material": "Kittel",
+  "farbe": [
+   0.3,
+   0.22,
+   0.14,
+   1.0
+  ],
+  "rauheit": 0.95,
+  "metall": 0.0,
+  "textur": "res://modelle/figuren/menschen/stoffe/kittel_farbe.jpg",
+  "normal": "res://modelle/figuren/menschen/stoffe/kittel_normal.jpg",
+  "rau_textur": "",
+  "alpha": "OPAQUE",
+  "beidseitig": true,
+  "fern": false,
+  "verschleiss": true
+ },
+ "kleidung/moench/Kittelrock_fern": {
+  "satz": "moench",
+  "teil": "Kittelrock_fern",
+  "material": "Kittel",
+  "farbe": [
+   0.3,
+   0.22,
+   0.14,
+   1.0
+  ],
+  "rauheit": 0.95,
+  "metall": 0.0,
+  "textur": "res://modelle/figuren/menschen/stoffe/kittel_farbe.jpg",
+  "normal": "res://modelle/figuren/menschen/stoffe/kittel_normal.jpg",
+  "rau_textur": "",
+  "alpha": "OPAQUE",
+  "beidseitig": true,
+  "fern": true,
+  "verschleiss": true
+ },
+ "kleidung/moench/Beinlinge": {
+  "satz": "moench",
+  "teil": "Beinlinge",
+  "material": "Beinlinge",
+  "farbe": [
+   0.2,
+   0.18,
+   0.16,
+   1.0
+  ],
+  "rauheit": 0.95,
+  "metall": 0.0,
+  "textur": "res://modelle/figuren/menschen/stoffe/beinlinge_farbe.jpg",
+  "normal": "res://modelle/figuren/menschen/stoffe/beinlinge_normal.jpg",
+  "rau_textur": "",
+  "alpha": "OPAQUE",
+  "beidseitig": false,
+  "fern": false,
+  "verschleiss": true
+ },
+ "kleidung/moench/Beinlinge_fern": {
+  "satz": "moench",
+  "teil": "Beinlinge_fern",
+  "material": "Beinlinge",
+  "farbe": [
+   0.2,
+   0.18,
+   0.16,
+   1.0
+  ],
+  "rauheit": 0.95,
+  "metall": 0.0,
+  "textur": "res://modelle/figuren/menschen/stoffe/beinlinge_farbe.jpg",
+  "normal": "res://modelle/figuren/menschen/stoffe/beinlinge_normal.jpg",
+  "rau_textur": "",
+  "alpha": "OPAQUE",
+  "beidseitig": false,
+  "fern": true,
+  "verschleiss": true
+ },
+ "kleidung/moench/Guertel": {
+  "satz": "moench",
+  "teil": "Guertel",
+  "material": "Leder",
+  "farbe": [
+   0.75,
+   0.62,
+   0.5,
+   1.0
+  ],
+  "rauheit": 0.7,
+  "metall": 0.0,
+  "textur": "res://modelle/figuren/menschen/stoffe/leder_farbe.jpg",
+  "normal": "res://modelle/figuren/menschen/stoffe/leder_normal.jpg",
+  "rau_textur": "",
+  "alpha": "OPAQUE",
+  "beidseitig": false,
+  "fern": false,
+  "verschleiss": true
+ },
+ "kleidung/moench/Schuhe": {
+  "satz": "moench",
+  "teil": "Schuhe",
+  "material": "Schuhleder",
+  "farbe": [
+   0.36,
+   0.26,
+   0.19,
+   1.0
+  ],
+  "rauheit": 0.62,
+  "metall": 0.0,
+  "textur": "res://modelle/figuren/menschen/stoffe/leder_farbe.jpg",
+  "normal": "res://modelle/figuren/menschen/stoffe/leder_normal.jpg",
+  "rau_textur": "",
+  "alpha": "OPAQUE",
+  "beidseitig": false,
+  "fern": false,
+  "verschleiss": true
+ },
+ "kleidung/moench/Schuhe_fern": {
+  "satz": "moench",
+  "teil": "Schuhe_fern",
+  "material": "Schuhleder",
+  "farbe": [
+   0.36,
+   0.26,
+   0.19,
+   1.0
+  ],
+  "rauheit": 0.62,
+  "metall": 0.0,
+  "textur": "res://modelle/figuren/menschen/stoffe/leder_farbe.jpg",
+  "normal": "res://modelle/figuren/menschen/stoffe/leder_normal.jpg",
+  "rau_textur": "",
+  "alpha": "OPAQUE",
+  "beidseitig": false,
+  "fern": true,
+  "verschleiss": true
+ }
+}

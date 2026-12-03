@@ -12,6 +12,7 @@ static var _regler_daten: Dictionary = {}
 static var _anhang_info: Dictionary = {}
 static var _haeute: Dictionary = {}
 static var _materialien: Dictionary = {}
+static var _kleidung: Dictionary = {}
 
 
 static func bereit() -> bool:
@@ -28,6 +29,11 @@ static func bereit() -> bool:
 	var ad := FileAccess.get_file_as_bytes(DATEN + "anhaenge.bin.gz").decompress_dynamic(-1, FileAccess.COMPRESSION_GZIP)
 	if not ad.is_empty() and not k.lade_anhaenge(ad):
 		push_error("PERSONA: " + String(k.fehler()))
+	var kl := FileAccess.get_file_as_bytes(DATEN + "kleidung.bin.gz").decompress_dynamic(-1, FileAccess.COMPRESSION_GZIP)
+	if not kl.is_empty() and not k.lade_anhaenge(kl):
+		push_error("PERSONA: " + String(k.fehler()))
+	var kj: Variant = JSON.parse_string(FileAccess.get_file_as_string(DATEN + "kleidung.json"))
+	_kleidung = kj if kj is Dictionary else {}
 	_koerper = k
 	var r: Variant = JSON.parse_string(FileAccess.get_file_as_string(DATEN + "regler.json"))
 	_regler_daten = r if r is Dictionary else {}
@@ -80,6 +86,53 @@ static func haut_material(name_: String) -> Material:
 		m.subsurf_scatter_enabled = true
 		m.subsurf_scatter_skin_mode = true
 		m.subsurf_scatter_strength = 0.35
+		_materialien[schl] = m
+	return _materialien[schl]
+
+
+## Kleidungssätze (werkzeuge/persona_kleidung.py): kittel, kleid, schmied, koch, magd, wache, wache_frau, moench
+static func kleidungs_saetze() -> Array:
+	var saetze := {}
+	for n: String in _kleidung:
+		saetze[_kleidung[n]["satz"]] = true
+	return saetze.keys()
+
+
+## Stücke eines Satzes (Namen für baue(…, anhaenge_)), samt ferner Fassungen (<Teil>_fern)
+static func kleidung(satz: String) -> Array:
+	var aus := []
+	if bereit():
+		for n: String in _kleidung:
+			if String(_kleidung[n]["satz"]) == satz:
+				aus.append(n)
+	return aus
+
+
+static func kleidungs_material(name_: String) -> Material:
+	var schl := "kleidung:" + name_
+	if not _materialien.has(schl):
+		var info: Dictionary = _kleidung.get(name_, {})
+		var m := StandardMaterial3D.new()
+		m.resource_name = String(info.get("material", "Kleidung"))
+		var f: Array = info.get("farbe", [1, 1, 1, 1])
+		m.albedo_color = Color(f[0], f[1], f[2], f[3]).linear_to_srgb()   # glTF-Farbfaktoren sind linear
+		if String(info.get("textur", "")) != "":
+			m.albedo_texture = load(info["textur"])
+		if String(info.get("normal", "")) != "":
+			m.normal_enabled = true
+			m.normal_texture = load(info["normal"])
+		if String(info.get("rau_textur", "")) != "":
+			m.roughness_texture = load(info["rau_textur"])
+			m.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
+		m.roughness = float(info.get("rauheit", 0.9))
+		m.metallic = float(info.get("metall", 0.0))
+		if String(info.get("alpha", "OPAQUE")) == "MASK":
+			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+			m.alpha_scissor_threshold = 0.4
+		if bool(info.get("beidseitig", false)):
+			m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		if bool(info.get("verschleiss", false)):
+			m.vertex_color_use_as_albedo = true      # Abnutzung und Schmutz (werkzeuge/mensch_bauen.py, verschleiss)
 		_materialien[schl] = m
 	return _materialien[schl]
 
@@ -178,13 +231,37 @@ static func baue(makro_: Dictionary, ziele: Dictionary = {}, haut: Material = nu
 	koerper.material_override = haut if haut != null else haut_material(haut_fuer(makro_))
 	skelett.add_child(koerper)
 	koerper.skeleton = NodePath("..")
+	# Anhänge: Zusatzknochen (Ketten für Rock, Schürzen, Umhang) ins Skelett, je Stück eine Bindung nach Namen
+	var ruhe_welt := {}
+	var bind_welt := {}
+	for k: Dictionary in knochen:
+		ruhe_welt[k["name"]] = k["ruhe"]
+		bind_welt[k["name"]] = k["bind"]
 	var anh: Dictionary = e.get("anhaenge", {})
 	for n: String in anh:
+		for z: Dictionary in (anh[n]["zusatz"] as Array):
+			if skelett.find_bone(z["name"]) >= 0:
+				continue
+			var i := skelett.add_bone(z["name"])
+			var el := skelett.find_bone(z["eltern"])
+			var ruhe: Transform3D = z["ruhe"]
+			if el >= 0:
+				skelett.set_bone_parent(i, el)
+				ruhe = (ruhe_welt[z["eltern"]] as Transform3D).affine_inverse() * ruhe
+			skelett.set_bone_rest(i, ruhe)
+			skelett.set_bone_pose(i, ruhe)
+			ruhe_welt[z["name"]] = z["ruhe"]
+			bind_welt[z["name"]] = z["bind"]
+	for n: String in anh:
 		var mi := MeshInstance3D.new()
-		mi.name = n.replace("/", "_")
-		mi.mesh = anh[n]
-		mi.skin = skin
-		mi.material_override = anhang_material(n, augenfarbe)
+		mi.name = n.get_file() if n.begins_with("kleidung/") else n.replace("/", "_")
+		mi.mesh = anh[n]["mesh"]
+		var namen: PackedStringArray = anh[n]["knochen_namen"]
+		var s_ := Skin.new()
+		for kn in namen:
+			s_.add_named_bind(kn, (bind_welt.get(kn, Transform3D()) as Transform3D).affine_inverse())
+		mi.skin = s_
+		mi.material_override = kleidungs_material(n) if n.begins_with("kleidung/") else anhang_material(n, augenfarbe)
 		skelett.add_child(mi)
 		mi.skeleton = NodePath("..")
 	modell.scale = Vector3.ONE * float(e["figur_skala"])
