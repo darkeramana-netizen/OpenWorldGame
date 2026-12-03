@@ -24,7 +24,10 @@ from persona_kleidung import Flaeche, MASSE  # noqa: E402
 
 REPO = Path(__file__).resolve().parent.parent
 ZIEL = REPO / "modelle" / "figuren" / "persona"
-SPALTEN, REIHEN = 8, 2
+# Atlas (werkzeuge/haar_atlas.py): 8 Spalten; Reihen (Anfang, Höhe als Anteil der Texturhöhe): 0 lang, 1 kurz,
+# 2 kraus (Bart)
+SPALTEN = 8
+REIHEN = ((0.0, 0.5), (0.5, 0.25), (0.75, 0.25))
 # Lagen: (Abstand über der Haarform in m, Breite in m (von, bis), Atlas-Spalten, Anteil der Leithaare, Drehung, Abstehen)
 LAGEN = [
     (0.0015, (0.026, 0.038), (0, 1, 2), 1.0, 0.0, 0.0),
@@ -314,7 +317,8 @@ HUB = (0.0, 0.003, 0.005)
 
 
 def karten_einer_frisur(PH, tri_h, leit, nor_fl, zufall, lagen=None, vorlauf=0.012, spitze=0.35, woelbung=0.0,
-                        hub=(0.0, 0.0, 0.0), zuordnung=None, breite_faktor=1.0, stellen=None, dichte=None):
+                        hub=(0.0, 0.0, 0.0), zuordnung=None, breite_faktor=1.0, stellen=None, dichte=None,
+                        reihe_kurz=1):
     """Karten entlang der Leithaare: Ecken, Normalen, UV, Dreiecke, je Ecke (Leithaar, Stelle 0–1).
     spitze: um diesen Anteil wird die Karte zur Spitze schmaler (Bart stärker: kurze Karten wirken sonst eckig).
     woelbung: Querschnitt gewölbt (Mitte um diesen Anteil der Breite angehoben, drei Ecken je Glied) wie ein Büschel;
@@ -323,6 +327,7 @@ def karten_einer_frisur(PH, tri_h, leit, nor_fl, zufall, lagen=None, vorlauf=0.0
     Kartenbreite (schmaler, wenn Füllsträhnen die Fläche mit decken); stellen: je Linie und Punkt die Stelle auf dem
     Leithaar (für die Physik; sonst die Stelle auf der Linie selbst); dichte: Punkt → 0 … 1, Wurzeldichte am Haaransatz:
     Karten mit Wurzeln vor der Haargrenze sind schmaler, haben keinen Vorlauf und laufen an der Wurzel weich ein.
+    reihe_kurz: Atlasreihe für Karten unter 7 cm (1 kurz, 2 kraus für den Bart).
     Die Zahl der Karten steht danach in karten_einer_frisur.zahl."""
     karten_einer_frisur.zahl = 0
     from scipy.spatial import cKDTree
@@ -368,7 +373,7 @@ def karten_einer_frisur(PH, tri_h, leit, nor_fl, zufall, lagen=None, vorlauf=0.0
             stelle = np.interp(ziele, s_, st)          # Stelle auf dem Leithaar je Glied (Physik)
             breite = zufall.uniform(b0, b1) * (0.8 if laenge < 0.06 else 1.0) * breite_faktor * (0.55 + 0.45 * g0)
             spalte = zufall.choice(spalten)
-            reihe = 1 if laenge < 0.07 else 0
+            reihe = reihe_kurz if laenge < 0.07 else 0
             # Im Atlas beginnen die Haare gestaffelt (bis 14 % der Kartenlänge): bei langen Karten so viel davon
             # überspringen, dass die Staffelung etwa 1,5 cm lang bleibt (sonst bis 9 cm fast durchsichtig: kahler Scheitel)
             v0 = max(0.0, 0.14 - 0.015 / laenge) if reihe == 0 else 0.0
@@ -394,8 +399,8 @@ def karten_einer_frisur(PH, tri_h, leit, nor_fl, zufall, lagen=None, vorlauf=0.0
                 for sgn, u in spalten_u:
                     P.append(p + quer_d * halb * sgn + n * (breite * woelbung * (1 - sgn * sgn)))
                     N.append(n)
-                    # kurze Karten (zweite Reihe des Atlas) haben Strähnen nur auf gut 60 % der Länge: nur diesen Teil
-                    UV.append(((spalte + 0.02 + 0.96 * u) / SPALTEN, (reihe + 0.005 + v0 + ((0.62 if reihe == 1 else 0.99) - v0) * t) / REIHEN))
+                    r0, rh = REIHEN[reihe]
+                    UV.append(((spalte + 0.02 + 0.96 * u) / SPALTEN, r0 + rh * (0.005 + v0 + (0.99 - v0) * t)))
                     LH.append((h, float(stelle[k]), lage))
             for k in range(GLIEDER):
                 for q in range(je - 1):
@@ -629,7 +634,8 @@ def main():
                 p = q + (p - q) - nn * np.dot(p - q, nn) + nn * 0.001
                 linie.append(p.copy())
             leit_b.append(np.array(linie))
-        P, N, UV, T, LH = karten_einer_frisur(V[koerper_ids], None, leit_b, nor_body[koerper_ids], zufall, BART_LAGEN, 0.003, 0.7)
+        P, N, UV, T, LH = karten_einer_frisur(V[koerper_ids], None, leit_b, nor_body[koerper_ids], zufall, BART_LAGEN, 0.003, 0.7,
+                                              reihe_kurz=2)
         bindung = [flaeche.binde(p) for p in P]
         schl = f"bartkarten/{art}"
         stuecke.append((schl, P, N, UV, T, bindung, LH))

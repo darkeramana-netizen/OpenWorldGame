@@ -33,7 +33,9 @@ void fragment() {
 	vec4 d = texture(daten_tex, UV);
 	// innere Lagen liegen im Schatten der äußeren (Lage 0 innen … 1 außen)
 	float lage_schatten = mix(wurzel_dunkel, 1.0, lage);
-	vec3 ton = haarfarbe * mix(0.85, 1.12, d.a);
+	// je Haar (Atlas A) etwas heller oder dunkler und leicht im Ton verschoben (echtes Haar ist nie einfarbig)
+	vec3 ton = haarfarbe * mix(0.85, 1.12, d.a)
+		* vec3(1.0, mix(0.97, 1.02, fract(d.a * 7.13)), mix(0.93, 1.05, fract(d.a * 3.71)));
 	// Strähnen im Großen: jedes Leithaar mit seinen Karten etwas heller oder dunkler, leicht im Ton
 	// verschoben; so zerfällt das Haar in Strähnen statt einer gleichmäßig gestrichenen Fläche
 	float gruppe = fract(sin(floor(leithaar + 0.5) * 12.9898) * 43758.5453);

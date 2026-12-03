@@ -84,6 +84,7 @@ func _lauf() -> void:
 			if wind == Vector3.ZERO:
 				_pruefe_leithaar_daten(sk)
 				_pruefe_haaransatz()
+				_pruefe_atlas(sk)
 			var haar := Figur.haar_karten_einrichten(sk)
 			pruefe(haar != null, "Haarkarten in Bewegung eingerichtet (Wind %.0f m/s)" % wind.length())
 			if haar == null:
@@ -195,6 +196,43 @@ func _pruefe_haaransatz() -> void:
 	pruefe(haut != null and haut.visible and aus > 50 and voll > aus,
 		"Haarform läuft am Haaransatz aus (%d Ecken aus, %d voll), Kopfhaut darunter" % [aus, voll])
 	k.free()
+
+
+# Strähnenatlas (werkzeuge/haar_atlas.py, PERSONA 2.4): drei Reihen (lang, kurz, kraus) zu je 8 Kartenarten, jede
+# Karte mit Haaren; Mipmaps (sonst flimmern die feinen Haare in der Ferne); Bartkarten nutzen die krause Reihe
+func _pruefe_atlas(sk: Skeleton3D) -> void:
+	var pfad := "res://modelle/figuren/persona/haar/haar_farbe.png"
+	var bild := Image.load_from_file(ProjectSettings.globalize_path(pfad))
+	var leer := []
+	if bild != null:
+		var reihen := [[0.0, 0.5], [0.5, 0.25], [0.75, 0.25]]
+		for r in reihen.size():
+			for sp in 8:
+				var summe := 0.0
+				for iy in 48:
+					for ix in 24:
+						var x := int((sp + (ix + 0.5) / 24.0) * bild.get_width() / 8.0)
+						var y := int((reihen[r][0] + reihen[r][1] * (iy + 0.5) / 48.0) * bild.get_height())
+						summe += bild.get_pixel(x, y).a
+				if summe / (48.0 * 24.0) < 0.015:
+					leer.append("%d/%d" % [r, sp])
+	pruefe(bild != null and bild.get_width() == 4096 and bild.get_height() == 4096 and leer.is_empty(),
+		"Strähnenatlas 4096 × 4096, alle 24 Karten mit Haaren (leer: %s)" % [leer])
+	var mip := true
+	for name in ["haar_farbe", "haar_daten"]:
+		var cfg := ConfigFile.new()
+		mip = mip and cfg.load("res://modelle/figuren/persona/haar/%s.png.import" % name) == OK \
+			and bool(cfg.get_value("params", "mipmaps/generate", false))
+	pruefe(mip, "Strähnenatlas mit Mipmaps importiert")
+	var bart := sk.get_node_or_null("Bartkarten_vollbart") as MeshInstance3D
+	var kraus := 0
+	var alle := 0
+	if bart != null:
+		var uv: PackedVector2Array = (bart.mesh as ArrayMesh).surface_get_arrays(0)[Mesh.ARRAY_TEX_UV]
+		alle = uv.size()
+		for u in uv:
+			kraus += 1 if u.y >= 0.75 else 0
+	pruefe(alle > 0 and kraus > alle * 0.95, "Bartkarten aus der krausen Atlasreihe (%d von %d Ecken)" % [kraus, alle])
 
 
 func _ende() -> void:
