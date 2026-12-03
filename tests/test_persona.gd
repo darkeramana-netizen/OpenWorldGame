@@ -60,13 +60,50 @@ func _lauf() -> void:
 	var mit := ["augen/augen", "haare/short02", "brauen/eyebrow001"]
 	var k1 := PersonaBau.baue({"geschlecht": 1.0}, {}, null, mit)
 	var k2 := PersonaBau.baue({"geschlecht": 1.0}, PersonaBau.ziele_aus_reglern({"head-scale-horiz-decr|incr": 1.0}), null, mit)
-	var h1: MeshInstance3D = k1.get_node("Armature/Skeleton3D/haare_short02")
-	var h2: MeshInstance3D = k2.get_node("Armature/Skeleton3D/haare_short02")
-	pruefe(h1 != null and h1.skin != null and k1.get_node_or_null("Armature/Skeleton3D/augen_augen") != null, "Haar, Augen und Brauen am Skelett")
+	var h1: MeshInstance3D = k1.get_node("Armature/Skeleton3D/Haare_short02")
+	var h2: MeshInstance3D = k2.get_node("Armature/Skeleton3D/Haare_short02")
+	pruefe(h1 != null and h1.skin != null and k1.get_node_or_null("Armature/Skeleton3D/Augen_augen") != null, "Haar, Augen und Brauen am Skelett")
 	var breite := func(m: MeshInstance3D) -> float: return (m.mesh as ArrayMesh).get_aabb().size.x
 	pruefe(breite.call(h2) > breite.call(h1) + 0.005, "Breiterer Kopf: das Haar wird mit breiter (%.1f → %.1f cm)" % [breite.call(h1) * 100.0, breite.call(h2) * 100.0])
 	k1.free()
 	k2.free()
+	# Haar- und Bartkarten (Stufe 3): da, mit Leithaar und Stelle je Ecke; nah weht das Haar im Wind
+	pruefe(PersonaBau.haarkarten("haare/long01") != "" and PersonaBau.bartkarten("voll") != "" and PersonaBau.bartkarten("kurz") != "",
+		"Haarkarten zu den Frisuren, Bartkarten voll und kurz")
+	if ClassDB.class_exists("HaarStraenge"):
+		var spitzen := []
+		var fehler := 0.0
+		var leit := 0
+		for wind in [Vector3.ZERO, Vector3(9, 0, 0)]:
+			var k := PersonaBau.baue({"geschlecht": 0.0}, {}, null, ["haare/long01", "haarkarten/long01", "bartkarten/voll", "bartschatten/haut"])
+			root.add_child(k)
+			var sk: Skeleton3D = k.get_node("Armature/Skeleton3D")
+			var bart := sk.get_node_or_null("Bartkarten_vollbart") as MeshInstance3D
+			if wind == Vector3.ZERO:
+				pruefe(bart != null and bart.visible and sk.get_node_or_null("Bartschatten_haut") != null, "Bartkarten und Bartschatten am Skelett")
+			var haar := Figur.haar_karten_einrichten(sk)
+			pruefe(haar != null, "Haarkarten in Bewegung eingerichtet (Wind %.0f m/s)" % wind.length())
+			if haar == null:
+				k.free()
+				continue
+			leit = haar.leit_anzahl()
+			haar.set("wind", wind)
+			for i in 90:
+				await process_frame
+			var l: PackedVector3Array = haar.leithaare()
+			var m := Vector3.ZERO
+			for i in range(Figur.KARTEN_PUNKTE - 1, l.size(), Figur.KARTEN_PUNKTE):
+				m += l[i]
+			spitzen.append(m / (l.size() / Figur.KARTEN_PUNKTE))
+			fehler = maxf(fehler, haar.laengenfehler())
+			var mat := haar.get("ziel") as ShaderMaterial
+			pruefe(mat != null and mat.get_shader_parameter("leit_versatz") is Texture2D and int(mat.get_shader_parameter("leit_punkte")) == Figur.KARTEN_PUNKTE,
+				"Versatz der Leithaare geht an das Material der Karten")
+			k.free()
+		if spitzen.size() == 2:
+			var weg: float = (spitzen[1] - spitzen[0]).x
+			pruefe(leit > 200 and weg > 0.02 and fehler < 0.01,
+				"Wind 9 m/s: Spitzen im Mittel %.1f cm mit dem Wind (%d Leithaare aus den Karten, Längenfehler %.1f mm)" % [weg * 100.0, leit, fehler * 1000.0])
 	# Animation: die Hand bewegt sich gegenüber der Ruhehaltung
 	root.add_child(mann)
 	var an := AnimationPlayer.new()

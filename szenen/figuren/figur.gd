@@ -681,6 +681,8 @@ func _baue_mensch_fertig(w: bool, pfad: String, modell: Node3D, persona: bool) -
 				k.visible = false
 	elif not persona:
 		_straehnen(skelett, pfad.get_base_dir())
+	if persona and _straehnen_modul():
+		_karten_skelett = skelett          # Haarkarten in Bewegung, erst nah (_haar_karten_umschalten)
 	if not persona:
 		_bart_straehnen(skelett, pfad.get_base_dir())
 	_blick_einrichten(skelett)
@@ -749,18 +751,28 @@ func persona_werte(w: bool) -> Dictionary:
 		"wimpern/eyelashes%02d" % ((z.randi() % 3 + 2) if w else (z.randi() % 2 + 1))]
 	if frisur != 4:
 		var liste: Array = PERSONA_FRISUREN_W if w else PERSONA_FRISUREN_M
-		anhaenge.append(liste[z.randi() % liste.size()])
+		var f: String = liste[z.randi() % liste.size()]
+		anhaenge.append(f)
+		if PersonaBau.haarkarten(f) != "":           # Strähnenkarten über der Haarform (Stufe 3)
+			anhaenge.append(PersonaBau.haarkarten(f))
 	if bart and not w and float(makro["alter"]) > 17.0:
-		anhaenge += PersonaBau.kleidung("bart_voll" if z.randf() < 0.55 else "bart_kurz")
+		var art := "voll" if z.randf() < 0.55 else "kurz"
+		if PersonaBau.bartkarten(art) != "":
+			anhaenge += [PersonaBau.bartkarten(art), "bartschatten/haut"]
+		else:
+			anhaenge += PersonaBau.kleidung("bart_" + art)
+	# Haarfarbe der Figur; ab etwa 45 Jahren ergraut sie allmählich
+	var grau := clampf((float(makro["alter"]) - 45.0) / 25.0, 0.0, 0.75) * z.randf_range(0.6, 1.0)
+	var haarfarbe := haar.lerp(Color(0.62, 0.6, 0.57), grau)
 	return {"makro": makro, "regler": PersonaBau.ziele_aus_reglern(regler), "anhaenge": anhaenge,
-		"augenfarbe": PERSONA_AUGEN[z.randi() % PERSONA_AUGEN.size()]}
+		"augenfarbe": PERSONA_AUGEN[z.randi() % PERSONA_AUGEN.size()], "haarfarbe": haarfarbe}
 
 
 func _persona_modell(w: bool) -> Node3D:
 	var werte := persona_werte(w)
 	var teile: Array = werte["anhaenge"]
 	teile += PersonaBau.kleidung(_persona_satz(w))
-	return PersonaBau.baue(werte["makro"], werte["regler"], null, teile, werte["augenfarbe"])
+	return PersonaBau.baue(werte["makro"], werte["regler"], null, teile, werte["augenfarbe"], werte["haarfarbe"])
 
 
 ## Stoff, der schwingt (realistische Menschen): Der Rock hängt an Knochenketten rock_<Kette>_<Glied>
@@ -1057,6 +1069,115 @@ func _bart_straehnen(skelett: Skeleton3D, ordner: String) -> void:
 		if k is MeshInstance3D and String(k.name).begins_with("Bart") and String(k.name) != "Bartstraehnen":
 			(k as MeshInstance3D).visibility_range_begin = STRAEHNEN_BIS - 1.0
 			(k as MeshInstance3D).visibility_range_begin_margin = 2.0
+
+
+## Haarkarten in Bewegung (Figurenbaukasten, Stufe 3): Nah rechnet das Engine-Modul (HaarStraenge) Leithaare, die es
+## aus den Karten selbst ableitet (je Ecke Leithaar und Stelle in der Eckfarbe), mit Schwerkraft, Trägheit, Wind und
+## Zusammenstößen mit Kopf, Hals und Schultern; der Shader der Karten (haar_karten.gdshader) verschiebt jede Ecke mit
+## ihrem Leithaar. Eingerichtet wird erst, wenn die Figur zum ersten Mal nah kommt (höchstens zwei je Bild); fern
+## ruht die Rechnung und die Karten stehen still. Bärte sind steif und bleiben ohne Rechnung.
+const KARTEN_NAH := 10.0
+const KARTEN_PUNKTE := 8                  # Punkte je Leithaar
+const KARTEN_EINRICHTEN_JE_BILD := 2
+static var _karten_einrichtungen := {"bild": -1, "anzahl": 0}
+var _karten_skelett: Skeleton3D = null
+var _karten_haar: Node = null
+var _karten_mat: ShaderMaterial = null
+var _karten_nah := false
+
+
+static func _straehnen_modul() -> bool:
+	return ClassDB.class_exists("HaarStraenge") and OS.get_environment("HAAR_AUS") == ""
+
+
+func _haar_karten_umschalten(d: float) -> void:
+	var nah := d < (KARTEN_NAH + 2.0 if _karten_nah else KARTEN_NAH)
+	if nah == _karten_nah:
+		return
+	if nah and _karten_haar == null:
+		var bild := Engine.get_process_frames()
+		if _karten_einrichtungen["bild"] != bild:
+			_karten_einrichtungen["bild"] = bild
+			_karten_einrichtungen["anzahl"] = 0
+		if _karten_einrichtungen["anzahl"] >= KARTEN_EINRICHTEN_JE_BILD:
+			return
+		_karten_einrichtungen["anzahl"] += 1
+		_karten_haar = haar_karten_einrichten(_karten_skelett)
+		if _karten_haar == null:
+			_karten_skelett = null       # keine (sichtbaren) Haarkarten: nichts zu rechnen
+			return
+		_karten_mat = _karten_haar.get("ziel")
+	_karten_nah = nah
+	_karten_haar.set("rechnen", nah)
+	_karten_mat.set_shader_parameter("physik", 1.0 if nah else 0.0)
+	if nah:
+		_karten_haar.call("zuruecksetzen")
+
+
+## Richtet die Rechnung für die sichtbaren Haarkarten am Skelett ein; gibt den HaarStraenge-Knoten zurück (oder null)
+static func haar_karten_einrichten(skelett: Skeleton3D) -> Node:
+	var karten: MeshInstance3D = null
+	for k in skelett.get_children():
+		if k is MeshInstance3D and String(k.name).begins_with("Haarkarten") and (k as MeshInstance3D).visible:
+			karten = k
+			break
+	if karten == null or karten.skin == null or not _straehnen_modul():
+		return null
+	var bind := Transform3D()
+	for i in karten.skin.get_bind_count():
+		if karten.skin.get_bind_name(i) == &"Head":
+			bind = karten.skin.get_bind_pose(i)
+	var punkte: PackedVector3Array = ClassDB.class_call_static(&"HaarStraenge", &"leithaare_aus_karten", karten.mesh, bind,
+		KARTEN_PUNKTE)
+	if punkte.is_empty():
+		return null
+	# Kopfkugel aus den Wurzeln (im Raum des Körpers, y oben): Mitte zwischen den äußersten Wurzeln, eine halbe
+	# Kopfbreite unter der höchsten; dann in den Raum des Kopfknochens
+	var unten := Vector3.INF
+	var oben := -Vector3.INF
+	var zurueck := bind.affine_inverse()
+	for i in range(0, punkte.size(), KARTEN_PUNKTE):
+		unten = unten.min(zurueck * punkte[i])
+		oben = oben.max(zurueck * punkte[i])
+	var r := (oben.x - unten.x) * 0.5
+	var mitte := bind * Vector3((oben.x + unten.x) * 0.5, oben.y - r, (oben.z + unten.z) * 0.5)
+	# Halbmesser: knapp unter dem kleinsten Abstand eines Leithaarpunkts (in Ruhe liegt keiner in der Kugel, sonst
+	# drückte sie Strähnen vom Kopf ab)
+	for q in punkte:
+		r = minf(r, q.distance_to(mitte))
+	var lang := karten.mesh.get_aabb().size.y > 0.32
+	var haar: Node = ClassDB.instantiate("HaarStraenge")
+	haar.name = "Kartenphysik"
+	skelett.add_child(haar)
+	# langes Haar hält seine Form an der Wurzel und weht zur Spitze, kurzes bewegt sich nur wenig
+	var werte := {"form_wurzel": 0.6, "form_spitze": 0.12, "biegung": 0.4} if not lang else \
+		{"form_wurzel": 0.4, "form_spitze": 0.04, "biegung": 0.2}
+	if not haar.aufbauen(skelett, "Head", punkte, KARTEN_PUNKTE, werte):
+		haar.free()
+		return null
+	haar.setze_kopfkugel(mitte, r * 0.95 - 0.004)    # (abzüglich des Abstands, den die Haare halten)
+	# Hals, Schultern, Rücken: ebenso nie so dick, dass ein Leithaar in Ruhe darin läge (Haar im Nacken)
+	var im_koerper := PackedVector3Array()
+	for q in punkte:
+		im_koerper.append(zurueck * q)
+	for k: Array in [["neck_01", "Head", 0.055], ["clavicle_l", "upperarm_l", 0.065], ["clavicle_r", "upperarm_r", 0.065],
+			["spine_03", "neck_01", 0.1]]:
+		var ka := skelett.find_bone(k[0])
+		var kb := skelett.find_bone(k[1])
+		if ka < 0 or kb < 0:
+			continue
+		var a := skelett.get_bone_global_rest(ka).origin
+		var b := skelett.get_bone_global_rest(kb).origin
+		var dicke: float = k[2]
+		for q in im_koerper:
+			dicke = minf(dicke, q.distance_to(Geometry3D.get_closest_point_to_segment(q, a, b)) * 0.95 - 0.004)
+		if dicke > 0.01:
+			haar.kapsel(k[0], k[1], dicke)
+	# eigenes Material je Figur (der Versatz ist je Figur anders)
+	var mat := (karten.get_active_material(0) as ShaderMaterial).duplicate() as ShaderMaterial
+	karten.set_surface_override_material(0, mat)
+	haar.set("ziel", mat)
+	return haar
 
 
 ## Strähnenhaar ist noch in Arbeit (nicht freigegeben): nur mit HAAR_AN=1
@@ -1717,7 +1838,7 @@ func _faerbe_modell() -> void:
 				ton = klar.call(HOSEN[(absi(hash(_name_text)) / 3) % HOSEN.size()], 1.4)
 			elif mat_name == "Leder" and kordel_farbe.a > 0.0 and "Guertel" in name_:
 				ton = klar.call(kordel_farbe, 1.6)
-			elif mat_name in ["Haut", "Augen", "Brauen", "Wimpern", "Leder", "Schuhleder", "Haare", "Lederbahn", "Bart", "Kettenhemd", "Flicken", "Haarkarten", "Bartkarten"]:
+			elif mat_name in ["Haut", "Augen", "Brauen", "Wimpern", "Leder", "Schuhleder", "Haare", "Lederbahn", "Bart", "Kettenhemd", "Flicken", "Haarkarten", "Bartkarten", "Haarunterlage", "Bartschatten"]:
 				continue
 			elif "Eye" in mat_name:
 				continue
@@ -1743,6 +1864,8 @@ func _spiele_animation(delta: float) -> void:
 		var d := kamera.global_position.distance_to(global_position)
 		if _stoff_skelett != null:
 			_stoff_umschalten(d)
+		if _karten_skelett != null:
+			_haar_karten_umschalten(d)
 		if _stoff != null and not _stoff_nah:
 			_stoff.active = d < 30.0      # schwingender Stoff nur nah
 		if _pulse != null:
@@ -1762,6 +1885,8 @@ func _spiele_animation(delta: float) -> void:
 		var schritt := _anim_rest
 		_anim.advance(_anim_rest)
 		_anim_rest = 0.0
+		if _karten_nah:
+			_karten_haar.set("wind", _stoff_luft())
 		if _stoff_nah:
 			# Wind am Ort (EDEN) mit Böen je Figur; gerechnet wird am Ende des Bildes für alle Figuren gemeinsam,
 			# verteilt auf alle Kerne (StoffTakt)

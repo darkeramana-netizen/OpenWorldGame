@@ -49,9 +49,11 @@ def neutraler_kopf(mh):
     return vv, flaechen, koerper_ids, um, s, um(mb.mh_ort("Head", J)), um(mb.mh_ort("neck_01", J))
 
 
-def flussfeld(PH, tri_h, pvt, pf, kopf_mitte):
+def flussfeld(PH, tri_h, pvt, pf, kopf_mitte, deckung=None):
     """Gekämmte Richtung je Dreieck der Haarform: die Strähnen der MakeHuman-Textur laufen im Bild von oben nach unten
-    (zum Haaransatz), also ist die Richtung die Ableitung der Lage nach der Bildhöhe. Über Nachbarn geglättet."""
+    (zum Haaransatz), also ist die Richtung die Ableitung der Lage nach der Bildhöhe. Über Nachbarn geglättet.
+    deckung (Alpha der Textur, Bild): Dreiecke, wo die Textur kaum deckt (lose Flächen, die nur mit der Textur wie Haar
+    aussehen), zählen nicht zur Haarform."""
     from scipy.spatial import cKDTree
     uv_tri = []
     for _, ecken, uvs in pf:
@@ -74,6 +76,16 @@ def flussfeld(PH, tri_h, pvt, pf, kopf_mitte):
     n[np.einsum("ij,ij->i", n, mitte - kopf_mitte) < 0] *= -1
     fluss -= n * np.einsum("ij,ij->i", fluss, n)[:, None]
     fluss /= (np.linalg.norm(fluss, axis=1)[:, None] + 1e-12)
+    if deckung is not None:
+        hoehe, breite = deckung.shape
+        werte = []
+        for g in ((1 / 3, 1 / 3, 1 / 3), (0.6, 0.2, 0.2), (0.2, 0.6, 0.2), (0.2, 0.2, 0.6)):
+            uv = ta * g[0] + tb * g[1] + tc * g[2]
+            px = np.clip((uv[:, 0] % 1.0) * breite, 0, breite - 1).astype(int)
+            py = np.clip((1.0 - uv[:, 1] % 1.0) * hoehe, 0, hoehe - 1).astype(int)
+            werte.append(deckung[py, px])
+        gut = np.mean(werte, axis=0) > 0.3
+        mitte, n, fluss = mitte[gut], n[gut], fluss[gut]
     baum = cKDTree(mitte)
     for _ in range(3):           # glätten (die Textur hat Wirbel und Locken)
         _, nb = baum.query(mitte, k=8)
@@ -83,11 +95,12 @@ def flussfeld(PH, tri_h, pvt, pf, kopf_mitte):
     return mitte, n, fluss, baum
 
 
-def wachse(PH, tri_h, pvt, pf, Vk, tri_k, kopf_mitte, gesicht, anzahl, lang, zufall_np):
+def wachse(PH, tri_h, pvt, pf, Vk, tri_k, kopf_mitte, gesicht, anzahl, lang, zufall_np, deckung=None, unten=None):
     """Leithaare: Wurzeln auf der Kopfhaut unter der Haarform, Wuchs in der gekämmten Richtung (flussfeld) knapp
-    über der Haarform, bis sie endet; nie in das Gesicht (gesicht: Punkt → True, wenn gesperrt)."""
+    über der Haarform, bis sie endet; nie in das Gesicht (gesicht: Punkt → True, wenn gesperrt); unten: Höhe, bei der
+    die Haare enden (Zopf: das Haar ist ab dem Nacken geflochten, das zeigt die Haarform selbst)."""
     from scipy.spatial import cKDTree
-    mitte, n_tri, fluss, baum = flussfeld(PH, tri_h, pvt, pf, kopf_mitte)
+    mitte, n_tri, fluss, baum = flussfeld(PH, tri_h, pvt, pf, kopf_mitte, deckung)
     baum_h = cKDTree(PH)
     nor_k = mb._ecken_normalen(Vk, tri_k, kopf_mitte)
     d, j = baum_h.query(Vk)
@@ -119,7 +132,7 @@ def wachse(PH, tri_h, pvt, pf, Vk, tri_k, kopf_mitte, gesicht, anzahl, lang, zuf
             gq = 1.0 / (dq + 1e-4)
             m_ = (mitte[kq] * gq[:, None]).sum(0) / gq.sum()
             seitlich = (q - m_) - nn * np.dot(q - m_, nn)
-            if dq[0] > 0.02 or np.linalg.norm(seitlich) > 0.015 or gesicht(q):
+            if dq[0] > 0.02 or np.linalg.norm(seitlich) > 0.015 or gesicht(q) or (unten is not None and q[1] < unten):
                 break
             q = m_ + seitlich + nn * 0.0015
             gelaufen += float(np.linalg.norm(q - p))
@@ -222,8 +235,12 @@ def main():
         lang = d.name.startswith(("long", "braid", "ponytail", "bob", "afro"))
         zufall = random.Random(zlib.crc32(d.name.encode()))
         zufall_np = np.random.default_rng(zufall.randrange(1 << 30))
+        from PIL import Image
+        hm_h = mb.lies_material(d / f"{d.name}.mhmat")
+        tex = d / hm_h.get("diffuseTexture", f"{d.name}_diffuse.png")
+        deckung = np.asarray(Image.open(tex).convert("RGBA"), np.float32)[:, :, 3] / 255.0 if tex.exists() else None
         leit = wachse(PH, tri_h, np.asarray(pvt), pf, V[kopf_ids], tri_k, kopf_mitte, gesicht, 380 if lang else 420,
-                      lang, zufall_np)
+                      lang, zufall_np, deckung, unten=float(kopf_gelenk[1]) if d.name.startswith("braid") else None)
         nor_h = mb._ecken_normalen(PH, tri_h, kopf_mitte)
         P, N, UV, T, LH = karten_einer_frisur(PH, tri_h, leit, nor_h, zufall)
         bindung = [flaeche.binde(p) for p in P]

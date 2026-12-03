@@ -15,6 +15,7 @@ static var _materialien: Dictionary = {}
 static var _kleidung: Dictionary = {}
 static var _haar: Dictionary = {}
 const HAAR_SHADER := preload("res://szenen/figuren/haar_karten.gdshader")
+const UNTERLAGE_SHADER := preload("res://szenen/figuren/haar_unterlage.gdshader")
 
 
 static func bereit() -> bool:
@@ -201,16 +202,31 @@ static func haar_unterlage(frisur: String, farbe: Color) -> Material:
 	var schl := "unterlage:" + frisur + ":" + farbe.to_html()
 	if not _materialien.has(schl):
 		var basis := anhang_material(frisur) as StandardMaterial3D
-		var m: StandardMaterial3D = basis.duplicate()
+		var m := ShaderMaterial.new()
 		m.resource_name = "Haarunterlage"
+		m.shader = UNTERLAGE_SHADER
 		# die Haartextur der Haarform bleibt (Strähnen, weicher Rand), in der Haarfarbe getönt und dunkler (sie liegt
-		# unter den Karten im Schatten); die Textur ist hell-mittelbraun, daher etwa verdoppelt
-		m.albedo_color = Color(farbe.r * 1.6, farbe.g * 1.6, farbe.b * 1.6) * 0.55
-		m.roughness = 0.95
-		m.metallic_specular = 0.15
-		# deckend bis weit in den weichen Rand (die Textur ist an der Naht der beiden Kopfhälften halb durchsichtig)
-		m.alpha_scissor_threshold = 0.06
-		m.alpha_antialiasing_mode = BaseMaterial3D.ALPHA_ANTIALIASING_OFF
+		# unter den Karten im Schatten); deckend bis weit in den weichen Rand (Schwelle 0,06: die Textur ist an der
+		# Naht der beiden Kopfhälften halb durchsichtig)
+		m.set_shader_parameter("textur", basis.albedo_texture)
+		m.set_shader_parameter("haarfarbe", farbe)
+		_materialien[schl] = m
+	return _materialien[schl]
+
+
+## Brauen in der Haarfarbe, etwas dunkler als das Kopfhaar (die Texturen von MakeHuman sind fast schwarz, im Mittel
+## etwa 0,045: die Farbe hebt sie auf den Ton des Haars)
+static func brauen_material(name_: String, haarfarbe: Color) -> Material:
+	var schl := "brauen:" + name_ + ":" + haarfarbe.to_html(false)
+	if not _materialien.has(schl):
+		var m := ShaderMaterial.new()
+		m.resource_name = "Brauen"
+		m.shader = UNTERLAGE_SHADER
+		m.set_shader_parameter("textur", (anhang_material(name_) as StandardMaterial3D).albedo_texture)
+		m.set_shader_parameter("haarfarbe", haarfarbe)
+		m.set_shader_parameter("mittel", 0.045)
+		m.set_shader_parameter("ton", 0.7)
+		m.set_shader_parameter("schwelle", 0.3)
 		_materialien[schl] = m
 	return _materialien[schl]
 
@@ -330,7 +346,11 @@ static func baue(makro_: Dictionary, ziele: Dictionary = {}, haut: Material = nu
 	var anh: Dictionary = e.get("anhaenge", {})
 	for n: String in anh:
 		var mi := MeshInstance3D.new()
-		mi.name = n.get_file() if n.begins_with("kleidung/") else n.replace("/", "_")
+		# Knotennamen: Kleidung nach dem Stück, sonst Art_Name mit großem Anfang ("Haare_short02", "Haarkarten_short02",
+		# "Bartkarten_vollbart"); Bärte mit "…bart", denn figur.gd blendet Knoten auf "_voll" aus (Quellen des Stoffs)
+		mi.name = n.get_file() if n.begins_with("kleidung/") else (n.left(1).to_upper() + n.substr(1).replace("/", "_"))
+		if n.begins_with("bartkarten/"):
+			mi.name = "Bartkarten_" + n.get_file() + "bart"
 		mi.mesh = anh[n]["mesh"]
 		mi.skin = skin
 		var mat: Material
@@ -342,6 +362,8 @@ static func baue(makro_: Dictionary, ziele: Dictionary = {}, haut: Material = nu
 			mat = bartschatten_material(0.85 if anhaenge_.has("bartkarten/voll") else 0.75, haarfarbe)
 		elif n.begins_with("haare/") and anhaenge_.has("haarkarten/" + n.get_file()):
 			mat = haar_unterlage(n, haarfarbe)
+		elif n.begins_with("brauen/"):
+			mat = brauen_material(n, haarfarbe)
 		else:
 			mat = anhang_material(n, augenfarbe)
 		(mi.mesh as ArrayMesh).surface_set_material(0, mat)

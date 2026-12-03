@@ -837,3 +837,26 @@ freigegeben; im Spiel nur mit `HAAR_AN=1`.
 
 Noch offen: Haar und Bart aus gebackenen Karten (Stufe 3), Haut (Stufe 4), Kleidung mit Schnitt und Stoffdicke
 (Stufe 5), Charaktereditor (Stufe 6).
+
+## PERSONA Stufe 3: Haar und Bart aus gebackenen Strähnenkarten, Haar im Wind (3.12.2026)
+
+- **Strähnenatlas** (`werkzeuge/haar_atlas.py`, selbst erzeugt, CC0): 8 × 2 Karten mit einzelnen gezeichneten Haaren
+  (dichte Büschel, Strähnen mit Lücken, lose Haare; zweite Reihe kurz und fein für Bart und kurzes Haar). Wurzeln
+  versetzt und Karten zu den Seiten ausgedünnt: keine geraden Kanten, die als Rechtecke auffallen.
+- **Karten** (`werkzeuge/haar_karten.py` → `haar.bin.gz`): je Frisur Leithaare auf der Kopfhaut, gewachsen in der
+  gekämmten Richtung der MakeHuman-Haarform (Ableitung der Textur), nur über deckenden Teilen der Haarform (lose
+  Flächen, die nur durch ihre Textur wie Haar aussehen, zählen nicht); beim Zopf enden sie am Nacken (der Zopf selbst
+  bleibt die Haarform). Drei Lagen Karten je Leithaar. Bart voll und kurz aus der Bartmaske der Haut, Schnurrbart
+  dichter, kurz und zur Seite; dazu ein **Bartschatten** (dünne Schicht über der Haut, Deckung je Ecke aus der
+  Bartmaske, Ton aus der Haarfarbe). Alles bindet wie die anderen Anhänge an die Form des Körpers.
+- **Darstellung**: `haar_karten.gdshader` (Haarfarbe, innere Lagen dunkler, weiche Kanten, Glanz entlang der Fasern);
+  die Haarform darunter als **Unterlage** (`haar_unterlage.gdshader`: matt in der Haarfarbe, ohne schwarzen Saum am
+  weichen Rand); Brauen in der Haarfarbe. Ab etwa 45 Jahren ergraut das Haar allmählich.
+- **Bewegung**: Jede Ecke einer Karte trägt ihr Leithaar und ihre Stelle darauf (Eckfarbe). Kommt eine Figur näher als
+  10 m, leitet das Engine-Modul (`HaarStraenge.leithaare_aus_karten`) daraus die Leithaare ab und rechnet sie
+  (Schwerkraft, Trägheit, Wind aus EDEN mit Böen je Figur, Zusammenstoß mit Kopf, Hals, Schultern und Rücken; die
+  Körper sind so bemessen, dass in Ruhe kein Leithaar darin liegt). Je Bild bekommt das Material der Karten den
+  Versatz jedes Leithaarpunkts (Textur `leit_versatz`), der Shader verschiebt die Ecken. Langes Haar weht (9 m/s:
+  Spitzen im Mittel gut 5 cm), kurzes bewegt sich wenig, Bärte bleiben steif. Höchstens zwei Figuren je Bild werden
+  eingerichtet; fern ruht die Rechnung.
+- **Test**: `tests/test_persona.gd` (19).

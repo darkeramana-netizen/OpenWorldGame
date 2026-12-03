@@ -444,6 +444,16 @@ Einzelheiten in `docs/technik-weg.md`.
   behalten (Speicher etwa 270 MB mehr).
 - Zum Vergleich mit den bisherigen festen Körpern: Umgebungsvariable `PERSONA_AUS=1`.
 
+## Haar und Bart aus Strähnenkarten (3.12.2026)
+
+- Alle Leute tragen jetzt Haar- und Bartkarten (Figurenbaukasten Stufe 3) statt der bisherigen Haarformen; Brauen in
+  der Haarfarbe, ältere Leute ergrauen. Nah (unter 10 m) bewegt sich das Haar mit Kopf und Wind.
+- Behoben dabei: Bart unsichtbar (Knoten auf „_voll“ wurden als Stoffquelle ausgeblendet), Bart weiß (Färben der
+  Tracht erfasste den Bartschatten), schwarzer Saum am Haaransatz, Haarkarten unter Hüten (Namen in Kleinschrift).
+- Bekannt: Beim Pferdeschwanz bleibt der feste Schweif der Haarform stehen, wenn die Karten im Wind wehen; das kurze
+  Haar oben wirkt nah noch etwas wollig; der Schnurrbart ist noch strichig.
+- Zur Prüfung: Gesichter nah (Markt, Burghof), Bärte, Haar im Wind (Sturm in EDEN), Leute mit Hut/Haube.
+
 ## Nächste Schritte
 
 1. Neuer Rundgang (Hoch und Episch) zur Bestätigung von M1–M3, M9, M11, M22, M25–M29.
