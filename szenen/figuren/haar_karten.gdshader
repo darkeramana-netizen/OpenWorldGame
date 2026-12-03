@@ -17,25 +17,10 @@ uniform float glanz = 0.16;
 uniform float anisotropie = 0.55;
 uniform float schwelle = 0.35;
 uniform float wurzel_dunkel = 0.78;
-uniform sampler2D leit_versatz : filter_nearest, repeat_disable;
-uniform int leit_punkte = 0;
-uniform float physik = 0.0;
+#include "res://szenen/figuren/haar_versatz.gdshaderinc"
 
 void vertex() {
-	if (physik > 0.0 && leit_punkte > 1) {
-		ivec2 groesse = textureSize(leit_versatz, 0);
-		int h = int(round(COLOR.g * 1000.0));
-		if (h >= 0 && h < groesse.y && groesse.x == leit_punkte) {
-			float s = clamp(COLOR.r, 0.0, 1.0) * float(leit_punkte - 1);
-			int k0 = min(int(floor(s)), leit_punkte - 2);
-			float f = s - float(k0);
-			vec3 d = mix(texelFetch(leit_versatz, ivec2(k0, h), 0).xyz, texelFetch(leit_versatz, ivec2(k0 + 1, h), 0).xyz, f);
-			// gegen kaputte Werte und Sprünge (sie würden das Bild aufhängen bzw. Karten durch die Welt ziehen)
-			if (!any(isnan(d)) && !any(isinf(d)) && length(d) < 1.0) {
-				VERTEX += (inverse(MODEL_MATRIX) * vec4(d, 0.0)).xyz * physik;
-			}
-		}
-	}
+	VERTEX += haar_versatz(COLOR, MODEL_MATRIX);
 }
 
 void fragment() {

@@ -756,9 +756,11 @@ func persona_werte(w: bool) -> Dictionary:
 	if frisur != 4:
 		var liste: Array = PERSONA_FRISUREN_W if w else PERSONA_FRISUREN_M
 		var f: String = liste[z.randi() % liste.size()]
-		anhaenge.append(f)
-		if PersonaBau.haarkarten(f) != "":           # Strähnenkarten über der Haarform (Stufe 3)
-			anhaenge.append(PersonaBau.haarkarten(f))
+		if PersonaBau.haarkarten(f) != "" and PersonaBau.haarform(f) != "":
+			# Strähnenkarten über der Haarform, die sich mit ihnen bewegt (Stufe 3)
+			anhaenge += [PersonaBau.haarform(f), PersonaBau.haarkarten(f)]
+		else:
+			anhaenge.append(f)
 	if bart and not w and float(makro["alter"]) > 17.0:
 		var art := "voll" if z.randf() < 0.55 else "kurz"
 		if PersonaBau.bartkarten(art) != "":
@@ -1118,6 +1120,8 @@ func _haar_karten_umschalten(d: float) -> void:
 	_karten_nah = nah
 	_karten_haar.set("rechnen", nah)
 	_karten_mat.set_shader_parameter("physik", 1.0 if nah else 0.0)
+	if _karten_haar.has_meta("form_material"):
+		(_karten_haar.get_meta("form_material") as ShaderMaterial).set_shader_parameter("physik", 1.0 if nah else 0.0)
 	if nah:
 		_karten_haar.call("zuruecksetzen")
 
@@ -1185,6 +1189,14 @@ static func haar_karten_einrichten(skelett: Skeleton3D) -> Node:
 	var mat := (karten.get_active_material(0) as ShaderMaterial).duplicate() as ShaderMaterial
 	karten.set_surface_override_material(0, mat)
 	haar.set("ziel", mat)
+	# die Haarform darunter folgt denselben Leithaaren (gleiche Textur, je Bild erneuert)
+	var form := skelett.get_node_or_null("Haarform_" + String(karten.name).trim_prefix("Haarkarten_")) as MeshInstance3D
+	if form != null and form.get_active_material(0) is ShaderMaterial:
+		var mat_f := (form.get_active_material(0) as ShaderMaterial).duplicate() as ShaderMaterial
+		form.set_surface_override_material(0, mat_f)
+		mat_f.set_shader_parameter("leit_versatz", haar.call("versatz_textur"))
+		mat_f.set_shader_parameter("leit_punkte", KARTEN_PUNKTE)
+		haar.set_meta("form_material", mat_f)
 	return haar
 
 

@@ -856,7 +856,8 @@ Noch offen: Haar und Bart aus gebackenen Karten (Stufe 3), Haut (Stufe 4), Kleid
   10 m, leitet das Engine-Modul (`HaarStraenge.leithaare_aus_karten`) daraus die Leithaare ab und rechnet sie
   (Schwerkraft, Trägheit, Wind aus EDEN mit Böen je Figur, Zusammenstoß mit Kopf, Hals, Schultern und Rücken; die
   Körper sind so bemessen, dass in Ruhe kein Leithaar darin liegt). Je Bild bekommt das Material der Karten den
-  Versatz jedes Leithaarpunkts (Textur `leit_versatz`), der Shader verschiebt die Ecken. Langes Haar weht (9 m/s:
+  Versatz jedes Leithaarpunkts (Textur `leit_versatz`, `haar_versatz.gdshaderinc`), der Shader verschiebt die Ecken;
+  die Haarform darunter (`haarform/<Frisur>`, je Ecke das nächste Leithaar) folgt derselben Textur. Langes Haar weht (9 m/s:
   Spitzen im Mittel gut 5 cm), kurzes bewegt sich wenig, Bärte bleiben steif. Höchstens zwei Figuren je Bild werden
   eingerichtet; fern ruht die Rechnung.
-- **Test**: `tests/test_persona.gd` (19).
+- **Test**: `tests/test_persona.gd` (21).

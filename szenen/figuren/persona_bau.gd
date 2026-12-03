@@ -178,6 +178,12 @@ static func bartkarten(art: String) -> String:
 	return n if bereit() and _haar.has(n) else ""
 
 
+## Haarform unter den Haarkarten, die sich mit ihnen bewegt ("haare/short02" → "haarform/short02"), oder ""
+static func haarform(frisur: String) -> String:
+	var n := "haarform/" + frisur.get_file()
+	return n if bereit() and _haar.has(n) else ""
+
+
 ## Haarkarten zu einer Frisur ("haare/short02" → "haarkarten/short02"), oder "" wenn es keine gibt
 static func haarkarten(frisur: String) -> String:
 	var n := "haarkarten/" + frisur.get_file()
@@ -360,6 +366,8 @@ static func baue(makro_: Dictionary, ziele: Dictionary = {}, haut: Material = nu
 			mat = haar_material(haarfarbe)
 		elif n.begins_with("bartschatten/"):
 			mat = bartschatten_material(0.85 if anhaenge_.has("bartkarten/voll") else 0.75, haarfarbe)
+		elif n.begins_with("haarform/"):
+			mat = haar_unterlage("haare/" + n.get_file(), haarfarbe)
 		elif n.begins_with("haare/") and anhaenge_.has("haarkarten/" + n.get_file()):
 			mat = haar_unterlage(n, haarfarbe)
 		elif n.begins_with("brauen/"):

@@ -1,0 +1,26 @@
+// Bewegtes Haar (Figurenbaukasten, Stufe 3): Das Engine-Modul (HaarStraenge) rechnet die Leithaare und gibt je Bild
+// ihren Versatz gegen die Ruhelage (Weltraum) als leit_versatz (Breite: Punkte je Leithaar, Höhe: Leithaare). Jede
+// Ecke folgt ihrem Leithaar (Eckfarbe G × 1000) an ihrer Stelle (Eckfarbe R, 0 Wurzel … 1 Spitze); physik 0 = still.
+uniform sampler2D leit_versatz : filter_nearest, repeat_disable;
+uniform int leit_punkte = 0;
+uniform float physik = 0.0;
+
+vec3 haar_versatz(vec4 farbe, mat4 modell) {
+	if (physik <= 0.0 || leit_punkte < 2) {
+		return vec3(0.0);
+	}
+	ivec2 groesse = textureSize(leit_versatz, 0);
+	int h = int(round(farbe.g * 1000.0));
+	if (h < 0 || h >= groesse.y || groesse.x != leit_punkte) {
+		return vec3(0.0);
+	}
+	float s = clamp(farbe.r, 0.0, 1.0) * float(leit_punkte - 1);
+	int k0 = min(int(floor(s)), leit_punkte - 2);
+	float f = s - float(k0);
+	vec3 d = mix(texelFetch(leit_versatz, ivec2(k0, h), 0).xyz, texelFetch(leit_versatz, ivec2(k0 + 1, h), 0).xyz, f);
+	// gegen kaputte Werte und Sprünge (sie würden das Bild aufhängen bzw. Haar durch die Welt ziehen)
+	if (any(isnan(d)) || any(isinf(d)) || length(d) > 1.0) {
+		return vec3(0.0);
+	}
+	return (inverse(modell) * vec4(d, 0.0)).xyz * physik;
+}

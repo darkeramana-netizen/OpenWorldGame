@@ -5,11 +5,19 @@
   "leithaare": 380,
   "karten": 880
  },
+ "haarform/afro01": {
+  "frisur": "afro01",
+  "haarform": true
+ },
  "haarkarten/bob01": {
   "frisur": "bob01",
   "lang": true,
   "leithaare": 380,
   "karten": 878
+ },
+ "haarform/bob01": {
+  "frisur": "bob01",
+  "haarform": true
  },
  "haarkarten/bob02": {
   "frisur": "bob02",
@@ -17,11 +25,19 @@
   "leithaare": 380,
   "karten": 899
  },
+ "haarform/bob02": {
+  "frisur": "bob02",
+  "haarform": true
+ },
  "haarkarten/braid01": {
   "frisur": "braid01",
   "lang": true,
   "leithaare": 380,
   "karten": 917
+ },
+ "haarform/braid01": {
+  "frisur": "braid01",
+  "haarform": true
  },
  "haarkarten/long01": {
   "frisur": "long01",
@@ -29,11 +45,19 @@
   "leithaare": 380,
   "karten": 897
  },
+ "haarform/long01": {
+  "frisur": "long01",
+  "haarform": true
+ },
  "haarkarten/ponytail01": {
   "frisur": "ponytail01",
   "lang": true,
   "leithaare": 380,
   "karten": 885
+ },
+ "haarform/ponytail01": {
+  "frisur": "ponytail01",
+  "haarform": true
  },
  "haarkarten/short01": {
   "frisur": "short01",
@@ -41,11 +65,19 @@
   "leithaare": 420,
   "karten": 981
  },
+ "haarform/short01": {
+  "frisur": "short01",
+  "haarform": true
+ },
  "haarkarten/short02": {
   "frisur": "short02",
   "lang": false,
   "leithaare": 420,
   "karten": 987
+ },
+ "haarform/short02": {
+  "frisur": "short02",
+  "haarform": true
  },
  "haarkarten/short03": {
   "frisur": "short03",
@@ -53,21 +85,29 @@
   "leithaare": 420,
   "karten": 976
  },
+ "haarform/short03": {
+  "frisur": "short03",
+  "haarform": true
+ },
  "haarkarten/short04": {
   "frisur": "short04",
   "lang": false,
   "leithaare": 420,
   "karten": 981
  },
+ "haarform/short04": {
+  "frisur": "short04",
+  "haarform": true
+ },
  "bartkarten/voll": {
   "bart": "voll",
-  "leithaare": 2601,
-  "karten": 6487
+  "leithaare": 2798,
+  "karten": 7005
  },
  "bartkarten/kurz": {
   "bart": "kurz",
-  "leithaare": 2339,
-  "karten": 5846
+  "leithaare": 2348,
+  "karten": 5840
  },
  "bartschatten/haut": {
   "schatten": true

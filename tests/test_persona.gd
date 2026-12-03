@@ -75,7 +75,7 @@ func _lauf() -> void:
 		var fehler := 0.0
 		var leit := 0
 		for wind in [Vector3.ZERO, Vector3(9, 0, 0)]:
-			var k := PersonaBau.baue({"geschlecht": 0.0}, {}, null, ["haare/long01", "haarkarten/long01", "bartkarten/voll", "bartschatten/haut"])
+			var k := PersonaBau.baue({"geschlecht": 0.0}, {}, null, ["haarform/long01", "haarkarten/long01", "bartkarten/voll", "bartschatten/haut"])
 			root.add_child(k)
 			var sk: Skeleton3D = k.get_node("Armature/Skeleton3D")
 			var bart := sk.get_node_or_null("Bartkarten_vollbart") as MeshInstance3D
@@ -97,6 +97,9 @@ func _lauf() -> void:
 			spitzen.append(m / (l.size() / Figur.KARTEN_PUNKTE))
 			fehler = maxf(fehler, haar.laengenfehler())
 			var mat := haar.get("ziel") as ShaderMaterial
+			var mat_f: ShaderMaterial = haar.get_meta("form_material") if haar.has_meta("form_material") else null
+			pruefe(mat_f != null and mat_f.get_shader_parameter("leit_versatz") == mat.get_shader_parameter("leit_versatz"),
+				"Die Haarform unter den Karten folgt denselben Leithaaren")
 			pruefe(mat != null and mat.get_shader_parameter("leit_versatz") is Texture2D and int(mat.get_shader_parameter("leit_punkte")) == Figur.KARTEN_PUNKTE,
 				"Versatz der Leithaare geht an das Material der Karten")
 			k.free()

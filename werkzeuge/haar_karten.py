@@ -248,6 +248,37 @@ def main():
         stuecke.append((schl, P, N, UV, T, bindung, LH))
         info[schl] = {"frisur": d.name, "lang": lang, "leithaare": len(leit), "karten": len(T) // (GLIEDER * 2)}
         print(d.name, len(leit), "Leithaare,", len(T) // (GLIEDER * 2), "Karten,", len(P), "Ecken")
+        # Haarform unter den Karten (die Haarform von MakeHuman) mit Leithaar und Stelle je Ecke: sie bewegt sich mit
+        # den Karten (sonst bliebe z. B. der feste Schweif des Pferdeschwanzes im Wind stehen). Ecken weiter als 3 cm
+        # von jedem Leithaar bleiben am Kopf (Stelle 0).
+        from scipy.spatial import cKDTree as _Baum
+        lp, lh = [], []
+        for h, linie in enumerate(leit):
+            linie = np.asarray(linie)
+            seg = np.linalg.norm(np.diff(linie, axis=0), axis=1)
+            s_ = np.concatenate([[0.0], np.cumsum(seg)])
+            for k in range(len(linie)):
+                lp.append(linie[k])
+                lh.append((h, s_[k] / max(s_[-1], 1e-6)))
+        baum_l = _Baum(np.array(lp))
+        paare, quelle_f, uv_f, tri_f = {}, [], [], []
+        for _, ecken, uvs in pf:
+            ids = []
+            for e, t in zip(ecken, uvs):
+                if (e, t) not in paare:
+                    paare[(e, t)] = len(quelle_f)
+                    quelle_f.append(e)
+                    uv_f.append((pvt[t][0], 1.0 - pvt[t][1]))
+                ids.append(paare[(e, t)])
+            for k in range(1, len(ids) - 1):
+                tri_f.append((ids[0], ids[k], ids[k + 1]))
+        P_f = PH[quelle_f]
+        abst, naechst = baum_l.query(P_f)
+        LH_f = [(lh[j][0], lh[j][1] if a < 0.03 else 0.0, 0) for a, j in zip(abst, naechst)]
+        schl_f = f"haarform/{d.name}"
+        stuecke.append((schl_f, P_f, nor_h[quelle_f], np.array(uv_f), np.array(tri_f, dtype=np.int64),
+                        [flaeche.binde(p) for p in P_f], LH_f))
+        info[schl_f] = {"frisur": d.name, "haarform": True}
     # Bart: Bartmaske der Haut (werkzeuge/mensch_bauen.py, bearbeite_haut) je Körperecke
     import tempfile
     from scipy.spatial import cKDTree
@@ -271,11 +302,18 @@ def main():
         tri_b = np.array([t for t in tri_body if bart[t].mean() > schwelle * 0.6])
         zufall = random.Random(zlib.crc32(art.encode()))
         zufall_np = np.random.default_rng(zufall.randrange(1 << 30))
-        wz, nw, wahl = mb.flaechen_punkte(V, tri_b, anzahl * 2, zufall_np)
+        wz, nw, wahl = mb.flaechen_punkte(V, tri_b, anzahl * 4, zufall_np)
         mw = np.clip((bart[tri_b].mean(1)[wahl] - schwelle * 0.6) / (schwelle * 0.8), 0, 1)
+        # sonst jede zweite Wurzel (die doppelte Zahl dient nur dem dichteren Schnurrbart)
+        sonst = ~((wz[:, 1] > mund_y) & (wz[:, 2] > kopf_mitte[2] + 0.04))
+        halb = zufall_np.random(len(wz)) < 0.5
+        if art != "voll":            # kurzer Bart: über der Lippe nicht dichter als sonst (sonst ein dunkler Block)
+            sonst = np.ones(len(wz), bool)
+        weg = sonst & ~halb
+        wz, nw, mw = wz[~weg], nw[~weg], mw[~weg]
         # über dem Mund (Schnurrbart) dichter: dort ist die Maske schmal und schwach, sonst bleiben nur Flecken
         oben = (wz[:, 1] > mund_y) & (wz[:, 2] > kopf_mitte[2] + 0.04) & (mw > 0.05)
-        behalten = zufall_np.random(len(wz)) < np.where(oben, 0.9, mw * mw * (3 - 2 * mw) * 0.6)
+        behalten = zufall_np.random(len(wz)) < np.where(oben, 0.9 if art == "voll" else 0.45, mw * mw * (3 - 2 * mw) * 0.6)
         mw = np.where(oben, np.maximum(mw, 0.7), mw)
         wz, nw, mw = wz[behalten], nw[behalten], mw[behalten]
         nw[np.einsum("ij,ij->i", nw, wz - kopf_mitte) < 0] *= -1
@@ -325,9 +363,16 @@ def main():
         for k in range(1, len(ids) - 1):
             tri_s.append((ids[0], ids[k], ids[k + 1]))
     P_s = V[quelle_s] + nor_body[quelle_s] * 0.0004
+
+    def schatten_alpha(e):
+        a = float(np.clip(bart[e] * 2.0, 0, 1) ** 0.8)
+        # über der Oberlippe dichter getönt (dort ist die Maske schwach, der Schnurrbart sonst strichig)
+        if V[e][1] > mund_y and V[e][2] > kopf_mitte[2] + 0.04 and bart[e] > 0.04:
+            a = max(a, 0.5 * float(np.clip((bart[e] - 0.04) / 0.1, 0, 1)))
+        return a
     stuecke.append(("bartschatten/haut", P_s, nor_body[quelle_s], np.array(uv_s), np.array(tri_s, dtype=np.int64),
                     [flaeche.binde(p) for p in P_s],
-                    [("farbe", 1.0, 1.0, 1.0, float(np.clip(bart[e] * 2.0, 0, 1) ** 0.8)) for e in quelle_s]))
+                    [("farbe", 1.0, 1.0, 1.0, schatten_alpha(e)) for e in quelle_s]))
     info["bartschatten/haut"] = {"schatten": True}
     with open(ZIEL / "haar.bin", "wb") as f:
         f.write(b"PRSA")

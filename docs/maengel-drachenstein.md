@@ -450,8 +450,9 @@ Einzelheiten in `docs/technik-weg.md`.
   der Haarfarbe, ältere Leute ergrauen. Nah (unter 10 m) bewegt sich das Haar mit Kopf und Wind.
 - Behoben dabei: Bart unsichtbar (Knoten auf „_voll“ wurden als Stoffquelle ausgeblendet), Bart weiß (Färben der
   Tracht erfasste den Bartschatten), schwarzer Saum am Haaransatz, Haarkarten unter Hüten (Namen in Kleinschrift).
-- Bekannt: Beim Pferdeschwanz bleibt der feste Schweif der Haarform stehen, wenn die Karten im Wind wehen; das kurze
-  Haar oben wirkt nah noch etwas wollig; der Schnurrbart ist noch strichig.
+- Nachgebessert: Die Haarform unter den Karten bewegt sich jetzt mit (der Pferdeschwanz weht als Ganzes); der
+  Schnurrbart beim Vollbart ist dichter und über der Lippe getönt, beim kurzen Bart dezent.
+- Bekannt: Das kurze Haar oben wirkt nah noch etwas wollig; bei short02 hängt eine dunkle Strähnenspitze in die Stirn.
 - Zur Prüfung: Gesichter nah (Markt, Burghof), Bärte, Haar im Wind (Sturm in EDEN), Leute mit Hut/Haube.
 
 ## Nächste Schritte
