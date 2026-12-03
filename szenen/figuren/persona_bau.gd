@@ -108,6 +108,9 @@ static func kleidung(satz: String) -> Array:
 	return aus
 
 
+## Stücke, die figur.gd als Stoff rechnet (Figur.STOFF_TEILE); ihre Daten gibt der Baukasten dem Stoff vor
+const STOFF_STUECKE := {"Kittelrock": true, "Kettenhemd_rock": true, "Schuerze": true, "Lederschuerze": true,
+	"Wappenrock": true, "Wappenrock_hinten": true, "Umhang": true}
 static var _stoff_helfer: Object = null
 static func _stoff_quelle(mesh: Mesh, felder: Array) -> void:
 	if _stoff_helfer == null:
@@ -263,8 +266,11 @@ static func baue(makro_: Dictionary, ziele: Dictionary = {}, haut: Material = nu
 		mi.mesh = anh[n]["mesh"]
 		mi.skin = skin
 		(mi.mesh as ArrayMesh).surface_set_material(0, kleidungs_material(n) if n.begins_with("kleidung/") else anhang_material(n, augenfarbe))
-		# Daten des Stücks dem Stoff vorgeben (sonst liest er sie von der Grafikkarte zurück)
-		if (anh[n] as Dictionary).has("felder") and ClassDB.class_exists("Stoff"):
+		# Daten der Stücke, die als Stoff gerechnet werden, dem Stoff vorgeben (sonst liest er sie von der Grafikkarte
+		# zurück); nur diese, die Daten bleiben bis zum Ende der Figur im Speicher
+		var teil_name := n.get_file()
+		if (anh[n] as Dictionary).has("felder") and ClassDB.class_exists("Stoff") and \
+				(STOFF_STUECKE.has(teil_name.trim_suffix("_voll")) or teil_name.begins_with("Flicken")) and not teil_name.ends_with("_fern"):
 			_stoff_quelle(mi.mesh, anh[n]["felder"])
 		skelett.add_child(mi)
 		mi.skeleton = NodePath("..")
