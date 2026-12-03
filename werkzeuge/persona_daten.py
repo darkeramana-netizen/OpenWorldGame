@@ -157,6 +157,22 @@ def main():
             for e, w in terme:
                 f.write(struct.pack("<If", e, w))
             f.write(struct.pack("<3f", *versatz))
+        # Detailstufen des Körpers (Dreieckslisten über denselben Render-Ecken; die Vernetzung ist bei allen Körpern
+        # gleich, also einmal für den neutralen Körper): Kantenlänge des Fehlers in Metern → Dreiecke
+        import meshoptimizer as mo
+        pos_r = (v[quelle] - np.array([0.0, v[koerper_ids, 1].min(), 0.0])) * 0.1      # etwa Meter
+        flach = np.array(tri, dtype=np.uint32).ravel()
+        stufen = []
+        for anteil, fehler in ((0.35, 0.004), (0.12, 0.012), (0.04, 0.03)):
+            ziel_n = int(len(flach) * anteil) // 3 * 3
+            neu_ = np.zeros(len(flach), dtype=np.uint32)
+            n_ = mo.simplify(neu_, flach, np.ascontiguousarray(pos_r.astype(np.float32)), len(flach), len(pos_r), 12, ziel_n, 0.05)
+            if n_ >= 3:
+                stufen.append((fehler, neu_[:n_]))
+        f.write(struct.pack("<I", len(stufen)))
+        for fehler, idx in stufen:
+            f.write(struct.pack("<fI", fehler, len(idx) // 3))
+            f.write(idx.astype("<u4").tobytes())
 
     # Ziele
     # alle Ecken: auch die Hilfsgeometrie folgt den Zielen (Gelenke, Augen, Wimpern, Haar, Strumpfhose und Rock für die

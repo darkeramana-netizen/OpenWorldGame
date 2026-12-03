@@ -217,10 +217,13 @@ static func baue(makro_: Dictionary, ziele: Dictionary = {}, haut: Material = nu
 	skelett.name = "Skeleton3D"
 	armatur.add_child(skelett)
 	var knochen: Array = e["knochen"]
-	var skin := Skin.new()
+	var ruhe_welt := {}
+	var bind_welt := {}
 	for i in knochen.size():
 		var k: Dictionary = knochen[i]
 		skelett.add_bone(k["name"])
+		ruhe_welt[k["name"]] = k["ruhe"]
+		bind_welt[k["name"]] = k["bind"]
 	for i in knochen.size():
 		var k: Dictionary = knochen[i]
 		var eltern: int = k["eltern"]
@@ -229,8 +232,22 @@ static func baue(makro_: Dictionary, ziele: Dictionary = {}, haut: Material = nu
 			skelett.set_bone_parent(i, eltern)
 			ruhe = (knochen[eltern]["ruhe"] as Transform3D).affine_inverse() * ruhe
 		skelett.set_bone_rest(i, ruhe)
-		skin.add_named_bind(k["name"], (k["bind"] as Transform3D).affine_inverse())
+	# Kettenknochen (Rock, Schürzen, Umhang) ins Skelett
+	for z: Dictionary in (e.get("zusatz", []) as Array):
+		var i := skelett.add_bone(z["name"])
+		var el := skelett.find_bone(z["eltern"])
+		var ruhe: Transform3D = z["ruhe"]
+		if el >= 0:
+			skelett.set_bone_parent(i, el)
+			ruhe = (ruhe_welt[z["eltern"]] as Transform3D).affine_inverse() * ruhe
+		skelett.set_bone_rest(i, ruhe)
+		ruhe_welt[z["name"]] = z["ruhe"]
+		bind_welt[z["name"]] = z["bind"]
 	skelett.reset_bone_poses()
+	# eine Bindung für alle Meshes der Figur (Nummern aus der gemeinsamen Knochentabelle)
+	var skin := Skin.new()
+	for kn: String in (e["knochen_namen"] as PackedStringArray):
+		skin.add_named_bind(kn, (bind_welt[kn] as Transform3D).affine_inverse())
 	var koerper := MeshInstance3D.new()
 	koerper.name = "Koerper"
 	koerper.mesh = e["mesh"]
@@ -239,36 +256,12 @@ static func baue(makro_: Dictionary, ziele: Dictionary = {}, haut: Material = nu
 	(koerper.mesh as ArrayMesh).surface_set_material(0, haut if haut != null else haut_material(haut_fuer(makro_)))
 	skelett.add_child(koerper)
 	koerper.skeleton = NodePath("..")
-	# Anhänge: Zusatzknochen (Ketten für Rock, Schürzen, Umhang) ins Skelett, je Stück eine Bindung nach Namen
-	var ruhe_welt := {}
-	var bind_welt := {}
-	for k: Dictionary in knochen:
-		ruhe_welt[k["name"]] = k["ruhe"]
-		bind_welt[k["name"]] = k["bind"]
 	var anh: Dictionary = e.get("anhaenge", {})
-	for n: String in anh:
-		for z: Dictionary in (anh[n]["zusatz"] as Array):
-			if skelett.find_bone(z["name"]) >= 0:
-				continue
-			var i := skelett.add_bone(z["name"])
-			var el := skelett.find_bone(z["eltern"])
-			var ruhe: Transform3D = z["ruhe"]
-			if el >= 0:
-				skelett.set_bone_parent(i, el)
-				ruhe = (ruhe_welt[z["eltern"]] as Transform3D).affine_inverse() * ruhe
-			skelett.set_bone_rest(i, ruhe)
-			skelett.set_bone_pose(i, ruhe)
-			ruhe_welt[z["name"]] = z["ruhe"]
-			bind_welt[z["name"]] = z["bind"]
 	for n: String in anh:
 		var mi := MeshInstance3D.new()
 		mi.name = n.get_file() if n.begins_with("kleidung/") else n.replace("/", "_")
 		mi.mesh = anh[n]["mesh"]
-		var namen: PackedStringArray = anh[n]["knochen_namen"]
-		var s_ := Skin.new()
-		for kn in namen:
-			s_.add_named_bind(kn, (bind_welt.get(kn, Transform3D()) as Transform3D).affine_inverse())
-		mi.skin = s_
+		mi.skin = skin
 		(mi.mesh as ArrayMesh).surface_set_material(0, kleidungs_material(n) if n.begins_with("kleidung/") else anhang_material(n, augenfarbe))
 		# Daten des Stücks dem Stoff vorgeben (sonst liest er sie von der Grafikkarte zurück)
 		if (anh[n] as Dictionary).has("felder") and ClassDB.class_exists("Stoff"):
