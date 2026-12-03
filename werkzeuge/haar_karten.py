@@ -175,12 +175,15 @@ def fuellstraehnen(leit, wurzeln, PH, nor_fl, sperre=None, versatz_max=0.02):
     Physik). sperre: Punkt → True, wenn gesperrt (Gesicht); dort endet sie, ebenso wo sie sich mehr als 1,5 cm von der
     Haarform entfernt (sonst hingen z. B. am Ohr Strähnen als Koteletten herab). Wurzeln weiter als versatz_max vom
     nächsten Leithaar bleiben leer.
-    Gibt (Linien, Leithaar je Linie) zurück, die Leithaare selbst zuerst."""
+    Gibt (Linien, Leithaar je Linie, Stellen je Linie) zurück, die Leithaare selbst zuerst. Stellen: je Punkt der Linie
+    die Stelle auf ihrem Leithaar (0 Wurzel … 1 Spitze, nach Länge); eine gekürzte Füllsträhne endet so nicht bei 1,
+    sondern dort, wo sie am Leithaar endet (sonst folgte ihr Ende in der Bewegung der Spitze des Leithaars)."""
     from scipy.spatial import cKDTree
     baum = cKDTree(PH)
     linien, zu = [np.asarray(l_) for l_ in leit], list(range(len(leit)))
+    stellen = [stellen_auf(l_) for l_ in linien]
     if len(leit) == 0 or len(wurzeln) == 0:
-        return linien, zu
+        return linien, zu, stellen
     baum_w = cKDTree(np.array([np.asarray(l_)[0] for l_ in leit]))
     _, naechst = baum_w.query(wurzeln)
     for w, h in zip(wurzeln, naechst):
@@ -207,7 +210,15 @@ def fuellstraehnen(leit, wurzeln, PH, nor_fl, sperre=None, versatz_max=0.02):
         if len(q) >= 3:
             linien.append(q)
             zu.append(int(h))
-    return linien, zu
+            stellen.append(stellen[h][:len(q)])
+    return linien, zu, stellen
+
+
+def stellen_auf(linie):
+    """Stelle jedes Punkts auf der Linie nach Länge (0 … 1)."""
+    seg = np.linalg.norm(np.diff(np.asarray(linie), axis=0), axis=1)
+    s_ = np.concatenate([[0.0], np.cumsum(seg)])
+    return s_ / max(float(s_[-1]), 1e-9)
 
 
 # je Lage zusätzliche zufällige Anhebung einer Karte (m): Strähnen liegen nicht alle gleich hoch, so entsteht Volumen
@@ -216,13 +227,14 @@ HUB = (0.0, 0.003, 0.005)
 
 
 def karten_einer_frisur(PH, tri_h, leit, nor_fl, zufall, lagen=None, vorlauf=0.012, spitze=0.35, woelbung=0.0,
-                        hub=(0.0, 0.0, 0.0), zuordnung=None, breite_faktor=1.0):
+                        hub=(0.0, 0.0, 0.0), zuordnung=None, breite_faktor=1.0, stellen=None):
     """Karten entlang der Leithaare: Ecken, Normalen, UV, Dreiecke, je Ecke (Leithaar, Stelle 0–1).
     spitze: um diesen Anteil wird die Karte zur Spitze schmaler (Bart stärker: kurze Karten wirken sonst eckig).
     woelbung: Querschnitt gewölbt (Mitte um diesen Anteil der Breite angehoben, drei Ecken je Glied) wie ein Büschel;
     0 für flache Karten (Bart). hub: je Lage zufällige Anhebung der ganzen Karte bis zu diesem Wert.
     zuordnung: Leithaar je Linie (Füllsträhnen folgen einem Leithaar), sonst die Nummer der Linie; breite_faktor:
-    Kartenbreite (schmaler, wenn Füllsträhnen die Fläche mit decken).
+    Kartenbreite (schmaler, wenn Füllsträhnen die Fläche mit decken); stellen: je Linie und Punkt die Stelle auf dem
+    Leithaar (für die Physik; sonst die Stelle auf der Linie selbst).
     Die Zahl der Karten steht danach in karten_einer_frisur.zahl."""
     karten_einer_frisur.zahl = 0
     from scipy.spatial import cKDTree
@@ -234,6 +246,7 @@ def karten_einer_frisur(PH, tri_h, leit, nor_fl, zufall, lagen=None, vorlauf=0.0
                 continue
             h = zuordnung[nr] if zuordnung is not None else nr
             linie = np.asarray(linie)
+            st = np.asarray(stellen[nr]) if stellen is not None else stellen_auf(linie)
             # innere und mittlere Lage beginnen gut 1 cm vor der Wurzel (gegen die Wuchsrichtung, auf der Haarform):
             # so überlappen die Karten am Scheitel und am Wirbel, statt dort eine Lücke zu lassen
             # Liegt die Haarform weit über der Wurzel (Scheitel langer Frisuren, bis 4 cm), beginnt die Karte an der
@@ -243,6 +256,7 @@ def karten_einer_frisur(PH, tri_h, leit, nor_fl, zufall, lagen=None, vorlauf=0.0
                 d0 = linie[1] - linie[0]
                 d0 = d0 / (np.linalg.norm(d0) + 1e-9)
                 linie = np.vstack([(linie[0] - d0 * 0.006)[None, :], linie[0][None, :], linie[1:]])
+                st = np.concatenate([[0.0], st])
             elif lage < 2 and len(linie) > 2:
                 d0 = linie[2] - linie[1]
                 d0 = d0 / (np.linalg.norm(d0) + 1e-9)
@@ -260,6 +274,7 @@ def karten_einer_frisur(PH, tri_h, leit, nor_fl, zufall, lagen=None, vorlauf=0.0
             exp_ = 1.0 + float(np.clip((laenge - 0.15) / 0.3, 0.0, 1.0))
             ziele = s_[-1] * np.linspace(0.0, 1.0, GLIEDER + 1) ** exp_
             mitte = np.stack([np.interp(ziele, s_, linie[:, a]) for a in range(3)], axis=1)
+            stelle = np.interp(ziele, s_, st)          # Stelle auf dem Leithaar je Glied (Physik)
             breite = zufall.uniform(b0, b1) * (0.8 if laenge < 0.06 else 1.0) * breite_faktor
             spalte = zufall.choice(spalten)
             reihe = 1 if laenge < 0.07 else 0
@@ -289,7 +304,7 @@ def karten_einer_frisur(PH, tri_h, leit, nor_fl, zufall, lagen=None, vorlauf=0.0
                     N.append(n)
                     # kurze Karten (zweite Reihe des Atlas) haben Strähnen nur auf gut 60 % der Länge: nur diesen Teil
                     UV.append(((spalte + 0.02 + 0.96 * u) / SPALTEN, (reihe + 0.005 + v0 + ((0.62 if reihe == 1 else 0.99) - v0) * t) / REIHEN))
-                    LH.append((h, t, lage))
+                    LH.append((h, float(stelle[k]), lage))
             for k in range(GLIEDER):
                 for q in range(je - 1):
                     a = basis + je * k + q
@@ -344,9 +359,9 @@ def main():
             100 * max(np.linalg.norm(np.diff(l_, axis=0), axis=1).sum() for l_ in leit)))
         # Füllsträhnen: langes Haar doppelt, kurzes einfach so viele wie Leithaare (decken den Oberkopf, der sonst nur
         # die glatte Haarform zeigt)
-        linien, zuordnung = fuellstraehnen(leit, fuell_w, PH, nor_h, gesicht if lang else stirn, 0.03 if lang else 0.012)
+        linien, zuordnung, stellen = fuellstraehnen(leit, fuell_w, PH, nor_h, gesicht if lang else stirn, 0.03 if lang else 0.012)
         P, N, UV, T, LH = karten_einer_frisur(PH, tri_h, linien, nor_h, zufall, woelbung=0.15, hub=HUB,
-                                              zuordnung=zuordnung, breite_faktor=0.65 if lang else 0.75)
+                                              zuordnung=zuordnung, breite_faktor=0.65 if lang else 0.75, stellen=stellen)
         bindung = [flaeche.binde(p) for p in P]
         schl = f"haarkarten/{d.name}"
         stuecke.append((schl, P, N, UV, T, bindung, LH))
@@ -542,10 +557,13 @@ def main():
             schreibe_text(f, "Head")
             for _ in range(len(P)):
                 f.write(struct.pack("<4H4f", 0, 0, 0, 0, 1.0, 0.0, 0.0, 0.0))
-            # Farben je Ecke: R Stelle auf dem Leithaar (0 Wurzel … 1 Spitze), G Nummer des Leithaars / 1000, B Lage
-            # (0 innen, 0,5 Mitte, 1 außen); Einträge ("farbe", r, g, b, a) werden unverändert geschrieben
-            f.write(struct.pack("<B", 1))
-            f.write(np.array([e[1:] if e[0] == "farbe" else (e[1], e[0] / 1000.0, e[2] / 2.0, 1.0) for e in LH],
+            # Daten je Ecke (Kennung 2: in voller Genauigkeit, die Engine gibt sie als CUSTOM0 mit, denn Eckfarben
+            # haben nur 8 Bit): x Stelle auf dem Leithaar (0 Wurzel … 1 Spitze), y Nummer des Leithaars, z Lage
+            # (0 innen, 0,5 Mitte, 1 außen), w 1. Reine Farbteile (nur Einträge ("farbe", r, g, b, a), z. B. der
+            # Bartschatten) bleiben Kennung 1.
+            nur_farbe = all(e[0] == "farbe" for e in LH)
+            f.write(struct.pack("<B", 1 if nur_farbe else 2))
+            f.write(np.array([e[1:] if e[0] == "farbe" else (e[1], float(e[0]), e[2] / 2.0, 1.0) for e in LH],
                              "<f4").tobytes())
             f.write(struct.pack("<I", 0))
     (ZIEL / "haar.bin.gz").write_bytes(gzip.compress((ZIEL / "haar.bin").read_bytes(), 9))

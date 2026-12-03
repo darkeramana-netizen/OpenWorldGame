@@ -176,7 +176,7 @@ Jede Phase endet mit grünen Tests und Vergleichsbildern. Bilder entstehen mit d
 
 | # | Arbeit | Prüfung |
 |---|---|---|
-| 2.1 | **Leithaar-Zuordnung reparieren**: Leithaar, Stelle, Lage und Zufall nach `CUSTOM0` (Float) statt 8-Bit-Farbe; Engine (`koerper.cpp`) reicht `CUSTOM0` durch | Neuer Test: Jede Ecke liegt nach dem Bau höchstens 1 mm neben ihrem Leithaar; alle Leithaare werden angesprochen |
+| 2.1 | **Erledigt 3.12.**: **Leithaar-Zuordnung reparieren**: Leithaar, Stelle, Lage und Zufall nach `CUSTOM0` (Float) statt 8-Bit-Farbe; Engine (`koerper.cpp`) reicht `CUSTOM0` durch | Neuer Test: Jede Ecke liegt nach dem Bau höchstens 1 mm neben ihrem Leithaar; alle Leithaare werden angesprochen |
 | 2.2 | **Alpha-Vergleich A/B/C** (siehe 3.), dann das gewählte Verfahren einbauen | Bildvergleich, GPU-Zeit je Kopf (Ziel < 0,5 ms bei 1080p nah) |
 | 2.3 | **Haaransatz**: Dichtemaske je Frisur auf der Kopfhaut, 1–1,5 cm Verlauf an der Haargrenze, feine kurze Flaumkarten, Kopfhaut-Tönung im Hautshader statt sichtbarer Hülle; Haaransatz als Gestaltungswert | Nahbilder Stirn und Schläfe; keine Kante zwischen Haut und Haar |
 | 2.4 | **Atlas neu**: mehr Kartenarten (feine Strähnen, Büschel verschiedener Breite, Abstehhaare, wellig, lockig), Tiefe und Verschattung je Haar, Farbe je Haar leicht verschieden | Atlasbild, Nahbild |

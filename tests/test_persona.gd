@@ -81,6 +81,8 @@ func _lauf() -> void:
 			var bart := sk.get_node_or_null("Bartkarten_vollbart") as MeshInstance3D
 			if wind == Vector3.ZERO:
 				pruefe(bart != null and bart.visible and sk.get_node_or_null("Bartschatten_haut") != null, "Bartkarten und Bartschatten am Skelett")
+			if wind == Vector3.ZERO:
+				_pruefe_leithaar_daten(sk)
 			var haar := Figur.haar_karten_einrichten(sk)
 			pruefe(haar != null, "Haarkarten in Bewegung eingerichtet (Wind %.0f m/s)" % wind.length())
 			if haar == null:
@@ -122,6 +124,48 @@ func _lauf() -> void:
 	for n in [frau, kind, breit]:
 		n.free()
 	_ende()
+
+
+## Leithaar und Stelle je Ecke kommen in voller Genauigkeit an (CUSTOM0, Float): Eckfarben haben nur 8 Bit, damit
+## fielen je rund vier Leithaare auf dieselbe Nummer (Fehler bis 3.12.2026). Jedes Leithaar der Frisur muss mit
+## eigenen Karten vertreten sein.
+func _pruefe_leithaar_daten(sk: Skeleton3D) -> void:
+	var karten := sk.get_node_or_null("Haarkarten_long01") as MeshInstance3D
+	var form := sk.get_node_or_null("Haarform_long01") as MeshInstance3D
+	if karten == null:
+		pruefe(false, "Haarkarten long01 am Skelett")
+		return
+	var arr := (karten.mesh as ArrayMesh).surface_get_arrays(0)
+	var d = arr[Mesh.ARRAY_CUSTOM0]
+	var ecken: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	if not d is PackedFloat32Array or (d as PackedFloat32Array).size() != ecken.size() * 4:
+		pruefe(false, "Leithaar-Daten der Karten in CUSTOM0 (Float)")
+		return
+	var nummern := {}
+	var hoechste := -1
+	var ganz := true
+	var schwerpunkt := {}
+	for i in ecken.size():
+		var h: float = d[4 * i + 1]
+		ganz = ganz and absf(h - roundf(h)) < 1e-3 and d[4 * i + 3] > 0.5
+		nummern[int(roundf(h))] = true
+		hoechste = maxi(hoechste, int(roundf(h)))
+		var schl := int(roundf(h)) * 32 + mini(31, int(d[4 * i] * 32.0))
+		if not schwerpunkt.has(schl):
+			schwerpunkt[schl] = [Vector3.ZERO, 0]
+		schwerpunkt[schl][0] += ecken[i]
+		schwerpunkt[schl][1] += 1
+	# Streuung der Ecken um ihr Leithaar (Mittel je Leithaar und 1/32 der Länge): mit der alten 8-Bit-Nummer lagen hier
+	# Strähnen von vier Leithaaren zusammen
+	var streu := 0.0
+	for i in ecken.size():
+		var schl := int(roundf(d[4 * i + 1])) * 32 + mini(31, int(d[4 * i] * 32.0))
+		streu += ecken[i].distance_to(schwerpunkt[schl][0] / float(schwerpunkt[schl][1]))
+	streu /= float(ecken.size())
+	var form_d = (form.mesh as ArrayMesh).surface_get_arrays(0)[Mesh.ARRAY_CUSTOM0] if form != null else null
+	pruefe(ganz and nummern.size() == hoechste + 1 and nummern.size() >= 300 and form_d is PackedFloat32Array,
+		"Leithaar je Ecke genau (CUSTOM0): %d Leithaare mit eigenen Karten, Nummern lückenlos, Haarform mit Daten" % nummern.size())
+	pruefe(streu < 0.012, "Ecken liegen bei ihrem Leithaar (mittlere Streuung %.1f mm)" % (streu * 1000.0))
 
 
 func _ende() -> void:

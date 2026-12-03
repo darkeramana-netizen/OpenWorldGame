@@ -1,7 +1,7 @@
 // Haarunterlage (Figurenbaukasten, Stufe 3): die Haarform von MakeHuman unter den Haarkarten. Matt und dunkel in der
 // Haarfarbe; die Strähnen der Textur nur, wo sie deckt: Am weichen Rand ist die Textur fast schwarz (ohne Farbe
 // unter dem Alpha), dort sonst ein schwarzer Saum am Haaransatz (mittel = Helligkeit der Textur, ton = Helligkeit
-// gegen das Haar). Die alte Haarform ohne Eckfarbe bleibt still (physik 0).
+// gegen das Haar). Die alte Haarform ohne Daten (CUSTOM0) bleibt still (physik 0).
 // Sie wird um wenige Millimeter von der Kamera weg gezeichnet (zurueck): Die Formen von MakeHuman sind stellenweise
 // dicker als der Abstand der Karten über ihrer Mitte und verdeckten sonst ganze Seiten der Karten (langes Haar).
 shader_type spatial;
@@ -16,7 +16,7 @@ uniform float zurueck = 0.005;
 #include "res://szenen/figuren/haar_versatz.gdshaderinc"
 
 void vertex() {
-	VERTEX += haar_versatz(COLOR, MODEL_MATRIX);    // (Haarform unter den Karten: bewegt sich mit ihnen)
+	VERTEX += haar_versatz(CUSTOM0, MODEL_MATRIX);    // (Haarform unter den Karten: bewegt sich mit ihnen)
 	vec3 ansicht = (MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	VERTEX = ansicht + normalize(ansicht) * zurueck;
 	NORMAL = normalize((MODELVIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);

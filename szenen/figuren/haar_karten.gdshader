@@ -9,7 +9,8 @@
 //   Helligkeit des Atlas, damit der Glanz in Fasern statt in Flächen liegt.
 // - Bewegung (nah, physik = 1): Das Engine-Modul (HaarStraenge, Ziel-Material) rechnet die Leithaare mit Schwerkraft,
 //   Trägheit, Wind und Zusammenstößen und gibt je Bild ihren Versatz gegen die Ruhelage (Weltraum) als leit_versatz;
-//   jede Ecke folgt ihrem Leithaar (Farbe G × 1000) an ihrer Stelle (Farbe R, 0 Wurzel … 1 Spitze).
+//   jede Ecke folgt ihrem Leithaar an ihrer Stelle (Daten je Ecke in CUSTOM0: x Stelle 0 Wurzel … 1 Spitze,
+//   y Nummer des Leithaars, z Lage 0 innen … 1 außen; Float, denn Eckfarben haben nur 8 Bit).
 shader_type spatial;
 render_mode cull_disabled, depth_prepass_alpha;
 
@@ -23,8 +24,12 @@ uniform float schwelle = 0.35;
 uniform float wurzel_dunkel = 0.78;
 #include "res://szenen/figuren/haar_versatz.gdshaderinc"
 
+varying flat float leithaar;
+varying float lage;
 void vertex() {
-	VERTEX += haar_versatz(COLOR, MODEL_MATRIX);
+	VERTEX += haar_versatz(CUSTOM0, MODEL_MATRIX);
+	leithaar = CUSTOM0.y;
+	lage = CUSTOM0.z;
 }
 
 varying vec3 faser;        // Faserrichtung (Ansichtsraum, Wurzel → Spitze)
@@ -40,12 +45,12 @@ uniform float verschiebung = 0.12;
 void fragment() {
 	vec4 f = texture(farbe_tex, UV);
 	vec4 d = texture(daten_tex, UV);
-	// innere Lagen liegen im Schatten der äußeren (Farbe B der Ecke: Lage 0 innen … 1 außen)
-	float lage_schatten = mix(wurzel_dunkel, 1.0, COLOR.b);
+	// innere Lagen liegen im Schatten der äußeren (Lage 0 innen … 1 außen)
+	float lage_schatten = mix(wurzel_dunkel, 1.0, lage);
 	vec3 ton = haarfarbe * mix(0.85, 1.12, d.a);
-	// Strähnen im Großen: jedes Leithaar (Farbe G × 1000) mit seinen Karten etwas heller oder dunkler, leicht im Ton
+	// Strähnen im Großen: jedes Leithaar mit seinen Karten etwas heller oder dunkler, leicht im Ton
 	// verschoben; so zerfällt das Haar in Strähnen statt einer gleichmäßig gestrichenen Fläche
-	float gruppe = fract(sin(floor(COLOR.g * 1000.0 + 0.5) * 12.9898) * 43758.5453);
+	float gruppe = fract(sin(floor(leithaar + 0.5) * 12.9898) * 43758.5453);
 	ton *= mix(0.72, 1.18, gruppe) * vec3(1.0, mix(0.96, 1.03, gruppe), mix(0.92, 1.05, gruppe));
 	ALBEDO = ton * f.r * lage_schatten;
 	ALPHA = f.a;
