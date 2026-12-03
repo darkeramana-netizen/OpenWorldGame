@@ -13,6 +13,8 @@ static var _anhang_info: Dictionary = {}
 static var _haeute: Dictionary = {}
 static var _materialien: Dictionary = {}
 static var _kleidung: Dictionary = {}
+static var _haar: Dictionary = {}
+const HAAR_SHADER := preload("res://szenen/figuren/haar_karten.gdshader")
 
 
 static func bereit() -> bool:
@@ -32,6 +34,11 @@ static func bereit() -> bool:
 	var kl := FileAccess.get_file_as_bytes(DATEN + "kleidung.bin.gz").decompress_dynamic(-1, FileAccess.COMPRESSION_GZIP)
 	if not kl.is_empty() and not k.lade_anhaenge(kl):
 		push_error("PERSONA: " + String(k.fehler()))
+	var hd := FileAccess.get_file_as_bytes(DATEN + "haar.bin.gz").decompress_dynamic(-1, FileAccess.COMPRESSION_GZIP)
+	if not hd.is_empty() and not k.lade_anhaenge(hd):
+		push_error("PERSONA: " + String(k.fehler()))
+	var hj: Variant = JSON.parse_string(FileAccess.get_file_as_string(DATEN + "haar.json"))
+	_haar = hj if hj is Dictionary else {}
 	var kj: Variant = JSON.parse_string(FileAccess.get_file_as_string(DATEN + "kleidung.json"))
 	_kleidung = kj if kj is Dictionary else {}
 	_koerper = k
@@ -147,6 +154,44 @@ static func kleidungs_material(name_: String) -> Material:
 	return _materialien[schl]
 
 
+## Haarkarten zu einer Frisur ("haare/short02" → "haarkarten/short02"), oder "" wenn es keine gibt
+static func haarkarten(frisur: String) -> String:
+	var n := "haarkarten/" + frisur.get_file()
+	return n if bereit() and _haar.has(n) else ""
+
+
+static func haar_material(farbe: Color) -> Material:
+	var schl := "haarkarten:" + farbe.to_html()
+	if not _materialien.has(schl):
+		var m := ShaderMaterial.new()
+		m.resource_name = "Haarkarten"
+		m.shader = HAAR_SHADER
+		m.set_shader_parameter("farbe_tex", load(DATEN + "haar/haar_farbe.png"))
+		m.set_shader_parameter("daten_tex", load(DATEN + "haar/haar_daten.png"))
+		m.set_shader_parameter("haarfarbe", farbe)
+		_materialien[schl] = m
+	return _materialien[schl]
+
+
+## Haarform von MakeHuman unter den Karten: matt, dunkel, in der Haarfarbe (sie deckt nur die Kopfhaut)
+static func haar_unterlage(frisur: String, farbe: Color) -> Material:
+	var schl := "unterlage:" + frisur + ":" + farbe.to_html()
+	if not _materialien.has(schl):
+		var basis := anhang_material(frisur) as StandardMaterial3D
+		var m: StandardMaterial3D = basis.duplicate()
+		m.resource_name = "Haarunterlage"
+		# die Haartextur der Haarform bleibt (Strähnen, weicher Rand), in der Haarfarbe getönt und dunkler (sie liegt
+		# unter den Karten im Schatten); die Textur ist hell-mittelbraun, daher etwa verdoppelt
+		m.albedo_color = Color(farbe.r * 1.6, farbe.g * 1.6, farbe.b * 1.6) * 0.55
+		m.roughness = 0.95
+		m.metallic_specular = 0.15
+		# deckend bis weit in den weichen Rand (die Textur ist an der Naht der beiden Kopfhälften halb durchsichtig)
+		m.alpha_scissor_threshold = 0.06
+		m.alpha_antialiasing_mode = BaseMaterial3D.ALPHA_ANTIALIASING_OFF
+		_materialien[schl] = m
+	return _materialien[schl]
+
+
 ## Augenfarben (Namen aus MakeHuman: brown, brownlight, blue, bluegreen, green, grey …)
 static func augenfarben() -> Array:
 	return (_anhang_info.get("augenfarben", {}) as Dictionary).keys() if bereit() else []
@@ -207,7 +252,7 @@ static func ziele_aus_reglern(werte: Dictionary) -> Dictionary:
 ## anhaenge_: Namen der Anhänge (Augen, Brauen, Wimpern, Frisur), sie folgen der Form des Körpers; augenfarbe: aus
 ## augenfarben().
 static func baue(makro_: Dictionary, ziele: Dictionary = {}, haut: Material = null, anhaenge_: Array = [],
-		augenfarbe := "brownlight") -> Node3D:
+		augenfarbe := "brownlight", haarfarbe := Color(0.24, 0.16, 0.1)) -> Node3D:
 	if not bereit():
 		return null
 	var e: Dictionary = _koerper.baue(makro_, ziele, PackedStringArray(anhaenge_))
@@ -265,7 +310,16 @@ static func baue(makro_: Dictionary, ziele: Dictionary = {}, haut: Material = nu
 		mi.name = n.get_file() if n.begins_with("kleidung/") else n.replace("/", "_")
 		mi.mesh = anh[n]["mesh"]
 		mi.skin = skin
-		(mi.mesh as ArrayMesh).surface_set_material(0, kleidungs_material(n) if n.begins_with("kleidung/") else anhang_material(n, augenfarbe))
+		var mat: Material
+		if n.begins_with("kleidung/"):
+			mat = kleidungs_material(n)
+		elif n.begins_with("haarkarten/"):
+			mat = haar_material(haarfarbe)
+		elif n.begins_with("haare/") and anhaenge_.has("haarkarten/" + n.get_file()):
+			mat = haar_unterlage(n, haarfarbe)
+		else:
+			mat = anhang_material(n, augenfarbe)
+		(mi.mesh as ArrayMesh).surface_set_material(0, mat)
 		# Daten der Stücke, die als Stoff gerechnet werden, dem Stoff vorgeben (sonst liest er sie von der Grafikkarte
 		# zurück); nur diese, die Daten bleiben bis zum Ende der Figur im Speicher
 		var teil_name := n.get_file()
