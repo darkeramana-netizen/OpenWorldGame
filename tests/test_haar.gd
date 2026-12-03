@@ -81,6 +81,10 @@ func _lauf() -> void:
 	var hf: Node = await haar_von(frau)
 	pruefe(hf != null, "Frau mit langem Haar: Strähnenhaar")
 	if hf != null:
+		# erst wenn das Haar an seinem Platz in der Welt ist (im ersten Bild stehen die Leithaare noch im Raum des
+		# Kopfknochens; unter Last kommt der Test sonst genau dann an)
+		for i in 5:
+			await process_frame
 		var start: PackedVector3Array = hf.leithaare()
 		for i in 120:
 			await process_frame
