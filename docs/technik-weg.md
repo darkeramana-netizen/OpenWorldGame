@@ -860,4 +860,11 @@ Noch offen: Haar und Bart aus gebackenen Karten (Stufe 3), Haut (Stufe 4), Kleid
   die Haarform darunter (`haarform/<Frisur>`, je Ecke das nächste Leithaar) folgt derselben Textur. Langes Haar weht (9 m/s:
   Spitzen im Mittel gut 5 cm), kurzes bewegt sich wenig, Bärte bleiben steif. Höchstens zwei Figuren je Bild werden
   eingerichtet; fern ruht die Rechnung.
+- **Nachbesserung Haar (Maßstab Witcher 3)**: eigenes Haarlicht im Kartenshader (`light()`, Kajiya-Kay mit zwei
+  verschobenen Glanzbändern, hell und in der Haarfarbe, je Haar gesprenkelt; Faser aus den Tangenten, die die Engine
+  aus den UV rechnet); Karten mit gewölbtem Querschnitt (drei Ecken je Glied) und je Karte verschieden hoch;
+  **Füllsträhnen** (nur Darstellung) mit eigenen, gleichmäßig verteilten Wurzeln folgen dem nächsten Leithaar und laufen
+  zur Spitze zu ihm zusammen; lange Karten haben ihre Glieder zur Wurzel dichter. Die Haarform wird 5 mm von der
+  Kamera weg gezeichnet (liegt so immer unter den Karten). Bart: schmale, zur Spitze auslaufende Karten; Bartschatten
+  mit eigenem Shader (zur Kamera versetzt), weich zum Rand.
 - **Test**: `tests/test_persona.gd` (21).

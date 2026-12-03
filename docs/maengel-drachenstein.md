@@ -452,7 +452,32 @@ Einzelheiten in `docs/technik-weg.md`.
   Tracht erfasste den Bartschatten), schwarzer Saum am Haaransatz, Haarkarten unter Hüten (Namen in Kleinschrift).
 - Nachgebessert: Die Haarform unter den Karten bewegt sich jetzt mit (der Pferdeschwanz weht als Ganzes); der
   Schnurrbart beim Vollbart ist dichter und über der Lippe getönt, beim kurzen Bart dezent.
-- Bekannt: Das kurze Haar oben wirkt nah noch etwas wollig; bei short02 hängt eine dunkle Strähnenspitze in die Stirn.
+- Bart überarbeitet: schmalere, zur Spitze auslaufende Bartkarten; Schnurrbart viermal so dicht bewurzelt (beim kurzen
+  Bart doppelt); der Bartschatten hat einen eigenen Shader (zur Kamera versetzt, sonst verdeckte ihn die Haut
+  stellenweise), seine Deckung ist über die Nachbarn geglättet und läuft zum Rand der Schicht auf null aus (vorher
+  harte, gezackte Kanten an den Wangen); über der Oberlippe deckt er voll (vorher nur etwa ein Drittel).
+- Brauen weich überblendet und kräftiger (vorher in Pünktchen zerfallen, dann zu blass); Wimpern weich überblendet.
+- Die Strähnenspitze in der Stirn (short02) ist weg (Karten enden über den Brauen).
+- Haar weniger „gepinselt“ (Maßstab Witcher 3): eigenes Haarlicht (Kajiya-Kay) mit zwei Glanzbändern, hell und in
+  der Haarfarbe, je Haar verschoben und gesprenkelt, Faserrichtung aus den Tangenten der Engine; weniger
+  Umgebungsspiegelung (die gab einen grauen Schleier); Strähnen im Großen je Leithaar heller oder dunkler; Karten mit
+  gewölbtem Querschnitt und je Karte verschieden hoch (Volumen, Schatten zwischen den Strähnen); im Atlas liegen
+  hintere Haare dunkler (Tiefe), die Haare bilden mehr und schmalere Büschel.
+- Füllsträhnen: Zwischen den Leithaaren liegen gleichmäßig verteilte Füllsträhnen (langes Haar doppelt so viele, kurzes
+  gleich viele), die ihrem Leithaar folgen und zur Spitze zu ihm zusammenlaufen; keine zusätzliche Physik.
+- Langes Haar behoben: Oberkopf und eine Kopfseite zeigten nur die glatte Haarform. Ursachen: (1) die Gesichtssperre
+  beendete Strähnen neben dem Gesicht schon auf Augenhöhe (jetzt nur so breit wie die Brauen); (2) die Haarform lag
+  stellenweise über den Karten (wird jetzt 5 mm zurückversetzt gezeichnet); (3) am Scheitel begannen die Karten erst
+  dort, wo die Haarform ist (bis 4 cm über der Kopfhaut), jetzt an der Wurzel; (4) die gestaffelten Haaransätze des
+  Atlas waren bei 65 cm langen Karten bis 9 cm lang und fast durchsichtig (jetzt etwa 1,5 cm); (5) das Flussfeld hatte
+  am Scheitel Stützstellen über 2 cm auseinander (jetzt höchstens etwa 8 mm). Lange Karten haben ihre Glieder zur
+  Wurzel hin dichter (schneiden die Haarform nicht mehr).
+- Die Probe für Köpfe baut die Frisur jetzt wie das Spiel (Haarform und Karten statt der Haare von MakeHuman) und mit
+  Schatten.
+- Mehr Ecken: langes Haar etwa 69 000, kurzes etwa 47 000 je Frisur (vorher 24 000 bzw. 17 000), Haardaten 27 MB.
+- Bekannt: Das kurze Haar zeigt oben zwischen den Strähnen stellenweise die dunklere Haarform; bei short02 hängen die
+  Stirnkarten links der Mitte weniger tief (kleine Kerbe im Pony); Schnurrbartwurzeln unter der Nase noch etwas
+  kammartig; schwarzes Haar wirkt aus mittlerer Entfernung leicht grau gesprenkelt.
 - Zur Prüfung: Gesichter nah (Markt, Burghof), Bärte, Haar im Wind (Sturm in EDEN), Leute mit Hut/Haube.
 
 ## Nächste Schritte

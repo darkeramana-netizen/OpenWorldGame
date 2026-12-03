@@ -34,13 +34,14 @@ def karte(art, kurz, zufall):
     ts = Image.new("L", (b, h), 0)
     zf = Image.new("L", (b, h), 0)
     zd, zh, zrx, zry, zts, zzf = (ImageDraw.Draw(i) for i in (deck, hell, rx, ry, ts, zf))
-    if art <= 2:            # dichte Büschel: viele Haare, wenige breite Büschel, fast keine Lücken
-        buschel, haare_je, streu, lauf = 3, 260, 0.12, 0.25
-    elif art <= 5:          # Strähnen: mehrere schmalere Büschel mit Lücken
-        buschel, haare_je, streu, lauf = 4 + art % 2, 110, 0.06, 0.55
+    if art <= 2:            # dichte Büschel: viele Haare in mehreren Büscheln, die zur Spitze zusammenlaufen
+        buschel, haare_je, streu, lauf = 7, 115, 0.055, 0.45
+    elif art <= 5:          # Strähnen: schmale Büschel mit Lücken
+        buschel, haare_je, streu, lauf = 6 + art % 2, 75, 0.035, 0.65
     else:                   # lose Einzelhaare
         buschel, haare_je, streu, lauf = 1, 45, 0.4, 0.0
     laenge_max = h * (0.97 if not kurz else 0.6)
+    haare = []
     for k in range(buschel):
         mitte = b * (0.5 if buschel == 1 else 0.12 + 0.76 * (k + zufall.uniform(0.3, 0.7)) / buschel)
         b_ende = mitte + zufall.uniform(-0.08, 0.08) * b                    # wohin das Büschel zur Spitze läuft
@@ -61,9 +62,12 @@ def karte(art, kurz, zufall):
             laenge = laenge_b * min(1.0, abs(zufall.gauss(0.85, 0.15)))
             laenge = min(laenge, laenge_max - start)
             dicke = zufall.uniform(1.1, 2.0) * S * (0.8 if kurz else 1.0)
-            grau = zufall.uniform(0.55, 1.0)
+            # Tiefe in der Karte (0 hinten … 1 vorn): hintere Haare liegen im Schatten der vorderen, dunkler; so
+            # entstehen dunkle Zwischenräume und Tiefe statt einer gleichmäßig gestrichenen Fläche
+            tiefe = zufall.random()
+            grau = (0.3 + 0.7 * tiefe ** 0.8) * zufall.uniform(0.85, 1.0)
             r = zufall.random()
-            eigene_welle = zufall.uniform(-0.01, 0.01) * b
+            eigene_welle = zufall.uniform(-0.015, 0.015) * b
             n = 24
             pkt = []
             for i in range(n + 1):
@@ -71,6 +75,10 @@ def karte(art, kurz, zufall):
                 zu = lauf * t ** 1.5                                          # zur Spitze ins Büschel
                 x = x0 + (b_ende - x0) * zu + welle_a * np.sin(welle_f * t * 6.28 + welle_p) * t + eigene_welle * t * t
                 pkt.append((x, start + t * laenge))
+            haare.append((tiefe, pkt, dicke, grau, r, start, laenge))
+    haare.sort(key=lambda e: e[0])
+    for tiefe, pkt, dicke, grau, r, start, laenge in haare:
+            n = len(pkt) - 1
             for i in range(n):
                 t = (i + 0.5) / n
                 w = max(1, int(round(dicke * (1.0 - 0.75 * t ** 1.5))))

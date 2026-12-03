@@ -3,7 +3,8 @@
   "frisur": "afro01",
   "lang": true,
   "leithaare": 380,
-  "karten": 880
+  "straehnen": 969,
+  "karten": 2280
  },
  "haarform/afro01": {
   "frisur": "afro01",
@@ -13,7 +14,8 @@
   "frisur": "bob01",
   "lang": true,
   "leithaare": 380,
-  "karten": 878
+  "straehnen": 1095,
+  "karten": 2555
  },
  "haarform/bob01": {
   "frisur": "bob01",
@@ -23,7 +25,8 @@
   "frisur": "bob02",
   "lang": true,
   "leithaare": 380,
-  "karten": 899
+  "straehnen": 1042,
+  "karten": 2465
  },
  "haarform/bob02": {
   "frisur": "bob02",
@@ -33,7 +36,8 @@
   "frisur": "braid01",
   "lang": true,
   "leithaare": 380,
-  "karten": 917
+  "straehnen": 947,
+  "karten": 2229
  },
  "haarform/braid01": {
   "frisur": "braid01",
@@ -43,7 +47,8 @@
   "frisur": "long01",
   "lang": true,
   "leithaare": 380,
-  "karten": 897
+  "straehnen": 1077,
+  "karten": 2541
  },
  "haarform/long01": {
   "frisur": "long01",
@@ -53,7 +58,8 @@
   "frisur": "ponytail01",
   "lang": true,
   "leithaare": 380,
-  "karten": 885
+  "straehnen": 1093,
+  "karten": 2570
  },
  "haarform/ponytail01": {
   "frisur": "ponytail01",
@@ -63,7 +69,8 @@
   "frisur": "short01",
   "lang": false,
   "leithaare": 420,
-  "karten": 981
+  "straehnen": 752,
+  "karten": 1771
  },
  "haarform/short01": {
   "frisur": "short01",
@@ -73,7 +80,8 @@
   "frisur": "short02",
   "lang": false,
   "leithaare": 420,
-  "karten": 987
+  "straehnen": 739,
+  "karten": 1742
  },
  "haarform/short02": {
   "frisur": "short02",
@@ -83,7 +91,8 @@
   "frisur": "short03",
   "lang": false,
   "leithaare": 420,
-  "karten": 976
+  "straehnen": 760,
+  "karten": 1781
  },
  "haarform/short03": {
   "frisur": "short03",
@@ -93,7 +102,8 @@
   "frisur": "short04",
   "lang": false,
   "leithaare": 420,
-  "karten": 981
+  "straehnen": 745,
+  "karten": 1755
  },
  "haarform/short04": {
   "frisur": "short04",
@@ -101,13 +111,13 @@
  },
  "bartkarten/voll": {
   "bart": "voll",
-  "leithaare": 2798,
-  "karten": 7005
+  "leithaare": 3051,
+  "karten": 6707
  },
  "bartkarten/kurz": {
   "bart": "kurz",
-  "leithaare": 2348,
-  "karten": 5840
+  "leithaare": 2407,
+  "karten": 5254
  },
  "bartschatten/haut": {
   "schatten": true

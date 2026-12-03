@@ -16,6 +16,8 @@ static var _kleidung: Dictionary = {}
 static var _haar: Dictionary = {}
 const HAAR_SHADER := preload("res://szenen/figuren/haar_karten.gdshader")
 const UNTERLAGE_SHADER := preload("res://szenen/figuren/haar_unterlage.gdshader")
+const BRAUEN_SHADER := preload("res://szenen/figuren/haar_brauen.gdshader")
+const BARTSCHATTEN_SHADER := preload("res://szenen/figuren/haar_bartschatten.gdshader")
 
 
 static func bereit() -> bool:
@@ -160,14 +162,12 @@ static func kleidungs_material(name_: String) -> Material:
 static func bartschatten_material(staerke: float, haarfarbe: Color) -> Material:
 	var schl := "bartschatten:%.2f:%s" % [staerke, haarfarbe.to_html(false)]
 	if not _materialien.has(schl):
-		var m := StandardMaterial3D.new()
+		var m := ShaderMaterial.new()
+		m.shader = BARTSCHATTEN_SHADER
 		m.resource_name = "Bartschatten"
-		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		var ton := haarfarbe * 0.55
-		m.albedo_color = Color(ton.r, ton.g, ton.b, staerke)
-		m.vertex_color_use_as_albedo = true       # Alpha der Eckfarbe: Deckung aus der Bartmaske
-		m.roughness = 1.0
-		m.metallic_specular = 0.0
+		var ton := haarfarbe * 0.6
+		m.set_shader_parameter("ton", Color(ton.r, ton.g, ton.b))
+		m.set_shader_parameter("staerke", staerke)
 		_materialien[schl] = m
 	return _materialien[schl]
 
@@ -227,12 +227,11 @@ static func brauen_material(name_: String, haarfarbe: Color) -> Material:
 	if not _materialien.has(schl):
 		var m := ShaderMaterial.new()
 		m.resource_name = "Brauen"
-		m.shader = UNTERLAGE_SHADER
+		m.shader = BRAUEN_SHADER
 		m.set_shader_parameter("textur", (anhang_material(name_) as StandardMaterial3D).albedo_texture)
 		m.set_shader_parameter("haarfarbe", haarfarbe)
 		m.set_shader_parameter("mittel", 0.045)
 		m.set_shader_parameter("ton", 0.7)
-		m.set_shader_parameter("schwelle", 0.3)
 		_materialien[schl] = m
 	return _materialien[schl]
 
@@ -257,7 +256,11 @@ static func anhang_material(name_: String, augenfarbe := "") -> Material:
 			m.normal_enabled = true
 			m.normal_texture = load(DATEN + String(info["normal"]))
 		m.roughness = float(info.get("rauheit", 0.8))
-		if bool(info.get("alpha", false)):
+		if String(info.get("art", "")) == "wimpern":
+			# Wimpern: weich überblendet (mit harter Alpha-Kante zerfallen die feinen Haare in Pünktchen)
+			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		elif bool(info.get("alpha", false)):
 			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
 			m.alpha_scissor_threshold = 0.3
 			m.alpha_antialiasing_mode = BaseMaterial3D.ALPHA_ANTIALIASING_ALPHA_TO_COVERAGE_AND_TO_ONE
@@ -365,7 +368,7 @@ static func baue(makro_: Dictionary, ziele: Dictionary = {}, haut: Material = nu
 		elif n.begins_with("haarkarten/") or n.begins_with("bartkarten/"):
 			mat = haar_material(haarfarbe)
 		elif n.begins_with("bartschatten/"):
-			mat = bartschatten_material(0.85 if anhaenge_.has("bartkarten/voll") else 0.75, haarfarbe)
+			mat = bartschatten_material(0.95 if anhaenge_.has("bartkarten/voll") else 0.8, haarfarbe)
 		elif n.begins_with("haarform/"):
 			mat = haar_unterlage("haare/" + n.get_file(), haarfarbe)
 		elif n.begins_with("haare/") and anhaenge_.has("haarkarten/" + n.get_file()):

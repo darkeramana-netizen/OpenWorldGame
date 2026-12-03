@@ -1254,6 +1254,8 @@ static func haut_verfeinern(modell: Node) -> void:
 			var basis := m.mesh.surface_get_material(i) as StandardMaterial3D
 			if basis == null or not basis.resource_name in ["Haut", "Augen", "Haare", "Bart", "Brauen", "Wimpern", "Haarkarten", "Bartkarten"]:
 				continue
+			if basis.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA:   # (weich überblendet: Wimpern des Baukastens)
+				continue
 			if not _haut_mats.has(basis.get_instance_id()):
 				var neu: StandardMaterial3D = basis.duplicate()
 				if basis.resource_name == "Haut":
