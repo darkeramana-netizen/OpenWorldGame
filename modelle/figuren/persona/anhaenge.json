@@ -1,0 +1,175 @@
+{
+ "haare/afro01": {
+  "art": "haare",
+  "alpha": true,
+  "rauheit": 0.6,
+  "farbe": "anhaenge/haare_afro01_farbe.png"
+ },
+ "haare/bob01": {
+  "art": "haare",
+  "alpha": true,
+  "rauheit": 0.6,
+  "farbe": "anhaenge/haare_bob01_farbe.png"
+ },
+ "haare/bob02": {
+  "art": "haare",
+  "alpha": true,
+  "rauheit": 0.6,
+  "farbe": "anhaenge/haare_bob02_farbe.png"
+ },
+ "haare/braid01": {
+  "art": "haare",
+  "alpha": true,
+  "rauheit": 0.6,
+  "farbe": "anhaenge/haare_braid01_farbe.png"
+ },
+ "haare/long01": {
+  "art": "haare",
+  "alpha": true,
+  "rauheit": 0.6,
+  "farbe": "anhaenge/haare_long01_farbe.png"
+ },
+ "haare/ponytail01": {
+  "art": "haare",
+  "alpha": true,
+  "rauheit": 0.6,
+  "farbe": "anhaenge/haare_ponytail01_farbe.png"
+ },
+ "haare/short01": {
+  "art": "haare",
+  "alpha": true,
+  "rauheit": 0.6,
+  "farbe": "anhaenge/haare_short01_farbe.png"
+ },
+ "haare/short02": {
+  "art": "haare",
+  "alpha": true,
+  "rauheit": 0.6,
+  "farbe": "anhaenge/haare_short02_farbe.png"
+ },
+ "haare/short03": {
+  "art": "haare",
+  "alpha": true,
+  "rauheit": 0.6,
+  "farbe": "anhaenge/haare_short03_farbe.png"
+ },
+ "haare/short04": {
+  "art": "haare",
+  "alpha": true,
+  "rauheit": 0.6,
+  "farbe": "anhaenge/haare_short04_farbe.png"
+ },
+ "brauen/eyebrow001": {
+  "art": "brauen",
+  "alpha": true,
+  "rauheit": 0.9,
+  "farbe": "anhaenge/brauen_eyebrow001_farbe.png"
+ },
+ "brauen/eyebrow002": {
+  "art": "brauen",
+  "alpha": true,
+  "rauheit": 0.9,
+  "farbe": "anhaenge/brauen_eyebrow002_farbe.png"
+ },
+ "brauen/eyebrow003": {
+  "art": "brauen",
+  "alpha": true,
+  "rauheit": 0.9,
+  "farbe": "anhaenge/brauen_eyebrow003_farbe.png"
+ },
+ "brauen/eyebrow004": {
+  "art": "brauen",
+  "alpha": true,
+  "rauheit": 0.9,
+  "farbe": "anhaenge/brauen_eyebrow004_farbe.png"
+ },
+ "brauen/eyebrow005": {
+  "art": "brauen",
+  "alpha": true,
+  "rauheit": 0.9,
+  "farbe": "anhaenge/brauen_eyebrow005_farbe.png"
+ },
+ "brauen/eyebrow006": {
+  "art": "brauen",
+  "alpha": true,
+  "rauheit": 0.9,
+  "farbe": "anhaenge/brauen_eyebrow006_farbe.png"
+ },
+ "brauen/eyebrow007": {
+  "art": "brauen",
+  "alpha": true,
+  "rauheit": 0.9,
+  "farbe": "anhaenge/brauen_eyebrow007_farbe.png"
+ },
+ "brauen/eyebrow008": {
+  "art": "brauen",
+  "alpha": true,
+  "rauheit": 0.9,
+  "farbe": "anhaenge/brauen_eyebrow008_farbe.png"
+ },
+ "brauen/eyebrow009": {
+  "art": "brauen",
+  "alpha": true,
+  "rauheit": 0.9,
+  "farbe": "anhaenge/brauen_eyebrow009_farbe.png"
+ },
+ "brauen/eyebrow010": {
+  "art": "brauen",
+  "alpha": true,
+  "rauheit": 0.9,
+  "farbe": "anhaenge/brauen_eyebrow010_farbe.png"
+ },
+ "brauen/eyebrow011": {
+  "art": "brauen",
+  "alpha": true,
+  "rauheit": 0.9,
+  "farbe": "anhaenge/brauen_eyebrow011_farbe.png"
+ },
+ "brauen/eyebrow012": {
+  "art": "brauen",
+  "alpha": true,
+  "rauheit": 0.9,
+  "farbe": "anhaenge/brauen_eyebrow012_farbe.png"
+ },
+ "wimpern/eyelashes01": {
+  "art": "wimpern",
+  "alpha": true,
+  "rauheit": 0.9,
+  "farbe": "anhaenge/wimpern_eyelashes01_farbe.png"
+ },
+ "wimpern/eyelashes02": {
+  "art": "wimpern",
+  "alpha": true,
+  "rauheit": 0.9,
+  "farbe": "anhaenge/wimpern_eyelashes02_farbe.png"
+ },
+ "wimpern/eyelashes03": {
+  "art": "wimpern",
+  "alpha": true,
+  "rauheit": 0.9,
+  "farbe": "anhaenge/wimpern_eyelashes03_farbe.png"
+ },
+ "wimpern/eyelashes04": {
+  "art": "wimpern",
+  "alpha": true,
+  "rauheit": 0.9,
+  "farbe": "anhaenge/wimpern_eyelashes04_farbe.png"
+ },
+ "augen/augen": {
+  "art": "augen",
+  "alpha": false,
+  "rauheit": 0.15,
+  "farbe": "anhaenge/augen_augen_farbe.png"
+ },
+ "augenfarben": {
+  "blue": "anhaenge/augen_blue.png",
+  "bluegreen": "anhaenge/augen_bluegreen.png",
+  "brown": "anhaenge/augen_brown.png",
+  "brownlight": "anhaenge/augen_brownlight.png",
+  "deepblue": "anhaenge/augen_deepblue.png",
+  "green": "anhaenge/augen_green.png",
+  "grey": "anhaenge/augen_grey.png",
+  "ice": "anhaenge/augen_ice.png",
+  "lightblue": "anhaenge/augen_lightblue.png"
+ }
+}
