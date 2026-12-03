@@ -141,6 +141,15 @@ def karten_einer_frisur(PH, tri_h, leit, nor_fl, zufall):
             if zufall.random() > anteil:
                 continue
             linie = np.asarray(linie)
+            # innere und mittlere Lage beginnen gut 1 cm vor der Wurzel (gegen die Wuchsrichtung, auf der Haarform):
+            # so überlappen die Karten am Scheitel und am Wirbel, statt dort eine Lücke zu lassen
+            if lage < 2 and len(linie) > 2:
+                d0 = linie[2] - linie[1]
+                d0 = d0 / (np.linalg.norm(d0) + 1e-9)
+                vor = linie[1] - d0 * 0.012
+                _, jv = baum.query(vor)
+                vor = PH[jv] + nor_fl[jv] * 0.0015 + (vor - PH[jv]) - nor_fl[jv] * np.dot(vor - PH[jv], nor_fl[jv])
+                linie = np.vstack([vor[None, :], linie[1:]])
             seg = np.linalg.norm(np.diff(linie, axis=0), axis=1)
             laenge = float(seg.sum())
             if laenge < 0.01:
@@ -169,7 +178,7 @@ def karten_einer_frisur(PH, tri_h, leit, nor_fl, zufall):
                     P.append(p + quer_d * halb * sgn)
                     N.append(n)
                     UV.append(((spalte + 0.02 + 0.96 * u) / SPALTEN, (reihe + 0.005 + 0.99 * t) / REIHEN))
-                    LH.append((h, t))
+                    LH.append((h, t, lage))
             for k in range(GLIEDER):
                 a = basis + 2 * k
                 T += [(a, a + 2, a + 1), (a + 1, a + 2, a + 3)]
@@ -237,8 +246,9 @@ def main():
             for _ in range(len(P)):
                 f.write(struct.pack("<4H4f", 0, 0, 0, 0, 1.0, 0.0, 0.0, 0.0))
             # Farben je Ecke: R Stelle auf dem Leithaar (0 Wurzel … 1 Spitze), G Nummer des Leithaars / 1000, B Lage
+            # (0 innen, 0,5 Mitte, 1 außen)
             f.write(struct.pack("<B", 1))
-            f.write(np.array([(t, h / 1000.0, 0.0, 1.0) for h, t in LH], "<f4").tobytes())
+            f.write(np.array([(t, h / 1000.0, lage / 2.0, 1.0) for h, t, lage in LH], "<f4").tobytes())
             f.write(struct.pack("<I", 0))
     (ZIEL / "haar.bin.gz").write_bytes(gzip.compress((ZIEL / "haar.bin").read_bytes(), 9))
     (ZIEL / "haar.bin").unlink()

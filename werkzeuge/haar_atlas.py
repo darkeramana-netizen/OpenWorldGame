@@ -114,6 +114,10 @@ def main():
             # Helligkeit und Daten sind dort, wo ein Haar liegt, durch die Deckung gewichtet: zurückrechnen, dann ausbluten
             g = np.maximum(deck, 1e-3)
             hell_n = ausbluten_feld(np.clip(hell / g, 0, 1), deck)
+            # alle Karten gleich hell im Mittel der gedeckten Fläche (sonst fallen einzelne Karten als Flecken auf)
+            gedeckt = deck > 0.3
+            if gedeckt.any():
+                hell_n = np.clip(hell_n * (0.78 / max(float(hell_n[gedeckt].mean()), 1e-3)), 0, 1)
             farbe[y0:y0 + H, x0:x0 + B] = np.dstack([hell_n, hell_n, hell_n, deck])
             daten[y0:y0 + H, x0:x0 + B] = np.dstack([ausbluten_feld(np.clip(rx / g, 0, 1), deck),
                                                     ausbluten_feld(np.clip(ry / g, 0, 1), deck),
