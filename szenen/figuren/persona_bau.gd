@@ -108,6 +108,13 @@ static func kleidung(satz: String) -> Array:
 	return aus
 
 
+static var _stoff_helfer: Object = null
+static func _stoff_quelle(mesh: Mesh, felder: Array) -> void:
+	if _stoff_helfer == null:
+		_stoff_helfer = ClassDB.instantiate("Stoff")
+	_stoff_helfer.call("quelle_vorgeben", mesh, felder)
+
+
 static func kleidungs_material(name_: String) -> Material:
 	var schl := "kleidung:" + name_
 	if not _materialien.has(schl):
@@ -228,7 +235,8 @@ static func baue(makro_: Dictionary, ziele: Dictionary = {}, haut: Material = nu
 	koerper.name = "Koerper"
 	koerper.mesh = e["mesh"]
 	koerper.skin = skin
-	koerper.material_override = haut if haut != null else haut_material(haut_fuer(makro_))
+	# Materialien auf der Fläche (nicht als Überschreibung): figur.gd färbt und verfeinert nach Materialnamen
+	(koerper.mesh as ArrayMesh).surface_set_material(0, haut if haut != null else haut_material(haut_fuer(makro_)))
 	skelett.add_child(koerper)
 	koerper.skeleton = NodePath("..")
 	# Anhänge: Zusatzknochen (Ketten für Rock, Schürzen, Umhang) ins Skelett, je Stück eine Bindung nach Namen
@@ -261,7 +269,10 @@ static func baue(makro_: Dictionary, ziele: Dictionary = {}, haut: Material = nu
 		for kn in namen:
 			s_.add_named_bind(kn, (bind_welt.get(kn, Transform3D()) as Transform3D).affine_inverse())
 		mi.skin = s_
-		mi.material_override = kleidungs_material(n) if n.begins_with("kleidung/") else anhang_material(n, augenfarbe)
+		(mi.mesh as ArrayMesh).surface_set_material(0, kleidungs_material(n) if n.begins_with("kleidung/") else anhang_material(n, augenfarbe))
+		# Daten des Stücks dem Stoff vorgeben (sonst liest er sie von der Grafikkarte zurück)
+		if (anh[n] as Dictionary).has("felder") and ClassDB.class_exists("Stoff"):
+			_stoff_quelle(mi.mesh, anh[n]["felder"])
 		skelett.add_child(mi)
 		mi.skeleton = NodePath("..")
 	modell.scale = Vector3.ONE * float(e["figur_skala"])

@@ -1758,5 +1758,65 @@
   "beidseitig": false,
   "fern": true,
   "verschleiss": true
+ },
+ "kleidung/bart_voll/Bart0": {
+  "satz": "bart_voll",
+  "teil": "Bart0",
+  "material": "Bart",
+  "farbe": [
+   0.25,
+   0.18,
+   0.12,
+   1.0
+  ],
+  "rauheit": 0.8,
+  "metall": 0.0,
+  "textur": "res://modelle/figuren/menschen/stoffe/barthaar.png",
+  "normal": "",
+  "rau_textur": "",
+  "alpha": "MASK",
+  "beidseitig": true,
+  "fern": false,
+  "verschleiss": false
+ },
+ "kleidung/bart_voll/Bart1": {
+  "satz": "bart_voll",
+  "teil": "Bart1",
+  "material": "Bart",
+  "farbe": [
+   0.25,
+   0.18,
+   0.12,
+   1.0
+  ],
+  "rauheit": 0.8,
+  "metall": 0.0,
+  "textur": "res://modelle/figuren/menschen/stoffe/barthaar.png",
+  "normal": "",
+  "rau_textur": "",
+  "alpha": "MASK",
+  "beidseitig": true,
+  "fern": false,
+  "verschleiss": false
+ },
+ "kleidung/bart_kurz/Bart0": {
+  "satz": "bart_kurz",
+  "teil": "Bart0",
+  "material": "Bart",
+  "farbe": [
+   0.25,
+   0.18,
+   0.12,
+   1.0
+  ],
+  "rauheit": 0.8,
+  "metall": 0.0,
+  "textur": "res://modelle/figuren/menschen/stoffe/barthaar.png",
+  "normal": "",
+  "rau_textur": "",
+  "alpha": "MASK",
+  "beidseitig": true,
+  "fern": false,
+  "verschleiss": false
  }
 }

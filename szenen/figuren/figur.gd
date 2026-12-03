@@ -584,6 +584,8 @@ func _baue_modell() -> bool:
 ## Realistischer Mensch (Prototyp): fertiger Körper mit Kleidung aus modelle/figuren/menschen, am selben Skelett wie
 ## die Quaternius-Figuren; Hut, Zubehör, Blick und Handgriffe wie dort.
 func _baue_mensch(w: bool) -> bool:
+	if _persona_an():
+		return _baue_mensch_fertig(w, "persona:" + _persona_satz(w), _persona_modell(w), true)
 	var vorrat: Array = MENSCHEN_FRAUEN if w else MENSCHEN_MAENNER
 	_stoff_ueber = false
 	if MENSCHEN_BERUF.has(beruf) and not (MENSCHEN_BERUF[beruf][1 if w else 0] as Array).is_empty():
@@ -606,10 +608,19 @@ func _baue_mensch(w: bool) -> bool:
 			_szenen[pfad] = ResourceLoader.load_threaded_get(pfad)
 	_wartet_auf_koerper = false
 	var s := _szene(pfad)
-	var bib := _animationen_mensch()
-	if s == null or bib == null:
+	if s == null:
 		return false
-	_modell = s.instantiate()
+	return _baue_mensch_fertig(w, pfad, s.instantiate(), false)
+
+
+## Gemeinsamer Teil für Menschen aus dem Vorrat (pfad: glTF) und aus dem Figurenbaukasten (pfad: "persona:<Satz>")
+func _baue_mensch_fertig(w: bool, pfad: String, modell: Node3D, persona: bool) -> bool:
+	var bib := _animationen_mensch()
+	if modell == null or bib == null:
+		if modell != null:
+			modell.free()
+		return false
+	_modell = modell
 	_modell.name = "Modell"
 	_modell.set_meta("figur_teil", true)
 	_modell.rotation.y = PI
@@ -618,8 +629,9 @@ func _baue_mensch(w: bool) -> bool:
 	# Natürliche Größe: Die Körper sind so skaliert, dass das Becken so hoch sitzt wie beim Skelett der Animationen;
 	# Frauen (tieferes Becken) wurden dadurch 1,86 m groß, größer als die Männer (1,79 m). Das ganze Modell samt
 	# Animation wird auf etwa 1,62 m (Frauen) bzw. 1,74 m (Männer) gebracht, die Streuung kommt von groesse.
+	# (Figurenbaukasten: der Körper hat seine natürliche Größe schon aus den Reglern)
 	var oben := _kopf_oben(skelett)
-	if oben > 1.0:
+	if oben > 1.0 and not persona:
 		_modell.scale = Vector3.ONE * ((1.62 if w else 1.74) / oben)
 	# 2,5 cm höher: Die Leute stehen auf der Kollision des Geländes, das gezeichnete Netz liegt an Hängen etwas höher
 	# (andere Dreiecksteilung), dazu das Relief des Pflasters; vorher verschwanden die Füße fast im Boden
@@ -646,7 +658,8 @@ func _baue_mensch(w: bool) -> bool:
 	# Zwischenspeicher des Moduls, und spätere Figuren brauchen unter 1 ms statt 6 bis 14 ms.
 	if _stoff_skelett != null and not _stoff_gewaermt.has(pfad):
 		_stoff_gewaermt[pfad] = true
-		stoff_daten_vorgeben(pfad, skelett)
+		if not persona:          # (der Baukasten gibt die Daten seiner Stücke selbst vor, PersonaBau.baue)
+			stoff_daten_vorgeben(pfad, skelett)
 		_stoff_echt = stoff_echt_einrichten(skelett)
 		if _stoff_echt.is_empty():
 			_stoff_skelett = null
@@ -666,9 +679,10 @@ func _baue_mensch(w: bool) -> bool:
 		for k in skelett.get_children():
 			if k is MeshInstance3D and String(k.name).begins_with("Haarkarten"):
 				k.visible = false
-	else:
+	elif not persona:
 		_straehnen(skelett, pfad.get_base_dir())
-	_bart_straehnen(skelett, pfad.get_base_dir())
+	if not persona:
+		_bart_straehnen(skelett, pfad.get_base_dir())
 	_blick_einrichten(skelett)
 	_setze_handding()
 	_halte_alle()
@@ -684,6 +698,69 @@ func _baue_mensch(w: bool) -> bool:
 	_anim.play("Idle")
 	_anim.seek(fmod(absf(float(hash(_name_text))) * 0.001, 2.0), true)
 	return true
+
+
+## Menschen aus dem Figurenbaukasten (PERSONA, szenen/figuren/persona_bau.gd), seit 3.12.2026 Standard; die festen
+## Körper aus dem Vorrat zum Vergleich mit PERSONA_AUS=1. Jede Person bekommt aus ihrem Namen feste Regler: Alter,
+## Statur, Größe, einige Gesichtsregler, Frisur, Brauen, Wimpern, Augenfarbe, Bart; die Kleidung nach dem Beruf.
+const PERSONA_SAETZE := {"schmied": "schmied", "zeugwart": "schmied", "koch": "koch", "magd": "magd", "wache": "wache",
+	"ritter": "wache", "geistlich": "moench"}
+const PERSONA_FRISUREN_M := ["haare/short01", "haare/short02", "haare/short03", "haare/short04"]
+const PERSONA_FRISUREN_W := ["haare/bob01", "haare/bob02", "haare/braid01", "haare/long01", "haare/ponytail01"]
+const PERSONA_AUGEN := ["brownlight", "brownlight", "brown", "blue", "lightblue", "grey", "green", "bluegreen"]
+## Gesichtsregler, die je Person leicht streuen (Gruppen aus regler.json)
+const PERSONA_GESICHT := ["nose", "chin", "cheek", "mouth", "eyes", "ears", "forehead", "eyebrows", "head"]
+
+static func _persona_an() -> bool:
+	return realistisch and OS.get_environment("PERSONA_AUS") == "" and PersonaBau.bereit()
+
+
+func _persona_satz(w: bool) -> String:
+	var satz: String = PERSONA_SAETZE.get(beruf, "kleid" if w else "kittel")
+	if satz == "wache" and w:
+		satz = "wache_frau"
+	if satz == "koch" and w:
+		satz = "magd"
+	if satz in ["schmied", "moench"] and w:
+		satz = "kleid"
+	_stoff_ueber = satz not in ["kittel", "kleid"]
+	return satz
+
+
+## Regler einer Person, fest aus dem Namen
+func persona_werte(w: bool) -> Dictionary:
+	var z := RandomNumberGenerator.new()
+	z.seed = hash(_name_text + "persona")
+	var makro := {"geschlecht": z.randf_range(0.0, 0.08) if w else z.randf_range(0.92, 1.0),
+		"alter": z.randf_range(9.0, 13.0) if beruf == "kind" else clampf(z.randfn(38.0, 13.0), 17.0, 72.0),
+		"muskeln": z.randf_range(0.35, 0.6), "gewicht": z.randf_range(0.3, 0.7), "groesse": z.randf_range(0.35, 0.65),
+		"proportionen": z.randf_range(0.4, 0.7), "europaeisch": 1.0, "afrikanisch": z.randf_range(0.0, 0.08),
+		"asiatisch": z.randf_range(0.0, 0.06), "brustgroesse": z.randf_range(0.3, 0.7), "brustfestigkeit": z.randf_range(0.3, 0.7)}
+	if beruf in ["schmied", "wache", "ritter", "zeugwart"]:
+		makro["muskeln"] = z.randf_range(0.6, 0.85)
+	if beruf == "koch":
+		makro["gewicht"] = z.randf_range(0.65, 0.9)
+	var regler := {}
+	var alle: Array = PersonaBau.regler()
+	for r: Dictionary in alle:
+		if String(r["gruppe"]) in PERSONA_GESICHT and z.randf() < 0.18:
+			regler[r["name"]] = clampf(z.randfn(0.0, 0.3), -0.7, 0.7) if r["zweiseitig"] else z.randf_range(0.0, 0.35)
+	var anhaenge := ["augen/augen", "brauen/eyebrow%03d" % (z.randi() % 12 + 1),
+		"wimpern/eyelashes%02d" % ((z.randi() % 3 + 2) if w else (z.randi() % 2 + 1))]
+	if frisur != 4:
+		var liste: Array = PERSONA_FRISUREN_W if w else PERSONA_FRISUREN_M
+		anhaenge.append(liste[z.randi() % liste.size()])
+	if bart and not w and float(makro["alter"]) > 17.0:
+		anhaenge += PersonaBau.kleidung("bart_voll" if z.randf() < 0.55 else "bart_kurz")
+	return {"makro": makro, "regler": PersonaBau.ziele_aus_reglern(regler), "anhaenge": anhaenge,
+		"augenfarbe": PERSONA_AUGEN[z.randi() % PERSONA_AUGEN.size()]}
+
+
+func _persona_modell(w: bool) -> Node3D:
+	var werte := persona_werte(w)
+	var teile: Array = werte["anhaenge"]
+	teile += PersonaBau.kleidung(_persona_satz(w))
+	return PersonaBau.baue(werte["makro"], werte["regler"], null, teile, werte["augenfarbe"])
 
 
 ## Stoff, der schwingt (realistische Menschen): Der Rock hängt an Knochenketten rock_<Kette>_<Glied>

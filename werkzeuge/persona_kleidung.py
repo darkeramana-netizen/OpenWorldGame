@@ -25,7 +25,7 @@ from persona_daten import schreibe_text  # noqa: E402
 REPO = Path(__file__).resolve().parent.parent
 ZIEL = REPO / "modelle" / "figuren" / "persona"
 MENSCHEN = REPO / "modelle" / "figuren" / "menschen"
-NEUTRAL = "alter=25 muskeln=0.5 gewicht=0.5 groesse=0.5 haare=keine bart_art=keiner flicken=0 straehnen=0"
+NEUTRAL = "alter=25 muskeln=0.5 gewicht=0.5 groesse=0.5 haare=keine flicken=0 straehnen=0"
 SAETZE = {
     "kittel": "geschlecht=1 kleidung=kittel kittelfarbe=0.42,0.34,0.24",
     "kleid": "geschlecht=0 kleidung=kleid kittelfarbe=0.35,0.16,0.12",
@@ -35,6 +35,9 @@ SAETZE = {
     "wache": "geschlecht=1 ueber=wappenrock panzer=kettenhemd umhang=1 kittelfarbe=0.3,0.28,0.25",
     "wache_frau": "geschlecht=0 ueber=wappenrock panzer=kettenhemd umhang=1 kittelfarbe=0.3,0.28,0.25",
     "moench": "geschlecht=1 kleidung=kleid kittelfarbe=0.3,0.22,0.14",
+    # Bärte (bis zu den Bärten aus Strähnen, Figurenbaukasten Schritt 3): die bisherigen Bartschichten
+    "bart_voll": "geschlecht=1 kleidung=keine bart_art=voll",
+    "bart_kurz": "geschlecht=1 kleidung=keine bart_art=kurz",
 }
 KOERPERTEILE = ("Koerper", "Augen", "Brauen", "Wimpern", "Haare", "Bart", "Haarkarten", "Bartkarten")
 # Bezugsmaße wie MakeHuman-Kleidung (Breite, Höhe, Tiefe des Körpers)
@@ -120,7 +123,8 @@ def main():
     for satz, opt in SAETZE.items():
         name = f"_persona_{satz}"
         r = subprocess.run([sys.executable, str(Path(__file__).with_name("mensch_bauen.py")), str(mh), str(sysa), name] +
-                           (opt + " " + NEUTRAL).split(), capture_output=True, text=True)
+                           (NEUTRAL + (" " if "bart_art" in opt else " bart_art=keiner ") + opt).split(),
+                           capture_output=True, text=True)
         if r.returncode != 0:
             print(satz, "FEHLER", r.stderr[-600:])
             continue
@@ -151,7 +155,10 @@ def main():
             zusatz_daten.append((n, eltern.get(n, "pelvis"), b[:3, :3], idx, w, off / s))
         for mi, m in enumerate(g["meshes"]):
             teil = m["name"]
-            if teil.startswith(KOERPERTEILE):
+            if satz.startswith("bart"):
+                if not teil.startswith("Bart"):
+                    continue
+            elif teil.startswith(KOERPERTEILE):
                 continue
             prim = m["primitives"][0]
             at = prim["attributes"]
