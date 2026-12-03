@@ -160,13 +160,13 @@ static func kleidungs_material(name_: String) -> Material:
 
 ## Bartschatten: dunkle, durchsichtige Schicht über der Haut der Bartfläche (Deckung aus der Bartmaske, Ton aus
 ## der Haarfarbe: die Haut unter dem Bart ist von den Haarstoppeln getönt)
-static func bartschatten_material(staerke: float, haarfarbe: Color) -> Material:
-	var schl := "bartschatten:%.2f:%s" % [staerke, haarfarbe.to_html(false)]
+static func bartschatten_material(staerke: float, haarfarbe: Color, dunkel := 0.6) -> Material:
+	var schl := "bartschatten:%.2f:%.2f:%s" % [staerke, dunkel, haarfarbe.to_html(false)]
 	if not _materialien.has(schl):
 		var m := ShaderMaterial.new()
 		m.shader = BARTSCHATTEN_SHADER
 		m.resource_name = "Bartschatten"
-		var ton := haarfarbe * 0.6
+		var ton := haarfarbe * dunkel
 		m.set_shader_parameter("ton", Color(ton.r, ton.g, ton.b))
 		m.set_shader_parameter("staerke", staerke)
 		_materialien[schl] = m
@@ -182,6 +182,13 @@ static func bartkarten(art: String) -> String:
 ## Haarform unter den Haarkarten, die sich mit ihnen bewegt ("haare/short02" → "haarform/short02"), oder ""
 static func haarform(frisur: String) -> String:
 	var n := "haarform/" + frisur.get_file()
+	return n if bereit() and _haar.has(n) else ""
+
+
+## Kopfhaut unter einer Frisur ("haare/short02" → "kopfhaut/short02"; in der Haarfarbe getönt, zur Haargrenze
+## auslaufend), oder "" wenn es keine gibt
+static func kopfhaut(frisur: String) -> String:
+	var n := "kopfhaut/" + frisur.get_file()
 	return n if bereit() and _haar.has(n) else ""
 
 
@@ -378,6 +385,8 @@ static func baue(makro_: Dictionary, ziele: Dictionary = {}, haut: Material = nu
 			mat = kleidungs_material(n)
 		elif n.begins_with("haarkarten/") or n.begins_with("bartkarten/"):
 			mat = haar_material(haarfarbe)
+		elif n.begins_with("kopfhaut/"):
+			mat = bartschatten_material(0.9, haarfarbe, 0.4)      # Kopfhaut unter dem Haar: dunkel, im Schatten der Haare
 		elif n.begins_with("bartschatten/"):
 			mat = bartschatten_material(0.95 if anhaenge_.has("bartkarten/voll") else 0.8, haarfarbe)
 		elif n.begins_with("haarform/"):

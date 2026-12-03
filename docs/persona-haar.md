@@ -178,7 +178,7 @@ Jede Phase endet mit grünen Tests und Vergleichsbildern. Bilder entstehen mit d
 |---|---|---|
 | 2.1 | **Erledigt 3.12.**: **Leithaar-Zuordnung reparieren**: Leithaar, Stelle, Lage und Zufall nach `CUSTOM0` (Float) statt 8-Bit-Farbe; Engine (`koerper.cpp`) reicht `CUSTOM0` durch | Neuer Test: Jede Ecke liegt nach dem Bau höchstens 1 mm neben ihrem Leithaar; alle Leithaare werden angesprochen |
 | 2.2 | **Erledigt 3.12.**: **Alpha-Vergleich A/B/C** (siehe 3.), dann das gewählte Verfahren einbauen | Bildvergleich, GPU-Zeit je Kopf (Ziel < 0,5 ms bei 1080p nah) |
-| 2.3 | **Haaransatz**: Dichtemaske je Frisur auf der Kopfhaut, 1–1,5 cm Verlauf an der Haargrenze, feine kurze Flaumkarten, Kopfhaut-Tönung im Hautshader statt sichtbarer Hülle; Haaransatz als Gestaltungswert | Nahbilder Stirn und Schläfe; keine Kante zwischen Haut und Haar |
+| 2.3 | **Erledigt 3.12. (ohne Gestaltungswert)**: **Haaransatz**: Dichtemaske je Frisur auf der Kopfhaut, 1–1,5 cm Verlauf an der Haargrenze, feine kurze Flaumkarten, Kopfhaut-Tönung im Hautshader statt sichtbarer Hülle; Haaransatz als Gestaltungswert | Nahbilder Stirn und Schläfe; keine Kante zwischen Haut und Haar |
 | 2.4 | **Atlas neu**: mehr Kartenarten (feine Strähnen, Büschel verschiedener Breite, Abstehhaare, wellig, lockig), Tiefe und Verschattung je Haar, Farbe je Haar leicht verschieden | Atlasbild, Nahbild |
 | 2.5 | **Groom**: Clumping, Richtungsrauschen, Abstehhaare an der Silhouette, Füllsträhnen zwischen 2–3 Leithaaren gemischt | Silhouette von vorn, seitlich und hinten |
 | 2.6 | **Licht**: Marschner-Näherung (R, TT, TRT) statt Kajiya-Kay, Gegenlicht-Durchscheinen, Selbstverschattung je Ecke (Tiefe im Volumen, vorgebacken), Farbe aus Eu-/Phäomelanin (Gestaltung bleibt RGB und wird umgerechnet) | Sonne, Gegenlicht, bedeckt, Nacht mit Fackel; schwarz, braun, blond, rot, grau |
@@ -238,6 +238,33 @@ eigenen Saum, der denselben Leithaaren folgt). C bleibt als Shader liegen, falls
 umgestellt wird; das ist eine Entscheidung für das ganze Bild, nicht nur für das Haar. Erkenntnis aus dem Vergleich:
 Die Ränder sind nicht die Hauptursache für den „gepinselten“ Eindruck. Die liegt in den flachen Stellen der Haarform
 zwischen den Strähnen, der gleichförmigen Strichtextur des Atlas und den groben Bartkarten (2.3–2.6).
+
+### 2.3 Haaransatz (3.12.2026)
+
+Bild: `docs/bilder/haar-2026-12-03/haaransatz.png`, Probe mit Kamera `ansatz` und `ansatz2` (Haaransatz nah).
+
+- **Haargrenze** (`haargrenze` in `werkzeuge/haar_karten.py`): Für jeden Kopfhautpunkt wird der Abstand zur Haargrenze
+  berechnet. Bedeckt ist die Kopfhaut nur dort, wo die Textur der MakeHuman-Form wirklich deckt; vorher wuchsen auf
+  durchsichtigen Teilen der Form einzelne Strähnen als Insel auf der Stirn. Ein festes Rauschen je Frisur verschiebt
+  die Grenze um bis zu ±4 mm, damit sie keine gezeichnete Linie wird. Die Wurzeldichte steigt über 1,2 cm weich an.
+- **Karten am Ansatz** sind bis zu 45 % schmaler und beginnen an der Wurzel ohne Vorlauf über die Stirn. Dort zeigen
+  sie die gestaffelten Wurzeln des Atlas, also einen weichen Beginn. Strähnen, die an der Stirn- oder Gesichtssperre
+  enden, werden zufällig 0,3–2,5 cm früher beendet; vorher schnitt die Reihe ihrer Spitzen eine gerade Kante.
+- **Flaum**: bis zu 450 kurze, feine Haare je Frisur (lose Einzelhaare des Atlas, 1,6–2,8 mm breit) im Band, in dem
+  die Dichte ausläuft. Jedes folgt in der Bewegung dem Leithaar mit der nächsten Wurzel.
+- **Kopfhaut** (`kopfhaut/<frisur>`, neues Anhangstück; Material wie der Bartschatten, dunkler): Die Haut unter dem
+  Haar ist in der Haarfarbe getönt und läuft über 2,5 cm zur Grenze aus. An Ohren und Wangen neben herabfallendem Haar
+  bleibt sie frei.
+- **Haarform**: Sie ist nur noch Unterlage. Je Ecke gibt es jetzt eine Deckung (Daten z); die Form läuft aus, wo keine
+  Karte in der Nähe liegt und in den ersten rund 3 cm hinter der Haargrenze. Bei kurzem Haar gilt das auch für den
+  Pony, der bis 4 cm absteht; bei langem Haar nur über der Stirn, an den Seiten bleibt sie. Dicht über der Haut sinkt
+  sie zur Grenze hin auf die Haut. Vorher stand sie als flacher, gezackter Block über der Stirn.
+- **Test** (`test_persona`): Jede Frisur mit Karten hat eine Kopfhaut-Schicht, und die Haarform läuft am Ansatz aus.
+- **Offen**:
+  - Der Haaransatz als Gestaltungswert (Geheimratsecken, Spitze, Höhe) braucht die Kartenerzeugung zur Laufzeit in
+    C++ (Plan, Abschnitt 4); das ist noch nicht gebaut.
+  - Am Oberkopf scheinen weiter flache Stellen der Haarform zwischen den Strähnen durch (2.5).
+  - Über der Stirn liegt unter dem Pony etwas flache Tönung.
 
 ## 6. Abnahme
 

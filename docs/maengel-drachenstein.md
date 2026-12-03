@@ -485,6 +485,11 @@ Einzelheiten in `docs/technik-weg.md`.
   Farbkennung 2). Dazu: Gekürzte Füllsträhnen hatten ihre Stelle 0–1 auf der eigenen Länge statt auf dem Leithaar (ihr
   Ende folgte in der Bewegung der Spitze des Leithaars). Ecken liegen jetzt im Mittel 8,6 mm bei ihrem Leithaar
   (vorher 58 mm); im Wind 9 m/s weichen die Spitzen 5,0 statt 3,0 cm aus. Test in `test_persona`.
+- Phase 2.2: weicher Saum der Haarkarten als zweiter Durchgang (Vergleich in `docs/persona-haar.md`).
+- Phase 2.3, Haaransatz: Die Dichte läuft an einer unregelmäßigen Haargrenze weich aus; dort liegen Flaumhaare,
+  schmalere Karten ohne Vorlauf und gestaffelte Spitzen. Die Kopfhaut unter dem Haar ist getönt. Die Haarform steht
+  nicht mehr als flacher Block über der Stirn (Pony short02), und es gibt keine Strähneninseln auf der Stirn mehr.
+  Haardaten 30,5 MB (vorher 27,5). Offen: Haaransatz als Gestaltungswert; flache Stellen am Oberkopf.
 
 ## Nächste Schritte
 

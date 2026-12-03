@@ -15,7 +15,10 @@ uniform float ton = 1.05;
 uniform float zurueck = 0.005;
 #include "res://szenen/figuren/haar_versatz.gdshaderinc"
 
+varying float form_deckung;
 void vertex() {
+	// Deckung je Ecke (Daten z): aus, wo keine Karte darüber liegt (werkzeuge/haar_karten.py); ohne Daten voll
+	form_deckung = CUSTOM0.w > 0.5 ? CUSTOM0.z : 1.0;
 	VERTEX += haar_versatz(CUSTOM0, MODEL_MATRIX);    // (Haarform unter den Karten: bewegt sich mit ihnen)
 	vec3 ansicht = (MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	VERTEX = ansicht + normalize(ansicht) * zurueck;
@@ -27,7 +30,7 @@ void fragment() {
 	// Helligkeit gegen das Mittel der Textur gestellt, erst bei voller Deckung
 	float hell = dot(t.rgb, vec3(0.3, 0.5, 0.2)) / mittel;
 	ALBEDO = haarfarbe * ton * mix(1.0, clamp(hell, 0.6, 1.3), smoothstep(0.35, 0.8, t.a));
-	ALPHA = t.a;
+	ALPHA = t.a * form_deckung;
 	ALPHA_SCISSOR_THRESHOLD = schwelle;
 	ROUGHNESS = 0.95;
 	SPECULAR = 0.15;

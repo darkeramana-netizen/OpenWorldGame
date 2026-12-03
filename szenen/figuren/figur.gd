@@ -759,6 +759,8 @@ func persona_werte(w: bool) -> Dictionary:
 		if PersonaBau.haarkarten(f) != "" and PersonaBau.haarform(f) != "":
 			# Strähnenkarten über der Haarform, die sich mit ihnen bewegt (Stufe 3)
 			anhaenge += [PersonaBau.haarform(f), PersonaBau.haarkarten(f)]
+			if PersonaBau.kopfhaut(f) != "":
+				anhaenge.append(PersonaBau.kopfhaut(f))     # Kopfhaut zur Haargrenze hin getönt (Haaransatz)
 		else:
 			anhaenge.append(f)
 	if bart and not w and float(makro["alter"]) > 17.0:

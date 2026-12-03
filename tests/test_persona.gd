@@ -83,6 +83,7 @@ func _lauf() -> void:
 				pruefe(bart != null and bart.visible and sk.get_node_or_null("Bartschatten_haut") != null, "Bartkarten und Bartschatten am Skelett")
 			if wind == Vector3.ZERO:
 				_pruefe_leithaar_daten(sk)
+				_pruefe_haaransatz()
 			var haar := Figur.haar_karten_einrichten(sk)
 			pruefe(haar != null, "Haarkarten in Bewegung eingerichtet (Wind %.0f m/s)" % wind.length())
 			if haar == null:
@@ -170,6 +171,30 @@ func _pruefe_leithaar_daten(sk: Skeleton3D) -> void:
 	pruefe(ganz and nummern.size() == hoechste + 1 and nummern.size() >= 300 and form_d is PackedFloat32Array,
 		"Leithaar je Ecke genau (CUSTOM0): %d Leithaare mit eigenen Karten, Nummern lückenlos, Haarform mit Daten" % nummern.size())
 	pruefe(streu < 0.012, "Ecken liegen bei ihrem Leithaar (mittlere Streuung %.1f mm)" % (streu * 1000.0))
+
+
+## Haaransatz (Phase 2.3): jede Frisur mit Karten hat eine Kopfhaut-Schicht (getönt, zur Haargrenze auslaufend); die
+## Haarform darunter läuft am Ansatz aus (Daten z: Deckung), statt als flacher Block über der Stirn zu stehen
+func _pruefe_haaransatz() -> void:
+	var ohne := []
+	for f: String in Figur.PERSONA_FRISUREN_M + Figur.PERSONA_FRISUREN_W:
+		if PersonaBau.haarkarten(f) != "" and PersonaBau.kopfhaut(f) == "":
+			ohne.append(f)
+	pruefe(ohne.is_empty(), "Kopfhaut-Schicht zu jeder Frisur mit Karten (fehlt: %s)" % [ohne])
+	var k := PersonaBau.baue({"geschlecht": 1.0}, {}, null, ["haarform/short02", "haarkarten/short02", "kopfhaut/short02"])
+	var sk: Skeleton3D = k.get_node("Armature/Skeleton3D")
+	var form := sk.get_node_or_null("Haarform_short02") as MeshInstance3D
+	var haut := sk.get_node_or_null("Kopfhaut_short02") as MeshInstance3D
+	var aus := 0
+	var voll := 0
+	if form != null:
+		var d: PackedFloat32Array = (form.mesh as ArrayMesh).surface_get_arrays(0)[Mesh.ARRAY_CUSTOM0]
+		for i in range(0, d.size(), 4):
+			aus += 1 if d[i + 2] < 0.05 else 0
+			voll += 1 if d[i + 2] > 0.95 else 0
+	pruefe(haut != null and haut.visible and aus > 50 and voll > aus,
+		"Haarform läuft am Haaransatz aus (%d Ecken aus, %d voll), Kopfhaut darunter" % [aus, voll])
+	k.free()
 
 
 func _ende() -> void:
