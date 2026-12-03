@@ -490,6 +490,10 @@ Einzelheiten in `docs/technik-weg.md`.
   schmalere Karten ohne Vorlauf und gestaffelte Spitzen. Die Kopfhaut unter dem Haar ist getönt. Die Haarform steht
   nicht mehr als flacher Block über der Stirn (Pony short02), und es gibt keine Strähneninseln auf der Stirn mehr.
   Haardaten 30,5 MB (vorher 27,5). Offen: Haaransatz als Gestaltungswert; flache Stellen am Oberkopf.
+- Phase 2.4, Strähnenatlas: drei Reihen (lang, kurz, kraus) mit neuen Kartenarten, Verschattung im Büschel,
+  Farbton je Haar. Behoben: Der Atlas hatte keine Mipmaps (Flimmern in der Ferne, 128 MB Grafikspeicher), und die
+  Alpha-Randkorrektur des Imports verfälschte den Datenatlas (Wuchsrichtung). Jetzt mit BPTC-Kompression und
+  Mipmaps. Offen (2.5): Wirbel, Schläfen, Treppenkanten, Bartkarten.
 
 ## Nächste Schritte
 

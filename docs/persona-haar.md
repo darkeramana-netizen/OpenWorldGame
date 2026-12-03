@@ -179,7 +179,7 @@ Jede Phase endet mit grünen Tests und Vergleichsbildern. Bilder entstehen mit d
 | 2.1 | **Erledigt 3.12.**: **Leithaar-Zuordnung reparieren**: Leithaar, Stelle, Lage und Zufall nach `CUSTOM0` (Float) statt 8-Bit-Farbe; Engine (`koerper.cpp`) reicht `CUSTOM0` durch | Neuer Test: Jede Ecke liegt nach dem Bau höchstens 1 mm neben ihrem Leithaar; alle Leithaare werden angesprochen |
 | 2.2 | **Erledigt 3.12.**: **Alpha-Vergleich A/B/C** (siehe 3.), dann das gewählte Verfahren einbauen | Bildvergleich, GPU-Zeit je Kopf (Ziel < 0,5 ms bei 1080p nah) |
 | 2.3 | **Erledigt 3.12. (ohne Gestaltungswert)**: **Haaransatz**: Dichtemaske je Frisur auf der Kopfhaut, 1–1,5 cm Verlauf an der Haargrenze, feine kurze Flaumkarten, Kopfhaut-Tönung im Hautshader statt sichtbarer Hülle; Haaransatz als Gestaltungswert | Nahbilder Stirn und Schläfe; keine Kante zwischen Haut und Haar |
-| 2.4 | **Atlas neu**: mehr Kartenarten (feine Strähnen, Büschel verschiedener Breite, Abstehhaare, wellig, lockig), Tiefe und Verschattung je Haar, Farbe je Haar leicht verschieden | Atlasbild, Nahbild |
+| 2.4 | **Erledigt 3.12.**: **Atlas neu**: mehr Kartenarten (feine Strähnen, Büschel verschiedener Breite, Abstehhaare, wellig, lockig), Tiefe und Verschattung je Haar, Farbe je Haar leicht verschieden | Atlasbild, Nahbild |
 | 2.5 | **Groom**: Clumping, Richtungsrauschen, Abstehhaare an der Silhouette, Füllsträhnen zwischen 2–3 Leithaaren gemischt | Silhouette von vorn, seitlich und hinten |
 | 2.6 | **Licht**: Marschner-Näherung (R, TT, TRT) statt Kajiya-Kay, Gegenlicht-Durchscheinen, Selbstverschattung je Ecke (Tiefe im Volumen, vorgebacken), Farbe aus Eu-/Phäomelanin (Gestaltung bleibt RGB und wird umgerechnet) | Sonne, Gegenlicht, bedeckt, Nacht mit Fackel; schwarz, braun, blond, rot, grau |
 | 2.7 | **Frisurtypen**: wellig, lockig, Zopf (drei verflochtene Stränge entlang einer Leitkurve), Pferdeschwanz und Dutt mit Haarband, Scheitel wählbar | Je Typ ein Bildsatz |
@@ -265,6 +265,34 @@ Bild: `docs/bilder/haar-2026-12-03/haaransatz.png`, Probe mit Kamera `ansatz` un
     C++ (Plan, Abschnitt 4); das ist noch nicht gebaut.
   - Am Oberkopf scheinen weiter flache Stellen der Haarform zwischen den Strähnen durch (2.5).
   - Über der Stirn liegt unter dem Pony etwas flache Tönung.
+
+### 2.4 Strähnenatlas (3.12.2026)
+
+Bild: `docs/bilder/haar-2026-12-03/atlas.png` (oben Atlas vorher und nachher, darunter Nahbilder vorher und nachher).
+
+- **Aufteilung**: drei Reihen statt zwei: lang (2048 Pixel hoch), kurz (1024 Pixel, jetzt ganz genutzt; vorher waren
+  38 % der kurzen Reihe leer) und kraus (1024 Pixel, für Bart und Locken). Je Reihe 8 Kartenarten in derselben
+  Bedeutung für die Lagen (innen 0–2, Mitte 3–5, außen 6–7). Neue Arten: breite und schmale Büschel, gemischte
+  Büschel, feine Strähnen, aufgespaltene Spitzen, wellige Strähnen, Abstehhaare (verlassen die Strähne in einem
+  Bogen) und Locken (Spirale, vorn hell, hinten dunkel). Die Bartkarten nutzen die krause Reihe.
+- **Tiefe und Verschattung**: Hintere Haare sind dunkler, Haare am Büschelrand ebenfalls, deshalb bleiben die
+  Zwischenräume dunkel. Die Helligkeit schwankt längs des Haars, und jedes Büschel hat einen eigenen Ton. Der Shader
+  verschiebt den Farbton je Haar leicht (Zufallswert des Atlas).
+- **Import**: Der Atlas hatte keine Mipmaps und war unkomprimiert (Godot stellt 3D-Texturen nur im Editor um).
+  Folgen waren Flimmern in der Ferne und 2 × 64 MB Grafikspeicher. Jetzt hat er Mipmaps und VRAM-Kompression (BPTC,
+  2 × 22 MB). Gemessen gegen die Vorlage: Farbatlas 30 dB (Alpha 38 dB). Ein alter Fehler ist behoben: Beim
+  Datenatlas überschrieb Godots Alpha-Randkorrektur die Wuchsrichtung, denn der Alphakanal enthält dort einen
+  Zufallswert und keine Deckung (14–16 dB, jetzt 35–46 dB).
+- **Prüfwerkzeug**: lavapipe (Software-Renderer der Probe) dekodiert BC7 bei jedem Zugriff auf der CPU und hängt
+  dann. Die Probe lädt den Atlas deshalb roh mit Mipmaps; echte Grafikkarten lesen BC7 direkt.
+- **Test** (`test_persona`): Atlas 4096 × 4096 mit allen 24 Karten belegt, Mipmaps im Import, Bartkarten aus der
+  krausen Reihe.
+- **Ergebnis**: Das Haar zerfällt sichtbar in Strähnen mit Glanz auf den Fasern statt gestrichener Flächen.
+- **Offen**: Die großen Fehler kommen aus der Lage der Karten, nicht aus dem Atlas, und gehören zu 2.5:
+  - kahle, flache Stelle am Wirbel;
+  - dunkle Blöcke an den Schläfen;
+  - Treppenkanten, wo Karten quer übereinander liegen;
+  - der Bart aus kurzen, steifen Karten.
 
 ## 6. Abnahme
 

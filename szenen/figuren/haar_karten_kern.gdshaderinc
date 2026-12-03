@@ -42,8 +42,9 @@ void fragment() {
 	ton *= mix(0.72, 1.18, gruppe) * vec3(1.0, mix(0.96, 1.03, gruppe), mix(0.92, 1.05, gruppe));
 	ALBEDO = ton * f.r * lage_schatten;
 #if defined(HAAR_SAUM)
-	// weicher Saum (zweiter Durchgang): nur die dünnen Teile, die der Kern abgeschnitten hat, überblendet
-	if (f.a >= schwelle || f.a < 0.01) {
+	// weicher Saum (zweiter Durchgang): nur die dünnen Teile, die der Kern abgeschnitten hat, überblendet; sehr
+	// dünne Reste nicht (mit Mipmaps läge sonst ein heller Schleier um die Frisur)
+	if (f.a >= schwelle || f.a < 0.07) {
 		discard;
 	}
 	ALPHA = f.a;
