@@ -1,0 +1,223 @@
+# PERSONA – Haarsystem: Bestandsaufnahme und Umsetzungsplan (3.12.2026)
+
+Auftrag: Haar optisch auf dem Stand moderner realistischer Spiele (Maßstab The Witcher 3) und physikalisch glaubwürdig,
+mit EDEN als Quelle für Wind, PULSE für Bewegung und KINETIC für Kollisionsgrundlagen. Die Charaktergestaltung
+(`figur.gd`, `persona_werte`) bleibt erhalten. Dieses Dokument ist Phase 1 (Analyse, Entscheidung, Architektur). Größere
+Umbauten beginnen erst nach Freigabe.
+
+## 1. Bestandsaufnahme
+
+### 1.1 Wie Frisuren entstehen (offline, Python)
+
+| Schritt | Ort | Verfahren |
+|---|---|---|
+| Form | MakeHuman-Haarproxies (CC0), 9 Frisuren: short01–04, bob01–02, braid01, long01, ponytail01 | Die geschlossene MH-Haarform dient als Hülle und gibt die Kämmrichtung vor (`flussfeld`) |
+| Leithaare | `werkzeuge/haar_karten.py`, `wachse()` | ~380 (lang) bzw. ~420 (kurz) Wurzeln auf der Kopfhaut unter der Form; jedes Leithaar wächst knapp unter der Hülle in Kämmrichtung |
+| Füllsträhnen | `fuellstraehnen()` | 760 (lang) bzw. 420 (kurz) weitere Wurzeln; jede folgt einem Leithaar, ohne eigene Physik |
+| Karten | `karten_einer_frisur()` | Je Strähne ein Kartenstreifen (3 Lagen: dichte Büschel, Strähnen, lose Haare), leicht gewölbt, zufällig angehoben |
+| Atlas | `werkzeuge/haar_atlas.py` | Selbst gezeichneter Strähnenatlas (CC0), 8 Kartenarten × 2 Längen, 4096 × 4096; Farbe und Daten (Richtung, Wurzel–Spitze, Zufall) |
+| Bart, Brauen | wie oben, eigene Lagen, plus Bartschatten (Hautschicht) | Bart voll 3051 Leithaare / 6707 Karten |
+| Ausgabe | `modelle/figuren/persona/haar.bin.gz` (27 MB) | Ecken, Normalen, UV, Dreiecke, Bindung an den Grundkörper, je Ecke Leithaar und Stelle |
+
+Es ist also ein **Hair-Card-Verfahren mit Leitsträhnen** (Groom aus Leitkurven → Karten). Kein Strähnen-Rendering im
+Spiel, keine Groom-Geometrie zur Laufzeit.
+
+### 1.2 Anpassung an den Kopf und die Charaktergestaltung
+
+- `PersonaBau.baue()` (GDScript) → Engine `PersonaKoerper` (`custodum-engine/src/persona/`): Die Karten sind an den
+  neutralen Grundkörper gebunden (Bindung je Ecke an ein Dreieck) und folgen jeder Kopfform über dieselben Regler wie
+  der Körper. Tangenten werden in der Engine aus den UV gerechnet.
+- Gestaltung heute: Frisur (Name aus `PERSONA_FRISUREN_M/_W`), Haarfarbe (RGB, ab ~45 Jahren ergrauend), Bartart.
+  Unter Hüten werden die Karten ausgeblendet (die Hülle bleibt).
+- **Nicht** gestaltbar: Haaransatz, Dichte, Volumen, Welle/Locke, Scheitel, Länge. Alles ist je Frisur fest
+  vorgebacken.
+
+### 1.3 Darstellung (Shader)
+
+| Schicht | Shader | Verfahren |
+|---|---|---|
+| Hülle (MH-Form) | `haar_unterlage.gdshader` | Glatte, abgedunkelte Unterlage, 5 mm von der Kamera weg, damit sie unter den Karten liegt |
+| Karten | `haar_karten.gdshader` | **Alpha-Scissor bei 0,35** mit Alpha-to-Coverage; Licht nach Kajiya-Kay mit zwei verschobenen Glanzbändern; Farbvariation je Leithaar |
+| Bartschatten | `haar_bartschatten.gdshader` | Halbtransparente Hautschicht |
+| Brauen | `haar_brauen.gdshader` | Halbtransparente Textur |
+
+Kantenglättung im Projekt: MSAA 2× (`project.godot`), kein TAA.
+
+### 1.4 Bewegung (vorhanden und brauchbar)
+
+- **Löser** `cloth::Haar` (`custodum-engine/src/cloth/haar.*`, reines C++17): Verlet mit Dämpfung, Schwerkraft und
+  Luftwiderstand gegen den Wind; Formhaltung (Wurzel stark, Spitze schwach); Biegesteifigkeit; Längenerhalt nach
+  *Follow the Leader* mit Geschwindigkeitsausgleich (Müller u. a. 2012); Kugel und Kapseln für Kopf, Hals, Schultern
+  und Rücken; fester Takt von 120 Hz mit gemischter Kopfhaltung über die Teilschritte; Rücksetzen bei Sprüngen über
+  0,5 m. Deterministisch.
+- **Godot-Knoten** `HaarStraenge` (`src/stoff/haar_straenge.*`): leitet die Leithaare aus den Karten ab
+  (`leithaare_aus_karten`, 8 Punkte je Leithaar), rechnet je Bild im `_process` des Knotens und schreibt den Versatz
+  gegen die Ruhelage in eine Float-Textur. Der Karten- und der Hüllenshader verschieben jede Ecke damit
+  (`haar_versatz.gdshaderinc`).
+- **Abstufung** (`figur.gd`): Rechnung nur unter 10 m (Hysterese 2 m), höchstens zwei Einrichtungen je Bild; fern
+  stehen die Karten still. Bärte werden nicht gerechnet.
+- **Wind**: `figur.gd::_stoff_luft()` liest `Eden.wind(ort)` und legt eine **eigene Böe je Figur** darüber (Sinus).
+- **Test**: `tests/test_persona.gd` prüft Wind 9 m/s (Spitzen im Mittel 3,7 cm mit dem Wind, Längenfehler 0,0 mm);
+  `tests/test_haar.gd` prüft den Löser.
+- Daneben gibt es einen älteren **Strähnen-Renderer** (`HaarStraenge.haare_erzeugen`, `haar_straenge.gdshader`,
+  9000–12 000 Linienhaare je Kopf). Er ist nicht freigegeben und nur mit `HAAR_AN=1` aktiv.
+
+### 1.5 Nachbarmodule
+
+| Modul | Was es heute liefert | Bedeutung für Haar |
+|---|---|---|
+| EDEN | `zustand_bei(ort, minuten)`: Wind (m/s, Richtung), `boe` 0..1, Wetterlage | Einzige Quelle für Luftbewegung. Die Böe ist zeitlich, aber **nicht räumlich** aufgelöst |
+| PULSE | Bewegungsrechnung des Körpers (Geschwindigkeit, Boden) | Die Kopfbewegung kommt über das Skelett nach der Animation. Das reicht für die Trägheit |
+| KINETIC | nur Außenballistik (Geschoss) | **Keine** Körperkollision vorhanden. Kollisionskörper für Haar kommen derzeit aus dem Skelett |
+| CLOTH/Stoff | `StoffTakt`: rechnet alle Stoffe eines Bildes gemeinsam auf dem WorkerThreadPool | Das Haar nutzt ihn **nicht** (eigener `_process` je Figur, Hauptthread) |
+| SCOPE | Messzonen, z. B. `cloth.haar` | Grundlage für die Messung in Phase 5 |
+
+## 2. Schwachstellen (belegt)
+
+Optik:
+
+1. **Harter Alpha-Schnitt.** Scissor 0,35 mit nur 2× MSAA ergibt zwei Deckungsstufen je Pixel. Feine Haare an den
+   Kartenrändern und in den Mipmaps fallen weg oder werden zu Klumpen. Das ist der Hauptgrund für den Eindruck
+   „gepinselt“ bzw. „Masse“: Es fehlen die halbdurchsichtigen Ränder, die echtes Haar ausmachen.
+2. **Haaransatz.** Die Karten beginnen gleich dicht an der Haargrenze, und darunter liegt die glatte Hülle. Es gibt
+   weder einen Dichteverlauf noch feine Flaumhaare. Die Kopfhaut ist keine eigene Schicht, sondern die dunkle Hülle.
+3. **Silhouette.** Alle Karten liegen in festen Abständen über der Hülle (3 Lagen). Es gibt kaum abstehende Haare, und
+   die Umrisslinie folgt der MH-Form.
+4. **Strähnenstruktur.** Der Atlas kennt nur 8 Kartenarten. Jede Strähne folgt genau einem Leithaar. Es fehlen
+   Clumping, also Büschel unterschiedlicher Breite, die sich teilen und wieder zusammenlaufen, und Variation der
+   Richtung im Kleinen.
+5. **Licht.** Kajiya-Kay mit zwei Bändern ist ein Näherungsmodell. Es fehlen das Durchscheinen bei Gegenlicht (TT),
+   die Selbstverschattung im Haarvolumen (die inneren Lagen sind nur über die Atlas-Tiefe dunkler) und Farbe aus
+   Melanin. Die RGB-Farbe wirkt bei Schwarz grau gesprenkelt.
+6. **Frisurentypen.** Es gibt kein welliges oder lockiges Haar und keine echten Zöpfe oder Dutts. braid01 und
+   ponytail01 sind MH-Formen mit Karten darüber.
+
+Physik und Technik:
+
+7. **Fehler: Leithaar-Zuordnung über 8-Bit-Eckfarbe.** Die Karten tragen ihr Leithaar als `COLOR.g = h/1000`. Godot
+   speichert Eckfarben aber mit 8 Bit (geprüft: 0,4567 → 0,4549). Damit sind nur 256 Stufen möglich, und jede Stufe
+   umfasst rund 4 Leithaare. Bei ~380 Leithaaren der langen Frisur rechnet die Physik so effektiv nur etwa 96 gemittelte
+   Leithaare, und Karten folgen dem Mittel ihrer Nachbarn statt ihrem eigenen Leithaar. Über 1000 Leithaare (Bart)
+   wäre die Zuordnung ganz falsch. Auch die Stelle auf der Strähne (`COLOR.r`) ist nur 8-bittig.
+8. **Füllsträhnen hängen an genau einem Leithaar.** Sie bewegen sich deshalb blockweise statt fließend, weil zwischen
+   den Leithaaren nicht gemischt wird.
+9. **Bärte, Zöpfe und Pferdeschwanz** haben kein eigenes Bewegungsprofil, nur „lang/kurz“. Ein Pferdeschwanz sollte
+   als Pendel um das Haarband schwingen.
+10. **Kollisionskörper** haben feste Dicken (Hals 5,5 cm, Schultern 6,5 cm) und berücksichtigen nicht die Körperform
+    aus PERSONA. Dünne oder kräftige Figuren werden so falsch behandelt.
+11. **Doppelte Windrechnung.** Die Böe je Figur in `figur.gd` ist eine kleine eigene Windsimulation außerhalb von EDEN.
+    Benachbarte Figuren, Fahnen und Bäume erleben deshalb nicht dieselbe Böenfront.
+12. **Threading.** Jede Figur rechnet ihr Haar im eigenen `_process` auf dem Hauptthread. `StoffTakt` würde das parallel
+    erledigen.
+13. **Abstufung mit Sprung.** Bei 10 m schaltet die Physik hart ein und aus (Rücksetzen auf die Ruhelage). Fern gibt es
+    gar keine Bewegung.
+
+## 3. Untersuchte Verfahren und Entscheidung
+
+| Verfahren | Für | Gegen | Urteil |
+|---|---|---|---|
+| Strähnen-Rendering (Linien je Haar, z. B. 50–100 k je Kopf) | Echte Einzelhaare, beste Nahwirkung | In Godot ohne eigene Rasterung von Linien unter einem Pixel Breite: starkes Flimmern ohne TAA/Supersampling, viel Überzeichnung, teuer für NPC-Mengen. Der vorhandene Versuch (`HAAR_AN`) ist deshalb nicht freigegeben | Nicht als Hauptverfahren. Später möglich als Zusatz für den Spieler aus nächster Nähe (Abstehhaare) |
+| Hair Cards (heute) | Günstig, skaliert auf viele NPCs, Industriestandard (auch Witcher 3 bei NPCs) | Qualität steht und fällt mit Alpha-Behandlung, Atlas, Groom und Licht | **Hauptverfahren**, aber stark verbessert (Phase 2) |
+| Hybrid Karten + Hülle + Flaum | Volumen aus Karten, Haaransatz aus feinen Flaumkarten, Hülle nur als Kopfhaut-Ton | Mehr Schichten zu pflegen | **Ja**: Die Hülle wird zur Kopfhaut-Tönung, nicht mehr zur sichtbaren Kappe |
+| Volumetrisch (Dichtegitter, Raymarching) | Weiche Silhouette | Teuer, passt nicht zu Godots Forward-Renderer | Nein |
+| Leitsträhnen + vereinfachte Simulation (heute) | Bewährt (TressFX, Frostbite, eigene Tests grün) | Zuordnung fehlerhaft (Punkt 7) | **Beibehalten**, Fehler beheben, erweitern |
+| Masse-Feder | Einfach | Dehnung, Steifigkeit nur mit kleinen Schritten | Nein: FTL/PBD ist stabiler |
+| GPU-Simulation (Compute) | Viele Stränge | ~400 Leithaare je Kopf sind auf der CPU billig; GPU-Rückweg und Abstimmung mit dem Skelett kosten mehr als sie sparen | Nein, solange die Messung (Phase 5) nichts anderes zeigt |
+
+Die Entscheidung für die Alpha-Behandlung wird nicht am Schreibtisch getroffen. Zu Beginn von Phase 2 messen und
+vergleichen wir drei Varianten am selben Kopf, mit Bild und GPU-Zeit:
+
+- **A**: heutiger Scissor mit MSAA 2×;
+- **B**: zwei Durchgänge (Kern mit Scissor und Tiefenschreiben, danach ein überblendeter Saum ohne Tiefenschreiben,
+  geprüft gegen den Kern; so arbeiten Witcher 3 und viele andere);
+- **C**: gestreutes Alpha (Dither) mit TAA bzw. FSR2.
+
+## 4. Architektur
+
+```
+                 EDEN (Umwelt)                     PULSE / Skelett (Bewegung)
+                    │ Luftzustand am Ort                │ Kopf-/Körperhaltung, Teleport
+                    ▼                                   ▼
+  PERSONA ── Haarbeschreibung ──► CLOTH: cloth::Haar (Löser, C++17) ◄── Kollisionskörper
+  (Frisurprofil, Groom,             │  Leithaare, 120/60/30 Hz        (aus PERSONA-Körper;
+   Karten, Gestaltung)              │  Takt über StoffTakt (Kerne)     später KINETIC)
+        │                           ▼
+        └──► Karten (Mesh) ◄── Versatztextur ── Shader (Darstellung)
+```
+
+- **PERSONA** besitzt die Beschreibung: das *Frisurprofil* (siehe unten), die Leithaare, die Karten und die
+  Gestaltungswerte. Neu in C++ (`src/persona/haar_*`) kommt der Teil der Kartenerzeugung, der von Gestaltungswerten
+  abhängt (Haaransatz, Dichte, Welle). Die teure Vorarbeit (MH-Form → Flussfeld → Leithaare) bleibt offline in
+  Python.
+- **CLOTH** bleibt der einzige Löser. `cloth::Haar` wird nicht dupliziert, sondern erweitert. Ausgeführt wird er über
+  `StoffTakt`, also parallel für alle Figuren.
+- **EDEN-Schnittstelle** (C++, engineunabhängig): `eden::Luft luft_bei(Vek3 ort, double zeit)` mit `wind` (m/s),
+  `boe` (0..1) und `turbulenz` (0..1). Die Böen kommen aus einem räumlich zusammenhängenden Feld, das mit dem Wind
+  wandert, sodass benachbarte Figuren, Fahnen und Bäume dieselbe Böenfront spüren. Die Sinus-Böe in `figur.gd`
+  entfällt. PERSONA fragt je Figur einmal je Takt ab, ohne GDScript-Aufruf je Bild.
+- **PULSE/Skelett**: Das Haar liest die Kopfhaltung nach der Animation, wie heute. Trägheit entsteht von selbst aus der
+  Weltbewegung. Von PULSE kommt zusätzlich nur ein *Teleport*-Signal (statt der 0,5-m-Schätzung) und die
+  Rumpfgeschwindigkeit für die Abstufung.
+- **Kollision**: Eine Schnittstelle `HaarKoerper` mit Kugeln und Kapseln je Knochen liefert die Körper. Gefüllt wird
+  sie aus dem PERSONA-Körper (gemessene Dicken je Figur). KINETIC kann sie später ergänzen, etwa um Kapuze, Helm oder
+  Mantelkragen, ohne dass sich der Löser ändert.
+
+**Frisurprofil** (je Frisur, in `mensch.json`/`haar.bin` und durch die Gestaltung überschreibbar): Länge, Dichte,
+Abstand über der Kopfhaut (Volumen), Welle (Amplitude, Frequenz), Locke (Radius, Windungen), Clumping, Anteil an
+Abstehhaaren, Scheitel, Haaransatz (Verlauf, Geheimratsecken, Spitze), Bewegungswerte (Formhaltung Wurzel/Spitze,
+Biegung, Dämpfung, Luftwiderstand) und Art (frei, Pferdeschwanz, Zopf, Dutt) mit eigenem Ankerpunkt.
+
+## 5. Umsetzungsplan
+
+Jede Phase endet mit grünen Tests und Vergleichsbildern. Bilder entstehen mit derselben Probe wie im Spiel
+(`tests/_persona_koepfe.gd`, Haarform und Karten): vorn, seitlich, hinten, Haaransatz nah, Sonne und bedeckt.
+
+### Phase 2 – Optik
+
+| # | Arbeit | Prüfung |
+|---|---|---|
+| 2.1 | **Leithaar-Zuordnung reparieren**: Leithaar, Stelle, Lage und Zufall nach `CUSTOM0` (Float) statt 8-Bit-Farbe; Engine (`koerper.cpp`) reicht `CUSTOM0` durch | Neuer Test: Jede Ecke liegt nach dem Bau höchstens 1 mm neben ihrem Leithaar; alle Leithaare werden angesprochen |
+| 2.2 | **Alpha-Vergleich A/B/C** (siehe 3.), dann das gewählte Verfahren einbauen | Bildvergleich, GPU-Zeit je Kopf (Ziel < 0,5 ms bei 1080p nah) |
+| 2.3 | **Haaransatz**: Dichtemaske je Frisur auf der Kopfhaut, 1–1,5 cm Verlauf an der Haargrenze, feine kurze Flaumkarten, Kopfhaut-Tönung im Hautshader statt sichtbarer Hülle; Haaransatz als Gestaltungswert | Nahbilder Stirn und Schläfe; keine Kante zwischen Haut und Haar |
+| 2.4 | **Atlas neu**: mehr Kartenarten (feine Strähnen, Büschel verschiedener Breite, Abstehhaare, wellig, lockig), Tiefe und Verschattung je Haar, Farbe je Haar leicht verschieden | Atlasbild, Nahbild |
+| 2.5 | **Groom**: Clumping, Richtungsrauschen, Abstehhaare an der Silhouette, Füllsträhnen zwischen 2–3 Leithaaren gemischt | Silhouette von vorn, seitlich und hinten |
+| 2.6 | **Licht**: Marschner-Näherung (R, TT, TRT) statt Kajiya-Kay, Gegenlicht-Durchscheinen, Selbstverschattung je Ecke (Tiefe im Volumen, vorgebacken), Farbe aus Eu-/Phäomelanin (Gestaltung bleibt RGB und wird umgerechnet) | Sonne, Gegenlicht, bedeckt, Nacht mit Fackel; schwarz, braun, blond, rot, grau |
+| 2.7 | **Frisurtypen**: wellig, lockig, Zopf (drei verflochtene Stränge entlang einer Leitkurve), Pferdeschwanz und Dutt mit Haarband, Scheitel wählbar | Je Typ ein Bildsatz |
+
+### Phase 3 – Physik
+
+| # | Arbeit | Prüfung (headless, deterministisch) |
+|---|---|---|
+| 3.1 | Bewegungsprofil je Frisur statt lang/kurz; Pferdeschwanz und Zopf als Pendel um den Anker | Kopfdrehung 90° in 0,3 s: Spitze hängt nach (Winkel im Sollbereich) und kommt ohne Aufschaukeln zur Ruhe (< 1,5 s) |
+| 3.2 | Kollisionskörper aus dem PERSONA-Körper je Figur | Eindringtiefe < 2 mm bei Laufen, Kopfneigen, Schulterzucken |
+| 3.3 | Stabilität: Begrenzung des Versatzes je Schritt, Teleport-Signal aus PULSE, weiches Überblenden statt Rücksetzen | Sprint, Sprung, Wendung, Teleport: keine NaN, kein Zucken, Längenfehler < 1 mm |
+| 3.4 | Bärte leicht mitschwingen lassen (steif, kurz) | Kopfnicken |
+
+Testaufnahmen sind Bildfolgen als Video bzw. GIF aus der Probe: Kopfdrehung, Laufen, Springen.
+
+### Phase 4 – EDEN
+
+| # | Arbeit | Prüfung |
+|---|---|---|
+| 4.1 | `luft_bei()` in EDEN (C++ und GDScript-Referenz, wie bisher von `test_eden` verglichen) mit wanderndem Böenfeld | Zwei Figuren in Windrichtung hintereinander spüren dieselbe Böe zeitversetzt |
+| 4.2 | Haar, Stoff, Fahnen und Bäume lesen dieselbe Quelle; Sinus-Böe in `figur.gd` entfernen | Kein Wind → Spitzen ruhen (< 2 mm Bewegung); leicht (3 m/s), stark (12 m/s mit Böen), Richtungswechsel |
+| 4.3 | Windschatten durch Kopf und Körper, Flattern je Leithaar (Phase aus dem Leithaar) | Bildfolgen bei Windstille, leichtem Wind und Sturm |
+
+### Phase 5 – Leistung und Abstufung
+
+| Stufe | Für | Rechnung | Darstellung |
+|---|---|---|---|
+| Q0 | Spieler | alle Leithaare, 120 Hz, volle Kollision | alle Karten, Abstehhaare |
+| Q1 | NPC < 10 m | alle Leithaare, 60 Hz | alle Karten |
+| Q2 | NPC 10–25 m | jedes 2.–4. Leithaar (Karten folgen dem nächsten gerechneten), 30 Hz | Karten ohne äußere Lage |
+| Q3 | > 25 m | keine Rechnung; Wiegen im Shader aus EDEN-Wind (wie bei Bäumen) | Hülle, mittlere Lage |
+
+Übergänge werden über 0,5 s überblendet (Uniform `physik` 0→1, Versatz weich), ohne Rücksetzen. Die Rechnung läuft in
+`StoffTakt` auf allen Kernen. Gemessen wird mit SCOPE: CPU je Figur und Stufe, GPU je Kopf, Speicher (heute 27 MB
+Haardaten, je Figur eine kleine Versatztextur), Szene mit 1 Spieler, 20 nahen und 60 fernen NPCs. Vorläufiges Ziel:
+Haar aller Figuren < 1,5 ms CPU je Bild auf 4 Kernen. Bauzeit heute: lange Frisur 15,8 ms, Bartsatz 34 ms.
+
+## 6. Abnahme
+
+Es gelten die zehn Kriterien des Auftrags. Eine Stufe gilt erst als erledigt, wenn ihr Test grün ist und die Bilder
+oder Bildfolgen vorliegen. Behauptungen ohne Bild oder Messung zählen nicht.

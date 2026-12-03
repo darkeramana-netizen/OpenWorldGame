@@ -479,6 +479,10 @@ Einzelheiten in `docs/technik-weg.md`.
   Stirnkarten links der Mitte weniger tief (kleine Kerbe im Pony); Schnurrbartwurzeln unter der Nase noch etwas
   kammartig; schwarzes Haar wirkt aus mittlerer Entfernung leicht grau gesprenkelt.
 - Zur Prüfung: Gesichter nah (Markt, Burghof), Bärte, Haar im Wind (Sturm in EDEN), Leute mit Hut/Haube.
+- Neues Haarsystem: Bestandsaufnahme und Plan in `docs/persona-haar.md`. Gefundener Fehler: Die Karten tragen ihr
+  Leithaar in der Eckfarbe (G = Nummer/1000), Godot speichert Eckfarben aber nur mit 8 Bit. Bei rund 380 Leithaaren
+  folgt deshalb nur etwa jedes vierte ein eigenes Leithaar, die übrigen dem Mittel der Nachbarn. Wird in Phase 2.1
+  behoben (Daten in CUSTOM0).
 
 ## Nächste Schritte
 
