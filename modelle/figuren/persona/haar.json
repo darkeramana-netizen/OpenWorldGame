@@ -58,5 +58,18 @@
   "lang": false,
   "leithaare": 420,
   "karten": 981
+ },
+ "bartkarten/voll": {
+  "bart": "voll",
+  "leithaare": 2601,
+  "karten": 6487
+ },
+ "bartkarten/kurz": {
+  "bart": "kurz",
+  "leithaare": 2339,
+  "karten": 5846
+ },
+ "bartschatten/haut": {
+  "schatten": true
  }
 }

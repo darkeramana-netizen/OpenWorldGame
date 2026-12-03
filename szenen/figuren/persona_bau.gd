@@ -154,6 +154,29 @@ static func kleidungs_material(name_: String) -> Material:
 	return _materialien[schl]
 
 
+## Bartschatten: dunkle, durchsichtige Schicht über der Haut der Bartfläche (Deckung aus der Bartmaske, Ton aus
+## der Haarfarbe: die Haut unter dem Bart ist von den Haarstoppeln getönt)
+static func bartschatten_material(staerke: float, haarfarbe: Color) -> Material:
+	var schl := "bartschatten:%.2f:%s" % [staerke, haarfarbe.to_html(false)]
+	if not _materialien.has(schl):
+		var m := StandardMaterial3D.new()
+		m.resource_name = "Bartschatten"
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		var ton := haarfarbe * 0.55
+		m.albedo_color = Color(ton.r, ton.g, ton.b, staerke)
+		m.vertex_color_use_as_albedo = true       # Alpha der Eckfarbe: Deckung aus der Bartmaske
+		m.roughness = 1.0
+		m.metallic_specular = 0.0
+		_materialien[schl] = m
+	return _materialien[schl]
+
+
+## Bartkarten ("voll", "kurz") als Anhang-Name, oder "" wenn es keine gibt
+static func bartkarten(art: String) -> String:
+	var n := "bartkarten/" + art
+	return n if bereit() and _haar.has(n) else ""
+
+
 ## Haarkarten zu einer Frisur ("haare/short02" → "haarkarten/short02"), oder "" wenn es keine gibt
 static func haarkarten(frisur: String) -> String:
 	var n := "haarkarten/" + frisur.get_file()
@@ -313,8 +336,10 @@ static func baue(makro_: Dictionary, ziele: Dictionary = {}, haut: Material = nu
 		var mat: Material
 		if n.begins_with("kleidung/"):
 			mat = kleidungs_material(n)
-		elif n.begins_with("haarkarten/"):
+		elif n.begins_with("haarkarten/") or n.begins_with("bartkarten/"):
 			mat = haar_material(haarfarbe)
+		elif n.begins_with("bartschatten/"):
+			mat = bartschatten_material(0.85 if anhaenge_.has("bartkarten/voll") else 0.75, haarfarbe)
 		elif n.begins_with("haare/") and anhaenge_.has("haarkarten/" + n.get_file()):
 			mat = haar_unterlage(n, haarfarbe)
 		else:

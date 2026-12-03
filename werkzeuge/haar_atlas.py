@@ -52,7 +52,14 @@ def karte(art, kurz, zufall):
             x0 = mitte + zufall.gauss(0.0, streu * b)
             if not (0.03 * b < x0 < 0.97 * b):
                 continue
+            # zu den Seiten der Karte ausdünnen (sonst zeichnet sich die Karte als Rechteck ab)
+            rand = min(x0, b - x0) / (0.2 * b)
+            if rand < 1.0 and zufall.random() > rand * rand * (3 - 2 * rand):
+                continue
+            # Wurzeln versetzt (keine gerade Wurzelkante): jedes Haar beginnt etwas tiefer in der Karte
+            start = zufall.uniform(0.0, 0.14 if not kurz else 0.2) * h * (0.6 if kurz else 1.0)
             laenge = laenge_b * min(1.0, abs(zufall.gauss(0.85, 0.15)))
+            laenge = min(laenge, laenge_max - start)
             dicke = zufall.uniform(1.1, 2.0) * S * (0.8 if kurz else 1.0)
             grau = zufall.uniform(0.55, 1.0)
             r = zufall.random()
@@ -63,7 +70,7 @@ def karte(art, kurz, zufall):
                 t = i / n
                 zu = lauf * t ** 1.5                                          # zur Spitze ins Büschel
                 x = x0 + (b_ende - x0) * zu + welle_a * np.sin(welle_f * t * 6.28 + welle_p) * t + eigene_welle * t * t
-                pkt.append((x, t * laenge))
+                pkt.append((x, start + t * laenge))
             for i in range(n):
                 t = (i + 0.5) / n
                 w = max(1, int(round(dicke * (1.0 - 0.75 * t ** 1.5))))
@@ -73,10 +80,10 @@ def karte(art, kurz, zufall):
                 # an der Wurzel weich einblenden (sonst beginnt jede Karte mit einer Kante), zur Spitze auslaufen
                 ein = min(1.0, t / 0.07) if not kurz else min(1.0, t / 0.12)
                 zd.line([a, c], fill=int(255 * ein * (1.0 - max(0.0, t - 0.8) / 0.2 * 0.7)), width=w)
-                zh.line([a, c], fill=int(255 * grau * (0.55 + 0.45 * min(1.0, t / 0.3))), width=w)   # Wurzel dunkler
+                zh.line([a, c], fill=int(255 * grau * (0.8 + 0.2 * min(1.0, t / 0.3))), width=w)    # Wurzel etwas dunkler
                 zrx.line([a, c], fill=int(128 + 127 * d[0]), width=w)
                 zry.line([a, c], fill=int(128 + 127 * d[1]), width=w)
-                zts.line([a, c], fill=int(255 * t * laenge / laenge_max), width=w)
+                zts.line([a, c], fill=int(255 * (start + t * laenge) / laenge_max), width=w)
                 zzf.line([a, c], fill=int(255 * r), width=w)
     klein = lambda im: np.asarray(im.resize((B, H), Image.BOX), np.float32) / 255.0
     return [klein(i) for i in (deck, hell, rx, ry, ts, zf)]
