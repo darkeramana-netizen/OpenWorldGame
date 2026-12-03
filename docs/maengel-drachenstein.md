@@ -427,6 +427,13 @@ Einzelheiten in `docs/technik-weg.md`.
   Achten auf abstehende Karten und darauf, ob der Bart noch zu dunkel und blockig wirkt.
 - Weiter im Figuren-Neubau: Kleidung mit Dicke, Säumen und Gürtel; Umhänge; Körperbau.
 
+## Figurenbaukasten (3.12.2026)
+
+- Haar- und Bartkarten vom 2.12. zurückgenommen (wirkten wie Teer); vorerst wieder die bisherigen Haare und Bärte.
+- Neuer Weg (abgestimmt): eigener Figurenbaukasten PERSONA mit Charaktererstellung, Maßstab *The Witcher 3*.
+  Schritt 1 (Grundkörper mit Reglern, natürliche Größe) ist fertig, noch nicht für die Leute im Spiel verwendet.
+  Nächste Schritte: Anhänge, die jeder Form folgen; Haar und Bart aus gebackenen Karten; Haut; Kleidung; Editor.
+
 ## Nächste Schritte
 
 1. Neuer Rundgang (Hoch und Episch) zur Bestätigung von M1–M3, M9, M11, M22, M25–M29.

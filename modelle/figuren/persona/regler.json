@@ -1,0 +1,2202 @@
+{
+ "makro": [
+  {
+   "name": "geschlecht",
+   "bereich": [
+    0.0,
+    1.0
+   ],
+   "grund": 0.5
+  },
+  {
+   "name": "alter",
+   "bereich": [
+    1.0,
+    90.0
+   ],
+   "grund": 25.0
+  },
+  {
+   "name": "muskeln",
+   "bereich": [
+    0.0,
+    1.0
+   ],
+   "grund": 0.5
+  },
+  {
+   "name": "gewicht",
+   "bereich": [
+    0.0,
+    1.0
+   ],
+   "grund": 0.5
+  },
+  {
+   "name": "groesse",
+   "bereich": [
+    0.0,
+    1.0
+   ],
+   "grund": 0.5
+  },
+  {
+   "name": "proportionen",
+   "bereich": [
+    0.0,
+    1.0
+   ],
+   "grund": 0.5
+  },
+  {
+   "name": "afrikanisch",
+   "bereich": [
+    0.0,
+    1.0
+   ],
+   "grund": 0.0
+  },
+  {
+   "name": "asiatisch",
+   "bereich": [
+    0.0,
+    1.0
+   ],
+   "grund": 0.0
+  },
+  {
+   "name": "europaeisch",
+   "bereich": [
+    0.0,
+    1.0
+   ],
+   "grund": 1.0
+  },
+  {
+   "name": "brustgroesse",
+   "bereich": [
+    0.0,
+    1.0
+   ],
+   "grund": 0.5
+  },
+  {
+   "name": "brustfestigkeit",
+   "bereich": [
+    0.0,
+    1.0
+   ],
+   "grund": 0.5
+  }
+ ],
+ "regler": [
+  {
+   "name": "head-age-decr|incr",
+   "gruppe": "head",
+   "ziele": [
+    "head/head-age-decr",
+    "head/head-age-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "head-angle-in|out",
+   "gruppe": "head",
+   "ziele": [
+    "head/head-angle-in",
+    "head/head-angle-out"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "head-fat-decr|incr",
+   "gruppe": "head",
+   "ziele": [
+    "head/head-fat-decr",
+    "head/head-fat-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "head-oval",
+   "gruppe": "head",
+   "ziele": [
+    "head/head-oval"
+   ],
+   "zweiseitig": false
+  },
+  {
+   "name": "head-round",
+   "gruppe": "head",
+   "ziele": [
+    "head/head-round"
+   ],
+   "zweiseitig": false
+  },
+  {
+   "name": "head-rectangular",
+   "gruppe": "head",
+   "ziele": [
+    "head/head-rectangular"
+   ],
+   "zweiseitig": false
+  },
+  {
+   "name": "head-square",
+   "gruppe": "head",
+   "ziele": [
+    "head/head-square"
+   ],
+   "zweiseitig": false
+  },
+  {
+   "name": "head-triangular",
+   "gruppe": "head",
+   "ziele": [
+    "head/head-triangular"
+   ],
+   "zweiseitig": false
+  },
+  {
+   "name": "head-invertedtriangular",
+   "gruppe": "head",
+   "ziele": [
+    "head/head-invertedtriangular"
+   ],
+   "zweiseitig": false
+  },
+  {
+   "name": "head-diamond",
+   "gruppe": "head",
+   "ziele": [
+    "head/head-diamond"
+   ],
+   "zweiseitig": false
+  },
+  {
+   "name": "head-scale-depth-decr|incr",
+   "gruppe": "head",
+   "ziele": [
+    "head/head-scale-depth-decr",
+    "head/head-scale-depth-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "head-scale-horiz-decr|incr",
+   "gruppe": "head",
+   "ziele": [
+    "head/head-scale-horiz-decr",
+    "head/head-scale-horiz-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "head-scale-vert-decr|incr",
+   "gruppe": "head",
+   "ziele": [
+    "head/head-scale-vert-decr",
+    "head/head-scale-vert-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "head-trans-in|out",
+   "gruppe": "head",
+   "ziele": [
+    "head/head-trans-in",
+    "head/head-trans-out"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "head-trans-down|up",
+   "gruppe": "head",
+   "ziele": [
+    "head/head-trans-down",
+    "head/head-trans-up"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "head-trans-backward|forward",
+   "gruppe": "head",
+   "ziele": [
+    "head/head-trans-backward",
+    "head/head-trans-forward"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "head-back-scale-depth-decr|incr",
+   "gruppe": "head",
+   "ziele": [
+    "head/head-back-scale-depth-decr",
+    "head/head-back-scale-depth-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "forehead-trans-backward|forward",
+   "gruppe": "forehead",
+   "ziele": [
+    "forehead/forehead-trans-backward",
+    "forehead/forehead-trans-forward"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "forehead-scale-vert-decr|incr",
+   "gruppe": "forehead",
+   "ziele": [
+    "forehead/forehead-scale-vert-decr",
+    "forehead/forehead-scale-vert-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "forehead-nubian-decr|incr",
+   "gruppe": "forehead",
+   "ziele": [
+    "forehead/forehead-nubian-decr",
+    "forehead/forehead-nubian-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "forehead-temple-decr|incr",
+   "gruppe": "forehead",
+   "ziele": [
+    "forehead/forehead-temple-decr",
+    "forehead/forehead-temple-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "eyebrows-trans-backward|forward",
+   "gruppe": "eyebrows",
+   "ziele": [
+    "eyebrows/eyebrows-trans-backward",
+    "eyebrows/eyebrows-trans-forward"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "eyebrows-angle-down|up",
+   "gruppe": "eyebrows",
+   "ziele": [
+    "eyebrows/eyebrows-angle-down",
+    "eyebrows/eyebrows-angle-up"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "eyebrows-trans-down|up",
+   "gruppe": "eyebrows",
+   "ziele": [
+    "eyebrows/eyebrows-trans-down",
+    "eyebrows/eyebrows-trans-up"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "neck-double-decr|incr",
+   "gruppe": "neck",
+   "ziele": [
+    "neck/neck-double-decr",
+    "neck/neck-double-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "neck-scale-depth-decr|incr",
+   "gruppe": "neck",
+   "ziele": [
+    "neck/neck-scale-depth-decr",
+    "neck/neck-scale-depth-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "neck-scale-horiz-decr|incr",
+   "gruppe": "neck",
+   "ziele": [
+    "neck/neck-scale-horiz-decr",
+    "neck/neck-scale-horiz-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "neck-scale-vert-decr|incr",
+   "gruppe": "neck",
+   "ziele": [
+    "neck/neck-scale-vert-decr",
+    "neck/neck-scale-vert-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "neck-trans-in|out",
+   "gruppe": "neck",
+   "ziele": [
+    "neck/neck-trans-in",
+    "neck/neck-trans-out"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "neck-trans-down|up",
+   "gruppe": "neck",
+   "ziele": [
+    "neck/neck-trans-down",
+    "neck/neck-trans-up"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "neck-trans-backward|forward",
+   "gruppe": "neck",
+   "ziele": [
+    "neck/neck-trans-backward",
+    "neck/neck-trans-forward"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "neck-back-scale-depth-decr|incr",
+   "gruppe": "neck",
+   "ziele": [
+    "neck/neck-back-scale-depth-decr",
+    "neck/neck-back-scale-depth-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "r-eye-bag-decr|incr",
+   "gruppe": "eyes",
+   "ziele": [
+    "eyes/r-eye-bag-decr",
+    "eyes/r-eye-bag-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "r-eye-bag-in|out",
+   "gruppe": "eyes",
+   "ziele": [
+    "eyes/r-eye-bag-in",
+    "eyes/r-eye-bag-out"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "r-eye-bag-height-decr|incr",
+   "gruppe": "eyes",
+   "ziele": [
+    "eyes/r-eye-bag-height-decr",
+    "eyes/r-eye-bag-height-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "r-eye-eyefold-angle-down|up",
+   "gruppe": "eyes",
+   "ziele": [
+    "eyes/r-eye-eyefold-angle-down",
+    "eyes/r-eye-eyefold-angle-up"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "r-eye-epicanthus-in|out",
+   "gruppe": "eyes",
+   "ziele": [
+    "eyes/r-eye-epicanthus-in",
+    "eyes/r-eye-epicanthus-out"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "r-eye-eyefold-concave|convex",
+   "gruppe": "eyes",
+   "ziele": [
+    "eyes/r-eye-eyefold-concave",
+    "eyes/r-eye-eyefold-convex"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "r-eye-eyefold-down|up",
+   "gruppe": "eyes",
+   "ziele": [
+    "eyes/r-eye-eyefold-down",
+    "eyes/r-eye-eyefold-up"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "r-eye-height1-decr|incr",
+   "gruppe": "eyes",
+   "ziele": [
+    "eyes/r-eye-height1-decr",
+    "eyes/r-eye-height1-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "r-eye-height2-decr|incr",
+   "gruppe": "eyes",
+   "ziele": [
+    "eyes/r-eye-height2-decr",
+    "eyes/r-eye-height2-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "r-eye-height3-decr|incr",
+   "gruppe": "eyes",
+   "ziele": [
+    "eyes/r-eye-height3-decr",
+    "eyes/r-eye-height3-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "r-eye-push1-in|out",
+   "gruppe": "eyes",
+   "ziele": [
+    "eyes/r-eye-push1-in",
+    "eyes/r-eye-push1-out"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "r-eye-push2-in|out",
+   "gruppe": "eyes",
+   "ziele": [
+    "eyes/r-eye-push2-in",
+    "eyes/r-eye-push2-out"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "r-eye-trans-in|out",
+   "gruppe": "eyes",
+   "ziele": [
+    "eyes/r-eye-trans-in",
+    "eyes/r-eye-trans-out"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "r-eye-trans-down|up",
+   "gruppe": "eyes",
+   "ziele": [
+    "eyes/r-eye-trans-down",
+    "eyes/r-eye-trans-up"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "r-eye-scale-decr|incr",
+   "gruppe": "eyes",
+   "ziele": [
+    "eyes/r-eye-scale-decr",
+    "eyes/r-eye-scale-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "r-eye-corner1-down|up",
+   "gruppe": "eyes",
+   "ziele": [
+    "eyes/r-eye-corner1-down",
+    "eyes/r-eye-corner1-up"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "r-eye-corner2-down|up",
+   "gruppe": "eyes",
+   "ziele": [
+    "eyes/r-eye-corner2-down",
+    "eyes/r-eye-corner2-up"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "l-eye-bag-decr|incr",
+   "gruppe": "eyes",
+   "ziele": [
+    "eyes/l-eye-bag-decr",
+    "eyes/l-eye-bag-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "l-eye-bag-in|out",
+   "gruppe": "eyes",
+   "ziele": [
+    "eyes/l-eye-bag-in",
+    "eyes/l-eye-bag-out"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "l-eye-bag-height-decr|incr",
+   "gruppe": "eyes",
+   "ziele": [
+    "eyes/l-eye-bag-height-decr",
+    "eyes/l-eye-bag-height-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "l-eye-eyefold-angle-down|up",
+   "gruppe": "eyes",
+   "ziele": [
+    "eyes/l-eye-eyefold-angle-down",
+    "eyes/l-eye-eyefold-angle-up"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "l-eye-epicanthus-in|out",
+   "gruppe": "eyes",
+   "ziele": [
+    "eyes/l-eye-epicanthus-in",
+    "eyes/l-eye-epicanthus-out"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "l-eye-eyefold-concave|convex",
+   "gruppe": "eyes",
+   "ziele": [
+    "eyes/l-eye-eyefold-concave",
+    "eyes/l-eye-eyefold-convex"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "l-eye-eyefold-down|up",
+   "gruppe": "eyes",
+   "ziele": [
+    "eyes/l-eye-eyefold-down",
+    "eyes/l-eye-eyefold-up"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "l-eye-height1-decr|incr",
+   "gruppe": "eyes",
+   "ziele": [
+    "eyes/l-eye-height1-decr",
+    "eyes/l-eye-height1-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "l-eye-height2-decr|incr",
+   "gruppe": "eyes",
+   "ziele": [
+    "eyes/l-eye-height2-decr",
+    "eyes/l-eye-height2-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "l-eye-height3-decr|incr",
+   "gruppe": "eyes",
+   "ziele": [
+    "eyes/l-eye-height3-decr",
+    "eyes/l-eye-height3-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "l-eye-push1-in|out",
+   "gruppe": "eyes",
+   "ziele": [
+    "eyes/l-eye-push1-in",
+    "eyes/l-eye-push1-out"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "l-eye-push2-in|out",
+   "gruppe": "eyes",
+   "ziele": [
+    "eyes/l-eye-push2-in",
+    "eyes/l-eye-push2-out"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "l-eye-trans-in|out",
+   "gruppe": "eyes",
+   "ziele": [
+    "eyes/l-eye-trans-in",
+    "eyes/l-eye-trans-out"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "l-eye-trans-down|up",
+   "gruppe": "eyes",
+   "ziele": [
+    "eyes/l-eye-trans-down",
+    "eyes/l-eye-trans-up"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "l-eye-scale-decr|incr",
+   "gruppe": "eyes",
+   "ziele": [
+    "eyes/l-eye-scale-decr",
+    "eyes/l-eye-scale-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "l-eye-corner1-down|up",
+   "gruppe": "eyes",
+   "ziele": [
+    "eyes/l-eye-corner1-down",
+    "eyes/l-eye-corner1-up"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "l-eye-corner2-down|up",
+   "gruppe": "eyes",
+   "ziele": [
+    "eyes/l-eye-corner2-down",
+    "eyes/l-eye-corner2-up"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "nose-trans-down|up",
+   "gruppe": "nose",
+   "ziele": [
+    "nose/nose-trans-down",
+    "nose/nose-trans-up"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "nose-trans-backward|forward",
+   "gruppe": "nose",
+   "ziele": [
+    "nose/nose-trans-backward",
+    "nose/nose-trans-forward"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "nose-trans-in|out",
+   "gruppe": "nose",
+   "ziele": [
+    "nose/nose-trans-in",
+    "nose/nose-trans-out"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "nose-scale-vert-decr|incr",
+   "gruppe": "nose",
+   "ziele": [
+    "nose/nose-scale-vert-decr",
+    "nose/nose-scale-vert-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "nose-scale-horiz-decr|incr",
+   "gruppe": "nose",
+   "ziele": [
+    "nose/nose-scale-horiz-decr",
+    "nose/nose-scale-horiz-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "nose-scale-depth-decr|incr",
+   "gruppe": "nose",
+   "ziele": [
+    "nose/nose-scale-depth-decr",
+    "nose/nose-scale-depth-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "nose-nostrils-width-decr|incr",
+   "gruppe": "nose",
+   "ziele": [
+    "nose/nose-nostrils-width-decr",
+    "nose/nose-nostrils-width-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "nose-point-width-decr|incr",
+   "gruppe": "nose",
+   "ziele": [
+    "nose/nose-point-width-decr",
+    "nose/nose-point-width-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "nose-base-down|up",
+   "gruppe": "nose",
+   "ziele": [
+    "nose/nose-base-down",
+    "nose/nose-base-up"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "nose-width1-decr|incr",
+   "gruppe": "nose",
+   "ziele": [
+    "nose/nose-width1-decr",
+    "nose/nose-width1-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "nose-width2-decr|incr",
+   "gruppe": "nose",
+   "ziele": [
+    "nose/nose-width2-decr",
+    "nose/nose-width2-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "nose-width3-decr|incr",
+   "gruppe": "nose",
+   "ziele": [
+    "nose/nose-width3-decr",
+    "nose/nose-width3-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "nose-compression-compress|uncompress",
+   "gruppe": "nose",
+   "ziele": [
+    "nose/nose-compression-compress",
+    "nose/nose-compression-uncompress"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "nose-curve-concave|convex",
+   "gruppe": "nose",
+   "ziele": [
+    "nose/nose-curve-concave",
+    "nose/nose-curve-convex"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "nose-greek-decr|incr",
+   "gruppe": "nose",
+   "ziele": [
+    "nose/nose-greek-decr",
+    "nose/nose-greek-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "nose-hump-decr|incr",
+   "gruppe": "nose",
+   "ziele": [
+    "nose/nose-hump-decr",
+    "nose/nose-hump-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "nose-volume-decr|incr",
+   "gruppe": "nose",
+   "ziele": [
+    "nose/nose-volume-decr",
+    "nose/nose-volume-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "nose-nostrils-angle-down|up",
+   "gruppe": "nose",
+   "ziele": [
+    "nose/nose-nostrils-angle-down",
+    "nose/nose-nostrils-angle-up"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "nose-point-down|up",
+   "gruppe": "nose",
+   "ziele": [
+    "nose/nose-point-down",
+    "nose/nose-point-up"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "nose-septumangle-decr|incr",
+   "gruppe": "nose",
+   "ziele": [
+    "nose/nose-septumangle-decr",
+    "nose/nose-septumangle-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "nose-flaring-decr|incr",
+   "gruppe": "nose",
+   "ziele": [
+    "nose/nose-flaring-decr",
+    "nose/nose-flaring-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "mouth-scale-horiz-decr|incr",
+   "gruppe": "mouth",
+   "ziele": [
+    "mouth/mouth-scale-horiz-decr",
+    "mouth/mouth-scale-horiz-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "mouth-scale-vert-decr|incr",
+   "gruppe": "mouth",
+   "ziele": [
+    "mouth/mouth-scale-vert-decr",
+    "mouth/mouth-scale-vert-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "mouth-scale-depth-decr|incr",
+   "gruppe": "mouth",
+   "ziele": [
+    "mouth/mouth-scale-depth-decr",
+    "mouth/mouth-scale-depth-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "mouth-trans-in|out",
+   "gruppe": "mouth",
+   "ziele": [
+    "mouth/mouth-trans-in",
+    "mouth/mouth-trans-out"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "mouth-trans-down|up",
+   "gruppe": "mouth",
+   "ziele": [
+    "mouth/mouth-trans-down",
+    "mouth/mouth-trans-up"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "mouth-trans-backward|forward",
+   "gruppe": "mouth",
+   "ziele": [
+    "mouth/mouth-trans-backward",
+    "mouth/mouth-trans-forward"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "mouth-lowerlip-height-decr|incr",
+   "gruppe": "mouth",
+   "ziele": [
+    "mouth/mouth-lowerlip-height-decr",
+    "mouth/mouth-lowerlip-height-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "mouth-lowerlip-width-decr|incr",
+   "gruppe": "mouth",
+   "ziele": [
+    "mouth/mouth-lowerlip-width-decr",
+    "mouth/mouth-lowerlip-width-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "mouth-upperlip-height-decr|incr",
+   "gruppe": "mouth",
+   "ziele": [
+    "mouth/mouth-upperlip-height-decr",
+    "mouth/mouth-upperlip-height-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "mouth-upperlip-width-decr|incr",
+   "gruppe": "mouth",
+   "ziele": [
+    "mouth/mouth-upperlip-width-decr",
+    "mouth/mouth-upperlip-width-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "mouth-cupidsbow-width-decr|incr",
+   "gruppe": "mouth",
+   "ziele": [
+    "mouth/mouth-cupidsbow-width-decr",
+    "mouth/mouth-cupidsbow-width-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "mouth-dimples-in|out",
+   "gruppe": "mouth",
+   "ziele": [
+    "mouth/mouth-dimples-in",
+    "mouth/mouth-dimples-out"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "mouth-laugh-lines-in|out",
+   "gruppe": "mouth",
+   "ziele": [
+    "mouth/mouth-laugh-lines-in",
+    "mouth/mouth-laugh-lines-out"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "mouth-lowerlip-ext-down|up",
+   "gruppe": "mouth",
+   "ziele": [
+    "mouth/mouth-lowerlip-ext-down",
+    "mouth/mouth-lowerlip-ext-up"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "mouth-angles-down|up",
+   "gruppe": "mouth",
+   "ziele": [
+    "mouth/mouth-angles-down",
+    "mouth/mouth-angles-up"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "mouth-lowerlip-middle-down|up",
+   "gruppe": "mouth",
+   "ziele": [
+    "mouth/mouth-lowerlip-middle-down",
+    "mouth/mouth-lowerlip-middle-up"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "mouth-lowerlip-volume-decr|incr",
+   "gruppe": "mouth",
+   "ziele": [
+    "mouth/mouth-lowerlip-volume-decr",
+    "mouth/mouth-lowerlip-volume-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "mouth-philtrum-volume-decr|incr",
+   "gruppe": "mouth",
+   "ziele": [
+    "mouth/mouth-philtrum-volume-decr",
+    "mouth/mouth-philtrum-volume-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "mouth-upperlip-volume-decr|incr",
+   "gruppe": "mouth",
+   "ziele": [
+    "mouth/mouth-upperlip-volume-decr",
+    "mouth/mouth-upperlip-volume-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "mouth-upperlip-ext-down|up",
+   "gruppe": "mouth",
+   "ziele": [
+    "mouth/mouth-upperlip-ext-down",
+    "mouth/mouth-upperlip-ext-up"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "mouth-upperlip-middle-down|up",
+   "gruppe": "mouth",
+   "ziele": [
+    "mouth/mouth-upperlip-middle-down",
+    "mouth/mouth-upperlip-middle-up"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "mouth-cupidsbow-decr|incr",
+   "gruppe": "mouth",
+   "ziele": [
+    "mouth/mouth-cupidsbow-decr",
+    "mouth/mouth-cupidsbow-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "r-ear-trans-backward|forward",
+   "gruppe": "ears",
+   "ziele": [
+    "ears/r-ear-trans-backward",
+    "ears/r-ear-trans-forward"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "r-ear-scale-decr|incr",
+   "gruppe": "ears",
+   "ziele": [
+    "ears/r-ear-scale-decr",
+    "ears/r-ear-scale-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "r-ear-trans-down|up",
+   "gruppe": "ears",
+   "ziele": [
+    "ears/r-ear-trans-down",
+    "ears/r-ear-trans-up"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "r-ear-scale-vert-decr|incr",
+   "gruppe": "ears",
+   "ziele": [
+    "ears/r-ear-scale-vert-decr",
+    "ears/r-ear-scale-vert-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "r-ear-lobe-decr|incr",
+   "gruppe": "ears",
+   "ziele": [
+    "ears/r-ear-lobe-decr",
+    "ears/r-ear-lobe-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "r-ear-shape-pointed|triangle",
+   "gruppe": "ears",
+   "ziele": [
+    "ears/r-ear-shape-pointed",
+    "ears/r-ear-shape-triangle"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "r-ear-rot-backward|forward",
+   "gruppe": "ears",
+   "ziele": [
+    "ears/r-ear-rot-backward",
+    "ears/r-ear-rot-forward"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "r-ear-shape-square|round",
+   "gruppe": "ears",
+   "ziele": [
+    "ears/r-ear-shape-square",
+    "ears/r-ear-shape-round"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "r-ear-scale-depth-decr|incr",
+   "gruppe": "ears",
+   "ziele": [
+    "ears/r-ear-scale-depth-decr",
+    "ears/r-ear-scale-depth-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "r-ear-wing-decr|incr",
+   "gruppe": "ears",
+   "ziele": [
+    "ears/r-ear-wing-decr",
+    "ears/r-ear-wing-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "r-ear-flap-decr|incr",
+   "gruppe": "ears",
+   "ziele": [
+    "ears/r-ear-flap-decr",
+    "ears/r-ear-flap-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "l-ear-trans-backward|forward",
+   "gruppe": "ears",
+   "ziele": [
+    "ears/l-ear-trans-backward",
+    "ears/l-ear-trans-forward"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "l-ear-scale-decr|incr",
+   "gruppe": "ears",
+   "ziele": [
+    "ears/l-ear-scale-decr",
+    "ears/l-ear-scale-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "l-ear-trans-down|up",
+   "gruppe": "ears",
+   "ziele": [
+    "ears/l-ear-trans-down",
+    "ears/l-ear-trans-up"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "l-ear-scale-vert-decr|incr",
+   "gruppe": "ears",
+   "ziele": [
+    "ears/l-ear-scale-vert-decr",
+    "ears/l-ear-scale-vert-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "l-ear-lobe-decr|incr",
+   "gruppe": "ears",
+   "ziele": [
+    "ears/l-ear-lobe-decr",
+    "ears/l-ear-lobe-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "l-ear-shape-pointed|triangle",
+   "gruppe": "ears",
+   "ziele": [
+    "ears/l-ear-shape-pointed",
+    "ears/l-ear-shape-triangle"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "l-ear-rot-backward|forward",
+   "gruppe": "ears",
+   "ziele": [
+    "ears/l-ear-rot-backward",
+    "ears/l-ear-rot-forward"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "l-ear-shape-square|round",
+   "gruppe": "ears",
+   "ziele": [
+    "ears/l-ear-shape-square",
+    "ears/l-ear-shape-round"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "l-ear-scale-depth-decr|incr",
+   "gruppe": "ears",
+   "ziele": [
+    "ears/l-ear-scale-depth-decr",
+    "ears/l-ear-scale-depth-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "l-ear-wing-decr|incr",
+   "gruppe": "ears",
+   "ziele": [
+    "ears/l-ear-wing-decr",
+    "ears/l-ear-wing-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "l-ear-flap-decr|incr",
+   "gruppe": "ears",
+   "ziele": [
+    "ears/l-ear-flap-decr",
+    "ears/l-ear-flap-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "chin-jaw-drop-decr|incr",
+   "gruppe": "chin",
+   "ziele": [
+    "chin/chin-jaw-drop-decr",
+    "chin/chin-jaw-drop-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "chin-cleft-decr|incr",
+   "gruppe": "chin",
+   "ziele": [
+    "chin/chin-cleft-decr",
+    "chin/chin-cleft-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "chin-prominent-decr|incr",
+   "gruppe": "chin",
+   "ziele": [
+    "chin/chin-prominent-decr",
+    "chin/chin-prominent-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "chin-width-decr|incr",
+   "gruppe": "chin",
+   "ziele": [
+    "chin/chin-width-decr",
+    "chin/chin-width-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "chin-height-decr|incr",
+   "gruppe": "chin",
+   "ziele": [
+    "chin/chin-height-decr",
+    "chin/chin-height-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "chin-bones-decr|incr",
+   "gruppe": "chin",
+   "ziele": [
+    "chin/chin-bones-decr",
+    "chin/chin-bones-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "chin-prognathism-decr|incr",
+   "gruppe": "chin",
+   "ziele": [
+    "chin/chin-prognathism-decr",
+    "chin/chin-prognathism-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "l-cheek-volume-decr|incr",
+   "gruppe": "cheek",
+   "ziele": [
+    "cheek/l-cheek-volume-decr",
+    "cheek/l-cheek-volume-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "l-cheek-bones-decr|incr",
+   "gruppe": "cheek",
+   "ziele": [
+    "cheek/l-cheek-bones-decr",
+    "cheek/l-cheek-bones-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "l-cheek-inner-decr|incr",
+   "gruppe": "cheek",
+   "ziele": [
+    "cheek/l-cheek-inner-decr",
+    "cheek/l-cheek-inner-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "l-cheek-trans-down|up",
+   "gruppe": "cheek",
+   "ziele": [
+    "cheek/l-cheek-trans-down",
+    "cheek/l-cheek-trans-up"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "r-cheek-volume-decr|incr",
+   "gruppe": "cheek",
+   "ziele": [
+    "cheek/r-cheek-volume-decr",
+    "cheek/r-cheek-volume-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "r-cheek-bones-decr|incr",
+   "gruppe": "cheek",
+   "ziele": [
+    "cheek/r-cheek-bones-decr",
+    "cheek/r-cheek-bones-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "r-cheek-inner-decr|incr",
+   "gruppe": "cheek",
+   "ziele": [
+    "cheek/r-cheek-inner-decr",
+    "cheek/r-cheek-inner-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "r-cheek-trans-down|up",
+   "gruppe": "cheek",
+   "ziele": [
+    "cheek/r-cheek-trans-down",
+    "cheek/r-cheek-trans-up"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "torso-scale-depth-decr|incr",
+   "gruppe": "torso",
+   "ziele": [
+    "torso/torso-scale-depth-decr",
+    "torso/torso-scale-depth-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "torso-scale-horiz-decr|incr",
+   "gruppe": "torso",
+   "ziele": [
+    "torso/torso-scale-horiz-decr",
+    "torso/torso-scale-horiz-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "torso-scale-vert-decr|incr",
+   "gruppe": "torso",
+   "ziele": [
+    "torso/torso-scale-vert-decr",
+    "torso/torso-scale-vert-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "torso-trans-in|out",
+   "gruppe": "torso",
+   "ziele": [
+    "torso/torso-trans-in",
+    "torso/torso-trans-out"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "torso-trans-down|up",
+   "gruppe": "torso",
+   "ziele": [
+    "torso/torso-trans-down",
+    "torso/torso-trans-up"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "torso-trans-backward|forward",
+   "gruppe": "torso",
+   "ziele": [
+    "torso/torso-trans-backward",
+    "torso/torso-trans-forward"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "torso-vshape-decr|incr",
+   "gruppe": "torso",
+   "ziele": [
+    "torso/torso-vshape-decr",
+    "torso/torso-vshape-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "torso-muscle-dorsi-decr|incr",
+   "gruppe": "torso",
+   "ziele": [
+    "torso/torso-muscle-dorsi-decr",
+    "torso/torso-muscle-dorsi-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "torso-muscle-pectoral-decr|incr",
+   "gruppe": "torso",
+   "ziele": [
+    "torso/torso-muscle-pectoral-decr",
+    "torso/torso-muscle-pectoral-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "hip-scale-depth-decr|incr",
+   "gruppe": "hip",
+   "ziele": [
+    "hip/hip-scale-depth-decr",
+    "hip/hip-scale-depth-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "hip-scale-horiz-decr|incr",
+   "gruppe": "hip",
+   "ziele": [
+    "hip/hip-scale-horiz-decr",
+    "hip/hip-scale-horiz-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "hip-scale-vert-decr|incr",
+   "gruppe": "hip",
+   "ziele": [
+    "hip/hip-scale-vert-decr",
+    "hip/hip-scale-vert-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "hip-trans-in|out",
+   "gruppe": "hip",
+   "ziele": [
+    "hip/hip-trans-in",
+    "hip/hip-trans-out"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "hip-trans-down|up",
+   "gruppe": "hip",
+   "ziele": [
+    "hip/hip-trans-down",
+    "hip/hip-trans-up"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "hip-trans-backward|forward",
+   "gruppe": "hip",
+   "ziele": [
+    "hip/hip-trans-backward",
+    "hip/hip-trans-forward"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "hip-waist-down|up",
+   "gruppe": "hip",
+   "ziele": [
+    "hip/hip-waist-down",
+    "hip/hip-waist-up"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "stomach-navel-in|out",
+   "gruppe": "stomach",
+   "ziele": [
+    "stomach/stomach-navel-in",
+    "stomach/stomach-navel-out"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "stomach-tone-decr|incr",
+   "gruppe": "stomach",
+   "ziele": [
+    "stomach/stomach-tone-decr",
+    "stomach/stomach-tone-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "stomach-pregnant-decr|incr",
+   "gruppe": "stomach",
+   "ziele": [
+    "stomach/stomach-pregnant-decr",
+    "stomach/stomach-pregnant-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "stomach-navel-down|up",
+   "gruppe": "stomach",
+   "ziele": [
+    "stomach/stomach-navel-down",
+    "stomach/stomach-navel-up"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "buttocks-volume-decr|incr",
+   "gruppe": "buttocks",
+   "ziele": [
+    "buttocks/buttocks-volume-decr",
+    "buttocks/buttocks-volume-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "pelvis-tone-decr|incr",
+   "gruppe": "pelvis",
+   "ziele": [
+    "pelvis/pelvis-tone-decr",
+    "pelvis/pelvis-tone-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "bulge-decr|incr",
+   "gruppe": "pelvis",
+   "ziele": [
+    "pelvis/bulge-decr",
+    "pelvis/bulge-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "r-hand-fingers-distance-decr|incr",
+   "gruppe": "armslegs",
+   "ziele": [
+    "armslegs/r-hand-fingers-distance-decr",
+    "armslegs/r-hand-fingers-distance-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "r-hand-fingers-diameter-decr|incr",
+   "gruppe": "armslegs",
+   "ziele": [
+    "armslegs/r-hand-fingers-diameter-decr",
+    "armslegs/r-hand-fingers-diameter-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "r-hand-fingers-length-decr|incr",
+   "gruppe": "armslegs",
+   "ziele": [
+    "armslegs/r-hand-fingers-length-decr",
+    "armslegs/r-hand-fingers-length-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "r-hand-scale-decr|incr",
+   "gruppe": "armslegs",
+   "ziele": [
+    "armslegs/r-hand-scale-decr",
+    "armslegs/r-hand-scale-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "r-hand-trans-in|out",
+   "gruppe": "armslegs",
+   "ziele": [
+    "armslegs/r-hand-trans-in",
+    "armslegs/r-hand-trans-out"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "l-hand-fingers-distance-decr|incr",
+   "gruppe": "armslegs",
+   "ziele": [
+    "armslegs/l-hand-fingers-distance-decr",
+    "armslegs/l-hand-fingers-distance-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "l-hand-fingers-diameter-decr|incr",
+   "gruppe": "armslegs",
+   "ziele": [
+    "armslegs/l-hand-fingers-diameter-decr",
+    "armslegs/l-hand-fingers-diameter-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "l-hand-fingers-length-decr|incr",
+   "gruppe": "armslegs",
+   "ziele": [
+    "armslegs/l-hand-fingers-length-decr",
+    "armslegs/l-hand-fingers-length-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "l-hand-scale-decr|incr",
+   "gruppe": "armslegs",
+   "ziele": [
+    "armslegs/l-hand-scale-decr",
+    "armslegs/l-hand-scale-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "l-hand-trans-in|out",
+   "gruppe": "armslegs",
+   "ziele": [
+    "armslegs/l-hand-trans-in",
+    "armslegs/l-hand-trans-out"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "r-foot-scale-decr|incr",
+   "gruppe": "armslegs",
+   "ziele": [
+    "armslegs/r-foot-scale-decr",
+    "armslegs/r-foot-scale-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "r-foot-trans-in|out",
+   "gruppe": "armslegs",
+   "ziele": [
+    "armslegs/r-foot-trans-in",
+    "armslegs/r-foot-trans-out"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "r-foot-trans-backward|forward",
+   "gruppe": "armslegs",
+   "ziele": [
+    "armslegs/r-foot-trans-backward",
+    "armslegs/r-foot-trans-forward"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "l-foot-scale-decr|incr",
+   "gruppe": "armslegs",
+   "ziele": [
+    "armslegs/l-foot-scale-decr",
+    "armslegs/l-foot-scale-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "l-foot-trans-in|out",
+   "gruppe": "armslegs",
+   "ziele": [
+    "armslegs/l-foot-trans-in",
+    "armslegs/l-foot-trans-out"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "l-foot-trans-backward|forward",
+   "gruppe": "armslegs",
+   "ziele": [
+    "armslegs/l-foot-trans-backward",
+    "armslegs/l-foot-trans-forward"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "r-lowerarm-scale-depth-decr|incr",
+   "gruppe": "armslegs",
+   "ziele": [
+    "armslegs/r-lowerarm-scale-depth-decr",
+    "armslegs/r-lowerarm-scale-depth-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "r-lowerarm-scale-horiz-decr|incr",
+   "gruppe": "armslegs",
+   "ziele": [
+    "armslegs/r-lowerarm-scale-horiz-decr",
+    "armslegs/r-lowerarm-scale-horiz-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "r-lowerarm-scale-vert-decr|incr",
+   "gruppe": "armslegs",
+   "ziele": [
+    "armslegs/r-lowerarm-scale-vert-decr",
+    "armslegs/r-lowerarm-scale-vert-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "r-lowerarm-fat-decr|incr",
+   "gruppe": "armslegs",
+   "ziele": [
+    "armslegs/r-lowerarm-fat-decr",
+    "armslegs/r-lowerarm-fat-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "r-lowerarm-muscle-decr|incr",
+   "gruppe": "armslegs",
+   "ziele": [
+    "armslegs/r-lowerarm-muscle-decr",
+    "armslegs/r-lowerarm-muscle-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "r-upperarm-scale-depth-decr|incr",
+   "gruppe": "armslegs",
+   "ziele": [
+    "armslegs/r-upperarm-scale-depth-decr",
+    "armslegs/r-upperarm-scale-depth-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "r-upperarm-scale-horiz-decr|incr",
+   "gruppe": "armslegs",
+   "ziele": [
+    "armslegs/r-upperarm-scale-horiz-decr",
+    "armslegs/r-upperarm-scale-horiz-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "r-upperarm-scale-vert-decr|incr",
+   "gruppe": "armslegs",
+   "ziele": [
+    "armslegs/r-upperarm-scale-vert-decr",
+    "armslegs/r-upperarm-scale-vert-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "r-upperarm-fat-decr|incr",
+   "gruppe": "armslegs",
+   "ziele": [
+    "armslegs/r-upperarm-fat-decr",
+    "armslegs/r-upperarm-fat-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "r-upperarm-shoulder-muscle-decr|incr",
+   "gruppe": "armslegs",
+   "ziele": [
+    "armslegs/r-upperarm-shoulder-muscle-decr",
+    "armslegs/r-upperarm-shoulder-muscle-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "r-upperarm-muscle-decr|incr",
+   "gruppe": "armslegs",
+   "ziele": [
+    "armslegs/r-upperarm-muscle-decr",
+    "armslegs/r-upperarm-muscle-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "l-lowerarm-scale-depth-decr|incr",
+   "gruppe": "armslegs",
+   "ziele": [
+    "armslegs/l-lowerarm-scale-depth-decr",
+    "armslegs/l-lowerarm-scale-depth-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "l-lowerarm-scale-horiz-decr|incr",
+   "gruppe": "armslegs",
+   "ziele": [
+    "armslegs/l-lowerarm-scale-horiz-decr",
+    "armslegs/l-lowerarm-scale-horiz-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "l-lowerarm-scale-vert-decr|incr",
+   "gruppe": "armslegs",
+   "ziele": [
+    "armslegs/l-lowerarm-scale-vert-decr",
+    "armslegs/l-lowerarm-scale-vert-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "l-lowerarm-fat-decr|incr",
+   "gruppe": "armslegs",
+   "ziele": [
+    "armslegs/l-lowerarm-fat-decr",
+    "armslegs/l-lowerarm-fat-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "l-lowerarm-muscle-decr|incr",
+   "gruppe": "armslegs",
+   "ziele": [
+    "armslegs/l-lowerarm-muscle-decr",
+    "armslegs/l-lowerarm-muscle-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "l-upperarm-scale-depth-decr|incr",
+   "gruppe": "armslegs",
+   "ziele": [
+    "armslegs/l-upperarm-scale-depth-decr",
+    "armslegs/l-upperarm-scale-depth-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "l-upperarm-scale-horiz-decr|incr",
+   "gruppe": "armslegs",
+   "ziele": [
+    "armslegs/l-upperarm-scale-horiz-decr",
+    "armslegs/l-upperarm-scale-horiz-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "l-upperarm-scale-vert-decr|incr",
+   "gruppe": "armslegs",
+   "ziele": [
+    "armslegs/l-upperarm-scale-vert-decr",
+    "armslegs/l-upperarm-scale-vert-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "l-upperarm-fat-decr|incr",
+   "gruppe": "armslegs",
+   "ziele": [
+    "armslegs/l-upperarm-fat-decr",
+    "armslegs/l-upperarm-fat-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "l-upperarm-shoulder-muscle-decr|incr",
+   "gruppe": "armslegs",
+   "ziele": [
+    "armslegs/l-upperarm-shoulder-muscle-decr",
+    "armslegs/l-upperarm-shoulder-muscle-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "l-upperarm-muscle-decr|incr",
+   "gruppe": "armslegs",
+   "ziele": [
+    "armslegs/l-upperarm-muscle-decr",
+    "armslegs/l-upperarm-muscle-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "r-leg-valgus-decr|incr",
+   "gruppe": "armslegs",
+   "ziele": [
+    "armslegs/r-leg-valgus-decr",
+    "armslegs/r-leg-valgus-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "r-lowerleg-scale-depth-decr|incr",
+   "gruppe": "armslegs",
+   "ziele": [
+    "armslegs/r-lowerleg-scale-depth-decr",
+    "armslegs/r-lowerleg-scale-depth-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "r-lowerleg-scale-horiz-decr|incr",
+   "gruppe": "armslegs",
+   "ziele": [
+    "armslegs/r-lowerleg-scale-horiz-decr",
+    "armslegs/r-lowerleg-scale-horiz-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "r-lowerleg-fat-decr|incr",
+   "gruppe": "armslegs",
+   "ziele": [
+    "armslegs/r-lowerleg-fat-decr",
+    "armslegs/r-lowerleg-fat-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "r-lowerleg-muscle-decr|incr",
+   "gruppe": "armslegs",
+   "ziele": [
+    "armslegs/r-lowerleg-muscle-decr",
+    "armslegs/r-lowerleg-muscle-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "r-upperleg-scale-depth-decr|incr",
+   "gruppe": "armslegs",
+   "ziele": [
+    "armslegs/r-upperleg-scale-depth-decr",
+    "armslegs/r-upperleg-scale-depth-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "r-upperleg-scale-horiz-decr|incr",
+   "gruppe": "armslegs",
+   "ziele": [
+    "armslegs/r-upperleg-scale-horiz-decr",
+    "armslegs/r-upperleg-scale-horiz-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "r-upperleg-scale-vert-decr|incr",
+   "gruppe": "armslegs",
+   "ziele": [
+    "armslegs/r-upperleg-scale-vert-decr",
+    "armslegs/r-upperleg-scale-vert-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "r-upperleg-fat-decr|incr",
+   "gruppe": "armslegs",
+   "ziele": [
+    "armslegs/r-upperleg-fat-decr",
+    "armslegs/r-upperleg-fat-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "r-upperleg-muscle-decr|incr",
+   "gruppe": "armslegs",
+   "ziele": [
+    "armslegs/r-upperleg-muscle-decr",
+    "armslegs/r-upperleg-muscle-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "l-leg-valgus-decr|incr",
+   "gruppe": "armslegs",
+   "ziele": [
+    "armslegs/l-leg-valgus-decr",
+    "armslegs/l-leg-valgus-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "l-lowerleg-scale-depth-decr|incr",
+   "gruppe": "armslegs",
+   "ziele": [
+    "armslegs/l-lowerleg-scale-depth-decr",
+    "armslegs/l-lowerleg-scale-depth-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "l-lowerleg-scale-horiz-decr|incr",
+   "gruppe": "armslegs",
+   "ziele": [
+    "armslegs/l-lowerleg-scale-horiz-decr",
+    "armslegs/l-lowerleg-scale-horiz-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "l-lowerleg-fat-decr|incr",
+   "gruppe": "armslegs",
+   "ziele": [
+    "armslegs/l-lowerleg-fat-decr",
+    "armslegs/l-lowerleg-fat-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "l-lowerleg-muscle-decr|incr",
+   "gruppe": "armslegs",
+   "ziele": [
+    "armslegs/l-lowerleg-muscle-decr",
+    "armslegs/l-lowerleg-muscle-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "l-upperleg-scale-depth-decr|incr",
+   "gruppe": "armslegs",
+   "ziele": [
+    "armslegs/l-upperleg-scale-depth-decr",
+    "armslegs/l-upperleg-scale-depth-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "l-upperleg-scale-horiz-decr|incr",
+   "gruppe": "armslegs",
+   "ziele": [
+    "armslegs/l-upperleg-scale-horiz-decr",
+    "armslegs/l-upperleg-scale-horiz-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "l-upperleg-scale-vert-decr|incr",
+   "gruppe": "armslegs",
+   "ziele": [
+    "armslegs/l-upperleg-scale-vert-decr",
+    "armslegs/l-upperleg-scale-vert-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "l-upperleg-fat-decr|incr",
+   "gruppe": "armslegs",
+   "ziele": [
+    "armslegs/l-upperleg-fat-decr",
+    "armslegs/l-upperleg-fat-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "l-upperleg-muscle-decr|incr",
+   "gruppe": "armslegs",
+   "ziele": [
+    "armslegs/l-upperleg-muscle-decr",
+    "armslegs/l-upperleg-muscle-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "lowerlegs-height-decr|incr",
+   "gruppe": "armslegs",
+   "ziele": [
+    "armslegs/lowerlegs-height-decr",
+    "armslegs/lowerlegs-height-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "upperlegs-height-decr|incr",
+   "gruppe": "armslegs",
+   "ziele": [
+    "armslegs/upperlegs-height-decr",
+    "armslegs/upperlegs-height-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "breast-trans-down|up",
+   "gruppe": "breast",
+   "ziele": [
+    "breast/breast-trans-down",
+    "breast/breast-trans-up"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "breast-dist-decr|incr",
+   "gruppe": "breast",
+   "ziele": [
+    "breast/breast-dist-decr",
+    "breast/breast-dist-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "breast-point-decr|incr",
+   "gruppe": "breast",
+   "ziele": [
+    "breast/breast-point-decr",
+    "breast/breast-point-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "breast-volume-vert-down|up",
+   "gruppe": "breast",
+   "ziele": [
+    "breast/breast-volume-vert-down",
+    "breast/breast-volume-vert-up"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "nipple-size-decr|incr",
+   "gruppe": "breast",
+   "ziele": [
+    "breast/nipple-size-decr",
+    "breast/nipple-size-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "nipple-point-decr|incr",
+   "gruppe": "breast",
+   "ziele": [
+    "breast/nipple-point-decr",
+    "breast/nipple-point-incr"
+   ],
+   "zweiseitig": true
+  }
+ ]
+}

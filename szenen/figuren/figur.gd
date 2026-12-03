@@ -922,8 +922,7 @@ func _stoff_takt_sicher() -> void:
 ## Haar aus Strähnen (Engine-Klasse HaarStraenge, CLOTH Stufe 3; werkzeuge/mensch_bauen.py, wachse_leithaare): Die
 ## Leithaare des Modells (leithaare.bin, Angaben in mensch.json) werden am Kopf gerechnet (Schwerkraft, Trägheit, Wind,
 ## Kopf, Hals und Schultern), die Grafikkarte legt dazwischen die sichtbaren Haare aus (haar_straenge.gdshader). Die
-## Haarhülle des Modells bleibt als dunkle Unterlage. Nur nah (STRAEHNEN_BIS); ohne Bibliothek oder mit HAAR_AUS=1
-## bleibt es bei der Hülle.
+## Haarhülle des Modells bleibt als dunkle Unterlage. Nur nah (STRAEHNEN_BIS). Noch in Arbeit: nur mit HAAR_AN=1.
 const STRAEHNEN_BIS := 15.0
 const HAAR_SHADER := preload("res://szenen/figuren/haar_straenge.gdshader")
 var _haar: Node = null
@@ -961,7 +960,7 @@ func _straehnen_knoten(skelett: Skeleton3D, name_: String, farbe_: Array) -> Nod
 
 ## Bart aus Strähnen (bart.bin): steif, kurze dünne Haare; nah statt der Bartschichten, die für die Ferne bleiben
 func _bart_straehnen(skelett: Skeleton3D, ordner: String) -> void:
-	if not ClassDB.class_exists("HaarStraenge") or OS.get_environment("HAAR_AUS") != "":
+	if not _straehnen_an():
 		return
 	var st := _straehnen_info(ordner)
 	if not st.has("bart"):
@@ -983,8 +982,13 @@ func _bart_straehnen(skelett: Skeleton3D, ordner: String) -> void:
 			(k as MeshInstance3D).visibility_range_begin_margin = 2.0
 
 
+## Strähnenhaar ist noch in Arbeit (nicht freigegeben): nur mit HAAR_AN=1
+static func _straehnen_an() -> bool:
+	return ClassDB.class_exists("HaarStraenge") and OS.get_environment("HAAR_AN") != "" and OS.get_environment("HAAR_AUS") == ""
+
+
 func _straehnen(skelett: Skeleton3D, ordner: String) -> void:
-	if not ClassDB.class_exists("HaarStraenge") or OS.get_environment("HAAR_AUS") != "":
+	if not _straehnen_an():
 		return
 	var st := _straehnen_info(ordner)
 	if not st.has("punkte") or not FileAccess.file_exists(ordner + "/leithaare.bin"):

@@ -793,3 +793,25 @@ vorher (gleicher Zufall, gleiche Reihenfolge). Test: `tests/test_baucache.gd` (A
 
 GROW bleibt damit offen für später, falls ein konkreter Bedarf entsteht (etwa natürliche Abstände der Bäume nach
 Kronengröße, Waldmäntel aus Büschen am Waldrand, Arten nach Höhe und Feuchte).
+
+## PERSONA Stufe 1: Figurenbaukasten, Grundkörper mit Reglern (3.12.2026)
+
+Ziel (mit dem Entwickler abgestimmt): eigene, realistische Menschen und Charaktererstellung, Maßstab *The Witcher 3*
+in der dritten Person; dieselben Regler bauen den Spieler und alle Leute der Welt. Engine-Modul PERSONA
+(`custodum-engine/docs/architektur.md`, Abschnitt 20a). Vorher entstanden 18 feste Körper im Bauskript
+(`werkzeuge/mensch_bauen.py`); für einen Charaktereditor muss der Mensch im Spiel verformbar sein.
+
+- **Daten** (`werkzeuge/persona_daten.py` → `modelle/figuren/persona`): Grundkörper, 1062 Ziele und 235 Einzelregler
+  aus MakeHuman (CC0), gepackt 24 MB.
+- **Kern** (`src/persona`): mischt die Ziele nach Makro-Reglern (Geschlecht, Alter in Jahren, Muskeln, Gewicht, Größe,
+  Proportionen, Herkunft anteilig, Brust) und Einzelreglern, bestimmt Gelenke, Maßstab und das Skelett wie das
+  Bauskript (die Animationen laufen auf jedem Körper). Abgleich mit dem Bauskript: 0,003 mm. Neu: die **natürliche
+  Größe** (vorher wurde jeder Körper auf dieselbe Beckenhöhe gebracht; ein Kind wäre so groß wie ein Erwachsener
+  gewesen): Mann 1,75 m, Frau 1,60 m, Kind (8 Jahre) 1,10 m; die Figur wird als Ganzes skaliert.
+- **Im Spiel** (`szenen/figuren/persona_bau.gd`, `PersonaBau.baue(makro, ziele)`): Modell mit Armature/Skeleton3D wie
+  die bisherigen Menschen; Daten einmal laden 0,26 s, ein Mensch in 4 ms.
+- **Test**: `tests/test_persona.gd` (9), in der Engine `tests/persona` (14).
+
+Noch nicht im Spiel: Die Leute verwenden weiter die festen Körper, bis Anhänge (Haar, Bart, Kleidung) jeder Form
+folgen (Stufe 2). Strähnenhaar (CLOTH, Stufe 3) ist gebaut und getestet (`tests/test_haar.gd`), aber noch nicht
+freigegeben; im Spiel nur mit `HAAR_AN=1`.
