@@ -213,6 +213,10 @@ func _baue() -> void:
 	_stoff_echt = []
 	_stoff_nah = false
 	_stoff_skelett = null
+	_karten_skelett = null
+	_karten_haar = null
+	_karten_mat = null
+	_karten_nah = false
 	if not einfach and not Engine.is_editor_hint() and _baue_modell():
 		if _wartet_auf_koerper:
 			return
@@ -1094,6 +1098,10 @@ func _haar_karten_umschalten(d: float) -> void:
 	var nah := d < (KARTEN_NAH + 2.0 if _karten_nah else KARTEN_NAH)
 	if nah == _karten_nah:
 		return
+	if _karten_haar != null and not is_instance_valid(_karten_haar):
+		_karten_skelett = null        # Modell ist weg (Neubau)
+		_karten_haar = null
+		return
 	if nah and _karten_haar == null:
 		var bild := Engine.get_process_frames()
 		if _karten_einrichtungen["bild"] != bild:
@@ -1228,6 +1236,8 @@ func _straehnen(skelett: Skeleton3D, ordner: String) -> void:
 static var _haut_mats := {}
 static func haut_verfeinern(modell: Node) -> void:
 	for m: MeshInstance3D in modell.find_children("*", "MeshInstance3D", true, false):
+		if m.mesh == null:
+			continue
 		for i in m.mesh.get_surface_count():
 			var basis := m.mesh.surface_get_material(i) as StandardMaterial3D
 			if basis == null or not basis.resource_name in ["Haut", "Augen", "Haare", "Bart", "Brauen", "Wimpern", "Haarkarten", "Bartkarten"]:
@@ -1798,6 +1808,8 @@ func _faerbe_modell() -> void:
 		return Color(clampf(c.r * k, 0.0, 1.6), clampf(c.g * k, 0.0, 1.6), clampf(c.b * k, 0.0, 1.6))
 	var tracht_ton: Color = klar.call(tracht, 2.3)
 	for m: MeshInstance3D in _modell.find_children("*", "MeshInstance3D", true, false):
+		if m.mesh == null:              # (Kartenphysik: Rechenknoten ohne eigenes Gitter)
+			continue
 		if m.has_meta("stoff"):
 			var st: String = m.get_meta("stoff")
 			var farbe := {"hut": tracht.darkened(0.3), "holz": Color(0.35, 0.24, 0.14), "griff": Color(0.25, 0.16, 0.1),
@@ -1864,7 +1876,7 @@ func _spiele_animation(delta: float) -> void:
 		var d := kamera.global_position.distance_to(global_position)
 		if _stoff_skelett != null:
 			_stoff_umschalten(d)
-		if _karten_skelett != null:
+		if _karten_skelett != null and is_instance_valid(_karten_skelett):
 			_haar_karten_umschalten(d)
 		if _stoff != null and not _stoff_nah:
 			_stoff.active = d < 30.0      # schwingender Stoff nur nah
@@ -1885,7 +1897,7 @@ func _spiele_animation(delta: float) -> void:
 		var schritt := _anim_rest
 		_anim.advance(_anim_rest)
 		_anim_rest = 0.0
-		if _karten_nah:
+		if _karten_nah and is_instance_valid(_karten_haar):
 			_karten_haar.set("wind", _stoff_luft())
 		if _stoff_nah:
 			# Wind am Ort (EDEN) mit Böen je Figur; gerechnet wird am Ende des Bildes für alle Figuren gemeinsam,
