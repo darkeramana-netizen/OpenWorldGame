@@ -815,3 +815,25 @@ in der dritten Person; dieselben Regler bauen den Spieler und alle Leute der Wel
 Noch nicht im Spiel: Die Leute verwenden weiter die festen Körper, bis Anhänge (Haar, Bart, Kleidung) jeder Form
 folgen (Stufe 2). Strähnenhaar (CLOTH, Stufe 3) ist gebaut und getestet (`tests/test_haar.gd`), aber noch nicht
 freigegeben; im Spiel nur mit `HAAR_AN=1`.
+
+## PERSONA Stufe 2: Anhänge und Kleidung folgen jeder Form; die Leute kommen aus dem Baukasten (3.12.2026)
+
+- **Anhänge** (Augen, 12 Brauen, 4 Wimpern, 10 Frisuren aus den MakeHuman-Systemassets, CC0): je Ecke an drei
+  Körperecken mit Gewichten und einem nach Körpermaßen skalierten Versatz, wie MakeHuman-Proxies; Abgleich mit dem
+  Bauskript 0,009 mm. Dazu 22 Häute nach Alter, Geschlecht und Herkunft und 9 Augenfarben.
+- **Kleidung** (`werkzeuge/persona_kleidung.py`): acht Sätze (Kittel, Kleid, Schmied, Koch, Magd, Wache, Wache als
+  Frau, Mönch) und zwei Bärte, gebaut mit dem bisherigen Bauskript auf neutralen Körpern; jede Ecke und jeder
+  Kettenknochen (Rock, Schürzen, Wappenrock, Umhang) ist am Körper befestigt und folgt jeder Form. Knochengewichte,
+  Verschleißfarben und Materialnamen bleiben (die Tracht färbt wie bisher). Auf dem neutralen Körper wie gebaut
+  (0,3 mm).
+- **Leute im Spiel** (`figur.gd`): jede Person bekommt aus ihrem Namen feste Regler (Alter, Statur, Größe, etwa zehn
+  Gesichtsregler, Frisur, Brauen, Wimpern, Augenfarbe, Bart) und die Kleidung nach dem Beruf. Vergleich mit den festen
+  Körpern: `PERSONA_AUS=1`.
+- **Kosten** (Container, ohne Grafik, kurze Messfahrt durch Drachenstein): Bildzeit im Rauschen (Bild p50 12,4 bis
+  14,0 ms gegenüber 13,1 ms), Speicher etwa 270 MB mehr (jede Figur hat eigene Meshes, 5,2 statt 3,8 MB). Dafür: eine
+  Bindung je Figur statt je Stück, Detailstufen für den Körper, verdichtete Eckdaten, Stoffdaten nur für die Stücke,
+  die als Stoff gerechnet werden. Auf dem Referenzrechner nachmessen (Grafikspeicher).
+- **Test**: `tests/test_persona.gd` (12), in der Engine `tests/persona` (20).
+
+Noch offen: Haar und Bart aus gebackenen Karten (Stufe 3), Haut (Stufe 4), Kleidung mit Schnitt und Stoffdicke
+(Stufe 5), Charaktereditor (Stufe 6).

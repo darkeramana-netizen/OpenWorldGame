@@ -434,6 +434,16 @@ Einzelheiten in `docs/technik-weg.md`.
   Schritt 1 (Grundkörper mit Reglern, natürliche Größe) ist fertig, noch nicht für die Leute im Spiel verwendet.
   Nächste Schritte: Anhänge, die jeder Form folgen; Haar und Bart aus gebackenen Karten; Haut; Kleidung; Editor.
 
+## Leute aus dem Figurenbaukasten (3.12.2026)
+
+- Alle Leute kommen jetzt aus dem Baukasten: jede Person mit eigenem Körper und Gesicht (aus ihrem Namen), natürlicher
+  Größe (Frauen kleiner, Kinder klein), passender Haut, eigener Frisur, Brauen und Augenfarbe; Kleidung nach Beruf wie
+  bisher. Haare und Bärte sind vorerst die bisherigen (neue folgen in Stufe 3).
+- Zur Prüfung: Markt, Burghof, Wachen; achten auf Kleidung, die durch den Körper sticht (besonders bei dicken oder
+  sehr großen Leuten), Röcke und Umhänge im Gehen, Hüte. Grafikspeicher und Bildrate mit F8 (Messanzeige) im Blick
+  behalten (Speicher etwa 270 MB mehr).
+- Zum Vergleich mit den bisherigen festen Körpern: Umgebungsvariable `PERSONA_AUS=1`.
+
 ## Nächste Schritte
 
 1. Neuer Rundgang (Hoch und Episch) zur Bestätigung von M1–M3, M9, M11, M22, M25–M29.
