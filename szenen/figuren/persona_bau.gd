@@ -15,6 +15,7 @@ static var _materialien: Dictionary = {}
 static var _kleidung: Dictionary = {}
 static var _haar: Dictionary = {}
 const HAAR_SHADER := preload("res://szenen/figuren/haar_karten.gdshader")
+const HAAR_SAUM_SHADER := preload("res://szenen/figuren/haar_karten_saum.gdshader")
 const UNTERLAGE_SHADER := preload("res://szenen/figuren/haar_unterlage.gdshader")
 const BRAUEN_SHADER := preload("res://szenen/figuren/haar_brauen.gdshader")
 const BARTSCHATTEN_SHADER := preload("res://szenen/figuren/haar_bartschatten.gdshader")
@@ -199,6 +200,11 @@ static func haar_material(farbe: Color) -> Material:
 		m.set_shader_parameter("farbe_tex", load(DATEN + "haar/haar_farbe.png"))
 		m.set_shader_parameter("daten_tex", load(DATEN + "haar/haar_daten.png"))
 		m.set_shader_parameter("haarfarbe", farbe)
+		# weicher Saum (Phase 2.2, Vergleich in docs/persona-haar.md): die dünnen Haare, die der Kern bei der Schwelle
+		# abschneidet, halbdurchsichtig darüber
+		var saum := m.duplicate() as ShaderMaterial
+		saum.shader = HAAR_SAUM_SHADER
+		m.next_pass = saum
 		_materialien[schl] = m
 	return _materialien[schl]
 
@@ -216,6 +222,11 @@ static func haar_unterlage(frisur: String, farbe: Color) -> Material:
 		# Naht der beiden Kopfhälften halb durchsichtig)
 		m.set_shader_parameter("textur", basis.albedo_texture)
 		m.set_shader_parameter("haarfarbe", farbe)
+		# weicher Saum (Phase 2.2, Vergleich in docs/persona-haar.md): die dünnen Haare, die der Kern bei der Schwelle
+		# abschneidet, halbdurchsichtig darüber
+		var saum := m.duplicate() as ShaderMaterial
+		saum.shader = HAAR_SAUM_SHADER
+		m.next_pass = saum
 		_materialien[schl] = m
 	return _materialien[schl]
 

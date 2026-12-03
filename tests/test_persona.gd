@@ -104,6 +104,10 @@ func _lauf() -> void:
 				"Die Haarform unter den Karten folgt denselben Leithaaren")
 			pruefe(mat != null and mat.get_shader_parameter("leit_versatz") is Texture2D and int(mat.get_shader_parameter("leit_punkte")) == Figur.KARTEN_PUNKTE,
 				"Versatz der Leithaare geht an das Material der Karten")
+			var saum := mat.next_pass as ShaderMaterial if mat != null else null
+			pruefe(saum != null and saum != (PersonaBau.haar_material(Color(0.45, 0.28, 0.15)) as ShaderMaterial).next_pass
+				and saum.get_shader_parameter("leit_versatz") == mat.get_shader_parameter("leit_versatz"),
+				"Der weiche Saum der Karten (zweiter Durchgang) folgt denselben Leithaaren, je Figur eigen")
 			k.free()
 		if spitzen.size() == 2:
 			var weg: float = (spitzen[1] - spitzen[0]).x

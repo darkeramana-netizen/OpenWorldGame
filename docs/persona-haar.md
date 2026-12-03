@@ -177,7 +177,7 @@ Jede Phase endet mit grünen Tests und Vergleichsbildern. Bilder entstehen mit d
 | # | Arbeit | Prüfung |
 |---|---|---|
 | 2.1 | **Erledigt 3.12.**: **Leithaar-Zuordnung reparieren**: Leithaar, Stelle, Lage und Zufall nach `CUSTOM0` (Float) statt 8-Bit-Farbe; Engine (`koerper.cpp`) reicht `CUSTOM0` durch | Neuer Test: Jede Ecke liegt nach dem Bau höchstens 1 mm neben ihrem Leithaar; alle Leithaare werden angesprochen |
-| 2.2 | **Alpha-Vergleich A/B/C** (siehe 3.), dann das gewählte Verfahren einbauen | Bildvergleich, GPU-Zeit je Kopf (Ziel < 0,5 ms bei 1080p nah) |
+| 2.2 | **Erledigt 3.12.**: **Alpha-Vergleich A/B/C** (siehe 3.), dann das gewählte Verfahren einbauen | Bildvergleich, GPU-Zeit je Kopf (Ziel < 0,5 ms bei 1080p nah) |
 | 2.3 | **Haaransatz**: Dichtemaske je Frisur auf der Kopfhaut, 1–1,5 cm Verlauf an der Haargrenze, feine kurze Flaumkarten, Kopfhaut-Tönung im Hautshader statt sichtbarer Hülle; Haaransatz als Gestaltungswert | Nahbilder Stirn und Schläfe; keine Kante zwischen Haut und Haar |
 | 2.4 | **Atlas neu**: mehr Kartenarten (feine Strähnen, Büschel verschiedener Breite, Abstehhaare, wellig, lockig), Tiefe und Verschattung je Haar, Farbe je Haar leicht verschieden | Atlasbild, Nahbild |
 | 2.5 | **Groom**: Clumping, Richtungsrauschen, Abstehhaare an der Silhouette, Füllsträhnen zwischen 2–3 Leithaaren gemischt | Silhouette von vorn, seitlich und hinten |
@@ -216,6 +216,28 @@ Testaufnahmen sind Bildfolgen als Video bzw. GIF aus der Probe: Kopfdrehung, Lau
 `StoffTakt` auf allen Kernen. Gemessen wird mit SCOPE: CPU je Figur und Stufe, GPU je Kopf, Speicher (heute 27 MB
 Haardaten, je Figur eine kleine Versatztextur), Szene mit 1 Spieler, 20 nahen und 60 fernen NPCs. Vorläufiges Ziel:
 Haar aller Figuren < 1,5 ms CPU je Bild auf 4 Kernen. Bauzeit heute: lange Frisur 15,8 ms, Bartsatz 34 ms.
+
+## Ergebnisse
+
+### 2.2 Kartenränder (3.12.2026)
+
+Bild: `docs/bilder/haar-2026-12-03/alpha_vergleich.png`, Probe `tests/_persona_koepfe.gd` mit `VARIANTE=a|a4|b|c|ohne`.
+Zeiten aus Lavapipe (Software-Rasterung auf der CPU): Sie taugen nur als Verhältnis. Die echte GPU-Zeit muss auf dem
+Rechner des Entwicklers gemessen werden. Angegeben ist der Anteil der Karten an der Bildzeit (Bild minus Bild ohne
+Karten, 3 Köpfe nah).
+
+| Variante | Anteil Karten | Eindruck |
+|---|---|---|
+| A Schnitt bei 0,35, MSAA 2× (bisher) | 738 ms | harte Ränder, feine Haare fallen weg |
+| A mit MSAA 4× | 698 ms | etwas feiner, sonst wie A |
+| B Kern wie A und weicher Saum als zweiter Durchgang | 1000 ms (+35 %) | weichere Umrisse, feine Randhaare sichtbar |
+| C gestreutes Alpha mit TAA | 888 ms | am weichsten, aber TAA macht das ganze Bild weicher (auch die Haut) und zieht bei Bewegung Schlieren |
+
+Entscheidung: **B** ist Standard (`haar_karten_saum.gdshader` als `next_pass`; bei Physik bekommt jede Figur ihren
+eigenen Saum, der denselben Leithaaren folgt). C bleibt als Shader liegen, falls das Spiel insgesamt auf TAA/FSR
+umgestellt wird; das ist eine Entscheidung für das ganze Bild, nicht nur für das Haar. Erkenntnis aus dem Vergleich:
+Die Ränder sind nicht die Hauptursache für den „gepinselten“ Eindruck. Die liegt in den flachen Stellen der Haarform
+zwischen den Strähnen, der gleichförmigen Strichtextur des Atlas und den groben Bartkarten (2.3–2.6).
 
 ## 6. Abnahme
 

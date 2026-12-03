@@ -1120,6 +1120,8 @@ func _haar_karten_umschalten(d: float) -> void:
 	_karten_nah = nah
 	_karten_haar.set("rechnen", nah)
 	_karten_mat.set_shader_parameter("physik", 1.0 if nah else 0.0)
+	if _karten_mat.next_pass is ShaderMaterial:     # (weicher Saum der Karten: zweiter Durchgang)
+		(_karten_mat.next_pass as ShaderMaterial).set_shader_parameter("physik", 1.0 if nah else 0.0)
 	if _karten_haar.has_meta("form_material"):
 		(_karten_haar.get_meta("form_material") as ShaderMaterial).set_shader_parameter("physik", 1.0 if nah else 0.0)
 	if nah:
@@ -1187,6 +1189,12 @@ static func haar_karten_einrichten(skelett: Skeleton3D) -> Node:
 			haar.kapsel(k[0], k[1], dicke)
 	# eigenes Material je Figur (der Versatz ist je Figur anders)
 	var mat := (karten.get_active_material(0) as ShaderMaterial).duplicate() as ShaderMaterial
+	# der weiche Saum (zweiter Durchgang) folgt denselben Leithaaren
+	if mat.next_pass is ShaderMaterial:
+		var saum := (mat.next_pass as ShaderMaterial).duplicate() as ShaderMaterial
+		saum.set_shader_parameter("leit_versatz", haar.call("versatz_textur"))
+		saum.set_shader_parameter("leit_punkte", KARTEN_PUNKTE)
+		mat.next_pass = saum
 	karten.set_surface_override_material(0, mat)
 	haar.set("ziel", mat)
 	# die Haarform darunter folgt denselben Leithaaren (gleiche Textur, je Bild erneuert)
