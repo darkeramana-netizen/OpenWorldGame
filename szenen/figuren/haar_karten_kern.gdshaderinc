@@ -11,6 +11,10 @@ uniform float wurzel_dunkel = 0.78;
 // Deckung und fallen unter die Schwelle; Alpha wird je Mipmap-Stufe um diesen Anteil angehoben. 0 = aus (alte
 // Frisuren unverändert), Groom-Karten mit echten Einzelhaaren (K4) etwa 0,3.
 uniform float mip_ausgleich = 0.0;
+// Feste Normale (K6): Bei beidseitigen Karten dreht Godot die Normale zur Kamera; Groom-Karten tragen eine Normale nach
+// außen (quer zur Faser, von der Kopfhaut weg, aus der Strähne). Sie gilt dann von beiden Seiten, so dass Licht von
+// hinten als Gegenlicht zählt. Aus = alte Frisuren unverändert.
+uniform bool normale_fest = false;
 #include "res://szenen/figuren/haar_versatz.gdshaderinc"
 
 varying flat float leithaar;
@@ -72,6 +76,9 @@ void fragment() {
 	ALPHA_ANTIALIASING_EDGE = schwelle;
 	ALPHA_TEXTURE_COORDINATE = UV * vec2(textureSize(farbe_tex, 0));
 #endif
+	if (normale_fest && !FRONT_FACING) {
+		NORMAL = -NORMAL;
+	}
 	ROUGHNESS = rauheit;
 	SPECULAR = glanz;
 	// Faser: Richtung von v (Binormale aus den Tangenten der Engine, weich je Ecke)

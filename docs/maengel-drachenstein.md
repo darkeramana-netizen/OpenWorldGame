@@ -517,8 +517,10 @@ Einzelheiten in `docs/technik-weg.md`.
   Haarshader mit `mip_ausgleich` (alte Frisuren unverändert); gestrichenes Haar hält die Stirnlinie beim Wachsen.
   K5 Kopfhaut im Hautmaterial: Maske im Haut-UV (Wurzelschäfte der echten Haare, Vorläufer, 10 % Schatten),
   Detail des Hautmaterials in der Haarfarbe; keine Schicht, keine Versätze (`werkzeuge/groom/kopfhaut.py`).
-  Offen: Schläfe dunkel und blockig, Farbe und Alpha, dunkle Keile einzelner Karten am Ansatz (K6); K6–K7, dann
-  Bart.
+  K6 Shader: Kartennormale nach außen (`normale_fest`). Dunkle Keile am Ansatz behoben; Ursache war doppelte
+  Abdunklung in Atlas und Lage, dazu gerade Kartenkanten (jetzt gestaffelter Haarbeginn). Alpha bleibt Schnitt mit
+  Saum. R-Glanz schwächer und breiter, gegen grauen Schleier im Gegenlicht. Lichtsatz und fünf Haarfarben geprüft.
+  Offen: Flimmern abstehender Haare in 3 m, wenig Glanz bei Schwarz; K7 Einbindung, dann Bart.
 
 ## Nächste Schritte
 

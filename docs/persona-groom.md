@@ -352,8 +352,8 @@ der mittlere). Die Ränder der Insel werden 32 Pixel gefüllt (Mipmaps).
 
 Offen:
 
-- Ein Paar Karten am Stirnansatz endet als dunkler Keil. Wahrscheinlich nimmt eine Karte mit wenigen Haaren die
-  Kachel eines dichteren Vorbilds. Das wird in K6 mit der Kachelwahl geprüft.
+- Ein Paar Karten am Stirnansatz endet als dunkler Keil. Das ist in K6 behoben; die Ursache war doppelte Abdunklung,
+  nicht die Kachelwahl.
 - Speicher: Die Maske ist 4096² mit einem Kanal (komprimiert etwa 8 MB je Frisur). Für die Ferne genügt eine
   kleinere Mipmap.
 - Einbindung im Spiel (K7): Das Hautmaterial je Figur bekommt das Detail nur bei einer Groom-Frisur. Die alte
@@ -362,3 +362,66 @@ Offen:
 Erzeugen und ansehen:
 `python3 werkzeuge/groom/kopfhaut_bild.py MH_DATA SYSTEM_ASSETS kurz_natur <ziel>` (etwa 40 s nach den Strähnen),
 dann `KARTEN=1 KOPFHAUT=1 godot --path . --script res://werkzeuge/groom/felder_probe.gd -- <ziel> <bilder>`.
+
+## K6 Shader der neuen Karten (4.12.2026)
+
+Die Karten nutzen den bestehenden Haarshader (`haar_karten_kern.gdshaderinc`, Marschner-Näherung nach Karis). Neue
+Schalter gelten nur für die Groom-Karten, die alten Frisuren bleiben unverändert.
+
+### Normale
+
+Die Karten werden jetzt so gewickelt, dass die Normale nach außen zeigt (quer × Faser, von der Kopfhaut weg; 99,9 %
+der Ecken). Mit `normale_fest` gilt diese Normale auch von hinten. Godot dreht sie bei beidseitigen Karten sonst zur
+Kamera, und Licht von hinten zählt dann nicht als Gegenlicht. Im Bild ist der Unterschied klein, physikalisch ist es
+aber richtig.
+
+### Dunkle Keile am Ansatz
+
+Ursache war doppelte Abdunklung. Der Atlas dunkelte tiefer liegende Haare und Wurzeln stark ab (Helligkeit bis
+0,25). Der Shader dunkelte dieselben Karten noch einmal über die Lage ab, denn flach am Ansatz liegendes Haar galt als
+„innen“. Dazu begann jedes Haar einer Karte auf derselben Linie. So endete jede Karte am Ansatz in einer geraden
+Kante, und es entstanden Kämme aus parallelen, fast schwarzen Strichen. Die Kachelwahl war nicht die Ursache. Mit
+einer Ansicht der Eckwerte (`KARTEN_FORM=4`: Lage rot, Tiefe grün) und dem unbeleuchteten Atlas wurde das getrennt.
+
+- Die Lage ist jetzt das Größere aus Höhe/Zielhöhe und 1 − Tiefe. Haar, über dem kein anderes liegt, ist unverdeckt,
+  auch wenn es flach aufliegt (Lage im Mittel 0,36 → 0,71).
+- Der Atlas dunkelt nur noch innerhalb der Karte ab (Helligkeit 0,64–1,0, Wurzel ×0,8). Die Verschattung im Großen
+  machen Lage und Tiefe im Shader.
+- Die echten Haare beginnen gestaffelt (|N(0; 7 %)| der Kartenlänge, höchstens 20 %) und werden auf 4 % weich
+  eingeblendet.
+
+![K6 Ansatz](bilder/groom-2026-12-04/k6_ansatz.png)
+
+### Alpha-Verfahren
+
+Verglichen wurden (a) Schnitt mit Alpha zu Abdeckung, (b) dazu der weiche Saum als zweiter Durchgang und (c) gestreute
+Deckung mit TAA. Gewählt ist b (wie die alten Frisuren): in der Nähe die schärfsten Einzelhaare, ohne Verlass auf TAA.
+c gibt in 3 m die ruhigste Kontur, verwischt aber nah und braucht TAA im ganzen Bild. Dazu `mip_ausgleich` 0,5 und
+`schwelle` 0,15.
+
+![K6 Alpha](bilder/groom-2026-12-04/k6_alpha.png)
+
+### Haarlicht
+
+Im Gegenlicht lag ein grauer, körniger Schleier auf dem Oberkopf. Einzeln abgeschaltet zeigte sich: Er kommt von R,
+der Spiegelung an der Oberfläche, die bei streifendem Licht nach Fresnel weiß wird. TT, das Licht durch das Haar, gibt
+den warmen Schein an der Seite. R ist jetzt schwächer und breiter (`glanz_r` 2,5 → 0,6, `haar_rauheit` 0,32 → 0,42).
+In der Sonne ändert sich dadurch kaum etwas, im Gegenlicht bleibt Braun braun und Grau wirkt weniger metallisch.
+
+Lichtsatz wie Phase 2.6: Sonne, Gegenlicht, bedeckt und Fackel in Braun; Schwarz, Blond, Rot und Grau in der Sonne;
+Blond, Grau und Rot im Gegenlicht.
+
+![K6 Licht](bilder/groom-2026-12-04/k6_licht.png)
+
+Werte für das Groom-Material (K7): `mip_ausgleich` 0,5, `schwelle` 0,15, `normale_fest`, `glanz_r` 0,6,
+`haar_rauheit` 0,42, Saum (b).
+
+Offen:
+
+- In 3 m flimmern die abstehenden Haare als einzelne Pixel über der Kontur. Abhilfe in K7 prüfen: abstehende Karten
+  in der Ferne ausblenden.
+- Schwarz zeigt in der Sonne kaum Glanz; R zeigt erst bei anderem Lichtwinkel ein Band.
+- Gegenlicht in Braun ist an der Seite recht hell (TT). Das ist plausibel, wird aber bei der Abnahme beurteilt.
+
+Probe: `felder_probe.gd` mit `LICHT`, `HAARFARBE`, `VARIANTE`, `NORMALE_FEST`, `GLANZ_R`, `GLANZ_TT`, `GLANZ_TRT`,
+`HAAR_RAUHEIT`, `STREUUNG`, `KARTEN_FORM=4`.

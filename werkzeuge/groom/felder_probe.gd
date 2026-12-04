@@ -4,16 +4,23 @@ extends SceneTree
 ## (mit Grafik, z. B. xvfb-run und Vulkan). FELD = dichte | regionen | laenge (Karte auf der Haut), NADELN = 1 zeigt die Wuchsnadeln.
 ## KOPFHAUT = 1 mischt die Kopfhautmaske (kopfhaut_bild.py, K5) in die Haut. LUECKEN = 1 färbt die Haut grün (Lücken zählen). STRAEHNEN = 1 zeigt die Strähnen (straehnen_bild.py, K3), ALT = short02 o. ä. die alte Frisur zum Vergleich.
 ## Bilder: vorn, rechts, hinten, oben, ansatz (Stirn nah), wirbel (nah von hinten oben), schlaefe (rechts nah),
-## fern (3 m, schräg von vorn).
+## fern (3 m, schräg von vorn), schraeg (nah, schräg von vorn rechts). ANSICHTEN = "vorn,schraeg" wählt aus.
+## K6: LICHT = sonne|gegen|bedeckt|fackel, HAARFARBE = schwarz|braun|blond|rot|grau|dunkel, VARIANTE = a|b|c (Alpha),
+## NORMALE_FEST = 1 (feste Normale nach außen).
 var _n := 0
 var _ziel := ""
 var _k: Camera3D
 var _ansichten := []
 var _i := 0
+var _fackel: OmniLight3D
+const HAARFARBEN := {"schwarz": Color(0.035, 0.03, 0.028), "braun": Color(0.3, 0.2, 0.12), "blond": Color(0.72, 0.57, 0.36),
+	"rot": Color(0.52, 0.2, 0.09), "grau": Color(0.58, 0.58, 0.56), "dunkel": Color(0.16, 0.1, 0.06)}
+var _haarfarbe := Color(0.16, 0.1, 0.06)
 
 
 func _initialize() -> void:
 	var quelle: String = OS.get_cmdline_user_args()[0]
+	_haarfarbe = HAARFARBEN.get(OS.get_environment("HAARFARBE"), _haarfarbe)
 	_ziel = OS.get_cmdline_user_args()[1]
 	var welt := Node3D.new()
 	root.add_child(welt)
@@ -31,6 +38,27 @@ func _initialize() -> void:
 	sonne.rotation_degrees = Vector3(-40, 20, 0)
 	sonne.light_energy = 0.8
 	welt.add_child(sonne)
+	# Lichtsatz wie Phase 2.6 (LICHT): sonne (Vorgabe), gegen (tief hinter dem Kopf), bedeckt, fackel (Nacht)
+	match OS.get_environment("LICHT"):
+		"gegen":
+			sonne.rotation_degrees = Vector3(-12, 170, 0)
+			sonne.light_energy = 1.6
+		"bedeckt":
+			sonne.visible = false
+			e.background_color = Color(0.62, 0.64, 0.67)
+			e.ambient_light_color = Color(0.72, 0.74, 0.78)
+			e.ambient_light_energy = 1.1
+		"fackel":
+			sonne.visible = false
+			e.background_color = Color(0.02, 0.025, 0.04)
+			e.ambient_light_color = Color(0.1, 0.12, 0.2)
+			e.ambient_light_energy = 0.25
+			_fackel = OmniLight3D.new()
+			_fackel.light_color = Color(1.0, 0.62, 0.3)
+			_fackel.light_energy = 2.5
+			_fackel.omni_range = 4.0
+			_fackel.shadow_enabled = true
+			welt.add_child(_fackel)
 	PersonaBau.bereit()
 	var teile := ["augen/augen", "brauen/eyebrow001", "wimpern/eyelashes01"]
 	if OS.get_environment("NADELN") != "":
@@ -51,7 +79,7 @@ func _initialize() -> void:
 	var alt := OS.get_environment("ALT")
 	if alt != "":
 		teile += [PersonaBau.haarform("haare/" + alt), PersonaBau.haarkarten("haare/" + alt), PersonaBau.kopfhaut("haare/" + alt)]
-	var m: Node3D = PersonaBau.baue({"geschlecht": 1.0, "alter": 25}, {}, null, teile, "brownlight", Color(0.16, 0.1, 0.06))
+	var m: Node3D = PersonaBau.baue({"geschlecht": 1.0, "alter": 25}, {}, null, teile, "brownlight", _haarfarbe)
 	welt.add_child(m)
 	var feld := OS.get_environment("FELD")
 	for mi: MeshInstance3D in m.find_children("*", "MeshInstance3D", true, false):
@@ -59,7 +87,7 @@ func _initialize() -> void:
 			# Kopfhaut im Hautmaterial (K5): Haarfarbe nach der Maske in die Haut gemischt (Detail, keine Schicht)
 			var hm2 := (mi.get_active_material(0) as StandardMaterial3D).duplicate() as StandardMaterial3D
 			var farbe := Image.create(4, 4, false, Image.FORMAT_RGBA8)
-			farbe.fill(Color(0.16, 0.1, 0.06) * 0.6)
+			farbe.fill(_haarfarbe * 0.6)
 			hm2.detail_enabled = true
 			hm2.detail_blend_mode = BaseMaterial3D.BLEND_MODE_MIX
 			hm2.detail_albedo = ImageTexture.create_from_image(farbe)
@@ -81,12 +109,25 @@ func _initialize() -> void:
 			mi.material_override = mat
 		elif String(mi.name).begins_with("Groomprobe_karten"):
 			# Karten aus dem Groom (K4) mit dem Material der bestehenden Haarkarten und dem gebackenen Atlas
-			var km := (PersonaBau.haar_material(Color(0.16, 0.1, 0.06)) as ShaderMaterial).duplicate() as ShaderMaterial
+			var km := (PersonaBau.haar_material(_haarfarbe) as ShaderMaterial).duplicate() as ShaderMaterial
+			# Alpha-Verfahren (VARIANTE): a Schnitt mit Alpha zu Abdeckung, b dazu weicher Saum (Vorgabe), c gestreut + TAA
+			var va := OS.get_environment("VARIANTE")
+			if va == "a":
+				km.next_pass = null
+			elif va == "c":
+				km.next_pass = null
+				km.shader = load("res://szenen/figuren/haar_karten_streu.gdshader")
+				root.use_taa = true
 			var m3: ShaderMaterial = km
 			while m3 != null:
 				m3.set_shader_parameter("farbe_tex", _bild(quelle.path_join("karten_farbe.png")))
 				m3.set_shader_parameter("daten_tex", _bild(quelle.path_join("karten_daten.png")))
 				m3.set_shader_parameter("mip_ausgleich", float(OS.get_environment("MIP")) if OS.get_environment("MIP") != "" else 0.3)
+				m3.set_shader_parameter("normale_fest", OS.get_environment("NORMALE_FEST") != "")
+				# Haarlicht abstimmen (K6): GLANZ_R, GLANZ_TT, GLANZ_TRT, HAAR_RAUHEIT, STREUUNG
+				for par: String in ["glanz_r", "glanz_tt", "glanz_trt", "haar_rauheit", "streuung"]:
+					if OS.get_environment(par.to_upper()) != "":
+						m3.set_shader_parameter(par, float(OS.get_environment(par.to_upper())))
 				if OS.get_environment("SCHWELLE") != "":
 					m3.set_shader_parameter("schwelle", float(OS.get_environment("SCHWELLE")))
 				if m3.next_pass != null:
@@ -109,7 +150,16 @@ func _initialize() -> void:
 					fm.albedo_color = Color(1, 1, 1)
 					fm.albedo_texture = _bild(quelle.path_join("karten_daten.png"))
 					fm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-				mi.material_override = fm
+				if OS.get_environment("KARTEN_FORM") == "4":
+					# Vorgebackene Werte je Ecke: R Lage (0 innen … 1 außen), G Tiefe (0 außen … 1 tief), Schnitt am Atlas
+					var sh := Shader.new()
+					sh.code = "shader_type spatial; render_mode unshaded, cull_disabled; uniform sampler2D farbe_tex : filter_linear_mipmap; varying vec2 w; void vertex() { w = vec2(CUSTOM0.z, clamp(CUSTOM0.w - 1.0, 0.0, 1.0)); } void fragment() { ALBEDO = vec3(w.x, w.y, 0.0); ALPHA = texture(farbe_tex, UV).a; ALPHA_SCISSOR_THRESHOLD = 0.15; }"
+					var dm := ShaderMaterial.new()
+					dm.shader = sh
+					dm.set_shader_parameter("farbe_tex", _bild(quelle.path_join("karten_farbe.png")))
+					mi.material_override = dm
+				else:
+					mi.material_override = fm
 		elif String(mi.name).begins_with("Groomprobe_straehnen"):
 			var sm := StandardMaterial3D.new()
 			sm.vertex_color_use_as_albedo = true
@@ -149,7 +199,13 @@ func _initialize() -> void:
 		["wirbel", z + Vector3(-0.03, 0.30, -0.18), z + Vector3(-0.01, 0.10, -0.06)],
 		["schlaefe", z + Vector3(-0.36, 0.0, 0.04), z + Vector3(-0.07, -0.005, 0.025)],
 		["fern", z + Vector3(-1.2, 0.1, 2.75), z + Vector3(0, -0.05, 0)],
+		["schraeg", z + Vector3(-0.42, 0.08, 0.5), z + Vector3(0, 0.02, 0)],
 	]
+	var nur := OS.get_environment("ANSICHTEN").split(",", false)
+	if nur.size() > 0:
+		_ansichten = _ansichten.filter(func(a: Array) -> bool: return String(a[0]) in nur)
+	if _fackel != null:
+		_fackel.position = z + Vector3(0.6, 0.1, 0.6)
 	root.msaa_3d = Viewport.MSAA_4X
 	_k = Camera3D.new()
 	_k.fov = 30

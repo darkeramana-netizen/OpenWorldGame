@@ -139,7 +139,7 @@ class Karten:
         L = self.laenge[c]
         W, H = KACHEL_B * UEBER, KACHEL_H * UEBER
         u_karte = np.linspace(0.0, 1.0, K)
-        # Bilder: Helligkeit, Neigung, Stelle, Zufall (vormultipliziert mit der Deckung 0/1) und Deckung
+        # Bilder: Helligkeit, Neigung, Stelle, Zufall (vormultipliziert mit der Deckung) und Deckung
         ebenen = [Image.new("L", (W, H), 0) for _ in range(5)]
         zeichner = [ImageDraw.Draw(e) for e in ebenen]
         je_haar = h["dichte_je_cm2"] / h["dargestellt_je_cm2"]
@@ -159,9 +159,14 @@ class Karten:
         hoehen = np.array([e[0] for e in haare])
         h_lo, h_hi = hoehen.min(), max(hoehen.max(), hoehen.min() + 1e-6)
         for hoch, seit, u_h, staerke in haare:
-            ton = z.uniform(0.62, 0.95) * (0.72 + 0.28 * (hoch - h_lo) / (h_hi - h_lo))
+            # tiefer liegende Haare der Karte etwas dunkler; die Verschattung im Großen (Lage, Tiefe) macht der Shader,
+            # hier nur das, was innerhalb der Karte liegt (K6: früher 0,45–0,95, am Ansatz dann fast schwarz)
+            ton = z.uniform(0.75, 1.0) * (0.85 + 0.15 * (hoch - h_lo) / (h_hi - h_lo))
             zufall = z.uniform(0.05, 1.0)
             phase = z.uniform(0, 6.28)
+            # die echten Haare treten nicht auf einer Linie aus: Beginn je Haar gestaffelt und weich eingeblendet
+            # (K6: sonst endet jede Karte am Ansatz mit einer geraden Kante, Kämme aus parallelen Strichen)
+            beginn = min(0.2, abs(z.normal(0.0, 0.07)))
             # Punkte der Kachel: quer aus dem seitlichen Abstand / halber Breite an dieser Stelle der Karte
             u_c = np.clip(u_h, 0.0, 1.0)
             b_an = np.interp(u_c, u_karte, b)
@@ -182,10 +187,14 @@ class Karten:
                 if ys[k + 1] - ys[k] < 1e-6 and abs(xs[k + 1] - xs[k]) < 1e-6:
                     continue
                 s = us[k]
+                if s < beginn:
+                    continue
                 d_echt = h["durchmesser"] * staerke * (1.0 - 0.6 * max(0.0, (s - 0.6) / 0.4) ** 2)
                 px = max(1, int(round(d_echt / (2.0 * bs[k]) * (W - 2 * RAND_X * UEBER))))
-                hell = ton * (0.55 + 0.45 * min(1.0, s / 0.25)) * (1.0 + 0.08 * np.sin(phase + 9.0 * s))
-                werte = (hell, 0.5 + 0.5 * neig[k], s, zufall, 1.0)
+                hell = ton * (0.8 + 0.2 * min(1.0, s / 0.2)) * (1.0 + 0.08 * np.sin(phase + 9.0 * s))
+                deck = min(1.0, 0.35 + (s - beginn) / 0.04)
+                # vormultipliziert mit der Deckung (klein() teilt durch die Summe der Deckung)
+                werte = (hell * deck, (0.5 + 0.5 * neig[k]) * deck, s * deck, zufall * deck, deck)
                 strecke = [(float(xs[k]), float(ys[k])), (float(xs[k + 1]), float(ys[k + 1]))]
                 for e, v in zip(zeichner, werte):
                     e.line(strecke, fill=int(round(255 * float(np.clip(v, 0, 1)))), width=px)
@@ -242,7 +251,8 @@ class Karten:
             ecken = np.stack([Cg - qg * bg[:, None], Cg + qg * bg[:, None]], 1).reshape(-1, 3)
             uv = np.stack([np.stack([np.full(glieder, ul), v], 1), np.stack([np.full(glieder, ur), v], 1)], 1).reshape(-1, 2)
             i = basis + 2 * np.arange(glieder - 1)
-            T.append(np.concatenate([np.stack([i, i + 2, i + 1], 1), np.stack([i + 1, i + 2, i + 3], 1)]))
+            # Wicklung so, dass die Normale (die Engine rechnet sie aus den Dreiecken) nach außen zeigt: quer × Faser
+            T.append(np.concatenate([np.stack([i, i + 1, i + 2], 1), np.stack([i + 1, i + 3, i + 2], 1)]))
             E.append(ecken)
             UV.append(uv)
             basis += len(ecken)
@@ -266,11 +276,25 @@ class Karten:
         for s in range(1, 9):
             zahl += baum.query_ball_point(E + aus * (0.004 * s), 0.004, return_length=True)
         D[:, 3] = 1.0 + np.clip(zahl / max(np.percentile(zahl, 95), 1.0), 0.0, 1.0)
+        # Lage (Schatten im Shader): flach liegendes Haar, über dem kein anderes liegt (Ansatz, Schläfe), ist trotz
+        # geringer Höhe unverdeckt (K6: am Ansatz sonst dunkle Keile)
+        D[:, 2] = np.maximum(D[:, 2], 1.0 - (D[:, 3] - 1.0))
         self.ecken, self.dreiecke = len(E), len(T)
+        self.lage_mittel = float(D[:, 2].mean())
+        self.tiefe_anteile = [float(((D[:, 3] - 1) < 0.1).mean()), float(((D[:, 3] - 1) > 0.4).mean())]
+        # Normalen wie die Engine (Summe der Flächennormalen je Ecke): zeigen sie nach außen (vom Kopf weg)?
+        Fn = np.cross(E[T[:, 1]] - E[T[:, 0]], E[T[:, 2]] - E[T[:, 0]])
+        N = np.zeros_like(E)
+        for k in range(3):
+            np.add.at(N, T[:, k], Fn)
+        self.normale_aussen = float((np.einsum("ij,ij->i", N, E - mitte_kopf) > 0).mean())
         return Stueck(name, E, UV, T, D)
 
     def kennzahlen(self):
         return {"karten": int(self.anzahl), "kacheln": int(len(self.vorbild)),
                 "haare_je_karte": [float(np.percentile(self.zahl, q)) for q in (10, 50, 90)],
                 "breite_mm": [round(float(np.percentile(2000 * self.halb_mittel, q)), 2) for q in (10, 50, 90)],
-                "ecken": int(getattr(self, "ecken", 0)), "dreiecke": int(getattr(self, "dreiecke", 0))}
+                "ecken": int(getattr(self, "ecken", 0)), "dreiecke": int(getattr(self, "dreiecke", 0)),
+                "lage_mittel": round(getattr(self, "lage_mittel", 0.0), 3),
+                "tiefe_aussen_tief": [round(x, 3) for x in getattr(self, "tiefe_anteile", [0, 0])],
+                "normale_aussen": round(getattr(self, "normale_aussen", 0.0), 4)}
