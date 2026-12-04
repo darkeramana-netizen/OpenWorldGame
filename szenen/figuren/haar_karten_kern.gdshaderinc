@@ -30,11 +30,11 @@ varying vec3 grundton;     // Farbe des Haars ohne Atlas und Lagenschatten: Abso
 // Gauß-Keule (Neigung der Schuppen alpha, Breite aus der Rauheit), quer dazu die Verteilung um die Faser.
 uniform float haar_rauheit = 0.32;        // Breite der Glanzbänder längs der Faser
 uniform float schuppen = 0.06;            // Neigung der Schuppen (rad): verschiebt R zur Spitze, TT und TRT zur Wurzel
-uniform float glanz_r = 1.0;
+uniform float glanz_r = 2.5;
 uniform float glanz_tt = 1.0;
-uniform float glanz_trt = 1.0;
-uniform float streuung = 0.85;            // Anteil des vielfach gestreuten Lichts (weich, gefärbt)
-uniform float selbstschatten = 2.2;       // wie stark das Haar Licht schluckt, das tiefer eindringt
+uniform float glanz_trt = 1.6;
+uniform float streuung = 1.15;            // Anteil des vielfach gestreuten Lichts (weich, gefärbt)
+uniform float selbstschatten = 0.5;       // wie stark das Haar Licht schluckt, das tiefer eindringt
 
 void fragment() {
 	vec4 f = texture(farbe_tex, UV);
@@ -126,10 +126,10 @@ void light() {
 	// Selbstverschattung: Licht, das tief ins Haar muss, wird geschluckt und durch die Haarfarbe getönt; von hinten
 	// (Licht gegen die Normale) ist der Weg durch das Haar länger
 	float weg = tiefe * mix(1.0, 2.0, clamp(0.5 - 0.5 * nl, 0.0, 1.0));
-	vec3 schatten = exp(-selbstschatten * weg) * pow(c / max(max(c.r, max(c.g, c.b)), 0.02), vec3(weg));
+	vec3 schatten = exp(-selbstschatten * weg) * pow(c / max(max(c.r, max(c.g, c.b)), 0.02), vec3(0.5 * weg));
 	// vielfach gestreutes Licht (Karis): weich um den Kopf (Haar ist durchscheinend), in der Haarfarbe
 	float kajiya = 1.0 - abs(dot(t, l));
-	float umlauf = clamp((nl + 1.0) * 0.25, 0.0, 1.0);
+	float umlauf = clamp((nl + 0.45) / 1.45, 0.0, 1.0);
 	float diffus = mix(umlauf, kajiya, 0.33) * streuung;
 	DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * diffus * schatten / PI;
 	// Glanz nur auf den Haaren (Atlas), nicht flächig auf den Lücken

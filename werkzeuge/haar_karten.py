@@ -530,26 +530,25 @@ def karten_einer_frisur(PH, tri_h, leit, nor_fl, zufall, lagen=None, vorlauf=0.0
     return np.array(P), np.array(N), np.array(UV), np.array(T, dtype=np.int64), LH
 
 
-TIEFE_VOLL = 0.03       # ab 3 cm unter der äußeren Hülle des Haars gilt eine Ecke als ganz innen
+TIEFE_SCHRITT, TIEFE_SCHRITTE = 0.004, 8      # Lichtweg nach außen: 8 Schritte zu 4 mm
+TIEFE_VOLL = 60.0       # so viele Haarecken vor einer Ecke gelten als ganz bedeckt
 
 
 def tiefe_im_volumen(P, mitte):
-    """Tiefe jeder Ecke unter der äußeren Hülle der Frisur (0 außen … 1 tief): je Richtung vom Kopf aus (Raster
-    48 × 24 über Länge und Breite) der größte Abstand der Ecken, über die Nachbarn geglättet; die Tiefe ist der Abstand
-    zu dieser Hülle. Vorgebacken für die Selbstverschattung (Licht dringt nur wenige Zentimeter ins Haar)."""
-    from scipy.ndimage import maximum_filter, uniform_filter
-    q = np.asarray(P, np.float64) - mitte
-    r = np.linalg.norm(q, axis=1) + 1e-9
-    laenge = np.arctan2(q[:, 0], q[:, 2])
-    breite = np.arcsin(np.clip(q[:, 1] / r, -1, 1))
-    NL, NB = 48, 24
-    il = np.clip(((laenge + np.pi) / (2 * np.pi) * NL).astype(int), 0, NL - 1)
-    ib = np.clip(((breite + np.pi / 2) / np.pi * NB).astype(int), 0, NB - 1)
-    huelle = np.zeros((NB, NL))
-    np.maximum.at(huelle, (ib, il), r)
-    huelle = maximum_filter(huelle, size=3, mode=("nearest", "wrap"))
-    huelle = uniform_filter(huelle, size=3, mode=("nearest", "wrap"))
-    return np.clip((huelle[ib, il] - r) / TIEFE_VOLL, 0.0, 1.0)
+    """Tiefe jeder Ecke im Haar (0 außen … 1 tief): vom Kopf aus nach außen in 8 Schritten zu 4 mm die Haarecken im
+    Umkreis von 4 mm gezählt (wie viel Haar vor ihr liegt). Örtlich, also auch für herabhängendes langes Haar.
+    Vorgebacken für die Selbstverschattung im Shader (Licht dringt nur wenige Zentimeter ins Haar)."""
+    from scipy.spatial import cKDTree
+    P = np.asarray(P, np.float64)
+    baum = cKDTree(P)
+    aus = P - mitte
+    aus /= np.linalg.norm(aus, axis=1, keepdims=True) + 1e-9
+    zahl = np.zeros(len(P))
+    for k in range(1, TIEFE_SCHRITTE + 1):
+        zahl += baum.query_ball_point(P + aus * (TIEFE_SCHRITT * k), TIEFE_SCHRITT, return_length=True)
+    tiefe = np.clip(zahl / TIEFE_VOLL, 0.0, 1.0)
+    print("  Tiefe: Anteil außen (< 0,1) %.2f, tief (> 0,4) %.2f" % ((tiefe < 0.1).mean(), (tiefe > 0.4).mean()))
+    return tiefe
 
 
 def haut_gewichte(mh):

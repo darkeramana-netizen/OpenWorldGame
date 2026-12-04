@@ -85,6 +85,7 @@ func _lauf() -> void:
 				_pruefe_leithaar_daten(sk)
 				_pruefe_haaransatz()
 				_pruefe_atlas(sk)
+				_pruefe_tiefe(sk)
 			var haar := Figur.haar_karten_einrichten(sk)
 			pruefe(haar != null, "Haarkarten in Bewegung eingerichtet (Wind %.0f m/s)" % wind.length())
 			if haar == null:
@@ -304,6 +305,32 @@ func _pruefe_haaransatz() -> void:
 
 # Strähnenatlas (werkzeuge/haar_atlas.py, PERSONA 2.4): drei Reihen (lang, kurz, kraus) zu je 8 Kartenarten, jede
 # Karte mit Haaren; Mipmaps (sonst flimmern die feinen Haare in der Ferne); Bartkarten nutzen die krause Reihe
+## Haarlicht (2.6): Tiefe im Haarvolumen je Ecke (CUSTOM0.w − 1, vorgebacken) für die Selbstverschattung. Außen
+## liegen Karten fast ohne Tiefe, innen tiefe; die Gültigkeitsmarke (w ≥ 1) bleibt; der Bart hat keine Tiefe.
+func _pruefe_tiefe(sk: Skeleton3D) -> void:
+	var karten := sk.get_node_or_null("Haarkarten_long01") as MeshInstance3D
+	var bart := sk.get_node_or_null("Bartkarten_vollbart") as MeshInstance3D
+	var aussen := 0
+	var innen := 0
+	var gueltig := true
+	var n := 0
+	if karten != null:
+		var d: PackedFloat32Array = (karten.mesh as ArrayMesh).surface_get_arrays(0)[Mesh.ARRAY_CUSTOM0]
+		n = d.size() / 4
+		for i in n:
+			var w := d[i * 4 + 3]
+			gueltig = gueltig and w >= 1.0 and w <= 2.0
+			aussen += 1 if w < 1.1 else 0
+			innen += 1 if w > 1.4 else 0
+	var bart_flach := bart != null
+	if bart != null:
+		var d: PackedFloat32Array = (bart.mesh as ArrayMesh).surface_get_arrays(0)[Mesh.ARRAY_CUSTOM0]
+		for i in range(3, d.size(), 4):
+			bart_flach = bart_flach and absf(d[i] - 1.0) < 1e-4
+	pruefe(n > 0 and gueltig and aussen > n / 10 and innen > n / 20 and bart_flach,
+		"Tiefe im Haarvolumen je Ecke (%d Ecken: %d außen, %d tief; Bart ohne Tiefe)" % [n, aussen, innen])
+
+
 func _pruefe_atlas(sk: Skeleton3D) -> void:
 	var pfad := "res://modelle/figuren/persona/haar/haar_farbe.png"
 	var bild := Image.load_from_file(ProjectSettings.globalize_path(pfad))
