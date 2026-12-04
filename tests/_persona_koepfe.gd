@@ -50,6 +50,15 @@ func _initialize() -> void:
 		[{"geschlecht": 1.0, "alter": 68, "gewicht": 0.7}, PersonaBau.ziele_aus_reglern({"nose-scale-horiz-decr|incr": 0.6, "chin-prominent-decr|incr": 0.5}),
 			["augen/augen", "brauen/eyebrow003", "wimpern/eyelashes01", "haare/short04", "bartkarten/kurz", "bartschatten/haut"]],
 	]
+	# BART="groombart/bart_stoppeln,groombart/bart_kurz": Groom-Bärte (Maske in der Haut, B2) statt der Bartkarten für
+	# den ersten und dritten Kopf ("-" lässt den Kopf ohne Bart)
+	var baerte := OS.get_environment("BART").split(",", false)
+	for j in baerte.size():
+		var t: Array = leute[[0, 2][j]][2]
+		for alt: String in ["bartkarten/voll", "bartkarten/kurz", "bartschatten/haut"]:
+			t.erase(alt)
+		if baerte[j] != "-":
+			t.append(baerte[j])
 	for i in leute.size():
 		var teile: Array = leute[i][2].duplicate()
 		for t: String in leute[i][2]:
@@ -125,11 +134,14 @@ func _variante(m: Node3D) -> void:
 			rot.cull_mode = BaseMaterial3D.CULL_DISABLED
 			k.material_override = rot
 	for k: MeshInstance3D in m.find_children("Koerper", "MeshInstance3D", true, false):
-		# Kopfhaut der Groom-Frisur (Detail der Haut): Maske roh wie die Atlanten
-		var haut := k.mesh.surface_get_material(0) as StandardMaterial3D
-		if haut != null and haut.detail_enabled and haut.detail_mask != null:
-			var h2 := haut.duplicate() as StandardMaterial3D
-			h2.detail_mask = _roh(haut.detail_mask.resource_path)
+		# Kopfhaut und Bart aus dem Groom (Masken im Hautshader): roh wie die Atlanten
+		var haut := k.mesh.surface_get_material(0) as ShaderMaterial
+		if haut != null and haut.resource_name == "Haut":
+			var h2 := haut.duplicate() as ShaderMaterial
+			for par: String in ["kopfhaut_maske", "bart_maske"]:
+				var tex: Variant = haut.get_shader_parameter(par)
+				if tex is Texture2D:
+					h2.set_shader_parameter(par, _roh((tex as Texture2D).resource_path))
 			k.material_override = h2
 	for k: MeshInstance3D in m.find_children("*", "MeshInstance3D", true, false):
 		var n := String(k.name)

@@ -527,13 +527,19 @@ Einzelheiten in `docs/technik-weg.md`.
   Bewegung über die Büschel; Test `_pruefe_groom` in `tests/test_persona.gd`.
   Bart B1 (4.12.): eigener Groom `bart_voll` mit Bartlinie (Wange, Hals, Lippenrand aus dem Lippenrot), Regionen
   und Wuchsfeldern (`werkzeuge/groom/bart_felder.py`, Prüfung `pruefe_bart_felder.py` grün). Noch nicht im Spiel.
+  Bart B2 (4.12.): Stoppeln und Kurzbart als Maske im Hautmaterial. Jedes echte Haar wird gezeichnet, mit Schaft
+  über und unter der Haut und Schatten, kein Farbschleier (`bart_haut.py`, Prüfung `pruefe_bart_haut.py` grün).
+  Neuer Hautshader `haut_groom.gdshader` mit zwei Masken (Kopfhaut und Bart); er gleicht der bisherigen Haut im
+  Pixelvergleich, und unter Haar ist das SSS gemindert. Im Spiel: Viele Männer tragen Stoppeln (auch 30 % der
+  Bartlosen), ein Teil der Bartträger einen Kurzbart. Die alten Bartkarten bleiben. Offen: Silhouette des
+  Kurzbarts (Karten, B3), Abstand des Schnurrbarts zur Nase prüfen.
   Ladevorhang (4.12.): `test_ladevorhang` schlug zeitweise fehl. Die Groom-Frisur kostet nur etwa 0,8 s mehr. Die
   Ursache lag älter: Hinter dem Vorhang baute die Warteschlange nur eine Figur je Bild (Budget 4 ms, ein Bau 20–150
   ms). In Drachenstein sind 198 Figuren zu bauen, das sind etwa 9,5 s reine Bauzeit, und die 15 s von MAX_S reichten
   nicht (danach fehlten bis zu 39 Figuren). Jetzt gelten hinter dem Vorhang 250 ms je Bild, die Wartephase dauert so
   12–14 s, und MAX_S ist als Notbremse auf 30 s angehoben. Offen: den Bau einer Figur (im Mittel 49 ms) verbilligen.
   Offen: Abnahme durch den Entwickler (Ansatz hoch mit Geheimratsecken, wie in K1 beschrieben), Flimmern abstehender
-  Haare in 3 m, wenig Glanz bei Schwarz; dann Bart (B1–B3).
+  Haare in 3 m, wenig Glanz bei Schwarz; Abnahme der Bärte B2; dann Vollbart B3.
 
 ## Nächste Schritte
 

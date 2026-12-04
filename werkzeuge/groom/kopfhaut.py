@@ -16,9 +16,8 @@ Ergebnis: Graustufenbild groesse² (Zeile 0 oben wie in Godot), 0 = Haut unverä
 import numpy as np
 from PIL import Image, ImageDraw
 from scipy.ndimage import gaussian_filter
-from scipy.spatial import cKDTree
 
-from ausgabe import naechste_punkte, raender_fuellen, raster_uv
+from ausgabe import HautUV, raender_fuellen, raster_uv
 from straehnen import ART_VORLAEUFER
 
 
@@ -28,25 +27,7 @@ class Kopfhaut:
         self.schatten, self.wurzel = schatten, wurzel
         self.f, self.kopf = st.f, st.kopf
         self.dreiecke = self.f.dreiecke()
-        k = self.kopf
-        V = k.V[k.tri[self.dreiecke]]
-        self._A, self._B, self._C = V[:, 0], V[:, 1], V[:, 2]
-        self._baum = cKDTree(V.mean(1))
-
-    def uv(self, p, kandidaten=8):
-        """UV der Haut (Pixel, Zeile 0 oben) an Punkten nahe der Kopfhaut."""
-        _, kand = self._baum.query(p, k=kandidaten)
-        beste = np.full(len(p), np.inf)
-        bt = np.zeros(len(p), np.int64)
-        bw = np.zeros((len(p), 3))
-        for j in range(kandidaten):
-            t = kand[:, j]
-            Q, W = naechste_punkte(self._A[t], self._B[t], self._C[t], p)
-            d = np.linalg.norm(Q - p, axis=1)
-            m = d < beste
-            beste[m], bt[m], bw[m] = d[m], t[m], W[m]
-        uv = self.kopf.uv_von(self.dreiecke[bt], bw)
-        return np.stack([uv[:, 0] * self.G, (1.0 - uv[:, 1]) * self.G], 1), self.dreiecke[bt]
+        self.uv = HautUV(self.kopf, self.dreiecke, groesse)
 
     def wurzeln(self, ueber=2):
         """Schäfte der echten Haare als Deckung (0 … 1), groesse²."""

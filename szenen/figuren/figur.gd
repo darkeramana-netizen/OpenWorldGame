@@ -763,12 +763,24 @@ func persona_werte(w: bool) -> Dictionary:
 		var liste: Array = (PERSONA_FRISUREN_W if w else PERSONA_FRISUREN_M) + PersonaBau.groom_frisuren("w" if w else "m")
 		var f: String = liste[z.randi() % liste.size()]
 		anhaenge += PersonaBau.frisur_teile(f)
-	if bart and not w and float(makro["alter"]) > 17.0:
-		var art := "voll" if z.randf() < 0.55 else "kurz"
-		if PersonaBau.bartkarten(art) != "":
-			anhaenge += [PersonaBau.bartkarten(art), "bartschatten/haut"]
-		else:
-			anhaenge += PersonaBau.kleidung("bart_" + art)
+	# Bärte: alte Bartkarten (Vollbart, kurz) und Groom-Bärte im Hautmaterial (B2: Stoppeln, Kurzbart); Männer ohne
+	# Bart sind zum Teil seit ein paar Tagen unrasiert (Stoppeln)
+	var groom_baerte: Array = PersonaBau.groom_baerte()
+	if not w and float(makro["alter"]) > 17.0:
+		var wurf := z.randf()
+		if bart:
+			if wurf < 0.25 and groom_baerte.has("groombart/bart_kurz"):
+				anhaenge.append("groombart/bart_kurz")
+			elif wurf < 0.4 and groom_baerte.has("groombart/bart_stoppeln"):
+				anhaenge.append("groombart/bart_stoppeln")
+			else:
+				var art := "voll" if z.randf() < 0.65 else "kurz"
+				if PersonaBau.bartkarten(art) != "":
+					anhaenge += [PersonaBau.bartkarten(art), "bartschatten/haut"]
+				else:
+					anhaenge += PersonaBau.kleidung("bart_" + art)
+		elif wurf < 0.3 and groom_baerte.has("groombart/bart_stoppeln"):
+			anhaenge.append("groombart/bart_stoppeln")
 	# Haarfarbe der Figur; ab etwa 45 Jahren ergraut sie allmählich
 	var grau := clampf((float(makro["alter"]) - 45.0) / 25.0, 0.0, 0.75) * z.randf_range(0.6, 1.0)
 	var haarfarbe := haar.lerp(Color(0.62, 0.6, 0.57), grau)

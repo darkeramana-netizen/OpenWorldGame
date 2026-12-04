@@ -376,6 +376,18 @@ class Felder:
         return g @ lo + (g @ (hi - lo)) * t
 
 
+def _vereinen(basis: dict, eigen: dict) -> dict:
+    aus = dict(basis)
+    for s, w in eigen.items():
+        aus[s] = _vereinen(aus[s], w) if isinstance(w, dict) and isinstance(aus.get(s), dict) else w
+    return aus
+
+
 def lade_beschreibung(name: str) -> dict:
+    """Beschreibung aus modelle/figuren/persona/groom/<name>.json; mit "basis": "<name>" erbt sie von einer anderen
+    Beschreibung und überschreibt nur, was sie selbst angibt (Abschnitte werden vereint, Listen ersetzt)."""
     p = Path(__file__).resolve().parents[2] / "modelle" / "figuren" / "persona" / "groom" / f"{name}.json"
-    return json.loads(p.read_text())
+    b = json.loads(p.read_text())
+    if "basis" in b:
+        b = _vereinen(lade_beschreibung(b.pop("basis")), b)
+    return b

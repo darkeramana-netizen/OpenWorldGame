@@ -19,6 +19,7 @@ const HAAR_SAUM_SHADER := preload("res://szenen/figuren/haar_karten_saum.gdshade
 const UNTERLAGE_SHADER := preload("res://szenen/figuren/haar_unterlage.gdshader")
 const BRAUEN_SHADER := preload("res://szenen/figuren/haar_brauen.gdshader")
 const BARTSCHATTEN_SHADER := preload("res://szenen/figuren/haar_bartschatten.gdshader")
+const HAUT_GROOM_SHADER := preload("res://szenen/figuren/haut_groom.gdshader")
 
 
 static func bereit() -> bool:
@@ -110,24 +111,47 @@ static func haut_material(name_: String) -> Material:
 	return _materialien[schl]
 
 
-## Haut mit der Kopfhaut einer Groom-Frisur (K5): Das Detail des Hautmaterials mischt nach der Maske die Haarfarbe
-## (× kopfhaut_ton: Wurzeln dunkler als das Haar) in die Haut; keine eigene Schicht über der Haut
-static func haut_mit_kopfhaut(basis: Material, frisur: String, haarfarbe: Color) -> Material:
-	var g: Dictionary = _haar.get("haarkarten/" + frisur.get_file(), {})
-	if not (basis is StandardMaterial3D) or not g.has("kopfhaut_maske"):
+## Haut mit Kopfhaut und Bart aus dem Groom (K5, B2): eigener Hautshader (haut_groom.gdshader), der das Hautmaterial
+## genau nachbildet und zwei Masken im UV der Haut einmischt: die Kopfhaut der Groom-Frisur in der Haarfarbe
+## (× kopfhaut_ton: Wurzeln dunkler als das Haar) und Stoppeln oder Kurzbart in der Haarfarbe (× bart_ton). Keine
+## eigene Schicht über der Haut. frisur: "haarkarten/kurz_natur" oder ""; bart: "groombart/bart_stoppeln" oder "".
+## Ohne beides (oder bei einem fremden Hautmaterial) bleibt die Haut, wie sie ist.
+static func haut_mit_groom(basis: Material, frisur: String, bart: String, haarfarbe: Color) -> Material:
+	var g: Dictionary = _haar.get("haarkarten/" + frisur.get_file(), {}) if frisur != "" else {}
+	var b: Dictionary = _haar.get(bart, {}) if bart != "" else {}
+	if not (basis is StandardMaterial3D) or not (g.has("kopfhaut_maske") or b.has("bart_maske")):
 		return basis
-	var schl := "kopfhaut:%d:%s:%s" % [basis.get_instance_id(), frisur.get_file(), haarfarbe.to_html(false)]
+	var schl := "groomhaut:%d:%s:%s:%s" % [basis.get_instance_id(), frisur.get_file(), bart.get_file(),
+		haarfarbe.to_html(false)]
 	if not _materialien.has(schl):
-		var m := (basis as StandardMaterial3D).duplicate() as StandardMaterial3D
-		var ton := haarfarbe * float((g.get("darstellung", {}) as Dictionary).get("kopfhaut_ton", 0.6))
-		var bild := Image.create(4, 4, false, Image.FORMAT_RGB8)
-		bild.fill(Color(ton.r, ton.g, ton.b))
-		m.detail_enabled = true
-		m.detail_mask = load(DATEN + String(g["kopfhaut_maske"]))
-		m.detail_albedo = ImageTexture.create_from_image(bild)
-		m.detail_blend_mode = BaseMaterial3D.BLEND_MODE_MIX
+		var sm := basis as StandardMaterial3D
+		var m := ShaderMaterial.new()
+		m.resource_name = "Haut"
+		m.shader = HAUT_GROOM_SHADER
+		m.set_shader_parameter("albedo_tex", sm.albedo_texture)
+		m.set_shader_parameter("rauheit", sm.roughness)
+		m.set_shader_parameter("sss_staerke", sm.subsurf_scatter_strength)
+		if g.has("kopfhaut_maske"):
+			var ton := haarfarbe * float((g.get("darstellung", {}) as Dictionary).get("kopfhaut_ton", 0.6))
+			m.set_shader_parameter("kopfhaut_maske", load(DATEN + String(g["kopfhaut_maske"])))
+			m.set_shader_parameter("kopfhaut_farbe", Color(ton.r, ton.g, ton.b))
+		if b.has("bart_maske"):
+			var ton := haarfarbe * float((b.get("darstellung", {}) as Dictionary).get("bart_ton", 0.8))
+			m.set_shader_parameter("bart_maske", load(DATEN + String(b["bart_maske"])))
+			m.set_shader_parameter("bart_farbe", Color(ton.r, ton.g, ton.b))
 		_materialien[schl] = m
 	return _materialien[schl]
+
+
+## Groom-Bärte ("groombart/bart_stoppeln" …): Stoppeln und Kurzbart als Maske im Hautmaterial (B2)
+static func groom_baerte() -> Array:
+	var aus := []
+	if bereit():
+		for n: String in _haar:
+			if n.begins_with("groombart/"):
+				aus.append(n)
+	aus.sort()
+	return aus
 
 
 ## Kleidungssätze (werkzeuge/persona_kleidung.py): kittel, kleid, schmied, koch, magd, wache, wache_frau, moench
@@ -246,7 +270,7 @@ static func groom_frisuren(geschlecht := "") -> Array:
 		return aus
 	for n: String in _haar:
 		var g: Dictionary = _haar[n]
-		if bool(g.get("groom", false)) and (geschlecht == "" or String(g.get("geschlecht", "")) in ["", geschlecht]):
+		if n.begins_with("haarkarten/") and bool(g.get("groom", false)) and (geschlecht == "" or String(g.get("geschlecht", "")) in ["", geschlecht]):
 			aus.append("haare/" + n.get_file())
 	aus.sort()
 	return aus
@@ -392,7 +416,15 @@ static func baue(makro_: Dictionary, ziele: Dictionary = {}, haut: Material = nu
 		augenfarbe := "brownlight", haarfarbe := Color(0.24, 0.16, 0.1)) -> Node3D:
 	if not bereit():
 		return null
-	var e: Dictionary = _koerper.baue(makro_, ziele, PackedStringArray(anhaenge_))
+	# Groom-Bärte sind keine Flächen, sondern Masken im Hautmaterial (B2)
+	var flaechen := PackedStringArray()
+	var groombart := ""
+	for n: String in anhaenge_:
+		if n.begins_with("groombart/"):
+			groombart = n
+		else:
+			flaechen.append(n)
+	var e: Dictionary = _koerper.baue(makro_, ziele, flaechen)
 	var modell := Node3D.new()
 	modell.name = "Modell"
 	var armatur := Node3D.new()
@@ -439,9 +471,11 @@ static func baue(makro_: Dictionary, ziele: Dictionary = {}, haut: Material = nu
 	koerper.skin = skin
 	# Materialien auf der Fläche (nicht als Überschreibung): figur.gd färbt und verfeinert nach Materialnamen
 	var haut_mat: Material = haut if haut != null else haut_material(haut_fuer(makro_))
+	var groomfrisur := ""
 	for n: String in anhaenge_:
 		if n.begins_with("haarkarten/") and ist_groom(n):
-			haut_mat = haut_mit_kopfhaut(haut_mat, n, haarfarbe)
+			groomfrisur = n
+	haut_mat = haut_mit_groom(haut_mat, groomfrisur, groombart, haarfarbe)
 	(koerper.mesh as ArrayMesh).surface_set_material(0, haut_mat)
 	skelett.add_child(koerper)
 	koerper.skeleton = NodePath("..")

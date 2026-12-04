@@ -1,0 +1,54 @@
+{
+ "_beschreibung": "Groom-Beschreibung des Barts (PERSONA Bart, B2): kurzer Bart nach etwa zwei Wochen (4–7 mm). Bartlinie, Dichte und Wuchsrichtungen vom Vollbart (basis); als Maske im Hautmaterial (bart_haut.py, docs/persona-groom.md B2).",
+ "basis": "bart_voll",
+ "name": "bart_kurz",
+ "darstellung": {
+  "bart_ton": 0.85
+ },
+ "haut": {
+  "unter": 0.25,
+  "unter_laenge": [
+   0.001,
+   0.0015
+  ],
+  "unter_weich": 0.00015,
+  "schatten": 0.9,
+  "schatten_weich": 0.0004,
+  "lippe_ueberhang": 0.0005
+ },
+ "laengen": {
+  "schnurrbart": [
+   0.004,
+   0.006
+  ],
+  "kinn": [
+   0.005,
+   0.007
+  ],
+  "wangen": [
+   0.004,
+   0.006
+  ],
+  "hals": [
+   0.0035,
+   0.005
+  ],
+  "kotelette": [
+   0.0035,
+   0.005
+  ],
+  "streuung": 0.2
+ },
+ "richtung": {
+  "wuchswinkel": {
+   "schnurrbart": 25,
+   "kinn": 30,
+   "wangen": 18,
+   "hals": 18,
+   "kotelette": 15
+  }
+ },
+ "haar": {
+  "durchmesser": 0.00012
+ }
+}

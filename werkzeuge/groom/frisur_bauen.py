@@ -10,6 +10,9 @@ modelle/figuren/persona/:
   groom/<name>_farbe.png       Atlas Helligkeit und Deckung
   groom/<name>_daten.png       Atlas Neigung, Stelle, Zufall
   groom/<name>_kopfhaut.png    Maske der Kopfhaut (Graustufen, UV der Haut)
+Bärte ("art": "bart") mit Abschnitt "haut" (Stoppeln, Kurzbart; B2): Maske im UV der Haut aus den Bartfeldern,
+  groom.json                   Eintrag "groombart/<name>": Maske, Werte der Darstellung (bart_ton)
+  groom/<name>_haut.png        Maske des Barts (Graustufen, UV der Haut)
 Die alten Frisuren (haar.bin.gz, werkzeuge/haar_karten.py) bleiben unverändert daneben.
 """
 import gzip
@@ -23,6 +26,8 @@ from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from ausgabe import schreibe  # noqa: E402
+from bart_felder import BartFelder  # noqa: E402
+from bart_haut import BartHaut  # noqa: E402
 from felder import Felder, lade_beschreibung  # noqa: E402
 from karten import Karten  # noqa: E402
 from kopf import Kopf  # noqa: E402
@@ -54,25 +59,46 @@ def baue(kopf, name):
     return stueck, info
 
 
+def baue_bart(kopf, name):
+    t0 = time.time()
+    b = lade_beschreibung(name)
+    bh = BartHaut(BartFelder(kopf, b), np.random.default_rng(SAAT + 3))
+    bh.speichere(PERSONA / "groom" / f"{name}_haut.png")
+    darstellung = {s: w for s, w in b.get("darstellung", {}).items() if not s.startswith("_")}
+    return {"bart": name, "groom": True, "geschlecht": b.get("geschlecht", ""),
+            "bart_maske": f"groom/{name}_haut.png", "darstellung": darstellung,
+            "kennzahlen": {"echte_haare": bh.zahl_haare, "zeit_s": round(time.time() - t0, 1)}}
+
+
 def main():
     mh, sysa = Path(sys.argv[1]), Path(sys.argv[2])
-    # ohne Namen: alle Frisuren (Bärte haben "art": "bart" und eigene Felder, bart_felder.py)
-    namen = sys.argv[3:] or sorted(p.stem for p in (PERSONA / "groom").glob("*.json")
-                                   if json.loads(p.read_text()).get("art") != "bart")
+    # ohne Namen: alle Frisuren und die Bärte mit Maske in der Haut (Bärte haben "art": "bart" und eigene Felder,
+    # bart_felder.py; der Vollbart bekommt in B3 Karten)
+    namen = sys.argv[3:] or sorted(p.stem for p in (PERSONA / "groom").glob("*.json"))
     kopf = Kopf(mh, sysa)
     stuecke, info = [], {}
     for name in namen:
+        b = lade_beschreibung(name)
+        if b.get("art") == "bart":
+            if "haut" in b:
+                info["groombart/" + name] = baue_bart(kopf, name)
+                print(name, json.dumps(info["groombart/" + name]["kennzahlen"]))
+            continue
         s, i = baue(kopf, name)
         stuecke.append(s)
         info["haarkarten/" + name] = i
         print(name, json.dumps(i["kennzahlen"]))
     roh = PERSONA / "groom.bin.gz"
-    schreibe(roh, stuecke, kopf)
-    # gzip ohne Zeitstempel: gleiche Eingabe, gleiche Datei (sonst ändert jeder Lauf das Repository)
-    daten = gzip.decompress(roh.read_bytes())
-    roh.write_bytes(gzip.compress(daten, 9, mtime=0))
+    if stuecke:
+        schreibe(roh, stuecke, kopf)
+        # gzip ohne Zeitstempel: gleiche Eingabe, gleiche Datei (sonst ändert jeder Lauf das Repository)
+        daten = gzip.decompress(roh.read_bytes())
+        roh.write_bytes(gzip.compress(daten, 9, mtime=0))
+    # nur Bärte genannt: die Frisuren bleiben, wie sie sind (ihre Karten in groom.bin.gz, ihre Einträge hier)
+    if not stuecke and sys.argv[3:] and (PERSONA / "groom.json").exists():
+        info = json.loads((PERSONA / "groom.json").read_text()) | info
     (PERSONA / "groom.json").write_text(json.dumps(info, indent=1, ensure_ascii=False))
-    print(f"{len(stuecke)} Groom-Frisuren, {roh.stat().st_size / 1e6:.1f} MB")
+    print(f"{len(stuecke)} Groom-Frisuren, {roh.stat().st_size / 1e6:.1f} MB, {sum(n.startswith('groombart/') for n in info)} Bärte in der Haut")
 
 
 if __name__ == "__main__":

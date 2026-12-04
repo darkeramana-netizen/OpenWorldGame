@@ -65,6 +65,32 @@ def naechste_punkte(A, B, C, P):
     return Q, W
 
 
+class HautUV:
+    """UV der Haut in Pixeln (Zeile 0 oben wie in Godot) an Punkten nahe der Haut: nächster Punkt auf den gegebenen
+    Dreiecken (Kopfhaut K5, Bart B2)."""
+
+    def __init__(self, kopf, dreiecke, groesse):
+        from scipy.spatial import cKDTree
+        self.kopf, self.dreiecke, self.G = kopf, np.asarray(dreiecke), groesse
+        V = kopf.V[kopf.tri[self.dreiecke]]
+        self._A, self._B, self._C = V[:, 0], V[:, 1], V[:, 2]
+        self._baum = cKDTree(V.mean(1))
+
+    def __call__(self, p, kandidaten=8):
+        _, kand = self._baum.query(p, k=kandidaten)
+        beste = np.full(len(p), np.inf)
+        bt = np.zeros(len(p), np.int64)
+        bw = np.zeros((len(p), 3))
+        for j in range(kandidaten):
+            t = kand[:, j]
+            Q, W = naechste_punkte(self._A[t], self._B[t], self._C[t], p)
+            d = np.linalg.norm(Q - p, axis=1)
+            m = d < beste
+            beste[m], bt[m], bw[m] = d[m], t[m], W[m]
+        uv = self.kopf.uv_von(self.dreiecke[bt], bw)
+        return np.stack([uv[:, 0] * self.G, (1.0 - uv[:, 1]) * self.G], 1), self.dreiecke[bt]
+
+
 def binde_viele(kopf, P, kandidaten=10):
     """Bindung vieler Punkte an die Haut (wie Flaeche.binde, aber vektorisiert): (Ecken, Gewichte, Versatz) je Punkt."""
     P = np.asarray(P, np.float64)

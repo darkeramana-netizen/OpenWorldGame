@@ -1,4 +1,30 @@
 {
+ "groombart/bart_kurz": {
+  "bart": "bart_kurz",
+  "groom": true,
+  "geschlecht": "m",
+  "bart_maske": "groom/bart_kurz_haut.png",
+  "darstellung": {
+   "bart_ton": 0.85
+  },
+  "kennzahlen": {
+   "echte_haare": 17744,
+   "zeit_s": 15.9
+  }
+ },
+ "groombart/bart_stoppeln": {
+  "bart": "bart_stoppeln",
+  "groom": true,
+  "geschlecht": "m",
+  "bart_maske": "groom/bart_stoppeln_haut.png",
+  "darstellung": {
+   "bart_ton": 0.85
+  },
+  "kennzahlen": {
+   "echte_haare": 17744,
+   "zeit_s": 16.1
+  }
+ },
  "haarkarten/kurz_natur": {
   "frisur": "kurz_natur",
   "groom": true,
@@ -37,7 +63,7 @@
    "normale_aussen": 0.9978,
    "ecken_vor_stirn": 7,
    "echte_haare_kopfhaut": 114721,
-   "zeit_s": 285.9
+   "zeit_s": 250.5
   }
  }
 }

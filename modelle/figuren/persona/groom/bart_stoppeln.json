@@ -1,0 +1,56 @@
+{
+ "_beschreibung": "Groom-Beschreibung des Barts (PERSONA Bart, B2): Stoppeln nach zwei bis vier Tagen (etwa 0,4 mm je Tag). Bartlinie, Dichte und Wuchsrichtungen vom Vollbart (basis); nur als Maske im Hautmaterial (bart_haut.py, docs/persona-groom.md B2).",
+ "basis": "bart_voll",
+ "name": "bart_stoppeln",
+ "darstellung": {
+  "bart_ton": 0.85
+ },
+ "haut": {
+  "_beschreibung": "Maske im Hautmaterial: unter = Deckung des durchscheinenden Schafts unter der Haut, unter_laenge und unter_weich (Streuung in der Haut) in Metern; schatten = Schatten der abstehenden Haare um die Schäfte, schatten_weich in Metern; lippe_ueberhang: so weit dürfen flach gezeichnete Haare auf das Lippenrot reichen (Meter).",
+  "unter": 0.25,
+  "unter_laenge": [
+   0.001,
+   0.0015
+  ],
+  "unter_weich": 0.00015,
+  "schatten": 0.15,
+  "schatten_weich": 0.0003,
+  "lippe_ueberhang": 0.0
+ },
+ "laengen": {
+  "schnurrbart": [
+   0.001,
+   0.0016
+  ],
+  "kinn": [
+   0.0011,
+   0.0018
+  ],
+  "wangen": [
+   0.0009,
+   0.0015
+  ],
+  "hals": [
+   0.0009,
+   0.0014
+  ],
+  "kotelette": [
+   0.0009,
+   0.0014
+  ],
+  "streuung": 0.2
+ },
+ "richtung": {
+  "wuchswinkel": {
+   "schnurrbart": 35,
+   "kinn": 40,
+   "wangen": 30,
+   "hals": 30,
+   "kotelette": 25
+  }
+ },
+ "haar": {
+  "durchmesser": 0.00012,
+  "_beschreibung": "Barthaar ist dicker als Kopfhaar (0,1–0,15 mm)."
+ }
+}

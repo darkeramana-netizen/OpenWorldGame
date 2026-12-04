@@ -85,6 +85,7 @@ func _lauf() -> void:
 				_pruefe_leithaar_daten(sk)
 				_pruefe_haaransatz()
 				_pruefe_groom()
+				_pruefe_groom_bart()
 				_pruefe_atlas(sk)
 				_pruefe_tiefe(sk)
 			var haar := Figur.haar_karten_einrichten(sk)
@@ -205,10 +206,13 @@ func _pruefe_groom() -> void:
 		and bool(mat.get_shader_parameter("normale_fest")) and is_equal_approx(float(mat.get_shader_parameter("glanz_r")), 0.6)
 		and mat.next_pass != null and bool((mat.next_pass as ShaderMaterial).get_shader_parameter("normale_fest")),
 		"Groom-Material: eigener Atlas, Werte aus der Beschreibung (auch im Saum)")
-	var haut := (sk.get_node("Koerper") as MeshInstance3D).mesh.surface_get_material(0) as StandardMaterial3D
-	pruefe(haut != null and haut.detail_enabled and haut.detail_mask != null and haut.resource_name == "Haut"
+	var haut := (sk.get_node("Koerper") as MeshInstance3D).mesh.surface_get_material(0) as ShaderMaterial
+	pruefe(haut != null and haut.resource_name == "Haut" and haut.get_shader_parameter("kopfhaut_maske") is Texture2D
+		and haut.get_shader_parameter("bart_maske") == null and haut.get_shader_parameter("albedo_tex") is Texture2D
+		and is_equal_approx(float(haut.get_shader_parameter("rauheit")), 0.65)
+		and is_equal_approx(float(haut.get_shader_parameter("sss_staerke")), 0.35)
 		and sk.get_node_or_null("Kopfhaut_kurz_natur") == null and sk.get_node_or_null("Haarform_kurz_natur") == null,
-		"Kopfhaut im Hautmaterial (Detail nach der Maske), keine Schicht und keine Haarform")
+		"Kopfhaut im Hautshader (Maske, Albedo, Rauheit, SSS wie die Haut), keine Schicht und keine Haarform")
 	var alt := PersonaBau.baue({"geschlecht": 1.0}, {}, null, PersonaBau.frisur_teile("haare/short02"), "brownlight", farbe)
 	var alt_haut := (alt.get_node("Armature/Skeleton3D/Koerper") as MeshInstance3D).mesh.surface_get_material(0) as StandardMaterial3D
 	var alt_mat := (alt.get_node("Armature/Skeleton3D/Haarkarten_short02") as MeshInstance3D).mesh.surface_get_material(0) as ShaderMaterial
@@ -218,6 +222,69 @@ func _pruefe_groom() -> void:
 	var bewegt := Figur.haar_karten_einrichten(sk)
 	pruefe(bewegt != null, "Groom-Karten bewegen sich mit (Leithaare aus den Büscheln)")
 	k.free()
+
+
+## Groom-Bärte (docs/persona-groom.md, B2): Stoppeln und Kurzbart als Maske im Hautshader, keine Fläche; mit der
+## Groom-Frisur beide Masken in einem Material; im Spiel tragen einige Männer Stoppeln oder Kurzbart, Frauen nie
+func _pruefe_groom_bart() -> void:
+	var baerte := PersonaBau.groom_baerte()
+	pruefe(baerte.has("groombart/bart_stoppeln") and baerte.has("groombart/bart_kurz"), "Groom-Bärte geladen: %s" % [baerte])
+	pruefe(not PersonaBau.groom_frisuren().has("haare/bart_stoppeln"), "Bärte zählen nicht als Frisur")
+	var farbe := Color(0.2, 0.14, 0.1)
+	var k := PersonaBau.baue({"geschlecht": 1.0}, {}, null, ["augen/augen", "groombart/bart_stoppeln"], "brownlight", farbe)
+	var sk: Skeleton3D = k.get_node("Armature/Skeleton3D")
+	var haut := (sk.get_node("Koerper") as MeshInstance3D).mesh.surface_get_material(0) as ShaderMaterial
+	var maske: Variant = haut.get_shader_parameter("bart_maske") if haut != null else null
+	pruefe(haut != null and haut.resource_name == "Haut" and maske is Texture2D
+		and (maske as Texture2D).resource_path.ends_with("groom/bart_stoppeln_haut.png")
+		and haut.get_shader_parameter("kopfhaut_maske") == null
+		and (haut.get_shader_parameter("bart_farbe") as Color).is_equal_approx(Color(farbe.r * 0.85, farbe.g * 0.85, farbe.b * 0.85)),
+		"Stoppeln im Hautshader (Maske, Bartfarbe = Haarfarbe × bart_ton)")
+	pruefe(maske is Texture2D and (maske as Texture2D).get_image().has_mipmaps(),
+		"Bartmaske mit Mipmaps (sonst flimmern die Haare in der Ferne)")
+	var flaechen := 0
+	for c in sk.get_children():
+		if c is MeshInstance3D and String(c.name).to_lower().contains("bart"):
+			flaechen += 1
+	pruefe(flaechen == 0, "Groom-Bart ohne eigene Fläche (%d Bartknoten)" % flaechen)
+	# Maske: Deckung nur im Gesicht unten, im Mittel dünn (einzelne Haare, kein Schleier)
+	var bild := Image.load_from_file(ProjectSettings.globalize_path("res://modelle/figuren/persona/groom/bart_stoppeln_haut.png"))
+	var summe := 0.0
+	var belegt := 0
+	for y in range(0, bild.get_height(), 8):
+		for x in range(0, bild.get_width(), 8):
+			var v := bild.get_pixel(x, y).r
+			summe += v
+			belegt += 1 if v > 0.02 else 0
+	var anteil := float(belegt) / float((bild.get_height() / 8) * (bild.get_width() / 8))
+	pruefe(anteil > 0.002 and anteil < 0.06 and summe / float(belegt) < 0.5,
+		"Stoppelmaske: %.1f %% des UV belegt, mittlere Deckung %.2f" % [anteil * 100.0, summe / float(maxi(belegt, 1))])
+	k.free()
+	var beide := PersonaBau.baue({"geschlecht": 1.0}, {}, null, PersonaBau.frisur_teile("haare/kurz_natur") + ["groombart/bart_kurz"],
+		"brownlight", farbe)
+	var h2 := (beide.get_node("Armature/Skeleton3D/Koerper") as MeshInstance3D).mesh.surface_get_material(0) as ShaderMaterial
+	pruefe(h2 != null and h2.get_shader_parameter("kopfhaut_maske") is Texture2D and h2.get_shader_parameter("bart_maske") is Texture2D,
+		"Groom-Frisur und Kurzbart: beide Masken in einem Hautmaterial")
+	beide.free()
+	var ohne := PersonaBau.baue({"geschlecht": 1.0}, {}, null, ["augen/augen"], "brownlight", farbe)
+	pruefe((ohne.get_node("Armature/Skeleton3D/Koerper") as MeshInstance3D).mesh.surface_get_material(0) is StandardMaterial3D,
+		"ohne Groom bleibt die Haut StandardMaterial3D")
+	ohne.free()
+	# Verteilung im Spiel (Figur.persona_werte): Männer mit Stoppeln und Kurzbart, Frauen ohne
+	var zahl := {"groombart/bart_stoppeln": 0, "groombart/bart_kurz": 0, "frau": 0}
+	for i in 120:
+		var f := Figur.new()
+		f._name_text = "Mann %d" % i
+		f.bart = i % 3 == 0
+		var a: Array = f.persona_werte(false)["anhaenge"]
+		for n: String in ["groombart/bart_stoppeln", "groombart/bart_kurz"]:
+			zahl[n] += 1 if a.has(n) else 0
+		var aw: Array = f.persona_werte(true)["anhaenge"]
+		zahl["frau"] += 1 if aw.any(func(x): return String(x).begins_with("groombart/")) else 0
+		f.free()
+	pruefe(zahl["groombart/bart_stoppeln"] >= 15 and zahl["groombart/bart_kurz"] >= 3 and zahl["frau"] == 0,
+		"Bärte im Spiel: %d Stoppeln, %d Kurzbart von 120 Männern; Frauen %d" % [zahl["groombart/bart_stoppeln"],
+		zahl["groombart/bart_kurz"], zahl["frau"]])
 
 
 ## Haaransatz (Phase 2.3): jede Frisur mit Karten hat eine Kopfhaut-Schicht (getönt, zur Haargrenze auslaufend); die

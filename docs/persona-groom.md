@@ -524,6 +524,62 @@ des älteren K2-Probebilds, nicht im Feld):
 
 ![B1 Kotelette](bilder/groom-2026-12-04/b1_kotelette.png)
 
-Offen für B2/B3: Stoppeln und Kurzbart (eigene Beschreibungen mit kürzeren Längen), dann der Vollbart aus Strähnen
-und Karten.
+## B2 Stoppeln und Kurzbart (4.12.2026)
+
+Stoppeln und kurzer Bart liegen nicht als Schicht über der Haut, sondern als Maske im Hautmaterial, wie die
+Kopfhaut (K5). Jedes echte Haar wird gezeichnet, kein gleichmäßiger Farbschleier.
+
+- **Beschreibungen** `bart_stoppeln.json` (2–4 Tage, 0,9–1,8 mm) und `bart_kurz.json` (etwa zwei Wochen, 3,5–7 mm)
+  mit `"basis": "bart_voll"`: Bartlinie, Dichte und Wuchsrichtungen erben sie vom Vollbart (B1). `lade_beschreibung`
+  vereint die Abschnitte; jede Beschreibung gibt nur Längen, Wuchswinkel und den Abschnitt `haut` an.
+- **Maske** (`werkzeuge/groom/bart_haut.py`): Haare mit 120 je cm² × Dichte der Bartfelder (etwa 17 700), je Haar
+  - der **Schaft über der Haut** in Wuchsrichtung, so lang, wie er flach gesehen erscheint (Länge × cos
+    Wuchswinkel), 0,12 mm breit (Barthaar ist dicker als Kopfhaar);
+  - der **Schaft unter der Haut**: 1–1,5 mm hinter der Wurzel, schwach (25 %) und weich. Das ergibt den bläulichen
+    Schatten rasierter Haut.
+  - der **Schatten** abstehender Haare weich um die Schäfte: Stoppeln 15 %, Kurzbart 90 %. Ein kurzer Bart deckt die
+    Haut schräg gesehen weitgehend; flach gezeichnete Haare allein deckten nur 37 %, und der Bart wirkte
+    hautfarben.
+
+  Die Striche gehen über die Abbildung des Dreiecks der Wurzel ins UV (4096², 2-fach überabgetastet, etwa 0,12 mm je
+  Pixel). Haare, die flach gezeichnet auf dem Lippenrot lägen, enden davor (geprüft auf der Haut und im UV).
+- **Hautshader** `szenen/figuren/haut_groom.gdshader`: bildet das Hautmaterial genau nach (Albedo mit anisotroper
+  Filterung, Rauheit 0,65, SSS im Hautmodus 0,35; im Pixelvergleich mit StandardMaterial3D gleich bis auf das
+  Rauschen der Haare). Er mischt zwei Masken, `kopfhaut_maske` (K5, bisher das eine Detail von StandardMaterial3D)
+  und `bart_maske`, je in ihrer Farbe (Haarfarbe × `kopfhaut_ton` bzw. × `bart_ton` 0,85). Wo die Masken Haar
+  zeigen, sinkt die Lichtstreuung der Haut: Sonst verwischt das SSS im Bild das Licht der Haut über die feinen
+  Haare, und ein dunkler Bart wird rötlich-braun. Ohne Groom-Frisur und Groom-Bart bleibt die Haut StandardMaterial3D.
+- **Spiel:** `frisur_bauen.py` baut auch die Bärte mit Abschnitt `haut` (Eintrag `groombart/<name>` in
+  `groom.json`, Maske `groom/<name>_haut.png`; mit Namen nur diese, die Frisuren bleiben). `PersonaBau.baue` nimmt
+  `groombart/…` aus den Flächen und gibt es an `haut_mit_groom`. `Figur.persona_werte`: Von den Bartträgern trägt
+  ein Viertel den Kurzbart, 15 % Stoppeln, die übrigen die alten Bartkarten (bleiben für den Vergleich). Von den
+  Männern ohne Bart sind 30 % seit ein paar Tagen unrasiert.
+
+Fehler bei der Entwicklung und ihre Ursachen:
+
+- Striche quer über die Lippen: Das Ende eines Haars lief über den nächsten Hautpunkt, der in Falten an Lippe und
+  Nase auf die andere Seite springt. Jetzt über das Dreieck der Wurzel.
+- Kurzbart hautfarben bis rötlich: zu wenig Deckung (flache Haare), dazu verwischte das SSS die Haare. Behoben mit
+  Haarschatten und weniger Streuung unter den Masken.
+
+Prüfung: `python3 werkzeuge/groom/pruefe_bart_haut.py MH_DATA SYSTEM_ASSETS` (8 Prüfungen, alle grün): Deckung am
+Kinn (Stoppeln 0,22, Kurzbart 0,71), außerhalb der Bartlinie nichts, Lippenrot frei, einzelne Haare statt Schleier.
+Test `_pruefe_groom_bart` in `tests/test_persona.gd`.
+
+Stoppeln (links) und Kurzbart (rechts, Sonne):
+
+![B2 nah](bilder/groom-2026-12-04/b2_nah.png)
+
+![B2 Stoppeln](bilder/groom-2026-12-04/b2_stoppeln_detail.png)
+
+In 2 m Abstand:
+
+![B2 mittel](bilder/groom-2026-12-04/b2_mittel.png)
+
+Offen:
+
+- Der Kurzbart hat keine Silhouette (er liegt in der Haut). Im Profil fehlt die Kante von einigen Millimetern;
+  dafür braucht es Karten wie beim Vollbart (B3).
+- Zwischen Nasenunterkante und Schnurrbart bleiben etwa 4 mm frei (`schnurrbart_unter_nase`, Verlauf). Bei
+  Stoppeln reicht der Bart sonst näher an die Nase; zu prüfen bei der Abnahme.
 
