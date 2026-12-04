@@ -478,3 +478,52 @@ Offen für die Abnahme:
 - Flimmern abstehender Haare in der Ferne und wenig Glanz bei Schwarz (K6).
 - Speicher: Zwei Atlanten und die Maske mit je 4096² je Frisur. Für viele Groom-Frisuren lohnt sich ein gemeinsamer
   Atlas.
+
+## B1 Bart: Regionen und Wuchsfelder (4.12.2026)
+
+Der Bart ist ein eigener Groom neben dem Kopfhaar: Beschreibung `modelle/figuren/persona/groom/bart_voll.json`
+(`"art": "bart"`), Felder in `werkzeuge/groom/bart_felder.py` mit derselben Schnittstelle wie `felder.py` (Ansatz,
+Dichte, Regionen, Länge, Richtung, Wuchswinkel). `frisur_bauen.py` lässt Bärte aus.
+
+- **Merkmale** aus den Zielen von MakeHuman (wie das Ohr): Lippen, Philtrum (Unterkante der Nase), Kinn; der
+  Kieferwinkel 3 cm unter dem Ohrläppchen.
+- **Bartlinie** als glatte Linie auf der Haut, gespiegelt und geschlossen geglättet: unter der Nase, an der
+  Nasolabialfalte hinab, als Wangenlinie schräg hinauf an die Kotelette (überlappt ihre Unterkante auf ganzer
+  Breite um 1 cm), vor dem Ohr und dem Ohrläppchen hinab, hinter den Kieferwinkel und als Halslinie unter dem
+  Kiefer zur Kehle, 3,5 cm unter dem Kinn. Die Lage (innen/außen) wird um einen Punkt im Unterkiefer gemessen; von
+  dort ist das Untergesicht samt Unterseite des Kiefers sternförmig.
+- **Lippenrand** aus dem Lippenrot der Hauttextur (alle Häute teilen das UV), in der Ansicht von vorn gemessen; in
+  den Mundwinkeln 1,5 mm Rand. Die Ziele für das Lippenvolumen taugen dafür nicht: Sie bewegen auch Haut unter der
+  Unterlippe, die Grenze wurde 3 mm zu groß und zackig.
+- **Regionen** Schnurrbart, Kinn, Wangen, Hals (unter der Kante des Unterkiefers), Kotelette; je Region Dichte,
+  Länge und Wuchswinkel. Dichte 120 je cm² im Kinn, auf den Wangen 60 % mit Flecken, dünner unter den Mundwinkeln
+  und neben dem Kinnbart. Verlauf an der Wange 6–12 mm, am Hals 10–16 mm, unter der Nase 2–4 mm, an der Lippe
+  0,6–1,2 mm.
+- **Richtung:** Schnurrbart in der Mitte nach unten, außen zur Seite; Kinn nach unten; Wangen nach unten und
+  leicht nach vorn; Kotelette nach unten; Hals nach oben zum Kinn (`"hals": "zum_kinn"`, umstellbar auf `unten`).
+
+Fehler bei der Entwicklung und ihre Ursachen:
+
+- Haar im Mund: Die Gruppe body enthält den Mundinnenraum als eigene UV-Insel (`Kopf.mund_innen`), jetzt
+  ausgeschlossen. Ebenso die Ohrmuscheln.
+- Bart auf den Schultern: Sie liegen im selben Winkel um die Mitte; die Lage gilt nur bis 11 cm um die Mitte.
+- Zackige Linien: Die Projektion über Strahlen mittelte über Abtastpunkte. Jetzt nächster Punkt auf den
+  Dreiecken.
+- Hals bis an die Unterlippe: Die Region Hals hing an der Normale (auch die Unterseite der Unterlippe zeigt nach
+  unten). Jetzt unter der Kante des Unterkiefers.
+
+Prüfung: `python3 werkzeuge/groom/pruefe_bart_felder.py MH_DATA SYSTEM_ASSETS` (15 Prüfungen, alle grün): Fläche
+254 cm², mittlere Dichte 82 je cm², kein Haar im Mund, auf den Schultern oder auf dem Lippenrot, glatte Linien, kein
+Spalt zur Kotelette, Wuchsrichtungen. Bilder: `felder_bild.py … bart_voll <ziel>`, `felder_probe.gd` mit den
+Ansichten `gesicht`, `wange`, `unten`, `mund`.
+
+![B1 Felder](bilder/groom-2026-12-04/b1_felder.png)
+
+Anschluss an die Kotelette (Dichte von Kopfhaar und Bart zusammen; der gelbe Fleck auf dem Ohr ist eine Höhenlinie
+des älteren K2-Probebilds, nicht im Feld):
+
+![B1 Kotelette](bilder/groom-2026-12-04/b1_kotelette.png)
+
+Offen für B2/B3: Stoppeln und Kurzbart (eigene Beschreibungen mit kürzeren Längen), dann der Vollbart aus Strähnen
+und Karten.
+

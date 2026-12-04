@@ -56,7 +56,9 @@ def baue(kopf, name):
 
 def main():
     mh, sysa = Path(sys.argv[1]), Path(sys.argv[2])
-    namen = sys.argv[3:] or sorted(p.stem for p in (PERSONA / "groom").glob("*.json"))
+    # ohne Namen: alle Frisuren (Bärte haben "art": "bart" und eigene Felder, bart_felder.py)
+    namen = sys.argv[3:] or sorted(p.stem for p in (PERSONA / "groom").glob("*.json")
+                                   if json.loads(p.read_text()).get("art") != "bart")
     kopf = Kopf(mh, sysa)
     stuecke, info = [], {}
     for name in namen:

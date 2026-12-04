@@ -4,7 +4,8 @@ extends SceneTree
 ## (mit Grafik, z. B. xvfb-run und Vulkan). FELD = dichte | regionen | laenge (Karte auf der Haut), NADELN = 1 zeigt die Wuchsnadeln.
 ## KOPFHAUT = 1 mischt die Kopfhautmaske (kopfhaut_bild.py, K5) in die Haut. LUECKEN = 1 färbt die Haut grün (Lücken zählen). STRAEHNEN = 1 zeigt die Strähnen (straehnen_bild.py, K3), ALT = short02 o. ä. die alte Frisur zum Vergleich.
 ## Bilder: vorn, rechts, hinten, oben, ansatz (Stirn nah), wirbel (nah von hinten oben), schlaefe (rechts nah),
-## fern (3 m, schräg von vorn), schraeg (nah, schräg von vorn rechts). ANSICHTEN = "vorn,schraeg" wählt aus.
+## fern (3 m, schräg von vorn), schraeg (nah, schräg von vorn rechts); Bart: gesicht, wange, unten, mund.
+## ANSICHTEN = "vorn,schraeg" wählt aus.
 ## K6: LICHT = sonne|gegen|bedeckt|fackel, HAARFARBE = schwarz|braun|blond|rot|grau|dunkel, VARIANTE = a|b|c (Alpha),
 ## NORMALE_FEST = 1 (feste Normale nach außen).
 var _n := 0
@@ -200,6 +201,11 @@ func _initialize() -> void:
 		["schlaefe", z + Vector3(-0.36, 0.0, 0.04), z + Vector3(-0.07, -0.005, 0.025)],
 		["fern", z + Vector3(-1.2, 0.1, 2.75), z + Vector3(0, -0.05, 0)],
 		["schraeg", z + Vector3(-0.42, 0.08, 0.5), z + Vector3(0, 0.02, 0)],
+		# Bart (B1): Gesicht nah von vorn, Wange rechts, von unten (Hals und Unterseite des Kiefers), Mund nah
+		["gesicht", z + Vector3(-0.05, -0.06, 0.42), z + Vector3(0, -0.07, 0.08)],
+		["wange", z + Vector3(-0.38, -0.06, 0.12), z + Vector3(-0.03, -0.07, 0.06)],
+		["unten", z + Vector3(-0.08, -0.30, 0.36), z + Vector3(0, -0.10, 0.07)],
+		["mund", z + Vector3(-0.04, -0.06, 0.28), z + Vector3(0, -0.06, 0.13)],
 	]
 	var nur := OS.get_environment("ANSICHTEN").split(",", false)
 	if nur.size() > 0:
@@ -234,7 +240,7 @@ func _roh(name: String) -> Texture2D:
 
 func _setze() -> void:
 	var a: Array = _ansichten[_i]
-	_k.fov = 22 if a[0] in ["ansatz", "wirbel", "schlaefe"] else 30
+	_k.fov = 22 if a[0] in ["ansatz", "wirbel", "schlaefe", "gesicht", "wange", "unten", "mund"] else 30
 	_k.look_at_from_position(a[1], a[2], Vector3(0, 0, -1) if a[0] == "oben" else Vector3.UP)
 
 

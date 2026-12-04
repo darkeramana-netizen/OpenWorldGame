@@ -1,0 +1,56 @@
+{
+ "_beschreibung": "Groom-Beschreibung des Barts (PERSONA Bart, B1): Vollbart. Regionen, Bartlinie und Wuchsfelder; Längen in Metern, Winkel in Grad, Dichten je cm². Orte im Gesicht über Merkmale des Grundkörpers (bart_felder.py, docs/persona-groom.md B1).",
+ "fassung": 1,
+ "art": "bart",
+ "name": "bart_voll",
+ "geschlecht": "m",
+ "haar": {
+  "dichte_je_cm2": 120,
+  "dargestellt_je_cm2": 60,
+  "durchmesser": 0.0001,
+  "krause": 0.25,
+  "welle_laenge": 0.012
+ },
+ "dichte": {
+  "_beschreibung": "Anteil von dichte_je_cm2 je Region; flecken: Schwankung auf den Wangen (0 … 1) über etwa 2 cm.",
+  "schnurrbart": 0.95,
+  "kinn": 1.0,
+  "wangen": 0.6,
+  "hals": 0.55,
+  "kotelette": 0.75,
+  "flecken": 0.35,
+  "mundwinkel_luecke": 0.45,
+  "unterlippe_luecke": 0.5
+ },
+ "bartlinie": {
+  "_beschreibung": "Grenzen der Bartfläche, bezogen auf Merkmale: Nase (Unterkante), Mund (Lippenrand, Winkel), Kinn (unten), Kieferwinkel, Ohr und die Kotelette des Kopfhaars.",
+  "schnurrbart_unter_nase": 0.002,
+  "lippenrand": 0.0003,
+  "wange_ueber_mundwinkel": 0.004,
+  "wange_mitte_ueber_kiefer": 0.035,
+  "wange_unter_jochbein": 0.0,
+  "vor_dem_ohr": 0.0,
+  "kotelette_ueberlappung": 0.010,
+  "hals_unter_kinn": 0.035,
+  "hals_unter_kieferwinkel": 0.012,
+  "verlauf_wange": [0.006, 0.012],
+  "verlauf_hals": [0.010, 0.016],
+  "verlauf_schnurrbart": [0.002, 0.004],
+  "verlauf_lippe": [0.0006, 0.0012],
+  "unregelmaessig": 0.003
+ },
+ "laengen": {
+  "schnurrbart": [0.012, 0.020],
+  "kinn": [0.025, 0.040],
+  "wangen": [0.015, 0.025],
+  "hals": [0.012, 0.020],
+  "kotelette": [0.012, 0.018],
+  "streuung": 0.2
+ },
+ "richtung": {
+  "_beschreibung": "Schnurrbart nach unten und zur Seite, Kinn nach unten, Wangen nach unten und leicht nach vorn, Hals nach oben zum Kinn (zum_kinn) oder nach unten (unten), Kotelette nach unten.",
+  "hals": "zum_kinn",
+  "wuchswinkel": {"schnurrbart": 25, "kinn": 30, "wangen": 15, "hals": 15, "kotelette": 12},
+  "streuung": 12
+ }
+}

@@ -25,6 +25,7 @@ from persona_kleidung import Flaeche, MASSE  # noqa: E402
 
 class Kopf:
     def __init__(self, mh: Path, sysa: Path):
+        self.mh = mh
         v, vt, flaechen = mb.lies_obj(mh / "3dobjs" / "base.obj")
         skel = json.loads((mh / "rigs" / "default.mhskel").read_text())
         _, _, qwelt = mb.lies_quaternius()
@@ -92,6 +93,31 @@ class Kopf:
         hoch = c[:, 1] > m["ohr_unten_y"] - 0.04
         gesicht = (c[:, 2] > m["ohr_mitte"][2] + 0.07) & (c[:, 1] < m["brauen_y"] - 0.005)
         return np.nonzero(hoch & ~gesicht & (c[:, 1] < m["scheitel_y"] + 0.01))[0]
+
+    def uv_inseln(self):
+        """Nummer der UV-Insel je Hautdreieck (zusammenhängend über gemeinsame UV-Ecken). Die Gruppe body enthält
+        neben der Haut auch den Mundinnenraum (eigene Insel); die Haut des Kopfes liegt auf einer Insel."""
+        if not hasattr(self, "_inseln"):
+            from scipy.sparse import coo_matrix
+            from scipy.sparse.csgraph import connected_components
+            n = len(self.tri_uv)
+            ecken = self.tri_uv.ravel()
+            zeilen = np.repeat(np.arange(n), 3)
+            m = coo_matrix((np.ones(len(ecken)), (zeilen, ecken)), shape=(n, int(ecken.max()) + 1)).tocsr()
+            _, self._inseln = connected_components(m @ m.T, directed=False)
+        return self._inseln
+
+    def mund_innen(self, mund_y, lippen_z):
+        """Dreiecke des Mundinnenraums (eigene UV-Insel; Kopf und Hals liegen auf den Inseln von Kopf und Rumpf): die
+        Insel des Dreiecks, das 4 cm hinter der Lippe in der Mitte des Mundes am nächsten liegt (näher an der Lippe
+        liegen noch Dreiecke der Gesichtshaut: die Innenseite der Lippen gehört zur Insel des Kopfes)."""
+        c = self.V[self.tri].mean(1)
+        i = self.uv_inseln()
+        j = np.argmin(np.linalg.norm(c - np.array([0.0, mund_y, lippen_z - 0.04]), axis=1))
+        mitte = np.abs(c[:, 0]) < 0.01
+        nase = np.nonzero(mitte)[0][np.argmax(c[mitte, 2])]
+        assert i[j] != i[nase], "Mundinnenraum nicht gefunden (Insel des Gesichts)"
+        return i == i[j]
 
     def abtasten(self, dreiecke, je_m2, zufall):
         """Gleichverteilte Punkte auf den Dreiecken (Anzahl nach Fläche): Orte, Normalen (glatt), Dreieck, Gewichte."""

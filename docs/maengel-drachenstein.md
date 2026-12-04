@@ -525,6 +525,8 @@ Einzelheiten in `docs/technik-weg.md`.
   K7 Einbindung: Groom-Frisur `haare/kurz_natur` im Spiel neben den alten (`werkzeuge/groom/frisur_bauen.py` →
   `groom.bin.gz`, `groom.json`, Atlas und Kopfhautmaske); Material mit den K6-Werten, Kopfhaut als Detail der Haut,
   Bewegung über die Büschel; Test `_pruefe_groom` in `tests/test_persona.gd`.
+  Bart B1 (4.12.): eigener Groom `bart_voll` mit Bartlinie (Wange, Hals, Lippenrand aus dem Lippenrot), Regionen
+  und Wuchsfeldern (`werkzeuge/groom/bart_felder.py`, Prüfung `pruefe_bart_felder.py` grün). Noch nicht im Spiel.
   Ladevorhang (4.12.): `test_ladevorhang` schlug zeitweise fehl. Die Groom-Frisur kostet nur etwa 0,8 s mehr. Die
   Ursache lag älter: Hinter dem Vorhang baute die Warteschlange nur eine Figur je Bild (Budget 4 ms, ein Bau 20–150
   ms). In Drachenstein sind 198 Figuren zu bauen, das sind etwa 9,5 s reine Bauzeit, und die 15 s von MAX_S reichten
