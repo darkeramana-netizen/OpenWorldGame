@@ -282,7 +282,8 @@ class Felder:
     def richtung(self, p, n):
         """Wuchsrichtung in der Hautebene (Einheitsvektor, M × 3). Um den Wirbel strahlen die Haare aus und drehen
         sich im Drehsinn (von außen auf die Kopfhaut gesehen); sonst folgen sie den Regionen: Stirn nach vorn und
-        leicht zur Seite, Oberkopf nach vorn, Seiten nach unten-hinten, Hinterkopf und Nacken nach unten."""
+        leicht zur Seite (Pony, "vorn_leicht_zur_seite") oder hochgestrichen zur Seite ("hoch_zur_seite", die Spitzen
+        bleiben hinter dem Ansatz), Oberkopf nach vorn, Seiten nach unten-hinten, Hinterkopf und Nacken nach unten."""
         p, n = np.asarray(p), np.asarray(n)
         g = self.regionen(p)
         seite = 1.0 if self.b["richtung"]["stirn"].endswith("seite") else 0.0
@@ -290,9 +291,17 @@ class Felder:
         # Seite der Figur, +x), die übliche Folge des Wirbels auf den Oberkopf
         s = -self.wirbel_drehsinn * seite
         vorn = np.array([0.0, 0.0, 1.0])
+        if self.b["richtung"]["stirn"].startswith("hoch"):
+            # gestrichen: am Ansatz hoch, dann quer zur Seite und leicht zurück; der Oberkopf biegt vorn schon zur
+            # Seite, damit seine Spitzen nicht über die Stirn fallen
+            stirn_ziel = np.array([1.0 * s, 0.0, -0.45])
+            ober_ziel = vorn + np.array([0.55 * s, 0.0, -0.2])
+        else:
+            stirn_ziel = vorn + np.array([0.3 * s, -0.15, 0.0])
+            ober_ziel = vorn + np.array([0.15 * s, 0.0, 0.0])
         ziele = {
-            "stirn": np.broadcast_to(vorn + np.array([0.3 * s, -0.15, 0.0]), p.shape),
-            "oberkopf": np.broadcast_to(vorn + np.array([0.15 * s, 0.0, 0.0]), p.shape),
+            "stirn": np.broadcast_to(stirn_ziel, p.shape),
+            "oberkopf": np.broadcast_to(ober_ziel, p.shape),
             "seiten": np.broadcast_to(np.array([0.0, -1.0, -0.55]), p.shape),
             "ueber_ohr": np.broadcast_to(np.array([0.0, -0.6, -1.0]), p.shape),
             "hinterkopf": np.broadcast_to(np.array([0.0, -1.0, 0.0]), p.shape),
@@ -313,10 +322,25 @@ class Felder:
         for i, name in enumerate(self.REGIONEN):
             v += g[:, i:i + 1] * self._tangential(np.asarray(ziele[name], np.float64), n)
         v = self._tangential(v, n)
+        if self.b["richtung"]["stirn"].startswith("hoch"):
+            v = self._vom_stirnansatz_weg(p, n, v)
         # Streuung: glatte Drehung um die Normale
         w = np.radians(self.b["richtung"]["streuung"]) * self.r_richtung(p)
         q = np.cross(n, v)
         return v * np.cos(w)[:, None] + q * np.sin(w)[:, None]
+
+    def _vom_stirnansatz_weg(self, p, n, v):
+        """Gestrichen (kein Pony): nahe dem Ansatz an Stirn und Geheimratsecken zeigt das Haar nicht über die Linie
+        hinaus; der Anteil zur Linie hin wird entfernt, das Haar läuft längs der Linie oder zurück (bis 3,5 cm hinter
+        ihr, nach innen auslaufend). An Seiten und Nacken fällt das Haar dagegen über die Linie (Kotelette, Nacken)."""
+        m = self.kopf.merkmale
+        _, j = self.linie_baum.query(p)
+        zur_linie = self._tangential(self.linie_fein[j] - p, n)
+        w = (1.0 - glatt(0.012, 0.035, self.ansatz(p))) * glatt(m["brauen_y"] + 0.015, m["brauen_y"] + 0.035, p[:, 1]) * \
+            glatt(0.0, 0.03, p[:, 2])
+        hin = np.maximum(0.0, (v * zur_linie).sum(1))
+        v = v - (w * hin)[:, None] * zur_linie
+        return self._tangential(v, n)
 
     def wuchswinkel(self, p):
         """Winkel des Haars zur Haut (Grad) am Austritt."""

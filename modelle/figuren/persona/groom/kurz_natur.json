@@ -31,7 +31,7 @@
   },
   "richtung": {
     "wirbel": {"ort": "hinterkopf_oben", "versatz_rechts": 0.012, "drehsinn": "uhrzeiger"},
-    "stirn": "vorn_leicht_zur_seite",
+    "stirn": "hoch_zur_seite",
     "seiten": "unten_hinten",
     "nacken": "unten",
     "wuchswinkel": {"stirn": 30, "oberkopf": 20, "wirbel": 15, "seiten": 12, "nacken": 10},

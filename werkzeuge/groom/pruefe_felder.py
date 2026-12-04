@@ -101,12 +101,16 @@ def main():
         q = np.percentile(L[kern], [2, 98])
         pruefe(lo - 0.002 <= q[0] and q[1] <= hi + 0.002, f"Länge {r} {100 * q[0]:.1f}–{100 * q[1]:.1f} cm (Vorgabe {100 * lo:.1f}–{100 * hi:.1f})")
 
-    # Richtung: Einheitsvektoren in der Hautebene; Seiten nach unten, Stirn nach vorn
+    # Richtung: Einheitsvektoren in der Hautebene; Seiten nach unten, Stirn nach vorn (Pony) oder zur Seite
     v = f.richtung(p, n)
     pruefe(np.allclose(np.linalg.norm(v, axis=1), 1, atol=1e-6) and np.abs(np.sum(v * n, axis=1)).max() < 1e-6,
            "Wuchsrichtung tangential und normiert")
     pruefe(v[voll & (g[:, 3] > 0.9), 1].mean() < -0.5, "Seiten wachsen nach unten")
-    pruefe(v[voll & (g[:, 0] > 0.9), 2].mean() > 0.4, "Stirn wächst nach vorn")
+    if b["richtung"]["stirn"].startswith("hoch"):
+        vs = v[voll & (g[:, 0] > 0.9)]
+        pruefe(vs[:, 2].mean() < 0.0 and np.abs(vs[:, 0]).mean() > 0.5, "Stirn hochgestrichen: zur Seite und zurück")
+    else:
+        pruefe(v[voll & (g[:, 0] > 0.9), 2].mean() > 0.4, "Stirn wächst nach vorn")
     w = f.wuchswinkel(p)
     pruefe(w.min() >= 9.9 and w.max() <= 30.1, f"Wuchswinkel {w.min():.0f}–{w.max():.0f}°")
 

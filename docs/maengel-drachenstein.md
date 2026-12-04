@@ -511,8 +511,9 @@ Einzelheiten in `docs/technik-weg.md`.
   Prüfung `werkzeuge/groom/pruefe_felder.py` (20 Werte). Unterwegs behoben: kahler Streifen in der hinteren Mitte,
   Ohr 1 cm zu hoch erkannt. K3 Strähnen: 43 181 Haarkurven mit Follikeleinheiten, Vorläufern, Büscheln
   zum Leithaar, Kollision mit Haut und Ohr, Länge gehalten; gerastertes Deckungsmaß (das erste überschätzte).
-  Prüfung `werkzeuge/groom/pruefe_straehnen.py`. Offen: Pony an der Stirn wirkt in der Übersicht licht
-  (Sichtprüfung), Farbe nur Vorschau; K4–K7, dann Bart.
+  Prüfung `werkzeuge/groom/pruefe_straehnen.py`. Pony nach der Sichtprüfung verworfen: Stirn jetzt
+  hochgestrichen zur Seite, keine Spitzen über der Stirn. K5: Kopfhaut ungetönt lassen (höchstens dezent). Offen:
+  Farbe nur Vorschau; K4–K7, dann Bart.
 
 ## Nächste Schritte
 

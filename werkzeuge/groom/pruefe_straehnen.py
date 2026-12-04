@@ -52,6 +52,13 @@ def main():
     abw = np.abs(lk / s.laenge - 1)
     pruefe(np.percentile(abw, 99.9) < 0.05, f"Kurvenlänge wie im Feld: 99,9 % weichen weniger als {100 * np.percentile(abw, 99.9):.1f} % ab")
 
+    # Stirn: ohne Pony fallen die Spitzen nicht über die Stirn (Haut vor der Linie, oberhalb der Brauen)
+    if b["richtung"]["stirn"].startswith("hoch"):
+        sp, _, _ = s.haut(s.punkte[:, -1])
+        m = k.merkmale
+        ueber = (f.ansatz(sp) < -0.003) & (sp[:, 2] > 0.04) & (sp[:, 1] > m["brauen_y"] + 0.01)
+        pruefe(ueber.mean() < 0.01, f"kein Pony: {100 * ueber.mean():.2f} % der Spitzen mehr als 3 mm vor dem Ansatz auf der Stirn")
+
     # Volumen: Höhe der äußeren Haare je Region
     V = b["volumen"]
     for r, (lo, hi) in (("oberkopf", V["abstand_oberkopf"]), ("seiten", V["abstand_seiten"]),

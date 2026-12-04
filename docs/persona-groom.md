@@ -211,12 +211,23 @@ deshalb wie beim echten Haar etwas Kopfhaut; am Wirbel ist die Mitte offen. Je B
 gewollte Verlauf. Die Restlücken deckt die Tönung der Kopfhaut (K5). Eine vorläufige Tönung nach der Dichtekarte
 (nur in der Probe, unterste Zeile im Bild) zeigt das schon.
 
-### Befund an der Stirn
+### Stirn: Pony verworfen, hochgestrichen zur Seite
 
-In der Übersicht wirkte die Stirn kahl. Ursache ist der Pony: Die Stirnhaare laufen laut K1 „nach vorn, leicht zur
-Seite“, und 77 % ihrer Spitzen liegen vor der Ansatzlinie, im Median 10 mm. Der seitlich fallende Pony wird von vorn
-beleuchtet und wirkt verkleinert hellbraun wie Haut. In voller Auflösung ist es Haar (zweites Bild). Ob der Pony so
-bleiben soll, entscheidet die Sichtprüfung.
+Im ersten Stand liefen die Stirnhaare laut K1 „nach vorn, leicht zur Seite“, und 77 % ihrer Spitzen lagen vor der
+Ansatzlinie, im Median 10 mm. Der dünne Pony über der hellen Stirn sah in der Übersicht licht und merkwürdig aus. Die
+Sichtprüfung (4.12.) hat ihn verworfen.
+
+Neuer Stil `"stirn": "hoch_zur_seite"`: Am Ansatz steigt das Haar an und läuft quer zur Seite und leicht zurück; der
+Oberkopf biegt vorn schon zur Seite. Ohne weitere Regel fielen noch 4,2 % aller Spitzen vom Oberkopf in die
+Geheimratsecken. `Felder._vom_stirnansatz_weg` entfernt deshalb bis 3,5 cm hinter dem Ansatz an Stirn und Ecken den
+Anteil der Wuchsrichtung, der zur Linie hin zeigt; an Seiten und Nacken fällt das Haar weiter über die Linie
+(Kotelette, Nacken). Jetzt liegen 0,75 % der Spitzen mehr als 3 mm vor dem Ansatz, alle in der Spitze der Ecken
+(Prüfung „kein Pony“, Grenze 1 %). Der Pony bleibt als Stil `"vorn_leicht_zur_seite"` für andere Frisuren
+erhalten.
+
+**Kopfhaut.** In der Sichtprüfung wirkte die ungetönte Kopfhaut besser als die vorläufige Tönung nach der
+Dichtekarte. K5 darf die Kopfhaut deshalb höchstens dezent abdunkeln (Haarwurzeln, Schatten unter dem Haar) und muss
+den Hautton erhalten; eine flächige Haarfarbe auf der Haut entfällt.
 
 ![K3 Strähnen](bilder/groom-2026-12-04/k3_straehnen.png)
 
@@ -248,4 +259,5 @@ Fehler, die dabei gefunden und behoben wurden:
 | Wirbel zu offen | Haare liefen geradeaus aus der Spirale | stärkere Drehung (80°), flachere Lage und engere Krümmung am Wirbel |
 | Längen bis 30 % falsch | Büschelzug, Kollision und Ohr dehnten oder stauchten | Zug an gleicher Bogenlänge, Welle je Büschel, Längenprojektion im Wechsel mit der Kollision, keine Wurzeln in der Muschel |
 | Deckung überschätzt (0,99) | Maß setzte unabhängige Haare voraus | gerastertes Maß mit Überdeckung; Grenzwerte je Region nach Länge |
+| Pony über der Stirn wirkte licht (Sichtprüfung) | Stirnhaare nach vorn, Spitzen bis 27 mm vor der Linie | Stil „hoch_zur_seite“, Anteil zur Linie hin entfernt; Prüfung „kein Pony“ |
 | Steife „Antennen“ an der Silhouette | 2 % abstehende Haare in voller Bandbreite | 0,8 %, als Einzelhaare dünn, etwas biegsamer |
