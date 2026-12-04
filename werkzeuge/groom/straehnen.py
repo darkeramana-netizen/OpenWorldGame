@@ -17,6 +17,8 @@ from scipy.spatial import cKDTree
 from felder import glatt
 
 ART_NORMAL, ART_VORLAEUFER, ART_ABSTEHEND = 0, 1, 2
+# gestrichenes Haar an der Stirn: so viel weiter hinter der Linie je Höhe über der Haut (kein Überhang, K6)
+UEBERHANG = 0.7
 
 
 def blaues_rauschen(p, abstand, zufall):
@@ -182,7 +184,7 @@ class Straehnen:
             neu[zu_tief] += sn2[zu_tief] * (0.0005 - h2[zu_tief])[:, None]
             neu = self.aus_dem_ohr(neu)
             if f.gestrichen():
-                neu = self._hinter_der_stirn(neu)
+                neu = self._hinter_der_stirn(neu, ueberhang=True)
             d = neu - P[:, i - 1]
             d /= np.linalg.norm(d, axis=1, keepdims=True)
             P[:, i] = neu
@@ -244,18 +246,24 @@ class Straehnen:
                 d /= np.maximum(np.linalg.norm(d, axis=1, keepdims=True), 1e-9)
                 P[:, i] = P[:, i - 1] + d * seg
 
-    def _hinter_der_stirn(self, q):
+    def _hinter_der_stirn(self, q, ueberhang=False):
         """Gestrichenes Haar bleibt hinter dem Stirnansatz (wie gekämmt): Punkte, die an Stirn oder Geheimratsecke
         vor die Linie geraten, werden in der Hautebene bis 1 mm hinter sie zurückgeschoben. Vorläufer stehen vor der
         Linie und bleiben, wo sie sind."""
         f = self.f
         M = len(self.wurzel)
         art = np.repeat(self.art, len(q) // M) if len(q) != M else self.art
-        sp, sn, _ = self.haut(q)
+        sp, sn, h = self.haut(q)
         s = f.ansatz(sp)
-        vor = (s < 0.001) & (f.stirnbereich(sp) > 0.3) & (art != ART_VORLAEUFER)
+        # angehobenes Haar hängt sonst über die Linie (von vorn gesehen ragt es über Einbuchtungen der Stirnlinie,
+        # K6): je mm Höhe 0,7 mm weiter hinter der Linie
+        # (beim Wachsen, wo es die Richtung lenkt; danach nur noch 1 mm, sonst staucht es die Haare gegen die Länge)
+        soll = 0.001 + (UEBERHANG if ueberhang else 0.0) * np.maximum(h, 0.0)
+        vor = (s < soll) & (f.stirnbereich(sp) > 0.3) & (art != ART_VORLAEUFER)
         if vor.any():
-            q[vor] += f.zur_linie(sp[vor], sn[vor]) * (0.001 - s[vor])[:, None]
+            # nach innen: vor der Linie zu ihr hin, dahinter von ihr weg
+            innen = f.zur_linie(sp[vor], sn[vor]) * np.where(s[vor] < 0.0, 1.0, -1.0)[:, None]
+            q[vor] += innen * (soll[vor] - s[vor])[:, None]
         return q
 
     def _aus_haut_und_ohr(self):

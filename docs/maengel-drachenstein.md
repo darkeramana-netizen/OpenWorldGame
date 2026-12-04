@@ -520,6 +520,8 @@ Einzelheiten in `docs/technik-weg.md`.
   K6 Shader: Kartennormale nach außen (`normale_fest`). Dunkle Keile am Ansatz behoben; Ursache war doppelte
   Abdunklung in Atlas und Lage, dazu gerade Kartenkanten (jetzt gestaffelter Haarbeginn). Alpha bleibt Schnitt mit
   Saum. R-Glanz schwächer und breiter, gegen grauen Schleier im Gegenlicht. Lichtsatz und fünf Haarfarben geprüft.
+  Nach der Sichtprüfung: Haar hängt nicht mehr über Einbuchtungen der Stirnlinie (angehobenes Haar weiter hinter der
+  Linie), Schläfenecken frei, Flaum vor der Linie fein statt grauer Striche.
   Offen: Flimmern abstehender Haare in 3 m, wenig Glanz bei Schwarz; K7 Einbindung, dann Bart.
 
 ## Nächste Schritte

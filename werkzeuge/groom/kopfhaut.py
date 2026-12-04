@@ -6,7 +6,8 @@ Mischung nach der Maske; die Farbe setzt das Material je Figur, die Maske gilt f
 - Wurzeln: Jedes echte Haar (dichte / dargestellt je Strähne, um die Wurzel gestreut) tritt flach aus der Haut. Das
   Stück zwischen Austritt und Karte (0,6–1,5 mm, in Wuchsrichtung) sieht man am Ansatz und zwischen den Karten; es wird
   als feiner Schaft (0,07 mm) in die Maske gezeichnet.
-- Vorläufer: die feinen Haare vor dem Ansatz (K3) liegen flach auf und werden ganz in der Haut gezeichnet (3–7 mm).
+- Vorläufer: die feinen Haare vor dem Ansatz (K3) liegen flach auf und werden ganz in der Haut gezeichnet (2–4 mm,
+  je Strähne ein Haar, halbe Deckung: Flaum).
 - Schatten: eine dezente Grundtönung nach der Dichte (Haut unter dichtem Haar liegt im Schatten der Haare und ist von
   den Haarstümpfen getönt). Nach der Sichtprüfung (4.12.) bleibt die Haut fast ungetönt: Standard 10 %.
 
@@ -52,6 +53,8 @@ class Kopfhaut:
         st, z, h = self.st, self.z, self.b_haar()
         je = h["dichte_je_cm2"] / h["dargestellt_je_cm2"]
         zahl = np.floor(je + z.random(len(st.wurzel))).astype(np.int64)
+        # Vorläufer: je Strähne ein einzelnes feines Haar (mehrere parallel wirkten als grauer Strich, K6)
+        zahl[st.art == ART_VORLAEUFER] = 1
         i = np.repeat(np.arange(len(st.wurzel)), zahl)
         n = st.normale[i]
         # Wurzeln der echten Haare um die Wurzel der Strähne (0,25 mm), in der Hautebene
@@ -67,9 +70,9 @@ class Kopfhaut:
         d = d * np.cos(a)[:, None] + q * np.sin(a)[:, None]
         laenge = z.uniform(0.0006, 0.0015, len(i))
         # Vorläufer vor dem Ansatz: feine, kurze Haare, die flach auf der Haut liegen (keine Karte, K4); ganz in der
-        # Haut gezeichnet, 3–7 mm lang
+        # Haut gezeichnet, 2–4 mm lang
         vor = st.art[i] == ART_VORLAEUFER
-        laenge[vor] = z.uniform(0.003, 0.007, vor.sum())
+        laenge[vor] = z.uniform(0.002, 0.004, vor.sum())
         e = w + d * laenge[:, None]
         uw, tw = self.uv(w)
         ue, te = self.uv(e)
@@ -82,8 +85,9 @@ class Kopfhaut:
         # Schaft 0,07 mm: bei 0,1 mm je Pixel (Überabtastung 2) eine Linie von 1 Pixel mit Deckung 0,7
         px_mm = float(np.median(px_je_m)) * ueber / 1000.0
         hell = int(round(255 * min(1.0, 0.07 * px_mm)))
-        for (x0, y0), (x1, y1) in zip(uw[gut] * ueber, ue[gut] * ueber):
-            zeichne.line([(float(x0), float(y0)), (float(x1), float(y1))], fill=hell, width=1)
+        # Vorläufer sind Flaumhaar: dünner (etwa 0,03 mm) und heller als das Haar, halbe Deckung
+        for (x0, y0), (x1, y1), v in zip(uw[gut] * ueber, ue[gut] * ueber, vor[gut]):
+            zeichne.line([(float(x0), float(y0)), (float(x1), float(y1))], fill=hell // 2 if v else hell, width=1)
         a = np.asarray(bild, np.float32) / 255.0
         self.zahl_haare = int(gut.sum())
         return a.reshape(self.G, ueber, self.G, ueber).mean((1, 3))

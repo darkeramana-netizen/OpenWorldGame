@@ -23,7 +23,7 @@ from scipy.interpolate import CubicSpline
 from scipy.spatial import cKDTree
 
 from ausgabe import Stueck
-from straehnen import ART_ABSTEHEND, ART_NORMAL
+from straehnen import ART_ABSTEHEND, ART_NORMAL, UEBERHANG
 
 ATLAS = 4096
 KACHEL_B, KACHEL_H = 128, 1024
@@ -265,6 +265,17 @@ class Karten:
         sp, sn, hh = st.haut(E)
         zu_tief = hh < 0.0004
         E[zu_tief] += sn[zu_tief] * (0.0004 - hh[zu_tief])[:, None]
+        # Gestrichen: auch die Karte bleibt hinter dem Stirnansatz wie ihre Haare (sie ist breiter als die Haare und
+        # ragte über Einbuchtungen der Linie, K6); Ecken davor in der Hautebene hinter die Linie
+        # (1 mm und 0,7 mm je mm Höhe wie die Strähnen)
+        if st.f.gestrichen():
+            for _ in range(2):
+                sp, sn, hh = st.haut(E)
+                a = st.f.ansatz(sp)
+                soll = 0.001 + UEBERHANG * np.maximum(hh, 0.0)
+                vor = (a < soll) & (st.f.stirnbereich(sp) > 0.3)
+                innen = st.f.zur_linie(sp[vor], sn[vor]) * np.where(a[vor] < 0.0, 1.0, -1.0)[:, None]
+                E[vor] += innen * (soll[vor] - a[vor])[:, None]
         # Lage: Höhe über der Haut im Verhältnis zur Zielhöhe der Region (0 an der Haut … 1 außen)
         _, _, hh = st.haut(E)
         ziel = np.maximum(st.f.volumen(sp), 0.004)
@@ -288,6 +299,10 @@ class Karten:
         for k in range(3):
             np.add.at(N, T[:, k], Fn)
         self.normale_aussen = float((np.einsum("ij,ij->i", N, E - mitte_kopf) > 0).mean())
+        # Stirnlinie (gestrichen): Kartenecken mehr als 2 mm vor dem Ansatz an Stirn und Schläfenecke
+        sp2, _, _ = st.haut(E)
+        vor = (st.f.ansatz(sp2) < -0.002) & (st.f.stirnbereich(sp2) > 0.3)
+        self.ecken_vor_stirn = int(vor.sum())
         return Stueck(name, E, UV, T, D)
 
     def kennzahlen(self):
@@ -297,4 +312,5 @@ class Karten:
                 "ecken": int(getattr(self, "ecken", 0)), "dreiecke": int(getattr(self, "dreiecke", 0)),
                 "lage_mittel": round(getattr(self, "lage_mittel", 0.0), 3),
                 "tiefe_aussen_tief": [round(x, 3) for x in getattr(self, "tiefe_anteile", [0, 0])],
-                "normale_aussen": round(getattr(self, "normale_aussen", 0.0), 4)}
+                "normale_aussen": round(getattr(self, "normale_aussen", 0.0), 4),
+                "ecken_vor_stirn": getattr(self, "ecken_vor_stirn", -1)}

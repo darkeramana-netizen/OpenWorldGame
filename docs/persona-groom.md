@@ -425,3 +425,22 @@ Offen:
 
 Probe: `felder_probe.gd` mit `LICHT`, `HAARFARBE`, `VARIANTE`, `NORMALE_FEST`, `GLANZ_R`, `GLANZ_TT`, `GLANZ_TRT`,
 `HAAR_RAUHEIT`, `STREUUNG`, `KARTEN_FORM=4`.
+
+### Nachtrag: falsch platzierte Haare an der Stirn (Sichtprüfung 4.12.)
+
+Über einer Einbuchtung der Stirnlinie hing ein Streifen Haar auf die Stirn. Darunter lagen graue Striche in der Haut.
+Es waren drei Ursachen:
+
+- **Überhang:** Die Fußpunkte des Haars lagen hinter der Linie. Angehoben (5–15 mm) und zur Seite gestrichen ragte das
+  Haar aber von vorn gesehen über die tiefer liegende Stirnmitte. Beim Wachsen liegt gestrichenes Haar an der Stirn
+  jetzt je mm Höhe 0,7 mm weiter hinter der Linie (`UEBERHANG`). Das lenkt die Richtung, ohne die Haare zu stauchen.
+  Ein nachträgliches Schieben nach dem Längenausgleich staucht sie dagegen bis 18 % und wurde verworfen. Die Karten
+  folgen derselben Regel, denn sie sind breiter als ihre Haare.
+- **Schläfenecke:** Der Stirnbereich, in dem Haar nicht über die Linie fällt, begann erst 15 mm über den Brauen. An
+  den Schläfenecken fielen 194 Haare bis 14 mm über die Linie. Er beginnt jetzt auf Brauenhöhe, darunter liegt die
+  Kotelette. Die Prüfung erfasst jetzt alle Punkte, nicht nur die Spitzen: 3 Haare mehr als 3 mm vor dem Ansatz
+  (höchstens 10).
+- **Flaum:** Die grauen Striche waren die Vorläufer in der Kopfhautmaske, jeweils etwa drei parallele Haare von
+  3–7 mm. Jetzt ist es ein Haar je Vorläufer, 2–4 mm lang und mit halber Deckung.
+
+![K6 Stirnlinie](bilder/groom-2026-12-04/k6_stirnlinie.png)

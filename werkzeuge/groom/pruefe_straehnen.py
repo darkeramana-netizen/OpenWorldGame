@@ -58,6 +58,11 @@ def main():
         m = k.merkmale
         ueber = (f.ansatz(sp) < -0.003) & (sp[:, 2] > 0.04) & (sp[:, 1] > m["brauen_y"] + 0.01)
         pruefe(ueber.mean() < 0.003, f"kein Pony: {100 * ueber.mean():.2f} % der Spitzen mehr als 3 mm vor dem Ansatz auf der Stirn")
+        # auch kein Haar, das unterwegs (an der Schläfenecke) über die Linie auf die Stirn fällt: alle Punkte
+        P = s.punkte[s.art != ART_VORLAEUFER]
+        q, _, _ = s.haut(P.reshape(-1, 3))
+        vor = ((f.ansatz(q) < -0.003) & (q[:, 1] > m["brauen_y"] + 0.005) & (q[:, 2] > 0.0)).reshape(len(P), -1)
+        pruefe(vor.any(1).sum() <= 10, f"Stirn und Schläfenecke frei: {vor.any(1).sum()} Haare mehr als 3 mm vor dem Ansatz")
 
     # Volumen: Höhe der äußeren Haare je Region
     V = b["volumen"]

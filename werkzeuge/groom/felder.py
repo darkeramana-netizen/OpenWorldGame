@@ -337,7 +337,9 @@ class Felder:
         """Gewicht 0 … 1 für Stirn und Geheimratsecken (über den Brauen, vorn); dort fällt gestrichenes Haar nicht
         über die Linie, an Seiten und Nacken dagegen schon (Kotelette, Nacken)."""
         m = self.kopf.merkmale
-        return glatt(m["brauen_y"] + 0.015, m["brauen_y"] + 0.035, p[:, 1]) * glatt(0.0, 0.03, p[:, 2])
+        # ab Brauenhöhe (Oberkante des Ohrs liegt ebenso hoch): darunter beginnt die Kotelette. (K6: ab 15 mm über
+        # den Brauen fiel Haar an der Schläfenecke bis 14 mm über die Linie auf die Stirn.)
+        return glatt(m["brauen_y"] - 0.002, m["brauen_y"] + 0.008, p[:, 1]) * glatt(0.0, 0.03, p[:, 2])
 
     def zur_linie(self, p, n):
         """Einheitsvektor in der Hautebene zum nächsten Punkt der Ansatzlinie."""
