@@ -251,13 +251,19 @@ BART_LAGEN = [
 ]
 
 
-def fuellstraehnen(leit, wurzeln, PH, nor_fl, sperre=None, versatz_max=0.02):
-    """Füllsträhnen zwischen den Leithaaren (nur für die Darstellung): Jede beginnt an ihrer Wurzel (gleichmäßig auf
-    der Kopfhaut verteilt) und folgt dem Leithaar mit der nächsten Wurzel, mit dem Versatz der Wurzeln (in der Fläche),
-    der zur Spitze kleiner wird (Strähnen laufen wie Büschel zusammen); sie bewegt sich mit ihm (keine zusätzliche
-    Physik). sperre: Punkt → True, wenn gesperrt (Gesicht); dort endet sie, ebenso wo sie sich mehr als 1,5 cm von der
-    Haarform entfernt (sonst hingen z. B. am Ohr Strähnen als Koteletten herab). Wurzeln weiter als versatz_max vom
-    nächsten Leithaar bleiben leer.
+FUELL_PUNKTE = 48       # Punkte je Füllsträhne (gemischt aus mehreren Leithaaren)
+
+
+def fuellstraehnen(leit, wurzeln, PH, nor_fl, sperre=None, versatz_max=0.02, buendel=0.6):
+    """Füllsträhnen zwischen den Leithaaren (nur für die Darstellung, 2.5): Jede beginnt an ihrer Wurzel (gleichmäßig
+    auf der Kopfhaut verteilt). Ihr Verlauf ist aus den bis zu drei Leithaaren mit den nächsten Wurzeln gemischt
+    (Gewicht nach dem Abstand der Wurzeln, beide Linien nach ihrer Länge gleich unterteilt), mit dem Versatz der eigenen
+    Wurzel; so laufen benachbarte Strähnen gleich und kreuzen sich nicht (vorher folgte jede einem einzigen Leithaar,
+    Nachbarn mit verschiedenem Leithaar liefen schräg übereinander und bildeten Treppen). Zur Spitze hin läuft sie zum
+    nächsten Leithaar zusammen (buendel: Anteil an der Spitze; Büschel). In der Bewegung folgt sie dem nächsten
+    Leithaar (keine zusätzliche Physik). sperre: Punkt → True, wenn gesperrt (Gesicht); dort endet sie, ebenso wo sie
+    sich mehr als 1,5 cm von der Haarform entfernt (sonst hingen z. B. am Ohr Strähnen als Koteletten herab). Wurzeln
+    weiter als versatz_max vom nächsten Leithaar bleiben leer.
     Gibt (Linien, Leithaar je Linie, Stellen je Linie) zurück, die Leithaare selbst zuerst. Stellen: je Punkt der Linie
     die Stelle auf ihrem Leithaar (0 Wurzel … 1 Spitze, nach Länge); eine gekürzte Füllsträhne endet so nicht bei 1,
     sondern dort, wo sie am Leithaar endet (sonst folgte ihr Ende in der Bewegung der Spitze des Leithaars)."""
@@ -267,20 +273,37 @@ def fuellstraehnen(leit, wurzeln, PH, nor_fl, sperre=None, versatz_max=0.02):
     stellen = [stellen_auf(l_) for l_ in linien]
     if len(leit) == 0 or len(wurzeln) == 0:
         return linien, zu, stellen
-    baum_w = cKDTree(np.array([np.asarray(l_)[0] for l_ in leit]))
-    _, naechst = baum_w.query(wurzeln)
-    for w, h in zip(wurzeln, naechst):
-        l_ = np.asarray(leit[h])
-        if len(l_) < 3:
+    t = np.linspace(0.0, 1.0, FUELL_PUNKTE)
+    # Leithaare nach ihrer Länge gleich unterteilt (zum Mischen)
+    gleich, hoehe = [], []
+    for l_, st in zip(linien, stellen):
+        gl = np.stack([np.interp(t, st, l_[:, a]) for a in range(3)], axis=1)
+        _, jg = baum.query(gl)
+        gleich.append(gl)
+        hoehe.append(np.einsum("ij,ij->i", gl - PH[jg], nor_fl[jg]))      # Höhe über der Haarform
+    baum_w = cKDTree(np.array([l_[0] for l_ in linien]))
+    dd, nn_ = baum_w.query(wurzeln, k=min(3, len(leit)))
+    dd, nn_ = np.atleast_2d(dd), np.atleast_2d(nn_)
+    zufall = np.random.default_rng(len(leit) * 7 + len(wurzeln))
+    for w, d3, h3 in zip(wurzeln, dd, nn_):
+        h = int(h3[0])
+        if len(linien[h]) < 3 or d3[0] > versatz_max:
             continue
-        _, jj = baum.query(l_)
-        nn = nor_fl[jj]
-        o = w - l_[0]
-        if np.linalg.norm(o) > versatz_max:
-            continue
-        ok = o[None, :] - nn * (nn @ o)[:, None]
-        t = np.linspace(0.0, 1.0, len(l_))
-        q = l_ + ok * (1.0 - 0.6 * t)[:, None]
+        nutz = [k for k in range(len(h3)) if d3[k] <= versatz_max * 1.6 and len(linien[h3[k]]) >= 3]
+        g = np.array([1.0 / (d3[k] ** 2 + 1e-6) for k in nutz])
+        g /= g.sum()
+        q = sum(g_ * (gleich[h3[k]] - gleich[h3[k]][0]) for g_, k in zip(g, nutz)) + w
+        # an der Wurzel die eigene Lage, zur Spitze zum nächsten Leithaar (Büschel)
+        b = buendel * zufall.uniform(0.6, 1.2)
+        zu_h = gleich[h] - gleich[h][0] + w
+        ziel = gleich[h] + (w - gleich[h][0]) * (1.0 - b)
+        q = q + (ziel - zu_h) * (t ** 1.5)[:, None]
+        # auf die Höhe der Leithaare über der Haarform zurück (die Mischung liegt sonst innen)
+        abst_f, jj = baum.query(q)
+        n_q = nor_fl[jj]
+        soll = sum(g_ * hoehe[h3[k]] for g_, k in zip(g, nutz))
+        ist = np.einsum("ij,ij->i", q - PH[jj], n_q)
+        q = q + n_q * (soll - ist)[:, None]
         q[0] = w
         abst_f, _ = baum.query(q)
         weg = [k for k in range(2, len(q)) if abst_f[k] > 0.015]
@@ -291,11 +314,11 @@ def fuellstraehnen(leit, wurzeln, PH, nor_fl, sperre=None, versatz_max=0.02):
             if gesperrt:
                 # wie in wachse: an der Sperre zufällig früher enden (keine gerade Kante aus Spitzen)
                 # (bleiben keine drei Punkte vor der Sperre, entfällt die Strähne: sonst läge ein Rest im Gesicht)
-                q = q[:gesperrt[0] - int(np.random.default_rng(len(linien)).integers(1, 9))]
+                q = q[:gesperrt[0] - int(zufall.integers(1, 9))]
         if len(q) >= 3:
             linien.append(q)
-            zu.append(int(h))
-            stellen.append(stellen[h][:len(q)])
+            zu.append(h)
+            stellen.append(t[:len(q)].copy())
     return linien, zu, stellen
 
 
