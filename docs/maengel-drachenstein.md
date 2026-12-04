@@ -505,6 +505,11 @@ Einzelheiten in `docs/technik-weg.md`.
 - Phase 2.6, Haarlicht: Marschner-Näherung (R, TT, TRT) mit Absorption aus der Haarfarbe; Gegenlicht scheint farbig
   durch das Haar. Dazu Selbstverschattung aus einer vorgebackenen Tiefe je Ecke. Offen: Schatten je Lichtrichtung
   (Phase 5).
+- Neues Groom-Haar (ab 4.12.2026, `docs/persona-groom.md`): K1 Referenzmaße der kurzen Männerfrisur
+  (`groom/kurz_natur.json`). K2 Felder auf der Kopfhaut aus den Merkmalen des Kopfes, ohne die MakeHuman-Haube:
+  Haaransatz mit Schläfenspitze und Kotelette, Dichte, Länge, Wuchsrichtung mit Wirbel, Wuchswinkel, Volumen.
+  Prüfung `werkzeuge/groom/pruefe_felder.py` (20 Werte). Unterwegs behoben: kahler Streifen in der hinteren Mitte,
+  Ohr 1 cm zu hoch erkannt. Offen: K3–K7, dann Bart.
 
 ## Nächste Schritte
 

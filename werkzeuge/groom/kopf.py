@@ -8,7 +8,7 @@ Merkmale (Kopf.merkmale), aus der Haut und den Brauen bestimmt:
   brauen_y      Oberkante der Brauen
   stirn_z       vorderster Punkt der Stirn über den Brauen
   scheitel_y    höchster Punkt des Kopfes
-  ohr           Mitte des Ohrs (rechts gespiegelt) und Halbachsen (Höhe, Tiefe) der Ohrmuschel
+  ohr           Mitte der Ohrmuschel (rechts) und ihre Halbachsen (Höhe, Tiefe), aus dem Ohrenziel von MakeHuman
   mitte         Kopfmitte: auf der Höhe der Ohren, mittig zwischen Stirn und Hinterkopf
 """
 import json
@@ -53,9 +53,9 @@ class Kopf:
         self.nor = mb._ecken_normalen(self.V, self.tri, self.mitte_grob)
         self.flaeche = Flaeche(self.V, self.tri)
         self.baum = cKDTree(self.V[self.koerper_ids])
-        self._merkmale(sysa, vv)
+        self._merkmale(mh, sysa, vv)
 
-    def _merkmale(self, sysa: Path, vv):
+    def _merkmale(self, mh: Path, sysa: Path, vv):
         V = self.V[self.koerper_ids]
         pe, _, _, _, _ = mb.passe_proxy(sysa / "eyebrows" / "eyebrow001" / "eyebrow001.mhclo", vv)
         brauen = self.um(pe)
@@ -65,10 +65,15 @@ class Kopf:
         stirn = kopf[(kopf[:, 1] > brauen_y) & (np.abs(kopf[:, 0]) < 0.01)]
         stirn_z = float(stirn[:, 2].max())
         hinten_z = float(kopf[kopf[:, 1] > brauen_y, 2].min())
-        # Ohr: die Ecken, die seitlich deutlich aus dem Schädel ragen (Ohrmuschel), rechts (x < 0)
-        x_max = float(np.abs(kopf[:, 0]).max())
-        ohr = kopf[(kopf[:, 0] < -(x_max - 0.018)) & (kopf[:, 1] < brauen_y + 0.01) & (kopf[:, 1] > brauen_y - 0.09)]
-        ohr_mitte = np.array([-x_max + 0.009, 0.5 * (ohr[:, 1].min() + ohr[:, 1].max()),
+        # Ohrmuschel (rechts): die Ecken, die das Ziel "Ohren abstehend" von MakeHuman bewegt (mehr als 5 % der
+        # größten Verschiebung); es bewegt nur die Muschel, nicht den Ansatz am Schädel. (Ein Schwellwert auf die
+        # Breite des Kopfes erfasst auch den Schädel über dem Ohr und setzt das Ohr 1 cm zu hoch.)
+        zeilen = [z.split() for z in (mh / "targets" / "ears" / "r-ear-flap-incr.target").read_text().splitlines()
+                  if z and z[0].isdigit()]
+        ids = np.array([int(z[0]) for z in zeilen])
+        weg = np.linalg.norm(np.array([[float(x) for x in z[1:4]] for z in zeilen]), axis=1)
+        ohr = self.V[ids[weg > 0.05 * weg.max()]]
+        ohr_mitte = np.array([float(ohr[:, 0].min()) + 0.009, 0.5 * (ohr[:, 1].min() + ohr[:, 1].max()),
                               0.5 * (ohr[:, 2].min() + ohr[:, 2].max())])
         ohr_halb = np.array([0.5 * (ohr[:, 1].max() - ohr[:, 1].min()), 0.5 * (ohr[:, 2].max() - ohr[:, 2].min())])
         self.merkmale = {
@@ -79,12 +84,13 @@ class Kopf:
         }
 
     def kopfhaut_dreiecke(self):
-        """Dreiecke der Haut, auf denen Haar wachsen kann (oberhalb der Ohrläppchen, nicht im Gesicht vor den
-        Ohren unterhalb der Brauen); die genaue Grenze bestimmt das Dichtefeld."""
+        """Grobe Vorauswahl der Hautdreiecke, auf denen Haar wachsen könnte: Kopf oberhalb des Halses ohne Augen,
+        Wangen und Nase. Die genaue Grenze setzt allein das Dichtefeld (felder.py); die Vorauswahl ist bewusst
+        großzügig, damit sie den Haaransatz nirgends beschneidet."""
         m = self.merkmale
         c = self.V[self.tri].mean(1)
-        hoch = c[:, 1] > m["ohr_unten_y"] - 0.035
-        gesicht = (c[:, 2] > m["ohr_mitte"][2] + 0.045) & (c[:, 1] < m["brauen_y"] + 0.01)
+        hoch = c[:, 1] > m["ohr_unten_y"] - 0.04
+        gesicht = (c[:, 2] > m["ohr_mitte"][2] + 0.07) & (c[:, 1] < m["brauen_y"] - 0.005)
         return np.nonzero(hoch & ~gesicht & (c[:, 1] < m["scheitel_y"] + 0.01))[0]
 
     def abtasten(self, dreiecke, je_m2, zufall):
@@ -109,3 +115,14 @@ class Kopf:
         d, j = self.baum.query(p)
         ids = np.asarray(self.koerper_ids)[j]
         return self.V[ids], self.nor[ids], d
+
+    def auf_haut_genau(self, p):
+        """Nächster Punkt auf den Dreiecken der Haut (nicht nur an Ecken) und die geglättete Normale dort."""
+        q, n = [], []
+        for x in np.atleast_2d(p):
+            ecken, w, off = self.flaeche.binde(x)
+            q.append(x - off)
+            nn = np.asarray(w) @ self.nor[list(ecken)]
+            n.append(nn / np.linalg.norm(nn))
+        return np.array(q), np.array(n)
+

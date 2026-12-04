@@ -26,7 +26,8 @@ modelle/figuren/persona/groom/<name>.json     Groom-Beschreibung (Vertrag; Werte
         │     felder.py     Felder auf der Kopfhaut: Dichte, Länge, Richtung, Wuchswinkel (K2)
         │     straehnen.py  Strähnen wachsen aus den Feldern (K3)
         │     karten.py     Büschelkarten aus den Strähnen, gebackene Texturen (K4)
-        │     ausgabe.py    Anhänge im bestehenden Format (PRSA, Fassung 2) und Kopfhautkarten
+        │     ausgabe.py    Anhänge im bestehenden Format (PRSA, Fassung 2) und Karten im UV-Raum der Haut
+        │     felder_bild.py, felder_probe.gd, pruefe_felder.py   Sichtprüfung und Prüfung der Felder (K2)
         │     bauen.py      Aufruf: python3 werkzeuge/groom/bauen.py MH_DATA SYSTEM_ASSETS <name>
         │
         ├── modelle/figuren/persona/groom/        Ergebnisse
@@ -101,3 +102,68 @@ Merkmale des neutralen Grundkörpers, aus Haut und Brauen bestimmt. Die Haarhaub
 
 Kopfhaut zum Abtasten: 2636 Hautdreiecke oberhalb der Ohrläppchen ohne Gesicht. Bei 75 Haaren je cm² ergibt die
 Abtastung 72 300 Wurzeln (1 s). Die genaue Grenze setzt das Dichtefeld (K2).
+
+## K2 Felder auf der Kopfhaut (4.12.2026)
+
+`werkzeuge/groom/felder.py` berechnet alle Felder als Funktionen beliebiger Hautorte, nicht als Werte je Ecke. Nur
+die Beschreibung und die Merkmale des Kopfes gehen ein; Haube, Flussfeld und Haargrenze des alten Bauskripts werden
+nicht benutzt.
+
+**Haaransatz.** Stützpunkte aus den Merkmalen und den Werten der Beschreibung, für links gespiegelt:
+
+- Stirnmitte 6 cm über den Brauen;
+- Geheimratsecke (Rücksprung 0,25 × 4 cm);
+- Schläfenbucht, dann die Schläfenspitze, die um `schlaefen_tiefe` nach vorn vorspringt;
+- Kotelette: Vorderkante fast senkrecht unter der Schläfenspitze, bis zur Ohrmitte, etwa 2 cm breit;
+- 5 mm Rand um die Ohrmuschel;
+- hinter dem Ohr hinab zur Nackenlinie 1 cm unter dem Ohransatz.
+
+Die Linie wird auf der Haut fein abgetastet (0,5 mm) und geglättet (Gauß 2,5 mm). Das Feld ist der Abstand zur
+Linie mit Vorzeichen. Die Haarseite bestimmt ein geschlossenes Vieleck in Azimut und Höhe um die Kopfmitte. Eine
+Funktion θ(φ) reicht nicht, denn die Schläfenspitze springt nach vorn vor, und die Linie wird dort zweimal senkrecht
+gekreuzt.
+
+Die Unregelmäßigkeit stammt aus glattem Rauschen über 1–3 cm, im Mittel 1,5 mm. Die feine Unregelmäßigkeit (einzelne
+Haare vor der Linie) entsteht beim Streuen der Wurzeln in K3. Im Dichtefeld erzeugt sie 5 mm große Flecken statt
+einzelner Haare.
+
+**Dichte.** Sie nimmt über den Verlauf zu: an Stirn und Schläfen 5–12 mm breit, an Kotelette, Ohr und Nacken halb so
+breit, weil der Übergang dort schärfer ist.
+
+**Regionen.** Stirn, Oberkopf, Wirbel, Seiten, über dem Ohr, Hinterkopf und Nacken sind weiche Gewichte. Daraus
+mischen sich Länge, Wuchswinkel und Volumen. Die Länge wechselt innerhalb einer Region langsam (Rauschen über
+4 cm). Im Verlauf am Ansatz sind die Haare bis zu 45 % kürzer.
+
+**Wuchsrichtung.** Tangentiale Einheitsvektoren:
+
+- Am Wirbel strahlen die Haare aus und drehen sich im Uhrzeigersinn, bis zu 75°, nach 5 cm ausklingend. Der
+  Wirbel liegt hinten oben, 1,2 cm rechts der Mitte.
+- Oberkopf: vom Wirbel weg nach vorn.
+- Stirn: nach vorn und leicht zur linken Seite der Figur.
+- Seiten: nach unten-hinten.
+- Hinterkopf: nach unten; Nacken: nach unten und leicht zur Mitte.
+- Dazu 8° glatte Streuung.
+
+**Wuchswinkel.** Zwischen 10° (Nacken) und 30° (Stirn).
+
+![K2 Felder](bilder/groom-2026-12-04/k2_felder.png)
+
+Erzeugen und ansehen:
+`python3 werkzeuge/groom/felder_bild.py MH_DATA SYSTEM_ASSETS kurz_natur <ziel>`, dann
+`FELD=dichte|regionen|laenge NADELN=1 godot --path . --script res://werkzeuge/groom/felder_probe.gd -- <ziel> <bilder>`.
+
+Prüfung: `python3 werkzeuge/groom/pruefe_felder.py MH_DATA SYSTEM_ASSETS`. Sie prüft 20 Werte: behaarte Fläche
+584 cm², Stirnansatz 5,6 cm über den Brauen, Haar ab 2,8 mm über der Muschel, Kotelette bis zur Ohrmitte,
+Nackenlinie 12 mm unter dem Ohransatz, Seitengleichheit, Drehsinn und Ort des Wirbels, Längen je Region,
+Richtungen und Winkel.
+
+Fehler, die dabei gefunden und behoben wurden:
+
+| Befund | Ursache | Behebung |
+|---|---|---|
+| Kahler Strich in der hinteren Mitte | Die Ecken der UV-Naht liegen genau bei x = 0, also φ = ±180°, und damit auf der senkrechten Kante des Vielecks; die Gerade-ungerade-Regel zählte sie als außen. | Vieleck über ±180° hinaus bis ±190° fortgesetzt; Prüfung „volle Dichte in der hinteren Mitte“ |
+| Haarlinie 1,5 cm über dem Ohr | Die Ohrmuschel wurde über die Kopfbreite erkannt (alles 1,8 cm innerhalb der breitesten Stelle); das erfasste den Schädel über dem Ohr, die Muschel lag 1 cm zu hoch. | Muschel aus dem MakeHuman-Ziel „Ohren abstehend“ (bewegt nur die Muschel); Prüfung der Ohrhöhe |
+| Harte Dreieckskanten am Haaransatz | Die Vorauswahl der Kopfhautdreiecke schnitt Schläfe und Kotelette ab. | Vorauswahl großzügig; die Grenze setzt allein das Dichtefeld (`Felder.dreiecke`, 2 cm Rand) |
+| Gezackte Linie mit Flecken | Unregelmäßigkeit bis 6 mm, fein (6 mm Wellenlänge) | im Mittel 1,5 mm über 1–3 cm; Feines kommt in K3 aus den Einzelhaaren |
+| Lichter Strich an der UV-Naht | Inseln ohne Rand in der Karte | Ränder 64 Pixel mit dem nächsten Wert gefüllt (`ausgabe.raender_fuellen`, auch für K5) |
+
