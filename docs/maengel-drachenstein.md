@@ -502,6 +502,9 @@ Einzelheiten in `docs/technik-weg.md`.
   stand bei geneigtem Kopf eine graue Fläche vom Hals ab, und der Bart unter dem Kinn steckte im Hals. Ursache: Kopfhaut
   und Bart hingen starr am Kopfknochen, die Haut am Hals aber anteilig am Halsknochen. Jetzt tragen sie die
   Gewichte der Haut. Offen: Schnurrbart etwas blockig, harte Oberkante an der Wange.
+- Phase 2.6, Haarlicht: Marschner-Näherung (R, TT, TRT) mit Absorption aus der Haarfarbe; Gegenlicht scheint farbig
+  durch das Haar. Dazu Selbstverschattung aus einer vorgebackenen Tiefe je Ecke. Offen: Schatten je Lichtrichtung
+  (Phase 5).
 
 ## Nächste Schritte
 

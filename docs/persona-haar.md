@@ -181,7 +181,7 @@ Jede Phase endet mit grünen Tests und Vergleichsbildern. Bilder entstehen mit d
 | 2.3 | **Erledigt 3.12. (ohne Gestaltungswert)**: **Haaransatz**: Dichtemaske je Frisur auf der Kopfhaut, 1–1,5 cm Verlauf an der Haargrenze, feine kurze Flaumkarten, Kopfhaut-Tönung im Hautshader statt sichtbarer Hülle; Haaransatz als Gestaltungswert | Nahbilder Stirn und Schläfe; keine Kante zwischen Haut und Haar |
 | 2.4 | **Erledigt 3.12.**: **Atlas neu**: mehr Kartenarten (feine Strähnen, Büschel verschiedener Breite, Abstehhaare, wellig, lockig), Tiefe und Verschattung je Haar, Farbe je Haar leicht verschieden | Atlasbild, Nahbild |
 | 2.5 | **Erledigt 4.12. (Bart in 2.5b)**: **Groom**: Clumping, Richtungsrauschen, Abstehhaare an der Silhouette, Füllsträhnen zwischen 2–3 Leithaaren gemischt | Silhouette von vorn, seitlich und hinten |
-| 2.6 | **Licht**: Marschner-Näherung (R, TT, TRT) statt Kajiya-Kay, Gegenlicht-Durchscheinen, Selbstverschattung je Ecke (Tiefe im Volumen, vorgebacken), Farbe aus Eu-/Phäomelanin (Gestaltung bleibt RGB und wird umgerechnet) | Sonne, Gegenlicht, bedeckt, Nacht mit Fackel; schwarz, braun, blond, rot, grau |
+| 2.6 | **Erledigt 4.12.**: **Licht**: Marschner-Näherung (R, TT, TRT) statt Kajiya-Kay, Gegenlicht-Durchscheinen, Selbstverschattung je Ecke (Tiefe im Volumen, vorgebacken), Farbe aus Eu-/Phäomelanin (Gestaltung bleibt RGB und wird umgerechnet) | Sonne, Gegenlicht, bedeckt, Nacht mit Fackel; schwarz, braun, blond, rot, grau |
 | 2.7 | **Frisurtypen**: wellig, lockig, Zopf (drei verflochtene Stränge entlang einer Leitkurve), Pferdeschwanz und Dutt mit Haarband, Scheitel wählbar | Je Typ ein Bildsatz |
 
 ### Phase 3 – Physik
@@ -345,6 +345,33 @@ Bild: `docs/bilder/haar-2026-12-03/bart.png` (vorher und nachher, vorn und seitl
   (größte Abweichung 0,00; 177 Ecken hängen anteilig am Hals). Mit den alten Daten betrug die Abweichung 0,86, und
   keine Ecke hing am Hals.
 - **Offen**: Der Schnurrbart wirkt noch etwas blockig. Die Oberkante des Barts an der Wange ist recht hart.
+
+### 2.6 Licht (4.12.2026)
+
+Bilder: `docs/bilder/haar-2026-12-03/licht.png` (je Zeile vorher und nachher: Sonne, Gegenlicht, bedeckt, Fackel bei
+Nacht, dann schwarz/blond/rot in der Sonne und blond/grau/rot im Gegenlicht) und `licht_nah.png` (Mann nah: Sonne
+oben, Gegenlicht unten).
+
+- **Marschner-Näherung nach Karis** (2016) statt zweier Kajiya-Kay-Bänder (`haar_karten_kern.gdshaderinc`):
+  - **R**, Spiegelung an der Oberfläche: weiß, zur Spitze verschoben.
+  - **TT**, durch das Haar hindurch: Gegenlicht, in der Haarfarbe.
+  - **TRT**, innen gespiegelt: getönt, breiter, zur Wurzel verschoben.
+  - Längs der Faser liegt je eine Gauß-Keule mit der Schuppenneigung (0,06 rad, je Haar 75–125 %) und der Rauheit.
+    Um die Faser herum gelten Karis' Verteilungen mit Fresnel (Brechzahl 1,55).
+- **Farbe**: Die Absorption im Haar kommt aus der Haarfarbe der Gestaltung (RGB, je Haar leicht verschieden), als
+  Durchlass `Farbe ^ Weg` für TT und TRT. Ein eigener Wert für Eu- und Phäomelanin ist nicht nötig, solange die
+  Gestaltung RGB bleibt: Dunkles Haar lässt kaum Licht durch, blondes und graues leuchtet im Gegenlicht.
+- **Selbstverschattung**: Je Ecke ist vorgebacken, wie viel Haar nach außen vor ihr liegt (`tiefe_im_volumen`:
+  Haarecken in 8 Schritten zu 4 mm vom Kopf weg gezählt). Der Wert steht in `CUSTOM0.w − 1`; w ≥ 1 bleibt die
+  Gültigkeitsmarke. Licht, das tief ins Haar muss, wird geschluckt und in der Haarfarbe getönt; von hinten ist der
+  Weg doppelt so lang. Anteile: 20–27 % der Ecken außen, 28–47 % tief (Afro 65 %).
+  - Ein erster Versuch mit einer Hülle über Kugelrichtungen versagte bei langem Haar: 96 % der Ecken galten als
+    tief, denn der Abstand vom Kopf springt dort zwischen Nachbarrichtungen.
+- **Streulicht**: weich umlaufend, zu einem Drittel nach Kajiya gemischt (quer zur Faser heller).
+- **Test** (`test_persona`): Bei long01 liegen mehr als 10 % der Ecken außen und mehr als 5 % tief, alle haben gültige
+  Marken, der Bart hat keine Tiefe. Mit der verworfenen Hülle schlug der Test fehl.
+- **Offen**: Die Selbstverschattung kennt nur die Richtung vom Kopf weg, nicht die des Lichts; eine Tiefenkarte je
+  Licht (Deep Opacity Map) gehört zu Phase 5. Der Bart nutzt dasselbe Licht ohne Tiefe.
 
 ## 6. Abnahme
 
