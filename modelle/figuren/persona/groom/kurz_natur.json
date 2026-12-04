@@ -1,0 +1,52 @@
+{
+  "_beschreibung": "Groom-Beschreibung (PERSONA Haar, K1): kurze, natürliche Männerfrisur. Vertrag zwischen der Entwicklung (werkzeuge/groom, Python) und der späteren Laufzeit (custodum-engine, persona/groom, C++). Längen in Metern, Winkel in Grad, Dichten je cm². Orte am Kopf über Merkmale des Grundkörpers (docs/persona-groom.md, K1).",
+  "fassung": 1,
+  "name": "kurz_natur",
+  "haar": {
+    "dichte_je_cm2": 200,
+    "dargestellt_je_cm2": 75,
+    "durchmesser": 0.00007,
+    "follikel_haare": [0.55, 0.32, 0.11, 0.02],
+    "krause": 0.04,
+    "welle_laenge": 0.06
+  },
+  "laengen": {
+    "oberkopf": [0.040, 0.050],
+    "stirn": [0.040, 0.048],
+    "wirbel": [0.035, 0.045],
+    "seiten": [0.020, 0.030],
+    "ueber_ohr": [0.015, 0.022],
+    "nacken": [0.010, 0.020],
+    "streuung": 0.12
+  },
+  "haaransatz": {
+    "stirn_hoehe_ueber_brauen": 0.060,
+    "geheimratsecken": 0.25,
+    "schlaefen_tiefe": 0.012,
+    "koteletten_bis": "ohr_mitte",
+    "nacken_hoehe_unter_ohr": 0.010,
+    "verlauf": [0.005, 0.012],
+    "einzelhaare_im_verlauf": 0.85,
+    "unregelmaessig": 0.003
+  },
+  "richtung": {
+    "wirbel": {"ort": "hinterkopf_oben", "versatz_rechts": 0.012, "drehsinn": "uhrzeiger"},
+    "stirn": "vorn_leicht_zur_seite",
+    "seiten": "unten_hinten",
+    "nacken": "unten",
+    "wuchswinkel": {"stirn": 30, "oberkopf": 20, "wirbel": 15, "seiten": 12, "nacken": 10},
+    "streuung": 8
+  },
+  "volumen": {
+    "abstand_oberkopf": [0.015, 0.030],
+    "abstand_seiten": [0.008, 0.015],
+    "abstand_nacken": [0.0, 0.010],
+    "steifigkeit": 0.65
+  },
+  "bueschel": {
+    "breite": [0.003, 0.007],
+    "zug_zur_spitze": 0.55,
+    "zug_streuung": 0.35,
+    "abstehende_anteil": 0.02
+  }
+}
