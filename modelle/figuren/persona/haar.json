@@ -172,12 +172,12 @@
  "bartkarten/voll": {
   "bart": "voll",
   "leithaare": 3051,
-  "karten": 6683
+  "karten": 6723
  },
  "bartkarten/kurz": {
   "bart": "kurz",
   "leithaare": 2407,
-  "karten": 5258
+  "karten": 5267
  },
  "bartschatten/haut": {
   "schatten": true

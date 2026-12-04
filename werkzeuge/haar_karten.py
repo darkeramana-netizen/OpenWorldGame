@@ -260,10 +260,15 @@ def haargrenze(PH, Vk, tri_k, kopf_mitte, sperre, saat, band=0.012, tri_h=None, 
 
 # Bart: schmalere Karten, dicht an der Haut
 BART_LAGEN = [
-    (0.0008, (0.0028, 0.0045), (0, 1, 2), 1.0, 0.25, 0.0),
+    (0.0008, (0.0022, 0.0036), (0, 1, 2), 1.0, 0.25, 0.0),
     (0.0020, (0.0022, 0.0035), (3, 4, 5), 1.0, 0.4, 0.0),
     (0.0032, (0.002, 0.0035), (6, 7), 0.2, 0.35, 0.001),    # wenige lose Haare (viele zerfallen in Pünktchen)
 ]
+
+
+# Bart: Streuung der Wuchsrichtung je Haar und Krümmung je Schritt (Bogenmaß)
+BART_STREUUNG = 0.35
+BART_KRUEMMUNG = 0.12
 
 
 def fuellstraehnen(leit, wurzeln, PH, nor_fl, sperre=None, versatz_max=0.02, buendel=0.6):
@@ -429,7 +434,7 @@ HUB = (0.0, 0.003, 0.005)
 
 def karten_einer_frisur(PH, tri_h, leit, nor_fl, zufall, lagen=None, vorlauf=0.012, spitze=0.35, woelbung=0.0,
                         hub=(0.0, 0.0, 0.0), zuordnung=None, breite_faktor=1.0, stellen=None, dichte=None,
-                        reihe_kurz=1, mindest=0.003):
+                        reihe_kurz=1, mindest=0.003, wurzel=0.0):
     """Karten entlang der Leithaare: Ecken, Normalen, UV, Dreiecke, je Ecke (Leithaar, Stelle 0–1).
     spitze: um diesen Anteil wird die Karte zur Spitze schmaler (Bart stärker: kurze Karten wirken sonst eckig).
     woelbung: Querschnitt gewölbt (Mitte um diesen Anteil der Breite angehoben, drei Ecken je Glied) wie ein Büschel;
@@ -440,6 +445,8 @@ def karten_einer_frisur(PH, tri_h, leit, nor_fl, zufall, lagen=None, vorlauf=0.0
     Karten mit Wurzeln vor der Haargrenze sind schmaler, haben keinen Vorlauf und laufen an der Wurzel weich ein.
     reihe_kurz: Atlasreihe für Karten unter 7 cm (1 kurz, 2 kraus für den Bart).
     mindest: kürzere Linien bekommen keine Karte.
+    wurzel: um diesen Anteil ist die Karte an der Wurzel schmaler (weitet sich bis 30 % der Länge; Bart: sonst beginnt
+    jede Karte mit einer geraden, stumpfen Kante wie ein Streichholz).
     Die Zahl der Karten steht danach in karten_einer_frisur.zahl."""
     karten_einer_frisur.zahl = 0
     from scipy.spatial import cKDTree
@@ -509,7 +516,7 @@ def karten_einer_frisur(PH, tri_h, leit, nor_fl, zufall, lagen=None, vorlauf=0.0
                 # leicht um die Wuchsrichtung gedreht (Lagen nicht alle flach), außen zur Spitze abstehend
                 quer_d = quer * np.cos(winkel) + n * np.sin(winkel)
                 p = mitte[k] + n * (abst + absteh_k * t * t + heben * min(1.0, t * 3.0))
-                halb = breite * 0.5 * (1.0 - spitze * t)
+                halb = breite * 0.5 * (1.0 - spitze * t) * (1.0 - wurzel * (1.0 - min(1.0, t / 0.3)))
                 for sgn, u in spalten_u:
                     P.append(p + quer_d * halb * sgn + n * (breite * woelbung * (1 - sgn * sgn)))
                     N.append(n)
@@ -551,6 +558,10 @@ def main():
     _, vt_all, _ = mb.lies_obj(mh / "3dobjs" / "base.obj")
     tri_body = np.array(mb.dreiecke([e for e, _ in koerper_fl]))
     nor_body = mb._ecken_normalen(V, tri_body, kopf_mitte)
+    # Schichten auf der Haut (Kopfhaut, Bart, Bartschatten) nur an die Haut binden: an die nächste Fläche einschließlich
+    # der Haar-Hilfshülle gebunden, hingen Ecken am Nacken an der Hülle, die sich anders verformt (Fläche frei in der
+    # Luft hinter dem Hals)
+    flaeche_haut = Flaeche(V, tri_body)
     baum_kopf = cKDTree(V[kopf_ids])
     nor_kopf = mb._ecken_normalen(V[kopf_ids], tri_k, kopf_mitte)
     stuecke, info = [], {}
@@ -693,7 +704,7 @@ def main():
             P_k = V[quelle_k] + nor_body[quelle_k] * 0.0003
             schl_k = f"kopfhaut/{d.name}"
             stuecke.append((schl_k, P_k, nor_body[quelle_k], np.array(uv_k), np.array(tri_kh, dtype=np.int64),
-                            [flaeche.binde(p) for p in P_k],
+                            [flaeche_haut.binde(p) for p in P_k],
                             [("farbe", 1.0, 1.0, 1.0, ton_k.get(int(e), 0.0)) for e in quelle_k]))
             info[schl_k] = {"frisur": d.name, "kopfhaut": True}
     # Bart: Bartmaske der Haut (werkzeuge/mensch_bauen.py, bearbeite_haut) je Körperecke
@@ -735,18 +746,24 @@ def main():
             kinn = np.clip((r[2] - kopf_mitte[2] - 0.03) / 0.06, 0, 1) * np.clip((hoch - r[1]) / 0.06, 0, 1)
             # zum Rand der Bartfläche kürzer (weicher Übergang zur Haut statt harter Kante)
             L = zufall.uniform(l0, l1) * (1.0 + 0.8 * kinn) * (0.3 + 0.7 * m_) * (0.5 if n[1] < -0.4 else 1.0)
-            d = np.array([0.0, -1.0, 0.3])
+            d = np.array([0.0, -1.0, 0.15])
             # Schnurrbart (über dem Mund, vorn): kurz und zur Seite nach außen, nicht über die Lippen
             if r[1] > mund_y and r[2] > kopf_mitte[2] + 0.04:
                 L *= 0.85
-                d = np.array([np.sign(r[0] - kopf_mitte[0] + 1e-6) * 0.35, -0.9, 0.25])
+                d = np.array([np.sign(r[0] - kopf_mitte[0] + 1e-6) * 0.35, -0.9, 0.15])
+            # jedes Barthaar wächst etwas anders und krümmt sich (Bart ist nicht gekämmt): Richtung um die Normale
+            # gedreht, je Schritt weiter gekrümmt
+            winkel0 = zufall.gauss(0.0, BART_STREUUNG)
+            kruemmung = zufall.uniform(-BART_KRUEMMUNG, BART_KRUEMMUNG)
             linie = [r]
             p = r.copy()
-            for _ in range(6):
+            for schritt_b in range(6):
                 _, j = baum_k.query(p)
                 nn = nor_body[ids_k[j]]
                 dd = d - nn * np.dot(d, nn)
                 dd /= (np.linalg.norm(dd) + 1e-9)
+                w_ = winkel0 + kruemmung * schritt_b
+                dd = dd * np.cos(w_) + np.cross(nn, dd) * np.sin(w_)
                 p = p + dd * (L / 6)
                 _, j = baum_k.query(p)
                 q = V[ids_k[j]]
@@ -755,8 +772,8 @@ def main():
                 linie.append(p.copy())
             leit_b.append(np.array(linie))
         P, N, UV, T, LH = karten_einer_frisur(V[koerper_ids], None, leit_b, nor_body[koerper_ids], zufall, BART_LAGEN, 0.003, 0.7,
-                                              reihe_kurz=2)
-        bindung = [flaeche.binde(p) for p in P]
+                                              reihe_kurz=2, wurzel=0.5)
+        bindung = [flaeche_haut.binde(p) for p in P]
         schl = f"bartkarten/{art}"
         stuecke.append((schl, P, N, UV, T, bindung, LH))
         info[schl] = {"bart": art, "leithaare": len(leit_b), "karten": karten_einer_frisur.zahl}
@@ -824,7 +841,7 @@ def main():
         r = min(1.0, rand_abst.get(e, 9) / 3.0)
         return a * r * r * (3 - 2 * r)
     stuecke.append(("bartschatten/haut", P_s, nor_body[quelle_s], np.array(uv_s), np.array(tri_s, dtype=np.int64),
-                    [flaeche.binde(p) for p in P_s],
+                    [flaeche_haut.binde(p) for p in P_s],
                     [("farbe", 1.0, 1.0, 1.0, schatten_alpha(e)) for e in quelle_s]))
     info["bartschatten/haut"] = {"schatten": True}
     with open(ZIEL / "haar.bin", "wb") as f:
