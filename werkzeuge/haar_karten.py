@@ -251,9 +251,6 @@ BART_LAGEN = [
 ]
 
 
-FUELL_PUNKTE = 48       # Punkte je Füllsträhne (gemischt aus mehreren Leithaaren)
-
-
 def fuellstraehnen(leit, wurzeln, PH, nor_fl, sperre=None, versatz_max=0.02, buendel=0.6):
     """Füllsträhnen zwischen den Leithaaren (nur für die Darstellung, 2.5): Jede beginnt an ihrer Wurzel (gleichmäßig
     auf der Kopfhaut verteilt). Ihr Verlauf ist aus den bis zu drei Leithaaren mit den nächsten Wurzeln gemischt
@@ -273,14 +270,14 @@ def fuellstraehnen(leit, wurzeln, PH, nor_fl, sperre=None, versatz_max=0.02, bue
     stellen = [stellen_auf(l_) for l_ in linien]
     if len(leit) == 0 or len(wurzeln) == 0:
         return linien, zu, stellen
-    t = np.linspace(0.0, 1.0, FUELL_PUNKTE)
-    # Leithaare nach ihrer Länge gleich unterteilt (zum Mischen)
-    gleich, hoehe = [], []
-    for l_, st in zip(linien, stellen):
-        gl = np.stack([np.interp(t, st, l_[:, a]) for a in range(3)], axis=1)
+    def gleich(k, t):
+        """Teil von Leithaar k auf der Haarform (ab Punkt 1; Punkt 0 ist die Wurzel, bei langen Frisuren bis 4 cm
+        darunter) nach seiner Länge an den Stellen t, und seine Höhe über der Haarform dort."""
+        auf = linien[k][1:]
+        gl = np.stack([np.interp(t, stellen_auf(auf), auf[:, a]) for a in range(3)], axis=1)
         _, jg = baum.query(gl)
-        gleich.append(gl)
-        hoehe.append(np.einsum("ij,ij->i", gl - PH[jg], nor_fl[jg]))      # Höhe über der Haarform
+        return gl, np.einsum("ij,ij->i", gl - PH[jg], nor_fl[jg])
+
     baum_w = cKDTree(np.array([l_[0] for l_ in linien]))
     dd, nn_ = baum_w.query(wurzeln, k=min(3, len(leit)))
     dd, nn_ = np.atleast_2d(dd), np.atleast_2d(nn_)
@@ -292,19 +289,23 @@ def fuellstraehnen(leit, wurzeln, PH, nor_fl, sperre=None, versatz_max=0.02, bue
         nutz = [k for k in range(len(h3)) if d3[k] <= versatz_max * 1.6 and len(linien[h3[k]]) >= 3]
         g = np.array([1.0 / (d3[k] ** 2 + 1e-6) for k in nutz])
         g /= g.sum()
-        q = sum(g_ * (gleich[h3[k]] - gleich[h3[k]][0]) for g_, k in zip(g, nutz)) + w
-        # an der Wurzel die eigene Lage, zur Spitze zum nächsten Leithaar (Büschel)
+        # so fein unterteilt wie das nächste Leithaar (etwa 3 mm; das Kürzen an der Sperre zählt in Punkten); gemischt
+        # wird der Teil auf der Haarform, mit dem Versatz der eigenen Wurzel gegen die gemischten Wurzeln
+        t = np.linspace(0.0, 1.0, len(linien[h]) - 1)
+        gl = [gleich(int(h3[k]), t) for k in nutz]
+        wurzel_mix = sum(g_ * linien[int(h3[k])][0] for g_, k in zip(g, nutz))
+        q = sum(g_ * l_ for g_, (l_, _) in zip(g, gl)) + (w - wurzel_mix)
+        # zur Spitze zum nächsten Leithaar (Büschel)
         b = buendel * zufall.uniform(0.6, 1.2)
-        zu_h = gleich[h] - gleich[h][0] + w
-        ziel = gleich[h] + (w - gleich[h][0]) * (1.0 - b)
-        q = q + (ziel - zu_h) * (t ** 1.5)[:, None]
+        q = q + (gl[0][0] - q) * b * (t ** 1.5)[:, None]          # gl[0]: das nächste Leithaar (h)
         # auf die Höhe der Leithaare über der Haarform zurück (die Mischung liegt sonst innen)
-        abst_f, jj = baum.query(q)
+        _, jj = baum.query(q)
         n_q = nor_fl[jj]
-        soll = sum(g_ * hoehe[h3[k]] for g_, k in zip(g, nutz))
+        soll = sum(g_ * hoehe_ for g_, (_, hoehe_) in zip(g, gl))
         ist = np.einsum("ij,ij->i", q - PH[jj], n_q)
         q = q + n_q * (soll - ist)[:, None]
-        q[0] = w
+        q = np.vstack([w[None, :], q])
+        st_h = np.concatenate([[0.0], np.interp(t, stellen_auf(linien[h][1:]), stellen[h][1:])])
         abst_f, _ = baum.query(q)
         weg = [k for k in range(2, len(q)) if abst_f[k] > 0.015]
         if weg:
@@ -318,7 +319,7 @@ def fuellstraehnen(leit, wurzeln, PH, nor_fl, sperre=None, versatz_max=0.02, bue
         if len(q) >= 3:
             linien.append(q)
             zu.append(h)
-            stellen.append(t[:len(q)].copy())
+            stellen.append(st_h[:len(q)].copy())
     return linien, zu, stellen
 
 
