@@ -498,6 +498,10 @@ Einzelheiten in `docs/technik-weg.md`.
   Füllsträhnen sind aus bis zu drei Leithaaren gemischt (weniger Treppen). Die dunklen Reststücke am Pony und auf dem
   Ohr sind weg. Dazu kommen Richtungsrauschen und einzelne abstehende Strähnen. Offen: Bart, einzelne breite
   Ponykarten.
+- Bart (nach 2.5): Bartkarten an der Wurzel schmal, Wuchsrichtung gestreut und gekrümmt. Behoben: Hinter dem Kiefer
+  stand bei geneigtem Kopf eine graue Fläche vom Hals ab, und der Bart unter dem Kinn steckte im Hals. Ursache: Kopfhaut
+  und Bart hingen starr am Kopfknochen, die Haut am Hals aber anteilig am Halsknochen. Jetzt tragen sie die
+  Gewichte der Haut. Offen: Schnurrbart etwas blockig, harte Oberkante an der Wange.
 
 ## Nächste Schritte
 

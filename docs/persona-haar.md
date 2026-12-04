@@ -180,7 +180,7 @@ Jede Phase endet mit grünen Tests und Vergleichsbildern. Bilder entstehen mit d
 | 2.2 | **Erledigt 3.12.**: **Alpha-Vergleich A/B/C** (siehe 3.), dann das gewählte Verfahren einbauen | Bildvergleich, GPU-Zeit je Kopf (Ziel < 0,5 ms bei 1080p nah) |
 | 2.3 | **Erledigt 3.12. (ohne Gestaltungswert)**: **Haaransatz**: Dichtemaske je Frisur auf der Kopfhaut, 1–1,5 cm Verlauf an der Haargrenze, feine kurze Flaumkarten, Kopfhaut-Tönung im Hautshader statt sichtbarer Hülle; Haaransatz als Gestaltungswert | Nahbilder Stirn und Schläfe; keine Kante zwischen Haut und Haar |
 | 2.4 | **Erledigt 3.12.**: **Atlas neu**: mehr Kartenarten (feine Strähnen, Büschel verschiedener Breite, Abstehhaare, wellig, lockig), Tiefe und Verschattung je Haar, Farbe je Haar leicht verschieden | Atlasbild, Nahbild |
-| 2.5 | **Erledigt 4.12. (ohne Bart)**: **Groom**: Clumping, Richtungsrauschen, Abstehhaare an der Silhouette, Füllsträhnen zwischen 2–3 Leithaaren gemischt | Silhouette von vorn, seitlich und hinten |
+| 2.5 | **Erledigt 4.12. (Bart in 2.5b)**: **Groom**: Clumping, Richtungsrauschen, Abstehhaare an der Silhouette, Füllsträhnen zwischen 2–3 Leithaaren gemischt | Silhouette von vorn, seitlich und hinten |
 | 2.6 | **Licht**: Marschner-Näherung (R, TT, TRT) statt Kajiya-Kay, Gegenlicht-Durchscheinen, Selbstverschattung je Ecke (Tiefe im Volumen, vorgebacken), Farbe aus Eu-/Phäomelanin (Gestaltung bleibt RGB und wird umgerechnet) | Sonne, Gegenlicht, bedeckt, Nacht mit Fackel; schwarz, braun, blond, rot, grau |
 | 2.7 | **Frisurtypen**: wellig, lockig, Zopf (drei verflochtene Stränge entlang einer Leitkurve), Pferdeschwanz und Dutt mit Haarband, Scheitel wählbar | Je Typ ein Bildsatz |
 
@@ -317,10 +317,34 @@ und `groom_seite_hinten.png` (Seite des Mannes, langes Haar von hinten).
   muss eine Karte liegen, und zwar über der Haarform, nicht darunter. Mit den Daten vor 2.5 waren 32 von 14 004
   Stellen frei, jetzt 0.
 - **Offen**:
-  - **Bart**: kurze, steife Karten, über der Lippe blockig (eigener Schritt).
+  - **Bart**: kurze, steife Karten, über der Lippe blockig (eigener Schritt, siehe 2.5b).
   - **Pony**: einzelne breite Karten an der Stirnkante.
   - **Physik**: Die gemischten Füllsträhnen bewegen sich mit dem nächsten Leithaar. Die Mischung auch in der
     Bewegung (zweites Leithaar je Ecke) gehört zu Phase 3.
+
+### 2.5b Bart (4.12.2026)
+
+Bild: `docs/bilder/haar-2026-12-03/bart.png` (vorher und nachher, vorn und seitlich).
+
+- **Wurzel schmal**: Die Bartkarten sind an der Wurzel halb so breit und werden in den ersten 30 % ihrer Länge
+  voll breit. Vorher endeten sie oben stumpf wie Streichhölzer.
+- **Wuchsrichtung**: Jedes Barthaar weicht um die Hautnormale ab (Streuung 0,35 rad) und krümmt sich je Schritt um
+  bis zu 0,12 rad. Ein Bart ist nicht gekämmt. Der Schnurrbart wächst flacher (z 0,15).
+- **Lagen**: Die inneren Bartlagen sind schmaler (2,2 bzw. 3,6 mm) und nutzen die krause Reihe des Atlas mit
+  verjüngter Wurzel.
+- **An die Haut gebunden**: Kopfhaut, Bartschatten und Bartkarten hängen nur noch an den Dreiecken der Haut, nicht
+  an den Hilfsflächen der Haarform.
+- **Knochengewichte der Haut**: Alle Haarstücke hingen bisher starr am Kopfknochen. Die Haut am Hals und hinter dem
+  Kiefer hängt aber anteilig am Halsknochen. Bei geneigtem Kopf stand die Kopfhaut deshalb hinter dem Kiefer als
+  graue Fläche vom Hals ab. Der Bart unter dem Kinn steckte im Hals oder hing in der Luft. Jetzt bekommen die
+  hautnahen Stücke (Kopfhaut, Bartschatten, Bartkarten) die Gewichte der Haut unter ihnen: die drei Ecken des
+  Bindungsdreiecks, baryzentrisch gemischt, aus derselben Quelle wie der Körper (`default_weights.mhw`, auf die
+  Quaternius-Knochen gelegt). Haar und Haarform bleiben starr am Kopf. Die Engine brauchte keine Änderung, denn das
+  Dateiformat hat schon eine Knochentabelle je Stück.
+- **Test** (`test_persona`): Der Kopfanteil der Gewichte jeder Kopfhaut-Ecke stimmt mit der Haut unter ihr überein
+  (größte Abweichung 0,00; 177 Ecken hängen anteilig am Hals). Mit den alten Daten betrug die Abweichung 0,86, und
+  keine Ecke hing am Hals.
+- **Offen**: Der Schnurrbart wirkt noch etwas blockig. Die Oberkante des Barts an der Wange ist recht hart.
 
 ## 6. Abnahme
 

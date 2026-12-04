@@ -195,6 +195,52 @@ func _pruefe_haaransatz() -> void:
 			voll += 1 if d[i + 2] > 0.95 else 0
 	pruefe(haut != null and haut.visible and aus > 50 and voll > aus,
 		"Haarform läuft am Haaransatz aus (%d Ecken aus, %d voll), Kopfhaut darunter" % [aus, voll])
+	# Die Kopfhaut folgt der Haut auch, wenn sich der Hals biegt: dieselben Knochengewichte wie die Haut unter ihr
+	# (vorher starr am Kopf, sie stand hinter dem Kiefer als Fläche vom Hals ab)
+	var kopf_kn := sk.find_bone("Head")
+	var koerper := sk.get_node_or_null("Koerper") as MeshInstance3D
+	var abw := 1.0
+	var am_hals := 0
+	if haut != null and koerper != null:
+		var ka := (koerper.mesh as ArrayMesh).surface_get_arrays(0)
+		var ha := (haut.mesh as ArrayMesh).surface_get_arrays(0)
+		var kv: PackedVector3Array = ka[Mesh.ARRAY_VERTEX]
+		var kopfanteil := func(arr: Array, i: int) -> float:
+			var b: PackedInt32Array = arr[Mesh.ARRAY_BONES]
+			var w: PackedFloat32Array = arr[Mesh.ARRAY_WEIGHTS]
+			var a := 0.0
+			for j in 4:
+				a += w[i * 4 + j] if b[i * 4 + j] == kopf_kn else 0.0
+			return a
+		var raster := {}
+		for i in kv.size():
+			var z := Vector3i((kv[i] / 0.01).floor())
+			if not raster.has(z):
+				raster[z] = []
+			raster[z].append(i)
+		abw = 0.0
+		var hv: PackedVector3Array = ha[Mesh.ARRAY_VERTEX]
+		for i in hv.size():
+			var z := Vector3i((hv[i] / 0.01).floor())
+			var best := 1e9
+			var bi := -1
+			for dx in range(-1, 2):
+				for dy in range(-1, 2):
+					for dz in range(-1, 2):
+						for q: int in raster.get(z + Vector3i(dx, dy, dz), []):
+							var d := kv[q].distance_squared_to(hv[i])
+							if d < best:
+								best = d
+								bi = q
+			if bi < 0:
+				abw = 1.0
+				continue
+			var a: float = kopfanteil.call(ha, i)
+			am_hals += 1 if a < 0.9 else 0
+			# die Ecke liegt zwischen Hautecken (baryzentrisch gemischt): Abstand zur nächsten Hautecke als Spielraum
+			abw = maxf(abw, absf(a - float(kopfanteil.call(ka, bi))) - minf(1.0, sqrt(best) / 0.01))
+	pruefe(abw < 0.15 and am_hals > 20,
+		"Kopfhaut mit den Gewichten der Haut (größte Abweichung des Kopfanteils %.2f, %d Ecken anteilig am Hals)" % [abw, am_hals])
 	# Lücken (2.5): Die sichtbare Haarform hat überall Karten über sich (vorher lag am Wirbel eine kahle Fläche). Eine
 	# Karte zählt nur, wenn sie über der Haarform liegt (in Richtung der Normale; die aufsteigenden Wurzelstücke
 	# darunter verdecken nichts): Ecken und Dreiecksmitten der Karten in einem Gitter zu 1 cm
