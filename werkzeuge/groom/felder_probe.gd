@@ -3,7 +3,8 @@ extends SceneTree
 ## Aufruf: godot --path . --script res://werkzeuge/groom/felder_probe.gd -- <Ordner mit den Feldern> <Zielordner>
 ## (mit Grafik, z. B. xvfb-run und Vulkan). FELD = dichte | regionen | laenge (Karte auf der Haut), NADELN = 1 zeigt die Wuchsnadeln.
 ## LUECKEN = 1 färbt die Haut grün (Lücken zählen). STRAEHNEN = 1 zeigt die Strähnen (straehnen_bild.py, K3), ALT = short02 o. ä. die alte Frisur zum Vergleich.
-## Bilder: vorn, rechts, hinten, oben, ansatz (Stirn nah), wirbel (nah von hinten oben), schlaefe (rechts nah).
+## Bilder: vorn, rechts, hinten, oben, ansatz (Stirn nah), wirbel (nah von hinten oben), schlaefe (rechts nah),
+## fern (3 m, schräg von vorn).
 var _n := 0
 var _ziel := ""
 var _k: Camera3D
@@ -42,6 +43,11 @@ func _initialize() -> void:
 		if not PersonaBau._koerper.lade_anhaenge(b):
 			push_error("Strähnen: " + String(PersonaBau._koerper.fehler()))
 		teile.append("groomprobe/straehnen")
+	if OS.get_environment("KARTEN") != "":
+		var b := FileAccess.get_file_as_bytes(quelle.path_join("karten.bin.gz")).decompress_dynamic(-1, FileAccess.COMPRESSION_GZIP)
+		if not PersonaBau._koerper.lade_anhaenge(b):
+			push_error("Karten: " + String(PersonaBau._koerper.fehler()))
+		teile.append("groomprobe/karten")
 	var alt := OS.get_environment("ALT")
 	if alt != "":
 		teile += [PersonaBau.haarform("haare/" + alt), PersonaBau.haarkarten("haare/" + alt), PersonaBau.kopfhaut("haare/" + alt)]
@@ -63,6 +69,37 @@ func _initialize() -> void:
 			mat.detail_albedo = ImageTexture.create_from_image(bild)
 			mat.detail_blend_mode = BaseMaterial3D.BLEND_MODE_MIX
 			mi.material_override = mat
+		elif String(mi.name).begins_with("Groomprobe_karten"):
+			# Karten aus dem Groom (K4) mit dem Material der bestehenden Haarkarten und dem gebackenen Atlas
+			var km := (PersonaBau.haar_material(Color(0.16, 0.1, 0.06)) as ShaderMaterial).duplicate() as ShaderMaterial
+			var m3: ShaderMaterial = km
+			while m3 != null:
+				m3.set_shader_parameter("farbe_tex", _bild(quelle.path_join("karten_farbe.png")))
+				m3.set_shader_parameter("daten_tex", _bild(quelle.path_join("karten_daten.png")))
+				m3.set_shader_parameter("mip_ausgleich", float(OS.get_environment("MIP")) if OS.get_environment("MIP") != "" else 0.3)
+				if OS.get_environment("SCHWELLE") != "":
+					m3.set_shader_parameter("schwelle", float(OS.get_environment("SCHWELLE")))
+				if m3.next_pass != null:
+					m3.next_pass = m3.next_pass.duplicate()
+				m3 = m3.next_pass as ShaderMaterial
+			mi.material_override = km
+			if OS.get_environment("KARTEN_FORM") != "":
+				# Formprüfung: Kartenflächen deckend rot (wo liegen Karten, unabhängig von der Textur)
+				var fm := StandardMaterial3D.new()
+				fm.albedo_color = Color(0.8, 0.1, 0.1)
+				fm.cull_mode = BaseMaterial3D.CULL_DISABLED
+				if OS.get_environment("KARTEN_FORM") == "2":
+					# Textur ohne Haarshader: Atlas mit Alpha, unbeleuchtet (Backen und UV prüfen)
+					fm.albedo_color = Color(1, 0.2, 0.2)
+					fm.albedo_texture = _bild(quelle.path_join("karten_farbe.png"))
+					fm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+					fm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+				elif OS.get_environment("KARTEN_FORM") == "3":
+					# Richtung: Datenatlas (B = Stelle, Wurzel dunkel … Spitze hellblau), deckend
+					fm.albedo_color = Color(1, 1, 1)
+					fm.albedo_texture = _bild(quelle.path_join("karten_daten.png"))
+					fm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+				mi.material_override = fm
 		elif String(mi.name).begins_with("Groomprobe_straehnen"):
 			var sm := StandardMaterial3D.new()
 			sm.vertex_color_use_as_albedo = true
@@ -101,6 +138,7 @@ func _initialize() -> void:
 		["ansatz", z + Vector3(-0.12, 0.08, 0.30), z + Vector3(-0.02, 0.05, 0.09)],
 		["wirbel", z + Vector3(-0.03, 0.30, -0.18), z + Vector3(-0.01, 0.10, -0.06)],
 		["schlaefe", z + Vector3(-0.36, 0.0, 0.04), z + Vector3(-0.07, -0.005, 0.025)],
+		["fern", z + Vector3(-1.2, 0.1, 2.75), z + Vector3(0, -0.05, 0)],
 	]
 	root.msaa_3d = Viewport.MSAA_4X
 	_k = Camera3D.new()
@@ -108,6 +146,15 @@ func _initialize() -> void:
 	welt.add_child(_k)
 	_k.current = true
 	_setze()
+
+
+var _bild_tex := {}
+func _bild(pfad: String) -> Texture2D:
+	if not _bild_tex.has(pfad):
+		var b := Image.load_from_file(pfad)
+		b.generate_mipmaps()
+		_bild_tex[pfad] = ImageTexture.create_from_image(b)
+	return _bild_tex[pfad]
 
 
 var _roh_tex := {}

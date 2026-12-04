@@ -181,6 +181,8 @@ class Straehnen:
             zu_tief = h2 < 0.0005
             neu[zu_tief] += sn2[zu_tief] * (0.0005 - h2[zu_tief])[:, None]
             neu = self.aus_dem_ohr(neu)
+            if f.gestrichen():
+                neu = self._hinter_der_stirn(neu)
             d = neu - P[:, i - 1]
             d /= np.linalg.norm(d, axis=1, keepdims=True)
             P[:, i] = neu
@@ -242,6 +244,20 @@ class Straehnen:
                 d /= np.maximum(np.linalg.norm(d, axis=1, keepdims=True), 1e-9)
                 P[:, i] = P[:, i - 1] + d * seg
 
+    def _hinter_der_stirn(self, q):
+        """Gestrichenes Haar bleibt hinter dem Stirnansatz (wie gekämmt): Punkte, die an Stirn oder Geheimratsecke
+        vor die Linie geraten, werden in der Hautebene bis 1 mm hinter sie zurückgeschoben. Vorläufer stehen vor der
+        Linie und bleiben, wo sie sind."""
+        f = self.f
+        M = len(self.wurzel)
+        art = np.repeat(self.art, len(q) // M) if len(q) != M else self.art
+        sp, sn, _ = self.haut(q)
+        s = f.ansatz(sp)
+        vor = (s < 0.001) & (f.stirnbereich(sp) > 0.3) & (art != ART_VORLAEUFER)
+        if vor.any():
+            q[vor] += f.zur_linie(sp[vor], sn[vor]) * (0.001 - s[vor])[:, None]
+        return q
+
     def _aus_haut_und_ohr(self):
         """Alle Punkte außer der Wurzel mindestens 0,5 mm über der Haut und außerhalb der Ohrmuscheln."""
         Q = self.punkte.reshape(-1, 3).copy()
@@ -250,6 +266,8 @@ class Straehnen:
             zu_tief = h < 0.0005
             Q[zu_tief] += sn[zu_tief] * (0.0005 - h[zu_tief])[:, None]
             Q = self.aus_dem_ohr(Q)
+            if self.f.gestrichen():
+                Q = self._hinter_der_stirn(Q)
         Q[np.arange(len(Q)) % self.K == 0] = self.punkte[:, 0]
         self.punkte = Q.reshape(self.punkte.shape)
 

@@ -261,3 +261,67 @@ Fehler, die dabei gefunden und behoben wurden:
 | Deckung überschätzt (0,99) | Maß setzte unabhängige Haare voraus | gerastertes Maß mit Überdeckung; Grenzwerte je Region nach Länge |
 | Pony über der Stirn wirkte licht (Sichtprüfung) | Stirnhaare nach vorn, Spitzen bis 27 mm vor der Linie | Stil „hoch_zur_seite“, Anteil zur Linie hin entfernt; Prüfung „kein Pony“ |
 | Steife „Antennen“ an der Silhouette | 2 % abstehende Haare in voller Bandbreite | 0,8 %, als Einzelhaare dünn, etwas biegsamer |
+
+## K4 Karten aus den Strähnen (4.12.2026)
+
+`werkzeuge/groom/karten.py` macht aus den 43 181 Strähnen 6 568 Karten mit 102 000 Ecken und 89 000 Dreiecken (Plan:
+5–8 k Karten, 80–130 k Dreiecke). Der Bau dauert etwa 25 s nach den Strähnen; ein Atlas aus 128 Kacheln
+(4096², je Kachel 128 × 1024) wird aus echten Haaren gebacken.
+
+1. **Bündeln.** Die Haare jedes Büschels aus K3 werden per k-Means über Wurzel und Mitte in Gruppen von etwa 7
+   dargestellten Haaren geteilt; Karten überspannen so nie zwei Büschel. Vorläufer und abstehende Haare bekommen je
+   eine eigene schmale Karte. Ergebnis: 2 / 7 / 11 Haare je Karte (10 / 50 / 90 %), 1,1 / 3,2 / 5,0 mm breit.
+2. **Form.** Mittelkurve = Mittel der Haare an gleicher Stelle. Die Karte liegt flach zur Haut (quer = Faser ×
+   Hautnormale, wie die Bänder in K3). Breite = 95. Perzentil der seitlichen Streuung plus Haarbreite, geglättet; zur
+   Spitze wird sie so schmal, wie die Haare zusammenlaufen. 4–9 Glieder nach Länge (5 mm je Glied).
+3. **Kacheln.** Die Karten werden nach Länge, Haarzahl, Breite und Zusammenlauf in 128 Gruppen geteilt. Je Gruppe
+   wird die Karte nahe der Mitte als Vorbild gebacken: Jedes ihrer dargestellten Haare wird zu 200 / 75 echten Haaren
+   von 0,07 mm (zur Spitze verjüngt), in der Lage, die sie in der Karte haben. Die echten Haare eines Bandes laufen
+   leicht auseinander, sonst entstehen parallele Doppellinien. Tiefer liegende Haare werden zuerst und dunkler
+   gezeichnet, die Wurzeln sind dunkler. Kurven als kubischer Spline (linear verbunden hatten sie Knicke).
+4. **Format.** Atlas und Eckdaten folgen dem bestehenden Haarshader (`haar_karten.gdshader`): R Helligkeit und A
+   Deckung; Neigung der Faser, Stelle, Zufall je Haar; je Ecke Stelle, Büschel (Ton je Strähne), Lage über der Haut
+   und Tiefe im Haar (Selbstverschattung). Jede Karte nimmt die Kachel ihrer Gruppe, die Hälfte gespiegelt.
+
+### Deckung in den Mipmaps
+
+Echte Haare von 0,07 mm sind schon in der Nahansicht schmaler als ein Pixel. In den Mipmaps sinkt ihre Deckung unter
+die Schwelle des Kerns (0,35), und der Saum zeigt sie nur blass. Hinter dem Stirnansatz fehlte deshalb zunächst
+fast alles Haar, obwohl dort Karten lagen.
+
+Die Ursache wurde in Schritten eingegrenzt: Kartenflächen flächig (`KARTEN_FORM=1`), Atlas ohne Haarshader (`=2`),
+Richtung über den Stellenkanal (`=3`). Karten, Textur und Richtung stimmten; es lag am Alpha.
+
+Der Haarshader hat jetzt den Parameter `mip_ausgleich` (Golus, „Anti-aliased Alpha Test“): Alpha wird je
+Mipmap-Stufe angehoben. Standard 0, so bleiben die alten Frisuren für den A/B-Vergleich unverändert. Die Probe nutzt
+für die Groom-Karten 0,5 und die Schwelle 0,15. Das endgültige Alpha-Verfahren (Schnitt mit Saum gegen gestreutes
+Alpha mit TAA) wird in K6 gewählt.
+
+### Stirnlinie beim Wachsen
+
+In der Kartenansicht fielen die 0,75 % Spitzen vor der Stirnlinie (K3) als dunkle, waagerechte Strähnchen in der
+Geheimratsecke auf. Gestrichenes Haar hält jetzt die Linie wie gekämmt: Punkte, die an Stirn oder Ecke davor
+geraten, werden beim Wachsen und in der Längenprojektion bis 1 mm dahinter geschoben (`Straehnen._hinter_der_stirn`;
+Vorläufer bleiben). Jetzt sind es 0,09 %; die Grenze der Prüfung liegt bei 0,3 %.
+
+### Ergebnis
+
+Lückenprobe (Anteil grüner Hautpixel im ganzen Bild, vorn / rechts / hinten / oben): Strähnen 0,326 / 0,255 / 0,161
+/ 0,189, Karten 0,319 / 0,241 / 0,143 / 0,169. Die Karten decken also mindestens so gut wie die Strähnen. Aus 3 m
+dünnt das Haar nicht aus. Am Umriss stehen einzelne Pixel der Abstehhaare (K6: Alpha-Verfahren).
+
+![K4 Karten](bilder/groom-2026-12-04/k4_karten.png)
+
+![K4 nah und fern](bilder/groom-2026-12-04/k4_nah_fern.png)
+
+Offen für die Sichtprüfung:
+
+- Die Schläfe wirkt in der Nähe dunkel und etwas blockig: Das Haar der Seiten (2–3 cm, 8–15 mm Abstand) steht als
+  geschlossene Fläche über der Kotelette.
+- Die Farbe kommt aus dem Material der alten Karten (Haarfarbe 0,16 / 0,10 / 0,06) und wirkt fast schwarz;
+  Haarlicht, Farbe und Alpha werden in K6 abgestimmt.
+
+Erzeugen und ansehen:
+`python3 werkzeuge/groom/karten_bild.py MH_DATA SYSTEM_ASSETS kurz_natur <ziel>`, dann
+`KARTEN=1 [MIP=0.5] [SCHWELLE=0.15] [KARTEN_FORM=1|2|3] godot --path . --script res://werkzeuge/groom/felder_probe.gd -- <ziel> <bilder>`
+(acht Ansichten, dazu `fern` aus 3 m).

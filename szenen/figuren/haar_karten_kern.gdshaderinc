@@ -7,6 +7,10 @@ uniform float rauheit = 0.75;
 uniform float glanz = 0.04;
 uniform float schwelle = 0.35;
 uniform float wurzel_dunkel = 0.78;
+// Deckung in den Mipmaps erhalten (Golus, „Anti-aliased Alpha Test“): Feine Haare verlieren beim Verkleinern ihre
+// Deckung und fallen unter die Schwelle; Alpha wird je Mipmap-Stufe um diesen Anteil angehoben. 0 = aus (alte
+// Frisuren unverändert), Groom-Karten mit echten Einzelhaaren (K4) etwa 0,3.
+uniform float mip_ausgleich = 0.0;
 #include "res://szenen/figuren/haar_versatz.gdshaderinc"
 
 varying flat float leithaar;
@@ -39,6 +43,7 @@ uniform float selbstschatten = 0.5;       // wie stark das Haar Licht schluckt, 
 void fragment() {
 	vec4 f = texture(farbe_tex, UV);
 	vec4 d = texture(daten_tex, UV);
+	f.a = clamp(f.a * (1.0 + max(textureQueryLod(farbe_tex, UV).y, 0.0) * mip_ausgleich), 0.0, 1.0);
 	// innere Lagen liegen im Schatten der äußeren (Lage 0 innen … 1 außen)
 	float lage_schatten = mix(wurzel_dunkel, 1.0, lage);
 	// je Haar (Atlas A) etwas heller oder dunkler und leicht im Ton verschoben (echtes Haar ist nie einfarbig)

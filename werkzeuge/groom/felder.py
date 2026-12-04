@@ -329,15 +329,27 @@ class Felder:
         q = np.cross(n, v)
         return v * np.cos(w)[:, None] + q * np.sin(w)[:, None]
 
+    def gestrichen(self):
+        """Stirn hochgestrichen (kein Pony): Haar bleibt hinter dem Stirnansatz (straehnen.py hält es dort)."""
+        return self.b["richtung"]["stirn"].startswith("hoch")
+
+    def stirnbereich(self, p):
+        """Gewicht 0 … 1 für Stirn und Geheimratsecken (über den Brauen, vorn); dort fällt gestrichenes Haar nicht
+        über die Linie, an Seiten und Nacken dagegen schon (Kotelette, Nacken)."""
+        m = self.kopf.merkmale
+        return glatt(m["brauen_y"] + 0.015, m["brauen_y"] + 0.035, p[:, 1]) * glatt(0.0, 0.03, p[:, 2])
+
+    def zur_linie(self, p, n):
+        """Einheitsvektor in der Hautebene zum nächsten Punkt der Ansatzlinie."""
+        _, j = self.linie_baum.query(p)
+        return self._tangential(self.linie_fein[j] - p, n)
+
     def _vom_stirnansatz_weg(self, p, n, v):
         """Gestrichen (kein Pony): nahe dem Ansatz an Stirn und Geheimratsecken zeigt das Haar nicht über die Linie
         hinaus; der Anteil zur Linie hin wird entfernt, das Haar läuft längs der Linie oder zurück (bis 3,5 cm hinter
         ihr, nach innen auslaufend). An Seiten und Nacken fällt das Haar dagegen über die Linie (Kotelette, Nacken)."""
-        m = self.kopf.merkmale
-        _, j = self.linie_baum.query(p)
-        zur_linie = self._tangential(self.linie_fein[j] - p, n)
-        w = (1.0 - glatt(0.012, 0.035, self.ansatz(p))) * glatt(m["brauen_y"] + 0.015, m["brauen_y"] + 0.035, p[:, 1]) * \
-            glatt(0.0, 0.03, p[:, 2])
+        zur_linie = self.zur_linie(p, n)
+        w = (1.0 - glatt(0.012, 0.035, self.ansatz(p))) * self.stirnbereich(p)
         hin = np.maximum(0.0, (v * zur_linie).sum(1))
         v = v - (w * hin)[:, None] * zur_linie
         return self._tangential(v, n)

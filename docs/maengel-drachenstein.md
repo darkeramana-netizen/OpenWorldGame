@@ -512,8 +512,10 @@ Einzelheiten in `docs/technik-weg.md`.
   Ohr 1 cm zu hoch erkannt. K3 Strähnen: 43 181 Haarkurven mit Follikeleinheiten, Vorläufern, Büscheln
   zum Leithaar, Kollision mit Haut und Ohr, Länge gehalten; gerastertes Deckungsmaß (das erste überschätzte).
   Prüfung `werkzeuge/groom/pruefe_straehnen.py`. Pony nach der Sichtprüfung verworfen: Stirn jetzt
-  hochgestrichen zur Seite, keine Spitzen über der Stirn. K5: Kopfhaut ungetönt lassen (höchstens dezent). Offen:
-  Farbe nur Vorschau; K4–K7, dann Bart.
+  hochgestrichen zur Seite, keine Spitzen über der Stirn. K5: Kopfhaut ungetönt lassen (höchstens dezent). K4 Karten:
+  6 568 Büschelkarten aus den Strähnen, Atlas aus echten Einzelhaaren gebacken (`werkzeuge/groom/karten.py`);
+  Haarshader mit `mip_ausgleich` (alte Frisuren unverändert); gestrichenes Haar hält die Stirnlinie beim Wachsen.
+  Offen: Schläfe dunkel und blockig, Farbe und Alpha (K6); K5–K7, dann Bart.
 
 ## Nächste Schritte
 

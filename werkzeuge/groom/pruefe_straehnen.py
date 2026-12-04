@@ -57,7 +57,7 @@ def main():
         sp, _, _ = s.haut(s.punkte[:, -1])
         m = k.merkmale
         ueber = (f.ansatz(sp) < -0.003) & (sp[:, 2] > 0.04) & (sp[:, 1] > m["brauen_y"] + 0.01)
-        pruefe(ueber.mean() < 0.01, f"kein Pony: {100 * ueber.mean():.2f} % der Spitzen mehr als 3 mm vor dem Ansatz auf der Stirn")
+        pruefe(ueber.mean() < 0.003, f"kein Pony: {100 * ueber.mean():.2f} % der Spitzen mehr als 3 mm vor dem Ansatz auf der Stirn")
 
     # Volumen: Höhe der äußeren Haare je Region
     V = b["volumen"]
