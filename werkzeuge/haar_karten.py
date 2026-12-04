@@ -530,6 +530,28 @@ def karten_einer_frisur(PH, tri_h, leit, nor_fl, zufall, lagen=None, vorlauf=0.0
     return np.array(P), np.array(N), np.array(UV), np.array(T, dtype=np.int64), LH
 
 
+TIEFE_VOLL = 0.03       # ab 3 cm unter der äußeren Hülle des Haars gilt eine Ecke als ganz innen
+
+
+def tiefe_im_volumen(P, mitte):
+    """Tiefe jeder Ecke unter der äußeren Hülle der Frisur (0 außen … 1 tief): je Richtung vom Kopf aus (Raster
+    48 × 24 über Länge und Breite) der größte Abstand der Ecken, über die Nachbarn geglättet; die Tiefe ist der Abstand
+    zu dieser Hülle. Vorgebacken für die Selbstverschattung (Licht dringt nur wenige Zentimeter ins Haar)."""
+    from scipy.ndimage import maximum_filter, uniform_filter
+    q = np.asarray(P, np.float64) - mitte
+    r = np.linalg.norm(q, axis=1) + 1e-9
+    laenge = np.arctan2(q[:, 0], q[:, 2])
+    breite = np.arcsin(np.clip(q[:, 1] / r, -1, 1))
+    NL, NB = 48, 24
+    il = np.clip(((laenge + np.pi) / (2 * np.pi) * NL).astype(int), 0, NL - 1)
+    ib = np.clip(((breite + np.pi / 2) / np.pi * NB).astype(int), 0, NB - 1)
+    huelle = np.zeros((NB, NL))
+    np.maximum.at(huelle, (ib, il), r)
+    huelle = maximum_filter(huelle, size=3, mode=("nearest", "wrap"))
+    huelle = uniform_filter(huelle, size=3, mode=("nearest", "wrap"))
+    return np.clip((huelle[ib, il] - r) / TIEFE_VOLL, 0.0, 1.0)
+
+
 def haut_gewichte(mh):
     """Knochengewichte je Ecke des Grundkörpers wie im Bauskript (MakeHuman default_weights.mhw, auf die
     Quaternius-Knochen zusammengelegt): Liste von {Knochenname: Gewicht}."""
@@ -648,6 +670,9 @@ def main():
             P, N, UV = np.vstack([P, Pf]), np.vstack([N, Nf]), np.vstack([UV, UVf])
             LH = LH + [(h_, t_, 2) for h_, t_, _ in LHf]       # als äußere Lage (hell, nicht im Schatten)
             zahl_karten += karten_einer_frisur.zahl
+        # Tiefe im Haarvolumen (2.6) je Ecke für die Selbstverschattung im Shader
+        tiefe = tiefe_im_volumen(P, kopf_mitte)
+        LH = [(h_, t_, l_, float(z_)) for (h_, t_, l_), z_ in zip(LH, tiefe)]
         bindung = [flaeche.binde(p) for p in P]
         schl = f"haarkarten/{d.name}"
         stuecke.append((schl, P, N, UV, T, bindung, LH))
@@ -913,11 +938,13 @@ def main():
                 f.write(struct.pack("<4H4f", *j4, *w4))
             # Daten je Ecke (Kennung 2: in voller Genauigkeit, die Engine gibt sie als CUSTOM0 mit, denn Eckfarben
             # haben nur 8 Bit): x Stelle auf dem Leithaar (0 Wurzel … 1 Spitze), y Nummer des Leithaars, z Lage
-            # (0 innen, 0,5 Mitte, 1 außen), w 1. Reine Farbteile (nur Einträge ("farbe", r, g, b, a), z. B. der
+            # (0 innen, 0,5 Mitte, 1 außen), w 1 + Tiefe im Haarvolumen (0 außen … 1 tief, 2.6; w ≥ 1 heißt gültige
+            # Daten). Reine Farbteile (nur Einträge ("farbe", r, g, b, a), z. B. der
             # Bartschatten) bleiben Kennung 1.
             nur_farbe = all(e[0] == "farbe" for e in LH)
             f.write(struct.pack("<B", 1 if nur_farbe else 2))
-            f.write(np.array([e[1:] if e[0] == "farbe" else (e[1], float(e[0]), e[2] / 2.0, 1.0) for e in LH],
+            f.write(np.array([e[1:] if e[0] == "farbe" else (e[1], float(e[0]), e[2] / 2.0, 1.0 + (e[3] if len(e) > 3 else 0.0))
+                              for e in LH],
                              "<f4").tobytes())
             f.write(struct.pack("<I", 0))
     (ZIEL / "haar.bin.gz").write_bytes(gzip.compress((ZIEL / "haar.bin").read_bytes(), 9))
