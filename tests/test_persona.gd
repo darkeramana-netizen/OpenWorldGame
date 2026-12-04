@@ -195,6 +195,31 @@ func _pruefe_haaransatz() -> void:
 			voll += 1 if d[i + 2] > 0.95 else 0
 	pruefe(haut != null and haut.visible and aus > 50 and voll > aus,
 		"Haarform läuft am Haaransatz aus (%d Ecken aus, %d voll), Kopfhaut darunter" % [aus, voll])
+	# Lücken (2.5): Die sichtbare Haarform hat überall Karten über sich (vorher lag am Wirbel eine kahle Fläche)
+	var karten := sk.get_node_or_null("Haarkarten_short02") as MeshInstance3D
+	var gitter := {}
+	if karten != null:
+		for p: Vector3 in (karten.mesh as ArrayMesh).surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+			gitter[Vector3i((p / 0.01).floor())] = true
+	var sichtbar := 0
+	var frei := 0
+	if form != null:
+		var arr := (form.mesh as ArrayMesh).surface_get_arrays(0)
+		var d: PackedFloat32Array = arr[Mesh.ARRAY_CUSTOM0]
+		var pos: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		for i in pos.size():
+			if d[i * 4 + 2] < 0.95:
+				continue
+			sichtbar += 1
+			var z := Vector3i((pos[i] / 0.01).floor())
+			var nah := false
+			for dx in range(-1, 2):
+				for dy in range(-1, 2):
+					for dz in range(-1, 2):
+						nah = nah or gitter.has(z + Vector3i(dx, dy, dz))
+			frei += 0 if nah else 1
+	pruefe(sichtbar > 0 and frei <= sichtbar * 0.01,
+		"Haarform überall von Karten bedeckt (%d von %d deckenden Ecken ohne Karte in 1–2 cm)" % [frei, sichtbar])
 	k.free()
 
 

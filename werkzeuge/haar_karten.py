@@ -114,27 +114,19 @@ def flussfeld(PH, tri_h, pvt, pf, kopf_mitte, deckung=None):
     return mitte, n, fluss, baum
 
 
-def wachse(PH, tri_h, pvt, pf, Vk, tri_k, kopf_mitte, gesicht, anzahl, lang, zufall_np, deckung=None, unten=None,
-           fuell=0, dichte=None, flaum=0, flaum_laenge=(0.01, 0.025)):
-    """Leithaare: Wurzeln auf der Kopfhaut unter der Haarform, Wuchs in der gekämmten Richtung (flussfeld) knapp
-    über der Haarform, bis sie endet; nie in das Gesicht (gesicht: Punkt → True, wenn gesperrt); unten: Höhe, bei der
-    die Haare enden (Zopf: das Haar ist ab dem Nacken geflochten, das zeigt die Haarform selbst).
-    fuell: so viele weitere Wurzeln, gleichmäßig auf der bedeckten Kopfhaut (für Füllsträhnen).
-    dichte: Punkt → 0 … 1, Wurzeldichte am Haaransatz (läuft zur Haargrenze aus, siehe haargrenze); Wurzeln werden mit
-    dieser Wahrscheinlichkeit behalten.
-    flaum: so viele kurze, feine Haare (Länge flaum_laenge) im Band vor der Haargrenze, dort, wo die Dichte ausläuft.
-    Gibt (Leithaare, Füllwurzeln, Flaumhaare) zurück."""
-    from scipy.spatial import cKDTree
-    mitte, n_tri, fluss, baum = flussfeld(PH, tri_h, pvt, pf, kopf_mitte, deckung)
-    baum_h = cKDTree(PH)
-    nor_k = mb._ecken_normalen(Vk, tri_k, kopf_mitte)
-    d, j = baum_h.query(Vk)
-    bedeckt = (d < 0.045) & (np.einsum("ij,ij->i", PH[j] - Vk, nor_k) > -0.003)
-    tri_b = np.array([t for t in tri_k if bedeckt[t].all()])
-    schritt = 0.003
-    behalten = (lambda r: True) if dichte is None else (lambda r: zufall_np.random() < dichte(r))
+class Kamm:
+    """Kämmt Haare über die Haarform: Gekämmte Richtung je Stelle (flussfeld), Wuchs knapp über der Haarform, bis sie
+    endet; nie in das Gesicht (gesicht: Punkt → True, wenn gesperrt); unten: Höhe, bei der die Haare enden (Zopf: das
+    Haar ist ab dem Nacken geflochten, das zeigt die Haarform selbst). Langes Haar fällt zusätzlich nach unten."""
 
-    def wachse_eins(r, laenge_max, hub=0.0015):
+    def __init__(self, PH, tri_h, pvt, pf, kopf_mitte, gesicht, lang, zufall_np, deckung=None, unten=None):
+        self.mitte, self.n_tri, self.fluss, self.baum = flussfeld(PH, tri_h, pvt, pf, kopf_mitte, deckung)
+        self.gesicht, self.lang, self.zufall_np, self.unten = gesicht, lang, zufall_np, unten
+        self.schritt = 0.003
+
+    def wachse(self, r, laenge_max, hub=0.0015):
+        """Ein Haar ab r (Wurzel auf der Kopfhaut, oder ein Punkt auf der Haarform): Linie und gelaufene Länge."""
+        mitte, n_tri, fluss, baum, schritt = self.mitte, self.n_tri, self.fluss, self.baum, self.schritt
         _, k = baum.query(r)
         p = mitte[k] + n_tri[k] * hub + (r - mitte[k]) - n_tri[k] * np.dot(r - mitte[k], n_tri[k])
         linie = [r, p.copy()]
@@ -143,7 +135,7 @@ def wachse(PH, tri_h, pvt, pf, Vk, tri_k, kopf_mitte, gesicht, anzahl, lang, zuf
             dd, kk = baum.query(p, k=4)
             gw = 1.0 / (dd + 1e-4)
             f = (fluss[kk] * gw[:, None]).sum(0)
-            if lang:
+            if self.lang:
                 f = f + np.array([0.0, -1.0, 0.0]) * 0.35
             nn = (n_tri[kk] * gw[:, None]).sum(0)
             nn /= (np.linalg.norm(nn) + 1e-9)
@@ -154,21 +146,40 @@ def wachse(PH, tri_h, pvt, pf, Vk, tri_k, kopf_mitte, gesicht, anzahl, lang, zuf
             gq = 1.0 / (dq + 1e-4)
             m_ = (mitte[kq] * gq[:, None]).sum(0) / gq.sum()
             seitlich = (q - m_) - nn * np.dot(q - m_, nn)
-            if gesicht(q):
+            if self.gesicht(q):
                 # an der Sperre (Gesicht, Stirn) nicht alle auf derselben Linie enden lassen: zufällig 0,3–2,5 cm
                 # früher (sonst schneidet die Reihe der Spitzen eine gerade Kante über die Stirn)
-                kuerzer = int(zufall_np.uniform(0.003, 0.025) / schritt)
+                kuerzer = int(self.zufall_np.uniform(0.003, 0.025) / schritt)
                 if len(linie) - kuerzer >= 3:
                     del linie[len(linie) - kuerzer:]
                     gelaufen = max(0.0, gelaufen - kuerzer * schritt)
                 break
-            if dq[0] > 0.02 or np.linalg.norm(seitlich) > 0.015 or (unten is not None and q[1] < unten):
+            if dq[0] > 0.02 or np.linalg.norm(seitlich) > 0.015 or (self.unten is not None and q[1] < self.unten):
                 break
             q = m_ + seitlich + nn * hub
             gelaufen += float(np.linalg.norm(q - p))
             p = q
             linie.append(p.copy())
         return np.array(linie), gelaufen
+
+
+def wachse(kamm, PH, Vk, tri_k, kopf_mitte, anzahl, lang, zufall_np, fuell=0, dichte=None, flaum=0,
+           flaum_laenge=(0.01, 0.025)):
+    """Leithaare: Wurzeln auf der Kopfhaut unter der Haarform, gekämmt mit kamm (Kamm).
+    fuell: so viele weitere Wurzeln, gleichmäßig auf der bedeckten Kopfhaut (für Füllsträhnen).
+    dichte: Punkt → 0 … 1, Wurzeldichte am Haaransatz (läuft zur Haargrenze aus, siehe haargrenze); Wurzeln werden mit
+    dieser Wahrscheinlichkeit behalten.
+    flaum: so viele kurze, feine Haare (Länge flaum_laenge) im Band vor der Haargrenze, dort, wo die Dichte ausläuft.
+    Gibt (Leithaare, Füllwurzeln, Flaumhaare) zurück."""
+    from scipy.spatial import cKDTree
+    gesicht = kamm.gesicht
+    baum_h = cKDTree(PH)
+    nor_k = mb._ecken_normalen(Vk, tri_k, kopf_mitte)
+    d, j = baum_h.query(Vk)
+    bedeckt = (d < 0.045) & (np.einsum("ij,ij->i", PH[j] - Vk, nor_k) > -0.003)
+    tri_b = np.array([t for t in tri_k if bedeckt[t].all()])
+    behalten = (lambda r: True) if dichte is None else (lambda r: zufall_np.random() < dichte(r))
+    wachse_eins = kamm.wachse
 
     wurzeln, nw, _ = mb.flaechen_punkte(Vk, tri_b, anzahl * 3, zufall_np)
     haare = []
@@ -286,6 +297,67 @@ def fuellstraehnen(leit, wurzeln, PH, nor_fl, sperre=None, versatz_max=0.02):
             zu.append(int(h))
             stellen.append(stellen[h][:len(q)])
     return linien, zu, stellen
+
+
+def straehne_punkte(linie, abstand=0.003):
+    """Punkte entlang einer Linie, höchstens abstand auseinander."""
+    linie = np.asarray(linie)
+    seg = np.linalg.norm(np.diff(linie, axis=0), axis=1)
+    s_ = np.concatenate([[0.0], np.cumsum(seg)])
+    ziele = np.linspace(0.0, s_[-1], max(2, int(s_[-1] / abstand) + 1))
+    return np.stack([np.interp(ziele, s_, linie[:, a]) for a in range(3)], axis=1)
+
+
+LUECKE_RADIUS = 0.006          # eine Stelle der Haarform gilt als bedeckt, wenn eine Strähne so nah vorbeiläuft
+LUECKEN_HOECHSTENS = 900
+
+
+def luecken_fuellen(kamm, leit, linien, zuordnung, stellen, lang):
+    """Lücken über der Haarform füllen (2.5): Die Leit- und Füllsträhnen wachsen von der Kopfhaut aus in Kämmrichtung;
+    wo die Haare auseinanderlaufen (Wirbel, Scheitel), kreuzt keine die Mitte, dort sah man die glatte Haarform. Die
+    sichtbare Haarform (Stützstellen des Kamms) wird abgetastet; jede Stelle ohne Strähne näher als LUECKE_RADIUS
+    bekommt eine Strähne, die dort auf der Haarform beginnt und gekämmt weiterläuft (Karten beginnen gut 1 cm davor,
+    siehe karten_einer_frisur, und ihre Wurzeln im Atlas laufen weich ein). Jede folgt in der Bewegung dem Leithaar mit
+    dem nächsten Punkt, an der Stelle des jeweils nächsten Punkts darauf. Hängt an linien, zuordnung und stellen an."""
+    from scipy.spatial import cKDTree
+    orte = kamm.mitte
+    baum = cKDTree(orte)
+    bedeckt = np.zeros(len(orte), bool)
+
+    def decke(linie):
+        for treffer in baum.query_ball_point(straehne_punkte(linie), LUECKE_RADIUS):
+            bedeckt[treffer] = True
+
+    for l_ in linien:
+        decke(l_)
+    lp, lh, ls = [], [], []
+    for h, l_ in enumerate(leit):
+        l_ = np.asarray(l_)
+        lp.append(l_)
+        lh += [h] * len(l_)
+        ls.append(stellen_auf(l_))
+    baum_l = cKDTree(np.vstack(lp))
+    lh = np.array(lh)
+    zufall = kamm.zufall_np
+    neu = 0
+    for i in zufall.permutation(len(orte)):
+        if bedeckt[i] or neu >= LUECKEN_HOECHSTENS:
+            continue
+        laenge = zufall.uniform(0.08, 0.25) if lang else zufall.uniform(0.03, 0.07)
+        linie, gelaufen = kamm.wachse(orte[i].copy(), laenge)
+        bedeckt[i] = True
+        if gelaufen < 0.01:
+            continue
+        _, k = baum_l.query(linie[0])
+        h = int(lh[k])
+        g = np.asarray(leit[h])
+        _, kk = cKDTree(g).query(linie)
+        linien.append(linie)
+        zuordnung.append(h)
+        stellen.append(ls[h][kk])
+        decke(linie)
+        neu += 1
+    return neu
 
 
 def flaum_zuordnen(flaum_h, leit):
@@ -457,9 +529,9 @@ def main():
         sperre = gesicht if lang else stirn
         abst_k, dichte, form_abst = haargrenze(PH, V[kopf_ids], tri_k, kopf_mitte, sperre, zlib.crc32(d.name.encode()),
                                                tri_h=tri_h, pvt=np.asarray(pvt), pf=pf, deckung=deckung)
-        leit, fuell_w, flaum_h = wachse(PH, tri_h, np.asarray(pvt), pf, V[kopf_ids], tri_k, kopf_mitte, sperre,
-                                        380 if lang else 420, lang, zufall_np, deckung,
-                                        unten=float(kopf_gelenk[1]) if d.name.startswith("braid") else None,
+        kamm = Kamm(PH, tri_h, np.asarray(pvt), pf, kopf_mitte, sperre, lang, zufall_np, deckung,
+                    unten=float(kopf_gelenk[1]) if d.name.startswith("braid") else None)
+        leit, fuell_w, flaum_h = wachse(kamm, PH, V[kopf_ids], tri_k, kopf_mitte, 380 if lang else 420, lang, zufall_np,
                                         fuell=760 if lang else 420, dichte=dichte, flaum=FLAUM_ANZAHL,
                                         flaum_laenge=(0.012, 0.03) if lang else (0.006, 0.016))
         nor_h = mb._ecken_normalen(PH, tri_h, kopf_mitte)
@@ -469,6 +541,10 @@ def main():
         # Füllsträhnen: langes Haar doppelt, kurzes einfach so viele wie Leithaare (decken den Oberkopf, der sonst nur
         # die glatte Haarform zeigt)
         linien, zuordnung, stellen = fuellstraehnen(leit, fuell_w, PH, nor_h, gesicht if lang else stirn, 0.03 if lang else 0.012)
+        # Lücken (2.5): wo über der sichtbaren Haarform keine Strähne liegt (Wirbel, Scheitel), weitere Strähnen
+        zahl_vorher = len(linien)
+        luecken_fuellen(kamm, leit, linien, zuordnung, stellen, lang)
+        zahl_luecken = len(linien) - zahl_vorher
         P, N, UV, T, LH = karten_einer_frisur(PH, tri_h, linien, nor_h, zufall, woelbung=0.15, hub=HUB,
                                               zuordnung=zuordnung, breite_faktor=0.65 if lang else 0.75, stellen=stellen,
                                               dichte=dichte)
@@ -486,8 +562,10 @@ def main():
         schl = f"haarkarten/{d.name}"
         stuecke.append((schl, P, N, UV, T, bindung, LH))
         info[schl] = {"frisur": d.name, "lang": lang, "leithaare": len(leit), "straehnen": len(linien),
-                      "karten": zahl_karten, "flaum": len(flaum_h)}
-        print(d.name, len(leit), "Leithaare,", zahl_karten, "Karten (davon", len(flaum_h), "Flaum),", len(P), "Ecken")
+                      "karten": zahl_karten, "flaum": len(flaum_h),
+                      "luecken": zahl_luecken}
+        print(d.name, len(leit), "Leithaare,", zahl_karten, "Karten (davon", len(flaum_h), "Flaum,", zahl_luecken,
+              "Lückensträhnen),", len(P), "Ecken")
         # Haarform unter den Karten (die Haarform von MakeHuman) mit Leithaar und Stelle je Ecke: sie bewegt sich mit
         # den Karten (sonst bliebe z. B. der feste Schweif des Pferdeschwanzes im Wind stehen). Ecken weiter als 3 cm
         # von jedem Leithaar bleiben am Kopf (Stelle 0).
