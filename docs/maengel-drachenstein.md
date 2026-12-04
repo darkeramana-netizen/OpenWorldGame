@@ -494,6 +494,10 @@ Einzelheiten in `docs/technik-weg.md`.
   Farbton je Haar. Behoben: Der Atlas hatte keine Mipmaps (Flimmern in der Ferne, 128 MB Grafikspeicher), und die
   Alpha-Randkorrektur des Imports verfälschte den Datenatlas (Wuchsrichtung). Jetzt mit BPTC-Kompression und
   Mipmaps. Offen (2.5): Wirbel, Schläfen, Treppenkanten, Bartkarten.
+- Phase 2.5, Groom: Die kahle Stelle am Wirbel und am Scheitel ist geschlossen (Lückensträhnen über der Haarform).
+  Füllsträhnen sind aus bis zu drei Leithaaren gemischt (weniger Treppen). Die dunklen Reststücke am Pony und auf dem
+  Ohr sind weg. Dazu kommen Richtungsrauschen und einzelne abstehende Strähnen. Offen: Bart, einzelne breite
+  Ponykarten.
 
 ## Nächste Schritte
 

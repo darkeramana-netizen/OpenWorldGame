@@ -180,7 +180,7 @@ Jede Phase endet mit grünen Tests und Vergleichsbildern. Bilder entstehen mit d
 | 2.2 | **Erledigt 3.12.**: **Alpha-Vergleich A/B/C** (siehe 3.), dann das gewählte Verfahren einbauen | Bildvergleich, GPU-Zeit je Kopf (Ziel < 0,5 ms bei 1080p nah) |
 | 2.3 | **Erledigt 3.12. (ohne Gestaltungswert)**: **Haaransatz**: Dichtemaske je Frisur auf der Kopfhaut, 1–1,5 cm Verlauf an der Haargrenze, feine kurze Flaumkarten, Kopfhaut-Tönung im Hautshader statt sichtbarer Hülle; Haaransatz als Gestaltungswert | Nahbilder Stirn und Schläfe; keine Kante zwischen Haut und Haar |
 | 2.4 | **Erledigt 3.12.**: **Atlas neu**: mehr Kartenarten (feine Strähnen, Büschel verschiedener Breite, Abstehhaare, wellig, lockig), Tiefe und Verschattung je Haar, Farbe je Haar leicht verschieden | Atlasbild, Nahbild |
-| 2.5 | **Groom**: Clumping, Richtungsrauschen, Abstehhaare an der Silhouette, Füllsträhnen zwischen 2–3 Leithaaren gemischt | Silhouette von vorn, seitlich und hinten |
+| 2.5 | **Erledigt 4.12. (ohne Bart)**: **Groom**: Clumping, Richtungsrauschen, Abstehhaare an der Silhouette, Füllsträhnen zwischen 2–3 Leithaaren gemischt | Silhouette von vorn, seitlich und hinten |
 | 2.6 | **Licht**: Marschner-Näherung (R, TT, TRT) statt Kajiya-Kay, Gegenlicht-Durchscheinen, Selbstverschattung je Ecke (Tiefe im Volumen, vorgebacken), Farbe aus Eu-/Phäomelanin (Gestaltung bleibt RGB und wird umgerechnet) | Sonne, Gegenlicht, bedeckt, Nacht mit Fackel; schwarz, braun, blond, rot, grau |
 | 2.7 | **Frisurtypen**: wellig, lockig, Zopf (drei verflochtene Stränge entlang einer Leitkurve), Pferdeschwanz und Dutt mit Haarband, Scheitel wählbar | Je Typ ein Bildsatz |
 
@@ -293,6 +293,34 @@ Bild: `docs/bilder/haar-2026-12-03/atlas.png` (oben Atlas vorher und nachher, da
   - dunkle Blöcke an den Schläfen;
   - Treppenkanten, wo Karten quer übereinander liegen;
   - der Bart aus kurzen, steifen Karten.
+
+### 2.5 Groom (4.12.2026)
+
+Bilder: `docs/bilder/haar-2026-12-03/groom.png` (vorher und nachher: vorn, schräg, oben, hinten, Haaransatz nah)
+und `groom_seite_hinten.png` (Seite des Mannes, langes Haar von hinten).
+
+- **Lücken** (`luecken_fuellen`): Leit- und Füllsträhnen wachsen von der Kopfhaut in Kämmrichtung. Wo die Haare
+  auseinanderlaufen (Wirbel, Scheitel), kreuzte keine die Mitte, dort sah man die glatte Haarform. Jetzt wird die
+  sichtbare Haarform abgetastet, und jede Stelle ohne Strähne näher als 6 mm bekommt eine Strähne. Sie beginnt auf
+  der Haarform und folgt dem nächsten Leithaar. Je Frisur kommen 30–420 Strähnen dazu, beim Afro höchstens 900.
+- **Füllsträhnen gemischt**: Der Verlauf ist aus den bis zu drei Leithaaren mit den nächsten Wurzeln gemischt, nach
+  dem Abstand gewichtet. Zur Spitze läuft jede zum nächsten Leithaar zusammen (Büschel). Vorher folgte jede einem
+  einzigen Leithaar, und Nachbarn mit verschiedenem Leithaar liefen schräg übereinander (Treppen). Gemischt wird nur
+  der Teil auf der Haarform, denn die Wurzel liegt bei langen Frisuren bis 4 cm darunter.
+- **Kurze Reste**: Strähnen, die an der Stirn- oder Gesichtssperre auf unter 2,5 cm gekürzt wurden, bekommen keine
+  Karte mehr. Sie standen als dunkle Büschel am Pony und auf dem Ohr.
+- **Richtungsrauschen**: Die gekämmte Richtung je Haar weicht langsam um bis zu 7° ab, mit Wellen von 5–25 cm.
+- **Abstehsträhnen**: 12 % der äußeren Karten stehen zur Spitze 2,5- bis 4-mal weiter ab, damit die Silhouette nicht
+  wie geschnitten wirkt.
+- **Kämmen** ist jetzt eine Klasse (`Kamm`), die Leithaare, Flaum und Lückensträhnen gemeinsam nutzen.
+- **Test** (`test_persona`): Die deckende Haarform von short02 wird im Abstand von 5 mm abgetastet; über jeder Stelle
+  muss eine Karte liegen, und zwar über der Haarform, nicht darunter. Mit den Daten vor 2.5 waren 32 von 14 004
+  Stellen frei, jetzt 0.
+- **Offen**:
+  - **Bart**: kurze, steife Karten, über der Lippe blockig (eigener Schritt).
+  - **Pony**: einzelne breite Karten an der Stirnkante.
+  - **Physik**: Die gemischten Füllsträhnen bewegen sich mit dem nächsten Leithaar. Die Mischung auch in der
+    Bewegung (zweites Leithaar je Ecke) gehört zu Phase 3.
 
 ## 6. Abnahme
 
