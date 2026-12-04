@@ -170,6 +170,11 @@ func _plane_bau(erstbau := false) -> void:
 
 
 const BAU_JE_BILD_US := 4000
+## Budget je Bild, solange der Ladevorhang steht (autoload/ladevorhang.gd): Man sieht nichts, ein langsames Bild stört
+## nicht. Mit 4 ms entstand dort nur eine Figur je Bild (ein Bau kostet 20–150 ms), und jedes Bild trug dazu die
+## Grundlast der Welt; in Drachenstein (198 Figuren, 9,5 s Bauzeit) lief die Warteschlange so über MAX_S hinaus.
+const BAU_JE_BILD_VORHANG_US := 250000
+static var hinter_vorhang := false
 static var _warteschlange: Array = []   # Figuren (Node3D) mit geplantem ersten Bau
 
 
@@ -188,7 +193,7 @@ static func _bau_schritt() -> void:
 		var f = _warteschlange.pop_front()
 		if is_instance_valid(f) and f._bau_geplant:
 			f._baue()
-		if Time.get_ticks_usec() - start > BAU_JE_BILD_US:
+		if Time.get_ticks_usec() - start > (BAU_JE_BILD_VORHANG_US if hinter_vorhang else BAU_JE_BILD_US):
 			break
 	if _warteschlange.is_empty() and baum.process_frame.is_connected(_bau_schritt):
 		baum.process_frame.disconnect(_bau_schritt)

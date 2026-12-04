@@ -12,7 +12,9 @@ extends CanvasLayer
 const MIN_BILDER := 5
 const RUHIG_BILDER := 5
 const RUHIG_MS := 50.0
-const MAX_S := 15.0
+## Notbremse, falls die Darstellung nie ruhig wird. Messung 4.12.2026 (Drachenstein, ohne Grafikkarte): Figuren und
+## Zellen 12–14 s; 15 s waren zu knapp (danach fehlten bis zu 39 Figuren).
+const MAX_S := 30.0
 const AUSBLENDEN_S := 0.6
 
 const REGION_NAMEN := {
@@ -83,6 +85,7 @@ func warte_und_blende_aus() -> void:
 	var ruhig := 0
 	var pipelines := pipelines_bisher()
 	var t := Time.get_ticks_usec()
+	FigurSkript.hinter_vorhang = true
 	while Time.get_ticks_msec() < ende:
 		await get_tree().process_frame
 		var jetzt := Time.get_ticks_usec()
@@ -97,6 +100,7 @@ func warte_und_blende_aus() -> void:
 		schritt("Bereite die Darstellung vor …", 0.8 + 0.2 * minf(float(ruhig) / RUHIG_BILDER, 1.0))
 		if bilder >= MIN_BILDER and ruhig >= RUHIG_BILDER:
 			break
+	FigurSkript.hinter_vorhang = false
 	letzte_ladezeit_ms = (Time.get_ticks_usec() - _start_us) / 1000.0
 	Spielstand.eingabe_gesperrt = false
 	var tw := create_tween()
