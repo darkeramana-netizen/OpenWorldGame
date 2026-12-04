@@ -522,7 +522,11 @@ Einzelheiten in `docs/technik-weg.md`.
   Saum. R-Glanz schwächer und breiter, gegen grauen Schleier im Gegenlicht. Lichtsatz und fünf Haarfarben geprüft.
   Nach der Sichtprüfung: Haar hängt nicht mehr über Einbuchtungen der Stirnlinie (angehobenes Haar weiter hinter der
   Linie), Schläfenecken frei, Flaum vor der Linie fein statt grauer Striche.
-  Offen: Flimmern abstehender Haare in 3 m, wenig Glanz bei Schwarz; K7 Einbindung, dann Bart.
+  K7 Einbindung: Groom-Frisur `haare/kurz_natur` im Spiel neben den alten (`werkzeuge/groom/frisur_bauen.py` →
+  `groom.bin.gz`, `groom.json`, Atlas und Kopfhautmaske); Material mit den K6-Werten, Kopfhaut als Detail der Haut,
+  Bewegung über die Büschel; Test `_pruefe_groom` in `tests/test_persona.gd`.
+  Offen: Abnahme durch den Entwickler (Ansatz hoch mit Geheimratsecken, wie in K1 beschrieben), Flimmern abstehender
+  Haare in 3 m, wenig Glanz bei Schwarz; dann Bart (B1–B3).
 
 ## Nächste Schritte
 

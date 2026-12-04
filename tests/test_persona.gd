@@ -84,6 +84,7 @@ func _lauf() -> void:
 			if wind == Vector3.ZERO:
 				_pruefe_leithaar_daten(sk)
 				_pruefe_haaransatz()
+				_pruefe_groom()
 				_pruefe_atlas(sk)
 				_pruefe_tiefe(sk)
 			var haar := Figur.haar_karten_einrichten(sk)
@@ -173,6 +174,50 @@ func _pruefe_leithaar_daten(sk: Skeleton3D) -> void:
 	pruefe(ganz and nummern.size() == hoechste + 1 and nummern.size() >= 300 and form_d is PackedFloat32Array,
 		"Leithaar je Ecke genau (CUSTOM0): %d Leithaare mit eigenen Karten, Nummern lückenlos, Haarform mit Daten" % nummern.size())
 	pruefe(streu < 0.012, "Ecken liegen bei ihrem Leithaar (mittlere Streuung %.1f mm)" % (streu * 1000.0))
+
+
+## Groom-Frisur (docs/persona-groom.md, K7): Karten mit eigenem Atlas und den Werten aus der Beschreibung, die
+## Kopfhaut im Hautmaterial (keine Schicht, keine Haarform); alte Frisuren unverändert; die Karten bewegen sich
+func _pruefe_groom() -> void:
+	var g := PersonaBau.groom_frisuren("m")
+	pruefe(g.has("haare/kurz_natur") and not PersonaBau.groom_frisuren("w").has("haare/kurz_natur"),
+		"Groom-Frisuren geladen (Männer: %s)" % [g])
+	pruefe(PersonaBau.frisur_teile("haare/kurz_natur") == ["haarkarten/kurz_natur"]
+		and PersonaBau.frisur_teile("haare/short02").size() == 3,
+		"Teile je Frisur: Groom nur Karten, alte Frisur Haarform, Karten und Kopfhaut")
+	var farbe := Color(0.3, 0.2, 0.12)
+	var k := PersonaBau.baue({"geschlecht": 1.0}, {}, null, PersonaBau.frisur_teile("haare/kurz_natur"), "brownlight", farbe)
+	var sk: Skeleton3D = k.get_node("Armature/Skeleton3D")
+	var karten := sk.get_node_or_null("Haarkarten_kurz_natur") as MeshInstance3D
+	var ecken := 0
+	var gross := Vector3.ZERO
+	var mat: ShaderMaterial = null
+	if karten != null:
+		ecken = (karten.mesh as ArrayMesh).surface_get_array_len(0)
+		gross = karten.mesh.get_aabb().size
+		mat = karten.mesh.surface_get_material(0) as ShaderMaterial
+	pruefe(ecken > 50000 and gross.x < 0.3 and gross.y < 0.3 and gross.z < 0.3,
+		"Groom-Karten am Kopf: %d Ecken, Ausdehnung %.2f × %.2f × %.2f m" % [ecken, gross.x, gross.y, gross.z])
+	var atlas := ""
+	if mat != null and mat.get_shader_parameter("farbe_tex") is Texture2D:
+		atlas = (mat.get_shader_parameter("farbe_tex") as Texture2D).resource_path
+	pruefe(mat != null and atlas.ends_with("groom/kurz_natur_farbe.png") and is_equal_approx(float(mat.get_shader_parameter("mip_ausgleich")), 0.5)
+		and bool(mat.get_shader_parameter("normale_fest")) and is_equal_approx(float(mat.get_shader_parameter("glanz_r")), 0.6)
+		and mat.next_pass != null and bool((mat.next_pass as ShaderMaterial).get_shader_parameter("normale_fest")),
+		"Groom-Material: eigener Atlas, Werte aus der Beschreibung (auch im Saum)")
+	var haut := (sk.get_node("Koerper") as MeshInstance3D).mesh.surface_get_material(0) as StandardMaterial3D
+	pruefe(haut != null and haut.detail_enabled and haut.detail_mask != null and haut.resource_name == "Haut"
+		and sk.get_node_or_null("Kopfhaut_kurz_natur") == null and sk.get_node_or_null("Haarform_kurz_natur") == null,
+		"Kopfhaut im Hautmaterial (Detail nach der Maske), keine Schicht und keine Haarform")
+	var alt := PersonaBau.baue({"geschlecht": 1.0}, {}, null, PersonaBau.frisur_teile("haare/short02"), "brownlight", farbe)
+	var alt_haut := (alt.get_node("Armature/Skeleton3D/Koerper") as MeshInstance3D).mesh.surface_get_material(0) as StandardMaterial3D
+	var alt_mat := (alt.get_node("Armature/Skeleton3D/Haarkarten_short02") as MeshInstance3D).mesh.surface_get_material(0) as ShaderMaterial
+	pruefe(not alt_haut.detail_enabled and alt_mat.get_shader_parameter("mip_ausgleich") in [null, 0.0]
+		and alt_mat.get_shader_parameter("normale_fest") in [null, false], "Alte Frisur unverändert (Haut ohne Detail, Haarshader wie bisher)")
+	alt.free()
+	var bewegt := Figur.haar_karten_einrichten(sk)
+	pruefe(bewegt != null, "Groom-Karten bewegen sich mit (Leithaare aus den Büscheln)")
+	k.free()
 
 
 ## Haaransatz (Phase 2.3): jede Frisur mit Karten hat eine Kopfhaut-Schicht (getönt, zur Haargrenze auslaufend); die

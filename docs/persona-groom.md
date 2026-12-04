@@ -444,3 +444,37 @@ Es waren drei Ursachen:
   3–7 mm. Jetzt ist es ein Haar je Vorläufer, 2–4 mm lang und mit halber Deckung.
 
 ![K6 Stirnlinie](bilder/groom-2026-12-04/k6_stirnlinie.png)
+
+## K7 Einbindung ins Spiel (4.12.2026)
+
+Die Groom-Frisur `haare/kurz_natur` steht im Spiel neben den alten Frisuren. Die alten bleiben unverändert und dienen
+zum Vergleich.
+
+- **Bauen:** `python3 werkzeuge/groom/frisur_bauen.py MH_DATA SYSTEM_ASSETS [name …]` (etwa 5 min je Frisur) baut aus
+  jeder Beschreibung `modelle/figuren/persona/groom/<name>.json` Strähnen, Karten, Atlas und Kopfhautmaske. Es
+  schreibt `groom.bin.gz` (Anhänge `haarkarten/<name>`, 3,5 MB), `groom.json` sowie
+  `groom/<name>_farbe.png`, `_daten.png` und `_kopfhaut.png` (zusammen etwa 5 MB). Die Werte des Haarshaders stehen in
+  der Beschreibung unter `darstellung` (K6). `geschlecht` bestimmt, wem die Frisur zugeteilt wird.
+- **Laden:** `PersonaBau.bereit()` lädt `groom.bin.gz` zu den übrigen Anhängen. `PersonaBau.frisur_teile(frisur)`
+  liefert für eine Groom-Frisur nur die Karten, für eine alte Haarform, Karten und Kopfhaut-Schicht.
+  `PersonaBau.groom_frisuren("m")` listet die Groom-Frisuren. `Figur.persona_werte` wählt aus alten und Groom-Frisuren.
+- **Material:** `haar_material(farbe, frisur)` nimmt den Atlas der Frisur und setzt die Werte aus `darstellung`, auch im
+  weichen Saum.
+- **Kopfhaut:** `haut_mit_kopfhaut` gibt der Haut ein Detail. Nach der Maske mischt es die Haarfarbe × 0,6 in die Haut.
+  Eine Kopfhaut-Schicht oder Haarform gibt es dazu nicht.
+- **Bewegung:** Die Karten tragen die Nummer ihres Büschels als Leithaar. `Figur.haar_karten_einrichten` baut daraus
+  die Kartenphysik wie bei den alten Frisuren.
+- **Prüfung:** `tests/test_persona.gd` (`_pruefe_groom`) prüft, dass die Frisur geladen wird und aus welchen Teilen sie
+  besteht. Dazu prüft es Material und Werte, das Detail in der Haut, die unveränderten alten Frisuren und die
+  Bewegung. Die Kopfprobe `tests/_persona_koepfe.gd` zeigt mit `FRISUR=haare/kurz_natur` die neue Frisur am ersten
+  Mann.
+
+![K7 im Spiel](bilder/groom-2026-12-04/k7_spiel.png)
+
+Offen für die Abnahme:
+
+- Der Ansatz liegt hoch mit Geheimratsecken (Beschreibung K1: 6 cm über den Brauen, Geheimratsecken 0,25). Für junge
+  Männer wirkt das älter. Eine zweite Beschreibung mit tieferem Ansatz wäre ein kleiner Schritt.
+- Flimmern abstehender Haare in der Ferne und wenig Glanz bei Schwarz (K6).
+- Speicher: Zwei Atlanten und die Maske mit je 4096² je Frisur. Für viele Groom-Frisuren lohnt sich ein gemeinsamer
+  Atlas.

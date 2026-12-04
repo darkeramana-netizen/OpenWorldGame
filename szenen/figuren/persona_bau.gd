@@ -43,6 +43,15 @@ static func bereit() -> bool:
 		push_error("PERSONA: " + String(k.fehler()))
 	var hj: Variant = JSON.parse_string(FileAccess.get_file_as_string(DATEN + "haar.json"))
 	_haar = hj if hj is Dictionary else {}
+	# Groom-Frisuren (werkzeuge/groom/frisur_bauen.py, docs/persona-groom.md): eigene Karten, Atlas und Kopfhaut im
+	# Hautmaterial, neben den alten Frisuren
+	if FileAccess.file_exists(DATEN + "groom.bin.gz"):
+		var gd := FileAccess.get_file_as_bytes(DATEN + "groom.bin.gz").decompress_dynamic(-1, FileAccess.COMPRESSION_GZIP)
+		if not gd.is_empty() and not k.lade_anhaenge(gd):
+			push_error("PERSONA: " + String(k.fehler()))
+		var gj: Variant = JSON.parse_string(FileAccess.get_file_as_string(DATEN + "groom.json"))
+		if gj is Dictionary:
+			_haar.merge(gj)
 	var kj: Variant = JSON.parse_string(FileAccess.get_file_as_string(DATEN + "kleidung.json"))
 	_kleidung = kj if kj is Dictionary else {}
 	_koerper = k
@@ -97,6 +106,26 @@ static func haut_material(name_: String) -> Material:
 		m.subsurf_scatter_enabled = true
 		m.subsurf_scatter_skin_mode = true
 		m.subsurf_scatter_strength = 0.35
+		_materialien[schl] = m
+	return _materialien[schl]
+
+
+## Haut mit der Kopfhaut einer Groom-Frisur (K5): Das Detail des Hautmaterials mischt nach der Maske die Haarfarbe
+## (× kopfhaut_ton: Wurzeln dunkler als das Haar) in die Haut; keine eigene Schicht über der Haut
+static func haut_mit_kopfhaut(basis: Material, frisur: String, haarfarbe: Color) -> Material:
+	var g: Dictionary = _haar.get("haarkarten/" + frisur.get_file(), {})
+	if not (basis is StandardMaterial3D) or not g.has("kopfhaut_maske"):
+		return basis
+	var schl := "kopfhaut:%d:%s:%s" % [basis.get_instance_id(), frisur.get_file(), haarfarbe.to_html(false)]
+	if not _materialien.has(schl):
+		var m := (basis as StandardMaterial3D).duplicate() as StandardMaterial3D
+		var ton := haarfarbe * float((g.get("darstellung", {}) as Dictionary).get("kopfhaut_ton", 0.6))
+		var bild := Image.create(4, 4, false, Image.FORMAT_RGB8)
+		bild.fill(Color(ton.r, ton.g, ton.b))
+		m.detail_enabled = true
+		m.detail_mask = load(DATEN + String(g["kopfhaut_maske"]))
+		m.detail_albedo = ImageTexture.create_from_image(bild)
+		m.detail_blend_mode = BaseMaterial3D.BLEND_MODE_MIX
 		_materialien[schl] = m
 	return _materialien[schl]
 
@@ -192,20 +221,62 @@ static func kopfhaut(frisur: String) -> String:
 	return n if bereit() and _haar.has(n) else ""
 
 
+## Groom-Frisur ("haare/kurz_natur"): Karten aus dem Groom mit eigenem Atlas, Kopfhaut im Hautmaterial
+static func ist_groom(frisur: String) -> bool:
+	return bereit() and bool((_haar.get("haarkarten/" + frisur.get_file(), {}) as Dictionary).get("groom", false))
+
+
+## Anhänge, aus denen eine Frisur besteht: Groom-Frisur nur die Karten (die Kopfhaut kommt ins Hautmaterial);
+## alte Frisur Haarform, Karten und getönte Kopfhaut; ohne Karten die Haare von MakeHuman selbst
+static func frisur_teile(frisur: String) -> Array:
+	if ist_groom(frisur):
+		return [haarkarten(frisur)]
+	if haarkarten(frisur) != "" and haarform(frisur) != "":
+		var teile := [haarform(frisur), haarkarten(frisur)]
+		if kopfhaut(frisur) != "":
+			teile.append(kopfhaut(frisur))
+		return teile
+	return [frisur]
+
+
+## Namen der Groom-Frisuren ("haare/kurz_natur" …); geschlecht "m" oder "w" wählt nach der Beschreibung aus
+static func groom_frisuren(geschlecht := "") -> Array:
+	var aus := []
+	if not bereit():
+		return aus
+	for n: String in _haar:
+		var g: Dictionary = _haar[n]
+		if bool(g.get("groom", false)) and (geschlecht == "" or String(g.get("geschlecht", "")) in ["", geschlecht]):
+			aus.append("haare/" + n.get_file())
+	aus.sort()
+	return aus
+
+
 ## Haarkarten zu einer Frisur ("haare/short02" → "haarkarten/short02"), oder "" wenn es keine gibt
 static func haarkarten(frisur: String) -> String:
 	var n := "haarkarten/" + frisur.get_file()
 	return n if bereit() and _haar.has(n) else ""
 
 
-static func haar_material(farbe: Color) -> Material:
-	var schl := "haarkarten:" + farbe.to_html()
+## Material der Haar- und Bartkarten; frisur: Groom-Frisur ("kurz_natur") mit eigenem Atlas und den Werten aus ihrer
+## Beschreibung (K6: Deckung in den Mipmaps, Schwelle, feste Normale, Glanz), sonst der gemeinsame Atlas
+static func haar_material(farbe: Color, frisur := "") -> Material:
+	var schl := "haarkarten:" + farbe.to_html() + ":" + frisur
 	if not _materialien.has(schl):
 		var m := ShaderMaterial.new()
 		m.resource_name = "Haarkarten"
 		m.shader = HAAR_SHADER
-		m.set_shader_parameter("farbe_tex", load(DATEN + "haar/haar_farbe.png"))
-		m.set_shader_parameter("daten_tex", load(DATEN + "haar/haar_daten.png"))
+		var g: Dictionary = _haar.get("haarkarten/" + frisur, {}) if frisur != "" else {}
+		if bool(g.get("groom", false)):
+			m.set_shader_parameter("farbe_tex", load(DATEN + String(g["farbe"])))
+			m.set_shader_parameter("daten_tex", load(DATEN + String(g["daten"])))
+			var d: Dictionary = g.get("darstellung", {})
+			for par: String in ["mip_ausgleich", "schwelle", "normale_fest", "glanz_r", "haar_rauheit"]:
+				if d.has(par):
+					m.set_shader_parameter(par, d[par])
+		else:
+			m.set_shader_parameter("farbe_tex", load(DATEN + "haar/haar_farbe.png"))
+			m.set_shader_parameter("daten_tex", load(DATEN + "haar/haar_daten.png"))
 		m.set_shader_parameter("haarfarbe", farbe)
 		# weicher Saum (Phase 2.2, Vergleich in docs/persona-haar.md): die dünnen Haare, die der Kern bei der Schwelle
 		# abschneidet, halbdurchsichtig darüber
@@ -367,7 +438,11 @@ static func baue(makro_: Dictionary, ziele: Dictionary = {}, haut: Material = nu
 	koerper.mesh = e["mesh"]
 	koerper.skin = skin
 	# Materialien auf der Fläche (nicht als Überschreibung): figur.gd färbt und verfeinert nach Materialnamen
-	(koerper.mesh as ArrayMesh).surface_set_material(0, haut if haut != null else haut_material(haut_fuer(makro_)))
+	var haut_mat: Material = haut if haut != null else haut_material(haut_fuer(makro_))
+	for n: String in anhaenge_:
+		if n.begins_with("haarkarten/") and ist_groom(n):
+			haut_mat = haut_mit_kopfhaut(haut_mat, n, haarfarbe)
+	(koerper.mesh as ArrayMesh).surface_set_material(0, haut_mat)
 	skelett.add_child(koerper)
 	koerper.skeleton = NodePath("..")
 	var anh: Dictionary = e.get("anhaenge", {})
@@ -383,6 +458,8 @@ static func baue(makro_: Dictionary, ziele: Dictionary = {}, haut: Material = nu
 		var mat: Material
 		if n.begins_with("kleidung/"):
 			mat = kleidungs_material(n)
+		elif n.begins_with("haarkarten/") and ist_groom(n):
+			mat = haar_material(haarfarbe, n.get_file())
 		elif n.begins_with("haarkarten/") or n.begins_with("bartkarten/"):
 			mat = haar_material(haarfarbe)
 		elif n.begins_with("kopfhaut/"):

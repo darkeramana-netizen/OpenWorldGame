@@ -1,0 +1,43 @@
+{
+ "haarkarten/kurz_natur": {
+  "frisur": "kurz_natur",
+  "groom": true,
+  "geschlecht": "m",
+  "farbe": "groom/kurz_natur_farbe.png",
+  "daten": "groom/kurz_natur_daten.png",
+  "kopfhaut_maske": "groom/kurz_natur_kopfhaut.png",
+  "darstellung": {
+   "mip_ausgleich": 0.5,
+   "schwelle": 0.15,
+   "normale_fest": true,
+   "glanz_r": 0.6,
+   "haar_rauheit": 0.42,
+   "kopfhaut_ton": 0.6
+  },
+  "kennzahlen": {
+   "karten": 6460,
+   "kacheln": 128,
+   "haare_je_karte": [
+    2.0,
+    7.0,
+    11.0
+   ],
+   "breite_mm": [
+    1.41,
+    3.23,
+    5.1
+   ],
+   "ecken": 101202,
+   "dreiecke": 88282,
+   "lage_mittel": 0.727,
+   "tiefe_aussen_tief": [
+    0.314,
+    0.298
+   ],
+   "normale_aussen": 0.9978,
+   "ecken_vor_stirn": 7,
+   "echte_haare_kopfhaut": 114721,
+   "zeit_s": 285.9
+  }
+ }
+}

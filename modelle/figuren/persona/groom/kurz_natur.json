@@ -2,6 +2,7 @@
   "_beschreibung": "Groom-Beschreibung (PERSONA Haar, K1): kurze, natürliche Männerfrisur. Vertrag zwischen der Entwicklung (werkzeuge/groom, Python) und der späteren Laufzeit (custodum-engine, persona/groom, C++). Längen in Metern, Winkel in Grad, Dichten je cm². Orte am Kopf über Merkmale des Grundkörpers (docs/persona-groom.md, K1).",
   "fassung": 1,
   "name": "kurz_natur",
+  "geschlecht": "m",
   "haar": {
     "dichte_je_cm2": 200,
     "dargestellt_je_cm2": 75,
@@ -50,5 +51,14 @@
     "zug_zur_spitze": 0.55,
     "zug_streuung": 0.35,
     "abstehende_anteil": 0.008
+  },
+  "darstellung": {
+    "_beschreibung": "Werte des Haarshaders für die Karten (K6) und Ton der Kopfhaut im Hautmaterial (K5: Haarfarbe × kopfhaut_ton).",
+    "mip_ausgleich": 0.5,
+    "schwelle": 0.15,
+    "normale_fest": true,
+    "glanz_r": 0.6,
+    "haar_rauheit": 0.42,
+    "kopfhaut_ton": 0.6
   }
 }

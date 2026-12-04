@@ -10,3 +10,14 @@ MakeHuman (AGPL) ist nicht übernommen; die Mischung der Ziele ist in `custodum-
 - `ziele.bin.gz`: 1062 Ziele, dünn besetzt (Körper- und Gelenkecken, 16 Bit mit Maßstab)
 - `regler.json`: 235 Einzelregler und 11 Makro-Regler
 - `probe.json`, `probe.txt`: Vergleichswerte aus `werkzeuge/mensch_bauen.py` für den Test des Engine-Moduls
+
+## Groom-Frisuren (docs/persona-groom.md)
+
+Erzeugt mit `werkzeuge/groom/frisur_bauen.py` aus den Beschreibungen `groom/<name>.json` (eigene Arbeit des Projekts)
+auf dem Grundkörper von MakeHuman (CC0, siehe oben; die Brauen `eyebrow001` aus den MakeHuman-System-Assets, CC0,
+nur zur Lage der Stirn). Keine fremden Texturen: Strähnen, Karten, Atlas und Kopfhautmaske sind berechnet.
+
+- `groom.bin.gz`: Anhänge `haarkarten/<name>` (Karten, an die Haut gebunden)
+- `groom.json`: je Frisur Atlas, Kopfhautmaske und Werte des Haarshaders (aus `darstellung` der Beschreibung)
+- `groom/<name>_farbe.png`, `groom/<name>_daten.png`: Atlas aus echten Einzelhaaren (4096²)
+- `groom/<name>_kopfhaut.png`: Maske der Kopfhaut im UV der Haut (Wurzeln, Flaum, Schatten; 4096²)

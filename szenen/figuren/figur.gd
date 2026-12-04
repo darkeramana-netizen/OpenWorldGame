@@ -754,15 +754,10 @@ func persona_werte(w: bool) -> Dictionary:
 	var anhaenge := ["augen/augen", "brauen/eyebrow%03d" % (z.randi() % 12 + 1),
 		"wimpern/eyelashes%02d" % ((z.randi() % 3 + 2) if w else (z.randi() % 2 + 1))]
 	if frisur != 4:
-		var liste: Array = PERSONA_FRISUREN_W if w else PERSONA_FRISUREN_M
+		# alte Frisuren (Strähnenkarten über der Haarform, Stufe 3) und Groom-Frisuren (docs/persona-groom.md, K7)
+		var liste: Array = (PERSONA_FRISUREN_W if w else PERSONA_FRISUREN_M) + PersonaBau.groom_frisuren("w" if w else "m")
 		var f: String = liste[z.randi() % liste.size()]
-		if PersonaBau.haarkarten(f) != "" and PersonaBau.haarform(f) != "":
-			# Strähnenkarten über der Haarform, die sich mit ihnen bewegt (Stufe 3)
-			anhaenge += [PersonaBau.haarform(f), PersonaBau.haarkarten(f)]
-			if PersonaBau.kopfhaut(f) != "":
-				anhaenge.append(PersonaBau.kopfhaut(f))     # Kopfhaut zur Haargrenze hin getönt (Haaransatz)
-		else:
-			anhaenge.append(f)
+		anhaenge += PersonaBau.frisur_teile(f)
 	if bart and not w and float(makro["alter"]) > 17.0:
 		var art := "voll" if z.randf() < 0.55 else "kurz"
 		if PersonaBau.bartkarten(art) != "":
