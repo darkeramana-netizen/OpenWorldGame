@@ -195,31 +195,64 @@ func _pruefe_haaransatz() -> void:
 			voll += 1 if d[i + 2] > 0.95 else 0
 	pruefe(haut != null and haut.visible and aus > 50 and voll > aus,
 		"Haarform läuft am Haaransatz aus (%d Ecken aus, %d voll), Kopfhaut darunter" % [aus, voll])
-	# Lücken (2.5): Die sichtbare Haarform hat überall Karten über sich (vorher lag am Wirbel eine kahle Fläche)
+	# Lücken (2.5): Die sichtbare Haarform hat überall Karten über sich (vorher lag am Wirbel eine kahle Fläche). Eine
+	# Karte zählt nur, wenn sie über der Haarform liegt (in Richtung der Normale; die aufsteigenden Wurzelstücke
+	# darunter verdecken nichts): Ecken und Dreiecksmitten der Karten in einem Gitter zu 1 cm
 	var karten := sk.get_node_or_null("Haarkarten_short02") as MeshInstance3D
 	var gitter := {}
 	if karten != null:
-		for p: Vector3 in (karten.mesh as ArrayMesh).surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
-			gitter[Vector3i((p / 0.01).floor())] = true
+		var ka := (karten.mesh as ArrayMesh).surface_get_arrays(0)
+		var kp: PackedVector3Array = ka[Mesh.ARRAY_VERTEX]
+		var ki: PackedInt32Array = ka[Mesh.ARRAY_INDEX]
+		var punkte: Array[Vector3] = []
+		punkte.assign(kp)
+		for i in range(0, ki.size(), 3):
+			punkte.append((kp[ki[i]] + kp[ki[i + 1]] + kp[ki[i + 2]]) / 3.0)
+		for p: Vector3 in punkte:
+			var z := Vector3i((p / 0.01).floor())
+			if not gitter.has(z):
+				gitter[z] = []
+			gitter[z].append(p)
 	var sichtbar := 0
 	var frei := 0
 	if form != null:
 		var arr := (form.mesh as ArrayMesh).surface_get_arrays(0)
 		var d: PackedFloat32Array = arr[Mesh.ARRAY_CUSTOM0]
 		var pos: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
-		for i in pos.size():
-			if d[i * 4 + 2] < 0.95:
+		var nor: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+		var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+		# Stellen auf den deckenden Dreiecken, etwa 5 mm auseinander (die Ecken allein liegen am Wirbel zu weit)
+		var orte: Array[Vector3] = []
+		var normalen: Array[Vector3] = []
+		for t in range(0, idx.size(), 3):
+			var a := idx[t]
+			var b := idx[t + 1]
+			var c := idx[t + 2]
+			if minf(d[a * 4 + 2], minf(d[b * 4 + 2], d[c * 4 + 2])) < 0.5:
 				continue
+			var kante := maxf((pos[b] - pos[a]).length(), maxf((pos[c] - pos[a]).length(), (pos[c] - pos[b]).length()))
+			var st := clampi(ceili(kante / 0.005), 1, 12)
+			for u in st:
+				for v in st - u:
+					var g1 := (u + 1.0 / 3.0) / st
+					var g2 := (v + 1.0 / 3.0) / st
+					orte.append(pos[a] * (1.0 - g1 - g2) + pos[b] * g1 + pos[c] * g2)
+					normalen.append((nor[a] * (1.0 - g1 - g2) + nor[b] * g1 + nor[c] * g2).normalized())
+		for i in orte.size():
 			sichtbar += 1
-			var z := Vector3i((pos[i] / 0.01).floor())
-			var nah := false
+			var z := Vector3i((orte[i] / 0.01).floor())
+			var gedeckt := false
 			for dx in range(-1, 2):
 				for dy in range(-1, 2):
 					for dz in range(-1, 2):
-						nah = nah or gitter.has(z + Vector3i(dx, dy, dz))
-			frei += 0 if nah else 1
-	pruefe(sichtbar > 0 and frei <= sichtbar * 0.01,
-		"Haarform überall von Karten bedeckt (%d von %d deckenden Ecken ohne Karte in 1–2 cm)" % [frei, sichtbar])
+						for p: Vector3 in gitter.get(z + Vector3i(dx, dy, dz), []):
+							var o: Vector3 = p - orte[i]
+							var h := o.dot(normalen[i])
+							if h > -0.002 and h < 0.02 and (o - normalen[i] * h).length() < 0.01:
+								gedeckt = true
+			frei += 0 if gedeckt else 1
+	pruefe(sichtbar > 0 and frei <= sichtbar * 0.001,
+		"Haarform überall von Karten bedeckt (%d von %d Stellen der deckenden Haarform ohne Karte darüber)" % [frei, sichtbar])
 	k.free()
 
 
