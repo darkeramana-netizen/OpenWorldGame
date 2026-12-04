@@ -2,7 +2,7 @@ extends SceneTree
 ## Sichtprüfung der Groom-Felder (K2) auf dem Kopf des neutralen Mannes; liest die Ausgabe von felder_bild.py.
 ## Aufruf: godot --path . --script res://werkzeuge/groom/felder_probe.gd -- <Ordner mit den Feldern> <Zielordner>
 ## (mit Grafik, z. B. xvfb-run und Vulkan). FELD = dichte | regionen | laenge (Karte auf der Haut), NADELN = 1 zeigt die Wuchsnadeln.
-## LUECKEN = 1 färbt die Haut grün (Lücken zählen). STRAEHNEN = 1 zeigt die Strähnen (straehnen_bild.py, K3), ALT = short02 o. ä. die alte Frisur zum Vergleich.
+## KOPFHAUT = 1 mischt die Kopfhautmaske (kopfhaut_bild.py, K5) in die Haut. LUECKEN = 1 färbt die Haut grün (Lücken zählen). STRAEHNEN = 1 zeigt die Strähnen (straehnen_bild.py, K3), ALT = short02 o. ä. die alte Frisur zum Vergleich.
 ## Bilder: vorn, rechts, hinten, oben, ansatz (Stirn nah), wirbel (nah von hinten oben), schlaefe (rechts nah),
 ## fern (3 m, schräg von vorn).
 var _n := 0
@@ -55,7 +55,17 @@ func _initialize() -> void:
 	welt.add_child(m)
 	var feld := OS.get_environment("FELD")
 	for mi: MeshInstance3D in m.find_children("*", "MeshInstance3D", true, false):
-		if String(mi.name) == "Koerper" and OS.get_environment("LUECKEN") != "":
+		if String(mi.name) == "Koerper" and OS.get_environment("KOPFHAUT") != "":
+			# Kopfhaut im Hautmaterial (K5): Haarfarbe nach der Maske in die Haut gemischt (Detail, keine Schicht)
+			var hm2 := (mi.get_active_material(0) as StandardMaterial3D).duplicate() as StandardMaterial3D
+			var farbe := Image.create(4, 4, false, Image.FORMAT_RGBA8)
+			farbe.fill(Color(0.16, 0.1, 0.06) * 0.6)
+			hm2.detail_enabled = true
+			hm2.detail_blend_mode = BaseMaterial3D.BLEND_MODE_MIX
+			hm2.detail_albedo = ImageTexture.create_from_image(farbe)
+			hm2.detail_mask = _bild(quelle.path_join("kopfhaut.png"))
+			mi.material_override = hm2
+		elif String(mi.name) == "Koerper" and OS.get_environment("LUECKEN") != "":
 			# Lückenprobe: Haut grün und unbeleuchtet, der Anteil grüner Pixel im Haarbereich sind Lücken
 			var gm := StandardMaterial3D.new()
 			gm.albedo_color = Color(0, 1, 0)

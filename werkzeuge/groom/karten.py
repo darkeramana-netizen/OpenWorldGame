@@ -23,7 +23,7 @@ from scipy.interpolate import CubicSpline
 from scipy.spatial import cKDTree
 
 from ausgabe import Stueck
-from straehnen import ART_NORMAL
+from straehnen import ART_ABSTEHEND, ART_NORMAL
 
 ATLAS = 4096
 KACHEL_B, KACHEL_H = 128, 1024
@@ -56,7 +56,9 @@ class Karten:
         K = P.shape[1]
         gruppen = []
         normal = st.art == ART_NORMAL
-        for i in np.nonzero(~normal)[0]:
+        # abstehende Haare je eine schmale Karte; Vorläufer vor dem Ansatz sind feine, kurze Haare, die flach auf der
+        # Haut liegen: Sie gehören in die Kopfhaut (kopfhaut.py), als Karten wären sie dicke Striche auf der Stirn
+        for i in np.nonzero(st.art == ART_ABSTEHEND)[0]:
             gruppen.append(np.array([i]))
         idx = np.nonzero(normal)[0]
         reihe = np.argsort(st.bueschel[idx], kind="stable")

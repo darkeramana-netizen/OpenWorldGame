@@ -325,3 +325,40 @@ Erzeugen und ansehen:
 `python3 werkzeuge/groom/karten_bild.py MH_DATA SYSTEM_ASSETS kurz_natur <ziel>`, dann
 `KARTEN=1 [MIP=0.5] [SCHWELLE=0.15] [KARTEN_FORM=1|2|3] godot --path . --script res://werkzeuge/groom/felder_probe.gd -- <ziel> <bilder>`
 (acht Ansichten, dazu `fern` aus 3 m).
+
+## K5 Kopfhaut im Hautmaterial (4.12.2026)
+
+Die Kopfhaut ist keine eigene Schicht mehr: `werkzeuge/groom/kopfhaut.py` zeichnet eine Maske in den UV-Raum der Haut
+(4096², an der Kopfhaut 0,2 mm je Pixel). Das Hautmaterial mischt nach ihr die Haarfarbe der Figur (× 0,6, Wurzeln
+dunkler als das Haar) in die Haut; in Godot über das Detail des `StandardMaterial3D` (Mischen, Maske = Kopfhaut,
+Detailfarbe = Haarfarbe). Die Maske gilt für alle Haarfarben, die Farbe setzt das Material je Figur. Keine
+Zusatzgeometrie, keine Versätze.
+
+Inhalt der Maske:
+
+- **Wurzeln:** Jedes echte Haar (114 896, 200 / 75 je Strähne, 0,25 mm um ihre Wurzel gestreut) tritt flach aus. Das
+  Stück zwischen Austritt und Karte (0,6–1,5 mm in Wuchsrichtung, ± 8°) wird als Schaft von 0,07 mm gezeichnet.
+  Physikalisch deckt es ein Pixel von 0,2 mm zu etwa 35 %. Am Ansatz und am Wirbel sprenkelt das die Haut fein,
+  statt sie flächig zu tönen.
+- **Vorläufer:** Die feinen Haare vor dem Ansatz (K3) liegen flach auf und werden ganz in der Haut gezeichnet
+  (3–7 mm). Als Karten (K4) waren sie dicke, waagerechte Striche auf der Stirn. Die Karten enthalten sie nicht mehr
+  (6 460 Karten).
+- **Schatten:** Eine Grundtönung nach der Dichte, nur 10 %. Nach der Sichtprüfung bleibt die Haut fast ungetönt.
+
+Nähte: Schäfte, deren Enden auf verschiedenen UV-Inseln liegen, werden nicht gezeichnet (Maßstab mehr als dreimal
+der mittlere). Die Ränder der Insel werden 32 Pixel gefüllt (Mipmaps).
+
+![K5 Kopfhaut](bilder/groom-2026-12-04/k5_kopfhaut.png)
+
+Offen:
+
+- Ein Paar Karten am Stirnansatz endet als dunkler Keil. Wahrscheinlich nimmt eine Karte mit wenigen Haaren die
+  Kachel eines dichteren Vorbilds. Das wird in K6 mit der Kachelwahl geprüft.
+- Speicher: Die Maske ist 4096² mit einem Kanal (komprimiert etwa 8 MB je Frisur). Für die Ferne genügt eine
+  kleinere Mipmap.
+- Einbindung im Spiel (K7): Das Hautmaterial je Figur bekommt das Detail nur bei einer Groom-Frisur. Die alte
+  „Kopfhaut“-Schicht und die Haarform entfallen dort.
+
+Erzeugen und ansehen:
+`python3 werkzeuge/groom/kopfhaut_bild.py MH_DATA SYSTEM_ASSETS kurz_natur <ziel>` (etwa 40 s nach den Strähnen),
+dann `KARTEN=1 KOPFHAUT=1 godot --path . --script res://werkzeuge/groom/felder_probe.gd -- <ziel> <bilder>`.

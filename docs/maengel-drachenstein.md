@@ -515,7 +515,10 @@ Einzelheiten in `docs/technik-weg.md`.
   hochgestrichen zur Seite, keine Spitzen über der Stirn. K5: Kopfhaut ungetönt lassen (höchstens dezent). K4 Karten:
   6 568 Büschelkarten aus den Strähnen, Atlas aus echten Einzelhaaren gebacken (`werkzeuge/groom/karten.py`);
   Haarshader mit `mip_ausgleich` (alte Frisuren unverändert); gestrichenes Haar hält die Stirnlinie beim Wachsen.
-  Offen: Schläfe dunkel und blockig, Farbe und Alpha (K6); K5–K7, dann Bart.
+  K5 Kopfhaut im Hautmaterial: Maske im Haut-UV (Wurzelschäfte der echten Haare, Vorläufer, 10 % Schatten),
+  Detail des Hautmaterials in der Haarfarbe; keine Schicht, keine Versätze (`werkzeuge/groom/kopfhaut.py`).
+  Offen: Schläfe dunkel und blockig, Farbe und Alpha, dunkle Keile einzelner Karten am Ansatz (K6); K6–K7, dann
+  Bart.
 
 ## Nächste Schritte
 
