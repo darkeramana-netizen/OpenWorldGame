@@ -509,7 +509,10 @@ Einzelheiten in `docs/technik-weg.md`.
   (`groom/kurz_natur.json`). K2 Felder auf der Kopfhaut aus den Merkmalen des Kopfes, ohne die MakeHuman-Haube:
   Haaransatz mit Schläfenspitze und Kotelette, Dichte, Länge, Wuchsrichtung mit Wirbel, Wuchswinkel, Volumen.
   Prüfung `werkzeuge/groom/pruefe_felder.py` (20 Werte). Unterwegs behoben: kahler Streifen in der hinteren Mitte,
-  Ohr 1 cm zu hoch erkannt. Offen: K3–K7, dann Bart.
+  Ohr 1 cm zu hoch erkannt. K3 Strähnen: 43 181 Haarkurven mit Follikeleinheiten, Vorläufern, Büscheln
+  zum Leithaar, Kollision mit Haut und Ohr, Länge gehalten; gerastertes Deckungsmaß (das erste überschätzte).
+  Prüfung `werkzeuge/groom/pruefe_straehnen.py`. Offen: Pony an der Stirn wirkt in der Übersicht licht
+  (Sichtprüfung), Farbe nur Vorschau; K4–K7, dann Bart.
 
 ## Nächste Schritte
 

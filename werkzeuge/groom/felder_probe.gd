@@ -2,6 +2,7 @@ extends SceneTree
 ## Sichtprüfung der Groom-Felder (K2) auf dem Kopf des neutralen Mannes; liest die Ausgabe von felder_bild.py.
 ## Aufruf: godot --path . --script res://werkzeuge/groom/felder_probe.gd -- <Ordner mit den Feldern> <Zielordner>
 ## (mit Grafik, z. B. xvfb-run und Vulkan). FELD = dichte | regionen | laenge (Karte auf der Haut), NADELN = 1 zeigt die Wuchsnadeln.
+## LUECKEN = 1 färbt die Haut grün (Lücken zählen). STRAEHNEN = 1 zeigt die Strähnen (straehnen_bild.py, K3), ALT = short02 o. ä. die alte Frisur zum Vergleich.
 ## Bilder: vorn, rechts, hinten, oben, ansatz (Stirn nah), wirbel (nah von hinten oben), schlaefe (rechts nah).
 var _n := 0
 var _ziel := ""
@@ -36,11 +37,25 @@ func _initialize() -> void:
 		if not PersonaBau._koerper.lade_anhaenge(b):
 			push_error("Nadeln: " + String(PersonaBau._koerper.fehler()))
 		teile.append("groomprobe/nadeln")
+	if OS.get_environment("STRAEHNEN") != "":
+		var b := FileAccess.get_file_as_bytes(quelle.path_join("straehnen.bin.gz")).decompress_dynamic(-1, FileAccess.COMPRESSION_GZIP)
+		if not PersonaBau._koerper.lade_anhaenge(b):
+			push_error("Strähnen: " + String(PersonaBau._koerper.fehler()))
+		teile.append("groomprobe/straehnen")
+	var alt := OS.get_environment("ALT")
+	if alt != "":
+		teile += [PersonaBau.haarform("haare/" + alt), PersonaBau.haarkarten("haare/" + alt), PersonaBau.kopfhaut("haare/" + alt)]
 	var m: Node3D = PersonaBau.baue({"geschlecht": 1.0, "alter": 25}, {}, null, teile, "brownlight", Color(0.16, 0.1, 0.06))
 	welt.add_child(m)
 	var feld := OS.get_environment("FELD")
 	for mi: MeshInstance3D in m.find_children("*", "MeshInstance3D", true, false):
-		if String(mi.name) == "Koerper" and feld != "":
+		if String(mi.name) == "Koerper" and OS.get_environment("LUECKEN") != "":
+			# Lückenprobe: Haut grün und unbeleuchtet, der Anteil grüner Pixel im Haarbereich sind Lücken
+			var gm := StandardMaterial3D.new()
+			gm.albedo_color = Color(0, 1, 0)
+			gm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			mi.material_override = gm
+		elif String(mi.name) == "Koerper" and feld != "":
 			var mat := (mi.get_active_material(0) as StandardMaterial3D).duplicate() as StandardMaterial3D
 			var bild := Image.load_from_file(quelle.path_join(feld + ".png"))
 			bild.generate_mipmaps()
@@ -48,12 +63,32 @@ func _initialize() -> void:
 			mat.detail_albedo = ImageTexture.create_from_image(bild)
 			mat.detail_blend_mode = BaseMaterial3D.BLEND_MODE_MIX
 			mi.material_override = mat
+		elif String(mi.name).begins_with("Groomprobe_straehnen"):
+			var sm := StandardMaterial3D.new()
+			sm.vertex_color_use_as_albedo = true
+			sm.roughness = 0.5
+			# die flachen Bänder spiegeln den Himmel streifend (Fresnel) und wirken dann grau wie Kopfhaut;
+			# für die Formprüfung ohne Glanz (das Haarlicht kommt mit den Karten, K6)
+			sm.metallic_specular = 0.0
+			sm.cull_mode = BaseMaterial3D.CULL_DISABLED
+			mi.material_override = sm
 		elif String(mi.name).begins_with("Groomprobe"):
 			var nm := StandardMaterial3D.new()
 			nm.vertex_color_use_as_albedo = true
 			nm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 			nm.cull_mode = BaseMaterial3D.CULL_DISABLED
 			mi.material_override = nm
+		elif String(mi.name).begins_with("Haarkarten"):
+			# lavapipe dekodiert BC7 je Zugriff auf der CPU: Atlas roh laden (wie in der Kopfprobe)
+			var hm := (mi.get_active_material(0) as ShaderMaterial).duplicate() as ShaderMaterial
+			var m2: ShaderMaterial = hm
+			while m2 != null:
+				m2.set_shader_parameter("farbe_tex", _roh("haar_farbe"))
+				m2.set_shader_parameter("daten_tex", _roh("haar_daten"))
+				if m2.next_pass != null:
+					m2.next_pass = m2.next_pass.duplicate()
+				m2 = m2.next_pass as ShaderMaterial
+			mi.material_override = hm
 	# Kopfmitte aus dem Kopfknochen
 	var sk: Skeleton3D = m.find_children("*", "Skeleton3D", true, false)[0]
 	var kopf := sk.get_bone_global_pose(sk.find_bone("Head")).origin * m.scale
@@ -67,11 +102,21 @@ func _initialize() -> void:
 		["wirbel", z + Vector3(-0.03, 0.30, -0.18), z + Vector3(-0.01, 0.10, -0.06)],
 		["schlaefe", z + Vector3(-0.36, 0.0, 0.04), z + Vector3(-0.07, -0.005, 0.025)],
 	]
+	root.msaa_3d = Viewport.MSAA_4X
 	_k = Camera3D.new()
 	_k.fov = 30
 	welt.add_child(_k)
 	_k.current = true
 	_setze()
+
+
+var _roh_tex := {}
+func _roh(name: String) -> Texture2D:
+	if not _roh_tex.has(name):
+		var b := Image.load_from_file(ProjectSettings.globalize_path("res://modelle/figuren/persona/haar/%s.png" % name))
+		b.generate_mipmaps()
+		_roh_tex[name] = ImageTexture.create_from_image(b)
+	return _roh_tex[name]
 
 
 func _setze() -> void:

@@ -39,14 +39,16 @@
   },
   "volumen": {
     "abstand_oberkopf": [0.015, 0.030],
+    "abstand_stirn": [0.004, 0.012],
     "abstand_seiten": [0.008, 0.015],
     "abstand_nacken": [0.0, 0.010],
-    "steifigkeit": 0.65
+    "steifigkeit": 0.65,
+    "schwere": 0.8
   },
   "bueschel": {
     "breite": [0.003, 0.007],
     "zug_zur_spitze": 0.55,
     "zug_streuung": 0.35,
-    "abstehende_anteil": 0.02
+    "abstehende_anteil": 0.008
   }
 }

@@ -31,17 +31,71 @@ class Stueck:
         assert len(self.P) == len(self.UV) == len(self.daten) and self.daten.shape[1] == 4
 
 
+def naechste_punkte(A, B, C, P):
+    """Nächste Punkte auf den Dreiecken (A, B, C je M × 3) zu den Punkten P (M × 3), mit baryzentrischen Gewichten;
+    vektorisiert nach Ericson (Real-Time Collision Detection, wie persona_kleidung.naechster_punkt_dreieck)."""
+    ab, ac, ap = B - A, C - A, P - A
+    e = lambda x, y: np.einsum("ij,ij->i", x, y)
+    d1, d2 = e(ab, ap), e(ac, ap)
+    bp = P - B
+    d3, d4 = e(ab, bp), e(ac, bp)
+    cp = P - C
+    d5, d6 = e(ab, cp), e(ac, cp)
+    va, vb, vc = d3 * d6 - d5 * d4, d5 * d2 - d1 * d6, d1 * d4 - d3 * d2
+    den = 1.0 / np.where(np.abs(va + vb + vc) < 1e-30, 1e-30, va + vb + vc)
+    v, w = vb * den, vc * den
+    W = np.stack([1 - v - w, v, w], 1)                                   # innen
+    sicher = lambda z, n: z / np.where(np.abs(n) < 1e-30, 1e-30, n)
+    fall = [
+        ((d1 <= 0) & (d2 <= 0), lambda: np.stack([np.ones_like(d1), 0 * d1, 0 * d1], 1)),
+        ((d3 >= 0) & (d4 <= d3), lambda: np.stack([0 * d1, np.ones_like(d1), 0 * d1], 1)),
+        ((vc <= 0) & (d1 >= 0) & (d3 <= 0), lambda: (lambda t: np.stack([1 - t, t, 0 * t], 1))(sicher(d1, d1 - d3))),
+        ((d6 >= 0) & (d5 <= d6), lambda: np.stack([0 * d1, 0 * d1, np.ones_like(d1)], 1)),
+        ((vb <= 0) & (d2 >= 0) & (d6 <= 0), lambda: (lambda t: np.stack([1 - t, 0 * t, t], 1))(sicher(d2, d2 - d6))),
+        ((va <= 0) & (d4 - d3 >= 0) & (d5 - d6 >= 0),
+         lambda: (lambda t: np.stack([0 * t, 1 - t, t], 1))(sicher(d4 - d3, (d4 - d3) + (d5 - d6)))),
+    ]
+    frei = np.ones(len(P), bool)
+    for bed, gew in fall:
+        m = bed & frei
+        if m.any():
+            W[m] = gew()[m]
+        frei &= ~bed
+    Q = W[:, :1] * A + W[:, 1:2] * B + W[:, 2:] * C
+    return Q, W
+
+
+def binde_viele(kopf, P, kandidaten=10):
+    """Bindung vieler Punkte an die Haut (wie Flaeche.binde, aber vektorisiert): (Ecken, Gewichte, Versatz) je Punkt."""
+    P = np.asarray(P, np.float64)
+    fl = kopf.flaeche
+    _, kand = fl.baum.query(P, k=kandidaten)
+    beste_d = np.full(len(P), np.inf)
+    beste_t = np.zeros(len(P), np.int64)
+    beste_w = np.zeros((len(P), 3))
+    beste_q = np.zeros((len(P), 3))
+    for j in range(kandidaten):
+        t = kand[:, j]
+        T = fl.tri[t]
+        Q, W = naechste_punkte(fl.V[T[:, 0]], fl.V[T[:, 1]], fl.V[T[:, 2]], P)
+        d = np.linalg.norm(P - Q, axis=1)
+        m = d < beste_d
+        beste_d[m], beste_t[m], beste_w[m], beste_q[m] = d[m], t[m], W[m], Q[m]
+    return fl.tri[beste_t], beste_w, P - beste_q
+
+
 def schreibe(pfad: Path, stuecke, kopf, haut_gew=None):
-    """Schreibt die Stücke gepackt nach pfad (…bin.gz). Die Bindung an die Haut rechnet kopf.flaeche."""
+    """Schreibt die Stücke gepackt nach pfad (…bin.gz). Die Bindung an die Haut rechnet binde_viele."""
     teile = [b"PRSA", struct.pack("<II", 2, len(stuecke))]
     for st in stuecke:
-        bindung = [kopf.flaeche.binde(p) for p in st.P]
+        E, W, O = binde_viele(kopf, st.P)
+        bindung = list(zip(E, W, O))
         f = _Puffer()
         schreibe_text(f, st.name)
         f.write(struct.pack("<I", len(st.P)))
-        for idx, w, off in bindung:
-            f.write(struct.pack("<3I3f3f", *[int(x) for x in idx], *[float(x) for x in w],
-                                *[float(x) for x in off / kopf.s]))
+        bd = np.zeros(len(st.P), dtype=[("e", "<u4", 3), ("w", "<f4", 3), ("o", "<f4", 3)])
+        bd["e"], bd["w"], bd["o"] = E, W, O / kopf.s
+        f.write(bd.tobytes())
         for k in ("x", "y", "z"):
             a, b, _ = MASSE[k]
             f.write(struct.pack("<IIf", a, b, float(kopf.masse[k])))
@@ -59,8 +113,10 @@ def schreibe(pfad: Path, stuecke, kopf, haut_gew=None):
         f.write(struct.pack("<I", len(tabelle)))
         for n in tabelle:
             schreibe_text(f, n)
-        for j4, w4 in je:
-            f.write(struct.pack("<4H4f", *j4, *w4))
+        kn = np.zeros(len(st.P), dtype=[("j", "<u2", 4), ("w", "<f4", 4)])
+        kn["j"] = [j4 for j4, _ in je]
+        kn["w"] = [w4 for _, w4 in je]
+        f.write(kn.tobytes())
         f.write(struct.pack("<B", 1 if st.farben else 2))
         f.write(st.daten.astype("<f4").tobytes())
         f.write(struct.pack("<I", 0))

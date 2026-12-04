@@ -306,7 +306,8 @@ class Felder:
         r = np.linalg.norm(weg, axis=1)
         radial = self._tangential(weg, n)
         quer = np.cross(n, radial) * self.wirbel_drehsinn
-        alpha = np.radians(75.0) * (1.0 - glatt(0.0, 0.05, r))
+        # nahe der Mitte fast tangential (die Haare umkreisen den Wirbel und decken ihn), nach außen radial
+        alpha = np.radians(80.0) * (1.0 - glatt(0.004, 0.06, r))
         ziele["wirbel"] = radial * np.cos(alpha)[:, None] + quer * np.sin(alpha)[:, None]
         v = np.zeros_like(p)
         for i, name in enumerate(self.REGIONEN):
@@ -327,9 +328,10 @@ class Felder:
     def volumen(self, p):
         """Angestrebter Abstand der äußeren Haare von der Haut (m), für das Kämmen in K3."""
         V = self.b["volumen"]
-        lo = np.array([V["abstand_oberkopf"][0]] * 3 + [V["abstand_seiten"][0]] * 2 +
+        stirn = V.get("abstand_stirn", V["abstand_seiten"])
+        lo = np.array([stirn[0]] + [V["abstand_oberkopf"][0]] * 2 + [V["abstand_seiten"][0]] * 2 +
                       [V["abstand_seiten"][0], V["abstand_nacken"][0]])
-        hi = np.array([V["abstand_oberkopf"][1]] * 3 + [V["abstand_seiten"][1]] * 2 +
+        hi = np.array([stirn[1]] + [V["abstand_oberkopf"][1]] * 2 + [V["abstand_seiten"][1]] * 2 +
                       [V["abstand_seiten"][1], V["abstand_nacken"][1]])
         g = self.regionen(p)
         t = 0.5 + 0.5 * np.clip(self.r_volumen(p), -1, 1)

@@ -167,3 +167,85 @@ Fehler, die dabei gefunden und behoben wurden:
 | Gezackte Linie mit Flecken | Unregelmäßigkeit bis 6 mm, fein (6 mm Wellenlänge) | im Mittel 1,5 mm über 1–3 cm; Feines kommt in K3 aus den Einzelhaaren |
 | Lichter Strich an der UV-Naht | Inseln ohne Rand in der Karte | Ränder 64 Pixel mit dem nächsten Wert gefüllt (`ausgabe.raender_fuellen`, auch für K5) |
 
+
+## K3 Strähnen aus dem Groom (4.12.2026)
+
+`werkzeuge/groom/straehnen.py` erzeugt aus den Feldern 43 181 Haarkurven mit je 12 Punkten. Jede Kurve steht für
+200 / 75 ≈ 2,7 echte Haare. Die Strähnen sind die Quelle für die gebackenen Karten (K4); im Spiel erscheinen sie
+nicht.
+
+1. **Wurzeln.** Follikeleinheiten werden als Blaues Rauschen gestreut und mit der Dichte angenommen; jede Einheit
+   trägt 1–4 Haare (56 / 32 / 11 / 2 %). Im Verlauf am Ansatz stehen fast nur Einzelhaare, bis 4 mm vor der Linie
+   vereinzelte feine Vorläufer (108). In der Ohrmuschel wächst nichts.
+2. **Wachsen.** Jedes Haar tritt im Wuchswinkel aus und dreht sich mit seiner Steifigkeit in den Fluss unter ihm.
+   Die Höhe wird vorausschauend auf ein Ziel gezogen (Volumen der Region, nur die äußeren Haare erreichen es). Die
+   Schwere zieht an senkrechten Flächen stärker nach unten. Kein Punkt liegt in der Haut (mindestens 0,5 mm
+   darüber) oder in der Ohrmuschel (Ellipsoid aus den Merkmalen, 2 mm Rand). Am Wirbel liegen die Haare flacher und
+   folgen der Spirale.
+3. **Büschel und Welle.** Die Wurzeln werden zu Büscheln von 3–7 mm gruppiert. Jedes Haar läuft zum Leithaar seines
+   Büschels hin, und zwar an gleicher Bogenlänge, damit seitlicher Zug die Länge nicht ändert. Die Welle hat Phase
+   und Stärke je Büschel, sonst würde sie das Zusammenlaufen wieder aufheben.
+4. **Länge halten.** Sechs Durchgänge im Wechsel: Haut- und Ohrkollision, dann Längenprojektion von der Wurzel zur
+   Spitze („follow the leader“). Danach weichen 99,9 % der Kurven um weniger als 0,1 % von der Feldlänge ab.
+
+Abstehende Haare (0,8 %) sind einzelne echte Haare und deshalb dünner als die übrigen Bänder.
+
+### Deckung
+
+Das erste Deckungsmaß, 1 − exp(−Länge × Breite je Fläche), setzt unabhängig verteilte Haare voraus. Haare einer
+Follikeleinheit und eines Büschels liegen aber übereinander. Das Maß ergab 0,99, die Lückenprobe (Haut grün,
+`LUECKEN=1`) zeigte deutlich mehr Haut.
+
+Jetzt rastert `Straehnen.deckung` je Fleck von 6 mm alle Bänder in ihrer echten Breite auf die Hautebene (Pixel
+0,05 mm); Überdeckung zählt dabei nur einmal. Mit `blick` wird längs einer Blickrichtung gelegt.
+
+Ergebnis (Median je Region, senkrecht zur Haut):
+
+| Region | gesamt | Stirn | Oberkopf | Wirbel | Seiten | über dem Ohr | Hinterkopf | Nacken |
+|---|---|---|---|---|---|---|---|---|
+| Deckung | 0,966 | 0,987 | 0,970 | 0,79 | 0,961 | 0,915 | 0,965 | 0,972 |
+
+Kurzes Haar deckt weniger, denn die Deckung wächst mit Länge × Dichte × Breite. Über dem Ohr (1,5–2,2 cm) zeigt sich
+deshalb wie beim echten Haar etwas Kopfhaut; am Wirbel ist die Mitte offen. Je Blickrichtung liegt der Median bei
+0,96 (vorn) bzw. 0,99 (oben, hinten); im ersten Zentimeter hinter dem Ansatz sind es von vorn 0,83, das ist der
+gewollte Verlauf. Die Restlücken deckt die Tönung der Kopfhaut (K5). Eine vorläufige Tönung nach der Dichtekarte
+(nur in der Probe, unterste Zeile im Bild) zeigt das schon.
+
+### Befund an der Stirn
+
+In der Übersicht wirkte die Stirn kahl. Ursache ist der Pony: Die Stirnhaare laufen laut K1 „nach vorn, leicht zur
+Seite“, und 77 % ihrer Spitzen liegen vor der Ansatzlinie, im Median 10 mm. Der seitlich fallende Pony wird von vorn
+beleuchtet und wirkt verkleinert hellbraun wie Haut. In voller Auflösung ist es Haar (zweites Bild). Ob der Pony so
+bleiben soll, entscheidet die Sichtprüfung.
+
+![K3 Strähnen](bilder/groom-2026-12-04/k3_straehnen.png)
+
+![K3 Stirn](bilder/groom-2026-12-04/k3_stirn.png)
+
+**Vorschau, nicht endgültig.** Die Farbe der Vorschau (Wurzel dunkler, Spitze heller, ohne Glanz) und die Breite der
+Bänder sind nicht endgültig: Farbe, Haarlicht und Selbstverschattung kommen mit den Karten (K4, K6). Ohne Glanz
+deshalb, weil die flachen Bänder sonst streifend den Himmel spiegeln und grau wie Kopfhaut wirken.
+
+Erzeugen und ansehen:
+`python3 werkzeuge/groom/straehnen_bild.py MH_DATA SYSTEM_ASSETS kurz_natur <ziel>`, dann
+`STRAEHNEN=1 [ALT=short02] [LUECKEN=1] godot --path . --script res://werkzeuge/groom/felder_probe.gd -- <ziel> <bilder>`.
+
+Prüfung: `python3 werkzeuge/groom/pruefe_straehnen.py MH_DATA SYSTEM_ASSETS` (etwa 2 Minuten). Sie prüft:
+
+- Zahl der Haare gegen die Sollzahl aus Fläche und Dichte
+- Follikeleinheiten und Vorläufer
+- Haut und Ohr: höchstens 0,1 % der Punkte mehr als 1 mm unter der abgetasteten Haut
+- Kurvenlänge
+- Höhe je Region
+- gerasterte Deckung je Region
+- Zusammenlaufen der Büschel: Streuung quer an der Spitze gegenüber der Wurzel 0,95, ohne Zug etwa 2
+
+Fehler, die dabei gefunden und behoben wurden:
+
+| Befund | Ursache | Behebung |
+|---|---|---|
+| Vorderkopf wirkte kahl, grau | streifender Glanz der flachen Bänder; Schirm über der Stirn | Vorschau ohne Glanz; Schwere, eigener Abstand an der Stirn, vorausschauende Höhenregelung |
+| Wirbel zu offen | Haare liefen geradeaus aus der Spirale | stärkere Drehung (80°), flachere Lage und engere Krümmung am Wirbel |
+| Längen bis 30 % falsch | Büschelzug, Kollision und Ohr dehnten oder stauchten | Zug an gleicher Bogenlänge, Welle je Büschel, Längenprojektion im Wechsel mit der Kollision, keine Wurzeln in der Muschel |
+| Deckung überschätzt (0,99) | Maß setzte unabhängige Haare voraus | gerastertes Maß mit Überdeckung; Grenzwerte je Region nach Länge |
+| Steife „Antennen“ an der Silhouette | 2 % abstehende Haare in voller Bandbreite | 0,8 %, als Einzelhaare dünn, etwas biegsamer |
