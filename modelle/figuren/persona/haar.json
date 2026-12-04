@@ -3,8 +3,8 @@
   "frisur": "afro01",
   "lang": true,
   "leithaare": 380,
-  "straehnen": 1900,
-  "karten": 4932,
+  "straehnen": 1919,
+  "karten": 4618,
   "flaum": 450,
   "luecken": 900
  },
@@ -20,10 +20,10 @@
   "frisur": "bob01",
   "lang": true,
   "leithaare": 380,
-  "straehnen": 1202,
-  "karten": 3275,
+  "straehnen": 1192,
+  "karten": 3218,
   "flaum": 450,
-  "luecken": 84
+  "luecken": 90
  },
  "haarform/bob01": {
   "frisur": "bob01",
@@ -37,10 +37,10 @@
   "frisur": "bob02",
   "lang": true,
   "leithaare": 380,
-  "straehnen": 1320,
-  "karten": 3546,
+  "straehnen": 1314,
+  "karten": 3435,
   "flaum": 450,
-  "luecken": 254
+  "luecken": 252
  },
  "haarform/bob02": {
   "frisur": "bob02",
@@ -54,10 +54,10 @@
   "frisur": "braid01",
   "lang": true,
   "leithaare": 380,
-  "straehnen": 964,
-  "karten": 2724,
+  "straehnen": 991,
+  "karten": 2680,
   "flaum": 450,
-  "luecken": 44
+  "luecken": 54
  },
  "haarform/braid01": {
   "frisur": "braid01",
@@ -71,10 +71,10 @@
   "frisur": "long01",
   "lang": true,
   "leithaare": 380,
-  "straehnen": 1498,
-  "karten": 3969,
+  "straehnen": 1519,
+  "karten": 3964,
   "flaum": 450,
-  "luecken": 415
+  "luecken": 420
  },
  "haarform/long01": {
   "frisur": "long01",
@@ -88,9 +88,9 @@
   "frisur": "ponytail01",
   "lang": true,
   "leithaare": 380,
-  "straehnen": 1324,
-  "karten": 3348,
-  "flaum": 245,
+  "straehnen": 1347,
+  "karten": 3249,
+  "flaum": 243,
   "luecken": 234
  },
  "haarform/ponytail01": {
@@ -105,10 +105,10 @@
   "frisur": "short01",
   "lang": false,
   "leithaare": 420,
-  "straehnen": 844,
-  "karten": 2368,
-  "flaum": 377,
-  "luecken": 83
+  "straehnen": 863,
+  "karten": 2308,
+  "flaum": 366,
+  "luecken": 86
  },
  "haarform/short01": {
   "frisur": "short01",
@@ -122,10 +122,10 @@
   "frisur": "short02",
   "lang": false,
   "leithaare": 420,
-  "straehnen": 814,
-  "karten": 2232,
-  "flaum": 320,
-  "luecken": 62
+  "straehnen": 798,
+  "karten": 2095,
+  "flaum": 299,
+  "luecken": 51
  },
  "haarform/short02": {
   "frisur": "short02",
@@ -139,10 +139,10 @@
   "frisur": "short03",
   "lang": false,
   "leithaare": 420,
-  "straehnen": 818,
-  "karten": 2365,
+  "straehnen": 811,
+  "karten": 2285,
   "flaum": 450,
-  "luecken": 36
+  "luecken": 32
  },
  "haarform/short03": {
   "frisur": "short03",
@@ -156,10 +156,10 @@
   "frisur": "short04",
   "lang": false,
   "leithaare": 420,
-  "straehnen": 812,
-  "karten": 2356,
+  "straehnen": 806,
+  "karten": 2273,
   "flaum": 450,
-  "luecken": 48
+  "luecken": 41
  },
  "haarform/short04": {
   "frisur": "short04",
@@ -172,12 +172,12 @@
  "bartkarten/voll": {
   "bart": "voll",
   "leithaare": 3051,
-  "karten": 6707
+  "karten": 6683
  },
  "bartkarten/kurz": {
   "bart": "kurz",
   "leithaare": 2407,
-  "karten": 5254
+  "karten": 5258
  },
  "bartschatten/haut": {
   "schatten": true

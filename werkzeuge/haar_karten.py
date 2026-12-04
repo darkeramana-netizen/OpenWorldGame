@@ -38,6 +38,10 @@ GLIEDER = 8
 # Haaransatz (2.3): Breite des Bands, in dem die Wurzeldichte zur Haargrenze ausläuft; Flaum dort (je Frisur so viele
 # feine, kurze Haare; Lage wie LAGEN: dünn, dicht an der Haut, lose Einzelhaare des Atlas)
 ANSATZ_BAND = 0.012
+# Strähnen, die an der Stirn- oder Gesichtssperre bis auf wenige Zentimeter gekürzt wurden, bekommen keine Karte
+# (2.5): auf so kurzen Karten liegen dunkle Wurzel und Spitze aufeinander, sie standen als dunkle Büschel am Pony;
+# den Ansatz bilden Flaum und die längeren Strähnen
+MINDEST_STRAEHNE = 0.025
 FLAUM_ANZAHL = 450
 FLAUM_LAGEN = [(0.0006, (0.0016, 0.0028), (6, 7), 1.0, 0.35, 0.0015)]
 
@@ -114,6 +118,9 @@ def flussfeld(PH, tri_h, pvt, pf, kopf_mitte, deckung=None):
     return mitte, n, fluss, baum
 
 
+RICHTUNG_RAUSCHEN = 0.12     # Bogenmaß (rund 7°)
+
+
 class Kamm:
     """Kämmt Haare über die Haarform: Gekämmte Richtung je Stelle (flussfeld), Wuchs knapp über der Haarform, bis sie
     endet; nie in das Gesicht (gesicht: Punkt → True, wenn gesperrt); unten: Höhe, bei der die Haare enden (Zopf: das
@@ -124,9 +131,13 @@ class Kamm:
         self.gesicht, self.lang, self.zufall_np, self.unten = gesicht, lang, zufall_np, unten
         self.schritt = 0.003
 
-    def wachse(self, r, laenge_max, hub=0.0015):
-        """Ein Haar ab r (Wurzel auf der Kopfhaut, oder ein Punkt auf der Haarform): Linie und gelaufene Länge."""
+    def wachse(self, r, laenge_max, hub=0.0015, rauschen=RICHTUNG_RAUSCHEN):
+        """Ein Haar ab r (Wurzel auf der Kopfhaut, oder ein Punkt auf der Haarform): Linie und gelaufene Länge.
+        rauschen: größte Abweichung von der gekämmten Richtung (Bogenmaß), langsam längs des Haars wechselnd (gekämmtes
+        Haar läuft nie ganz parallel)."""
         mitte, n_tri, fluss, baum, schritt = self.mitte, self.n_tri, self.fluss, self.baum, self.schritt
+        z = self.zufall_np
+        wellen = [(z.uniform(0.5, 1.0) / f_, z.uniform(4.0, 9.0) * f_, z.uniform(0, 6.28)) for f_ in (1.0, 2.3)]
         _, k = baum.query(r)
         p = mitte[k] + n_tri[k] * hub + (r - mitte[k]) - n_tri[k] * np.dot(r - mitte[k], n_tri[k])
         linie = [r, p.copy()]
@@ -141,6 +152,10 @@ class Kamm:
             nn /= (np.linalg.norm(nn) + 1e-9)
             f -= nn * np.dot(f, nn)
             f /= (np.linalg.norm(f) + 1e-9)
+            if rauschen > 0.0:
+                w_ = rauschen * sum(a_ * np.sin(k_ * gelaufen * 6.28 + p_) for a_, k_, p_ in wellen)    # Wellen 5–25 cm
+                quer = np.cross(nn, f)
+                f = f * np.cos(w_) + quer * np.sin(w_)
             q = p + f * schritt
             dq, kq = baum.query(q, k=4)
             gq = 1.0 / (dq + 1e-4)
@@ -414,7 +429,7 @@ HUB = (0.0, 0.003, 0.005)
 
 def karten_einer_frisur(PH, tri_h, leit, nor_fl, zufall, lagen=None, vorlauf=0.012, spitze=0.35, woelbung=0.0,
                         hub=(0.0, 0.0, 0.0), zuordnung=None, breite_faktor=1.0, stellen=None, dichte=None,
-                        reihe_kurz=1):
+                        reihe_kurz=1, mindest=0.003):
     """Karten entlang der Leithaare: Ecken, Normalen, UV, Dreiecke, je Ecke (Leithaar, Stelle 0–1).
     spitze: um diesen Anteil wird die Karte zur Spitze schmaler (Bart stärker: kurze Karten wirken sonst eckig).
     woelbung: Querschnitt gewölbt (Mitte um diesen Anteil der Breite angehoben, drei Ecken je Glied) wie ein Büschel;
@@ -424,6 +439,7 @@ def karten_einer_frisur(PH, tri_h, leit, nor_fl, zufall, lagen=None, vorlauf=0.0
     Leithaar (für die Physik; sonst die Stelle auf der Linie selbst); dichte: Punkt → 0 … 1, Wurzeldichte am Haaransatz:
     Karten mit Wurzeln vor der Haargrenze sind schmaler, haben keinen Vorlauf und laufen an der Wurzel weich ein.
     reihe_kurz: Atlasreihe für Karten unter 7 cm (1 kurz, 2 kraus für den Bart).
+    mindest: kürzere Linien bekommen keine Karte.
     Die Zahl der Karten steht danach in karten_einer_frisur.zahl."""
     karten_einer_frisur.zahl = 0
     from scipy.spatial import cKDTree
@@ -458,7 +474,7 @@ def karten_einer_frisur(PH, tri_h, leit, nor_fl, zufall, lagen=None, vorlauf=0.0
                 linie = np.vstack([vor[None, :], linie[1:]])
             seg = np.linalg.norm(np.diff(linie, axis=0), axis=1)
             laenge = float(seg.sum())
-            if laenge < 0.003:
+            if laenge < mindest:
                 continue
             s_ = np.concatenate([[0.0], np.cumsum(seg)])
             # Glieder bei langen Strähnen zur Wurzel dichter (dort biegt sich das Haar um den Kopf; gleich lange Glieder
@@ -475,6 +491,8 @@ def karten_einer_frisur(PH, tri_h, leit, nor_fl, zufall, lagen=None, vorlauf=0.0
             v0 = max(0.0, 0.14 - 0.015 / laenge) if reihe == 0 else 0.0
             v0 *= g0                       # am Haaransatz die gestaffelten Wurzeln des Atlas zeigen (weicher Beginn)
             winkel = zufall.uniform(-dreh, dreh)
+            # einzelne Strähnen der äußeren Lage stehen deutlich weiter ab (Silhouette nicht wie geschnitten)
+            absteh_k = absteh * (zufall.uniform(2.5, 4.0) if absteh > 0 and zufall.random() < 0.12 else 1.0)
             heben = zufall.uniform(0.0, hub[min(lage, len(hub) - 1)])
             spalten_u = ((-1, 0.0), (0, 0.5), (1, 1.0)) if woelbung > 0 else ((-1, 0.0), (1, 1.0))
             je = len(spalten_u)
@@ -490,7 +508,7 @@ def karten_einer_frisur(PH, tri_h, leit, nor_fl, zufall, lagen=None, vorlauf=0.0
                 quer /= (np.linalg.norm(quer) + 1e-9)
                 # leicht um die Wuchsrichtung gedreht (Lagen nicht alle flach), außen zur Spitze abstehend
                 quer_d = quer * np.cos(winkel) + n * np.sin(winkel)
-                p = mitte[k] + n * (abst + absteh * t * t + heben * min(1.0, t * 3.0))
+                p = mitte[k] + n * (abst + absteh_k * t * t + heben * min(1.0, t * 3.0))
                 halb = breite * 0.5 * (1.0 - spitze * t)
                 for sgn, u in spalten_u:
                     P.append(p + quer_d * halb * sgn + n * (breite * woelbung * (1 - sgn * sgn)))
@@ -571,7 +589,7 @@ def main():
         zahl_luecken = len(linien) - zahl_vorher
         P, N, UV, T, LH = karten_einer_frisur(PH, tri_h, linien, nor_h, zufall, woelbung=0.15, hub=HUB,
                                               zuordnung=zuordnung, breite_faktor=0.65 if lang else 0.75, stellen=stellen,
-                                              dichte=dichte)
+                                              dichte=dichte, mindest=MINDEST_STRAEHNE)
         zahl_karten = karten_einer_frisur.zahl
         # Flaum am Haaransatz (2.3): feine kurze Haare, jedes folgt dem Leithaar mit der nächsten Wurzel
         if flaum_h:
