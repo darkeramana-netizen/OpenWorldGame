@@ -545,6 +545,15 @@ Einzelheiten in `docs/technik-weg.md`.
   Offen: Abnahme durch den Entwickler (Ansatz hoch mit Geheimratsecken, wie in K1 beschrieben), Flimmern abstehender
   Haare in 3 m, wenig Glanz bei Schwarz; Abnahme der Bärte B2 und B3.
 
+## Stil: ein Bild aus einem Guss (5.12.2026)
+
+Rückmeldung: Beim Spielen wirkt alles „zusammengewürfelt“, Teile passen nicht zueinander. Entscheidung: Bildsprache nach
+Witcher 3, Inhalt weiter nach der Vision. Vorgabe in `stil-vorgabe.md`, Bestand und Reihenfolge in `stil-inventur.md`
+(Messwerkzeug `werkzeuge/stil_messen.py`). Hauptbefunde: Licht warm in warm ohne kühle Schatten und blaue Ferne, flacher
+Himmel, Sättigung der Texturen uneinheitlich (Bauten grau, Pflanzen knallig), Gras-Boden glänzt (Rauheit 0,26),
+Klotz-Ausstattung neben Scans, Tiere, Kinder und Animationen stilisiert (Quaternius). Offen: Rundgangbilder vom
+Referenzrechner (im Container zu wenig Speicher), dann Stufe L1 (Licht und Atmosphäre).
+
 ## Nächste Schritte
 
 1. Neuer Rundgang (Hoch und Episch) zur Bestätigung von M1–M3, M9, M11, M22, M25–M29.

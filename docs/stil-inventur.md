@@ -1,0 +1,78 @@
+# Stil-Inventur (5.12.2026)
+
+Bestand gegen die Stilvorgabe (`stil-vorgabe.md`): Was bricht das einheitliche Bild, und in welcher Reihenfolge wird es
+behoben. Grundlage: Quellen (`QUELLEN.md`), Code und Messung der Texturen (`werkzeuge/stil_messen.py`). Die Bilder des
+Foto-Rundgangs fehlen noch: Im Container (Software-Renderer, 15 GB) wird das Laden der ganzen Region wegen Speichermangel
+abgebrochen, auch bei Stufe Niedrig und nur einem Blickpunkt. Sie kommen vom Referenzrechner
+(`werkzeuge/rundgang_und_messung.bat`) und werden hier nachgetragen.
+
+## 1. Bestand nach Herkunft
+
+| Bereich | Herkunft | Stil | passt zur Vorgabe? |
+|---|---|---|---|
+| Gelände, Fels, Klippen | Fotoscans (Poly Haven), eigener Geländeshader | fotorealistisch | Material ja; Bild noch zu nüchtern (Licht, Farbabstimmung) |
+| Bäume, Büsche, Pflanzen | Fotoscans (Poly Haven) | fotorealistisch | ja; Pflanzen deutlich gesättigter als Bauten (Messung) |
+| Mauern, Burgen, Häuser | Bauskripte (Python), Fotoscan-Texturen | exakte Geometrie, saubere Flächen | **nein**: schnurgerade Kanten und Flächen, sichtbare Kachelung, wenig Verwitterung nach Ursache (Vorgabe Abschnitt 5) |
+| Ausstattung | 13 Arten aus Fotoscans (`SCANS` in `ausstattung.gd`), die übrigen aus Klötzen und Zylindern im Skript | gemischt | **nein**: Scan-Fass neben Klotz-Wagen ist genau der „zusammengewürfelte“ Eindruck |
+| Menschen | Persona (MakeHuman-Körper, eigene Kleidung, Groom-Haar und -Bart) | realistisch | ja |
+| Kinder | Quaternius (CC0), Low-Poly | stilisiert, comicartig | **nein** |
+| Tiere (Pferd, Kuh, Schaf, Schwein, Hund, Katze, Wolf, Lama) | Quaternius (CC0), Low-Poly | stilisiert | **nein**; das Lama passt auch inhaltlich nicht |
+| Animationen | Quaternius-Bibliothek (43 Bewegungen) | für stilisierte Figuren gemacht | **nein**: an realistischen Körpern puppenhaft, fällt besonders beim Spielen auf |
+| Himmel | `ProceduralSkyMaterial` mit fester Wolkentextur | flach | **nein**: Wolken ohne Licht und Form; der Himmel trägt das Bild nicht |
+| Licht | `tageslicht.gd`, Umgebung der Regionen | warm in warm | **nein**, siehe Abschnitt 2 |
+
+## 2. Licht und Atmosphäre: der größte Einzelhebel
+
+Heute (Drachenstein, `region_drachenstein.tscn`, `tageslicht.gd`):
+
+- Sonne warm (1,0 / 0,96 / 0,88), **Grundlicht im Schatten ebenfalls warm** (0,7 / 0,62 / 0,52), Dunst warm-golden
+  (0,76 / 0,7 / 0,6), Himmel am Horizont grau (0,74 / 0,73 / 0,7).
+- Folge: Licht und Schatten unterscheiden sich fast nur in der Helligkeit, nicht in der Farbe. Das Bild wirkt bräunlich
+  und flach, die Ferne milchig statt blau. Der warm-kalt-Kontrast (warme Sonne, kühle Schatten und Ferne) ist der Kern
+  der Bildsprache von Witcher 3 und fehlt ganz.
+- Eine Farbabstimmung für alles (Sättigung 1,08, Kontrast 1,04), keine je Region und Tageszeit.
+- Begründung damals: Im Schatten waren Fels und Mauern sonst „fast schwarzblau“. Ursache dafür war eher zu wenig
+  indirektes Licht als die Farbe; das wird mit der neuen Abstimmung über Belichtung und indirektes Licht gelöst, nicht
+  über warmes Grundlicht.
+
+## 3. Messung der Texturen
+
+`python3 werkzeuge/stil_messen.py` (sRGB-Helligkeit 0–255 und Sättigung je Farbtextur, Mittel der Rauheit). Ohne
+Tönungen, die Materialien oder Skripte darüberlegen.
+
+| Herkunft | Farbtexturen | Helligkeit Mittel (Spanne) | Sättigung | Rauheit | Kante px |
+|---|---|---|---|---|---|
+| texturen (Gelände und Bauten) | 19 | 111 (39–165) | 0,29 | 0,76 | 2048 |
+| modelle/felsen | 10 | 92 (67–143) | 0,22 | 0,68 | 2048 |
+| modelle/baeume | 10 | 80 (49–104) | 0,24 | – | 1024 |
+| modelle/natur | 8 | 74 (33–106) | 0,38 | – | 1024 |
+| modelle/pflanzen | 3 | 89 (83–99) | 0,64 | – | 1024 |
+| modelle/ausstattung | 13 | 75 (27–128) | 0,39 | 0,53 | 1024 |
+| modelle/hafen | 5 | 76 (71–85) | 0,42 | – | 1024 |
+| modelle/figuren (Quaternius) | 7 | 110 (57–144) | 0,39 | 0,78 | 1024 |
+
+Befunde:
+
+- **Sättigung uneinheitlich**: Putz 0,14, Schiefer 0,08 gegen Gras 0,56, Sumpf 0,66, Pflanzen 0,64. Graue Bauten
+  stehen in knallgrüner Vegetation; zusammen mit dem flachen Licht wirkt das wie zwei verschiedene Spiele. Die
+  Vorgabe verlangt mäßige Sättigung in den Texturen und Farbkraft aus Licht und Farbabstimmung.
+- **Rauheit zu niedrig** (glänzt zu stark): Gras-Boden 0,26 (Wiesen glänzen im Gegenlicht wie nass), Quader 0,52,
+  Ausstattung (Hocker) 0,53. Vorgabe: Gras 0,6–0,9, Stein und Holz 0,7–0,95.
+- **Helligkeit** überwiegend in den Bereichen der Vorgabe. Ausreißer nach unten: Holz der Bauten 69 (untere Grenze),
+  Schildbeschlag 27 (zu dunkel).
+- **Auflösung**: Gelände und Bauten 2048, Ausstattung 1024, Persona-Anhänge 512. Die Texeldichte im Spiel hängt von
+  der UV-Skalierung ab und ist noch zu messen (geplanter Materialtest, Vorgabe Abschnitt 8).
+
+## 4. Reihenfolge
+
+Nach Wirkung auf das Gesamtbild, jede Stufe vorher und nachher an denselben Blickpunkten verglichen:
+
+| Stufe | Inhalt | Wirkung |
+|---|---|---|
+| L1 | Licht und Atmosphäre: warme Sonne gegen kühlen Schatten, blaue Luftperspektive, Belichtung, Farbabstimmung je Region und Tageszeit | trifft jedes Bild |
+| L2 | Himmel mit beleuchteten Wolken (eigener Himmelsshader), farbige Dämmerung | ein Drittel jedes Außenbilds |
+| M1 | Materialien angleichen: Sättigung, Rauheit, Helligkeit der Texturen in die Bereiche der Vorgabe; Materialtest gegen Rückfälle | Zusammenhalt Bauten–Natur |
+| F1 | Bauten handgemacht: Durchbiegung, Versatz, Verwitterung nach Ursache, Übergänge Mauer–Boden | Städte und Burg |
+| A1 | Ausstattung: die Klotz-Arten durch Scans oder eigene Modelle mit Fotoscan-Materialien ersetzen | Höfe, Markt, Hafen |
+| T1 | Tiere und Kinder realistisch (Kinder aus Persona; Tiere: CC0-Quellen suchen, sonst eigener Bau) | stilisierte Fremdkörper |
+| N1 | Animationen: Ersatz der Quaternius-Bewegungen (CC0-Motion-Capture, z. B. CMU-Daten mit freier Nutzung, prüfen) | Gefühl beim Spielen |

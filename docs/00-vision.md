@@ -14,7 +14,10 @@ mittelalterlichen Welt. Kein gewöhnliches Fantasy-Spiel mit mittelalterlicher O
 wie möglich nach einer realistischen, historisch inspirierten mittelalterlichen Welt anfühlt: Architektur, Landschaft,
 Siedlungen, Burgen, Infrastruktur, NPCs und Gameplay funktionieren nachvollziehbar.
 
-Orientierung für visuelle Qualität, Weltgestaltung und Immersion: u. a. Kingdom Come: Deliverance 2. Anspruch an Größe,
+Orientierung für visuelle Qualität, Weltgestaltung und Immersion: u. a. Kingdom Come: Deliverance 2. **Bildsprache**
+(Licht, Farbe, Atmosphäre, Behandlung der Materialien) nach *The Witcher 3* (Entscheidung des Entwicklers vom 5.12.2026,
+ausgeführt in `stil-vorgabe.md`): malerischer Realismus – Formen und Inhalte realistisch und historisch plausibel,
+gezeigt mit kräftigem, gerichtetem Licht und regionaler Farbstimmung. Anspruch an Größe,
 Dichte, Detailverliebtheit und Komplexität zusätzlich an großen Open-World-Spielen wie GTA 6 – ohne das unrealistische
 Ziel, deren AAA-Produktionsleistung als Soloentwickler nachzubilden. Eigene Identität in Welt, Architektur, Atmosphäre
 und Systemen.
@@ -88,7 +91,8 @@ Anforderungen entwickelt, nicht kopiert.
 
 ## 7. Visuelle Qualitätsziele
 
-Realismus und Immersion durch realistische Beleuchtung, glaubwürdige Schatten, hochwertige Materialien, detaillierte
+Maßstab für Farbe, Licht, Materialwerte und Form: `stil-vorgabe.md` (ein Bild aus einem Guss; nichts darf wirken, als
+käme es aus einem anderen Spiel). Realismus und Immersion durch realistische Beleuchtung, glaubwürdige Schatten, hochwertige Materialien, detaillierte
 Architektur, natürliche Landschaften, dichte Vegetation, realistisches Wetter, atmosphärische Perspektive, natürliche
 Farben, hohe Detaildichte, räumliche Tiefe, hochwertige Animationen, realistische Kleidung, passende Umgebungsdetails –
 nicht durch Fantasy-Effekte oder übertriebene Farben. Überzeugend aus der Nähe (Details entdecken) und aus der Ferne
