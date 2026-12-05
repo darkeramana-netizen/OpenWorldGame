@@ -1,10 +1,9 @@
 # Stil-Inventur (5.12.2026)
 
 Bestand gegen die Stilvorgabe (`stil-vorgabe.md`): Was bricht das einheitliche Bild, und in welcher Reihenfolge wird es
-behoben. Grundlage: Quellen (`QUELLEN.md`), Code und Messung der Texturen (`werkzeuge/stil_messen.py`). Die Bilder des
-Foto-Rundgangs fehlen noch: Im Container (Software-Renderer, 15 GB) wird das Laden der ganzen Region wegen Speichermangel
-abgebrochen, auch bei Stufe Niedrig und nur einem Blickpunkt. Sie kommen vom Referenzrechner
-(`werkzeuge/rundgang_und_messung.bat`) und werden hier nachgetragen.
+behoben. Grundlage: Quellen (`QUELLEN.md`), Code und Messung der Texturen (`werkzeuge/stil_messen.py`). Dazu der Foto-Rundgang
+vom Referenzrechner (5.12.2026, alle 21 Blickpunkte, Landregen; Luftbilder 01–05 in `bilder/stil-2026-12-05/`). Im
+Container lässt sich die ganze Region nicht rendern (Software-Renderer, 15 GB Speicher reichen nicht).
 
 ## 1. Bestand nach Herkunft
 
@@ -34,6 +33,49 @@ Heute (Drachenstein, `region_drachenstein.tscn`, `tageslicht.gd`):
 - Begründung damals: Im Schatten waren Fels und Mauern sonst „fast schwarzblau“. Ursache dafür war eher zu wenig
   indirektes Licht als die Farbe; das wird mit der neuen Abstimmung über Belichtung und indirektes Licht gelöst, nicht
   über warmes Grundlicht.
+
+## 2a. Befund aus dem Rundgang (5.12.2026, Landregen)
+
+Der Rundgang lief bei Landregen, weil das Werkzeug das Wetter laufen ließ; seitdem legt es das Wetter fest (`--wetter`,
+Standard klar) und blendet die Schilder in der Welt aus (Ortsnamen, Namen der Personen). Schlechtes Wetter muss aber
+ebenso stimmen, daher ist der Befund wertvoll.
+
+**Licht und Atmosphäre**
+
+- Der Regendunst ist **sandfarben statt kühl grau-blau**: Berge, Meer und Ferne sehen aus wie im Sandsturm (01–06, 07,
+  20). In der Draufsicht (05) ist das ganze Bild einfarbig sepia. Ursache: Dunstfarbe und Grundlicht sind warm
+  (Abschnitt 2), und Regen verstärkt den Dunst nur, ohne ihn abzukühlen.
+- Am Horizont stößt das sandfarbene Meer hart an den grauen Himmel (01, 05).
+- Bei Regen glitzert die Sonne auf dem Wasser (01), und Mauern leuchten gelb wie im Sonnenlicht (15, 16): Licht und Wetter
+  passen nicht zusammen.
+- Auf den Höfen liegen große, scharf begrenzte dunkle Flecken auf dem Pflaster ohne sichtbaren Werfer (16, 17, 18, 19).
+  Wahrscheinlich Schatten von Wolken oder Dächern außerhalb des Bilds oder ein Fehler im indirekten Licht; zu klären.
+- Ein greller weißer Lichtball im Palas-Hof (18), Lampen im Untergrundhafen als weiße Quadrate ohne Schein (13).
+- Die **Nacht (21)** kommt dem Ziel am nächsten: blau, nasses Pflaster spiegelt, warme Fenster. Nur die Häuser sind
+  schwarze Flächen ohne Zeichnung.
+- Regenstreifen teils sehr lang und hell, auch in 150–650 m Höhe dicht vor der Kamera.
+
+**Materialien und Form**
+
+- **Ein Mauerstein für alles**: dieselbe gelbbraune Textur auf Stadtmauer, Burg, Türmen und Bergfried, stark gekachelt,
+  grobes Muster; unter grauem Himmel leuchtet sie fast gelb. Daneben grauer Fels in ganz anderem Ton (14, 15) und
+  dunkle Felsflächen, die als Rechtecke an der Mauer kleben (16).
+- **Gleiche Teile in Reihe**: identische Zinnen, gleiche Fachwerkhäuser, gleiche Dächer; alle Kanten schnurgerade.
+- **Fachwerk**: Balken einheitlich schwarzbraun, Gefache flach und ohne Verschmutzung; Erdgeschosse als glatte Blöcke.
+- **Dächer**: Ziegel einheitlich kräftig orangerot, aus der Luft wie Spielzeug (03, 04, 20).
+- **Pflaster**: dieselbe Kachel über ganze Plätze, ohne Rand, Schmutz, Pfützen (bei Tag trotz Regen trocken).
+- **Gebirge**: grobe Dreiecke ohne Textur, scharfe Zacken wie aus Pappe (03, 04, 07, 09).
+- **Felder**: einfarbige Streifen; Wälder aus der Ferne dunkle, verrauschte Flecken.
+
+**Fremdkörper**
+
+- Pferde (Quaternius) weiß und orange wie Spielzeug (16, 19), Übungspuppe aus Klötzen (19), Möwen und Tauben als
+  Klumpen auf Stäbchen (08, 12).
+- Marktstände und Ausstattung aus dünnen Stäben und Kästen; Boote im Untergrundhafen als Schalen mit Klötzen.
+- Kübelpflanzen und Büsche an Mauern knallgrün und klein.
+
+**Was schon trägt**: Grundriss, Staffelung und Silhouette von Burg und Stadt, Wasser, Nacht, Schiffe aus mittlerer
+Entfernung. Die Formen stimmen; was nicht stimmt, sind Licht, Farbe und Oberflächen.
 
 ## 3. Messung der Texturen
 

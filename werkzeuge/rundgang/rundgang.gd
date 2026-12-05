@@ -5,7 +5,8 @@ extends SceneTree
 ## Aufruf aus dem Projektordner (mit Grafik, also ohne --headless):
 ##   godot --path . --script res://werkzeuge/rundgang/rundgang.gd -- --grafik episch
 ## Weitere Angaben nach --: --region drachenstein, --nur 08_markt (nur Blickpunkte, deren Name so beginnt;
-## mehrere mit Komma: --nur 14,15), --aufloesung 1920x1080, --ausgabe <Ordner>. Die Fotos landen in user://rundgang/<region>_<Zeit>/ (unter Windows
+## mehrere mit Komma: --nur 14,15), --wetter klar (Wetterlage für alle Fotos, Standard klar, damit Rundgänge vergleichbar
+## sind; „frei“ lässt das Wetter laufen; Namen in autoload/eden.gd LAGE_NAMEN), --aufloesung 1920x1080, --ausgabe <Ordner>. Die Fotos landen in user://rundgang/<region>_<Zeit>/ (unter Windows
 ## %APPDATA%\Godot\app_userdata\Ordo Custodum_ Der zweite Eid\rundgang\); der Ordner steht am Ende der Ausgabe.
 
 const WARTEN_MIN := 90       # so viele Bilder je Blickpunkt mindestens (SDFGI, Schatten und Ausblenden setzen sich)
@@ -69,6 +70,9 @@ func _initialize() -> void:
 		if nur != "" and not Array(nur.split(",")).any(func(v: String) -> bool: return String(p["name"]).begins_with(v)):
 			continue
 		spielzeit.minuten = float(p.get("uhr", 10.0)) * 60.0
+		var wetter: String = _args.get("wetter", "klar")
+		if wetter != "frei":
+			root.get_node("Eden").erzwinge(wetter, 24.0)
 		kamera.global_position = _v(p["von"])
 		if gelaende != null and gelaende.has_method("hoehe_bei") and not p.get("unter_tage", false):
 			var boden: float = gelaende.hoehe_bei(kamera.global_position.x, kamera.global_position.z)
@@ -92,6 +96,11 @@ func _initialize() -> void:
 			bilder += 1
 			if bilder % 30 == 0:      # nachgeladene Zellen bringen weitere Figuren
 				figuren = _figuren_nah()
+		# Schilder in der Welt (Ortsnamen, Namen der Personen) gehören zur Bedienung, nicht zum Bild; Zellen und
+		# Personen legen sie beim Nachladen an, daher vor jedem Foto
+		for n in szene.find_children("*", "Label3D", true, false):
+			(n as Label3D).visible = false
+		await process_frame
 		var datei: String = ausgabe.path_join(String(p["name"]) + ".png")
 		var bild := root.get_viewport().get_texture().get_image()
 		if bild == null:
@@ -101,7 +110,8 @@ func _initialize() -> void:
 		liste.append("%s  (Uhr %.1f, Kamera %s → %s)" % [p["name"], float(p.get("uhr", 10.0)), str(p["von"]), str(p["auf"])])
 		print("FOTO ", ProjectSettings.globalize_path(datei))
 	var info := FileAccess.open(ausgabe.path_join("inhalt.txt"), FileAccess.WRITE)
-	info.store_string("Rundgang %s, Grafik %s, %s\n%s\n" % [region, root.get_node("Grafik").name_(), zeit, "\n".join(liste)])
+	info.store_string("Rundgang %s, Grafik %s, Wetter %s, %s\n%s\n" % [region, root.get_node("Grafik").name_(),
+		_args.get("wetter", "klar"), zeit, "\n".join(liste)])
 	info.close()
 	print("RUNDGANG fertig: %d Fotos in %s" % [liste.size(), ProjectSettings.globalize_path(ausgabe)])
 	quit(0)
