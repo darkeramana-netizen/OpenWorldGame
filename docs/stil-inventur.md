@@ -48,9 +48,10 @@ ebenso stimmen, daher ist der Befund wertvoll.
 - Am Horizont stößt das sandfarbene Meer hart an den grauen Himmel.
 - Bei Regen glitzert die Sonne auf dem Wasser, und Mauern leuchten gelb wie im Sonnenlicht (Rampe, Höfe): Licht und Wetter
   passen nicht zusammen.
-- Auf den Höfen liegen große, scharf begrenzte dunkle Flecken auf dem Pflaster ohne sichtbaren Werfer (Burghöfe, Palas-Vorhof,
-  Übungsplatz).
-  Wahrscheinlich Schatten von Wolken oder Dächern außerhalb des Bilds oder ein Fehler im indirekten Licht; zu klären.
+- Auf den Höfen liegen große, scharf begrenzte dunkle Flecken auf dem Pflaster (Burghöfe, Palas-Vorhof, Übungsplatz).
+  Ursache: harte Schatten der Sonne trotz Regen (Sonne noch mit 28 % Stärke, Schatten bis 35 % Deckung, Grundlicht
+  schwach), geworfen von Gebäuden außerhalb des Bilds. Die Dachkarte der Nässe ist es nicht (Abtastung von oben
+  geprüft). Mit L1 fällt die Sonne bei Bedeckung auf 12 % und die Schatten auf 30 % Deckung.
 - Ein greller weißer Lichtball im Palas-Hof (Palas-Vorhof), Lampen im Untergrundhafen als weiße Quadrate ohne Schein.
 - Die **Nacht** (Markt) kommt dem Ziel am nächsten: blau, nasses Pflaster spiegelt, warme Fenster. Nur die Häuser sind
   schwarze Flächen ohne Zeichnung.
@@ -119,3 +120,25 @@ Nach Wirkung auf das Gesamtbild, jede Stufe vorher und nachher an denselben Blic
 | A1 | Ausstattung: die Klotz-Arten durch Scans oder eigene Modelle mit Fotoscan-Materialien ersetzen | Höfe, Markt, Hafen |
 | T1 | Tiere und Kinder realistisch (Kinder aus Persona; Tiere: CC0-Quellen suchen, sonst eigener Bau) | stilisierte Fremdkörper |
 | N1 | Animationen: Ersatz der Quaternius-Bewegungen (CC0-Motion-Capture, z. B. CMU-Daten mit freier Nutzung, prüfen) | Gefühl beim Spielen |
+
+## 5. Stand der Stufen
+
+### L1 Licht und Atmosphäre (5.12.2026)
+
+- **Stimmung je Region** in `daten/stimmung.json` („standard“ und Abweichungen je Region), gerechnet von
+  `szenen/welt/stimmung.gd`, angewendet von `szenen/welt/tageslicht.gd` (jede Region, Bauskript unverändert). Die
+  Werte der Umgebung in den Szenen sind nur noch Startwerte.
+- **Warm gegen kühl**: Sonne warm (mittags 1,0 / 0,94 / 0,84, zur goldenen Stunde 1,0 / 0,56 / 0,27), Grundlicht im
+  Schatten kühl-blau (0,62 / 0,72 / 0,95), Himmel tiefblau mit hellblauem Horizont, Dunst bläulich mit
+  Luftperspektive 0,65 (die Ferne nimmt die Farbe des Himmels an), Sonnenstreuung zum Licht hin golden.
+- **Wetter steuert das Licht**: Bedeckung aus Bewölkung, Niederschlag und Nebel (EDEN). Bedeckt: Sonne auf 12 %, keine
+  Glanzlichter der Sonne (kein Glitzern auf dem Wasser im Regen), weiche Schatten, Himmel, Dunst und Wolken kühl-grau,
+  Dunst so hell wie der Horizont (keine Kante zwischen Meer und Himmel), Farben gedämpft.
+- **Tageszeit**: Wolken nehmen das Licht an (abends angestrahlt, nachts dunkel statt weiß); Nacht blau mit
+  stärkerem Mond und höherer Belichtung, damit Umrisse lesbar bleiben.
+- **Farbabstimmung**: Sättigung und Kontrast je Tageszeit und Wetter, dazu Kurven je Kanal (Schatten leicht kühl,
+  Lichter leicht warm; Schwarz und Weiß bleiben).
+- **Prüfung**: `tests/test_stimmung.gd` (Regeln der Vorgabe als Messung); Probeszene `tests/_stimmung_probe.gd` (nicht im Repo) mit
+  altem Licht zum Vergleich (`ALT=1`, `tests/_tageslicht_alt.gd`).
+- **Offen**: Rundgang mit `--wetter klar` und `--wetter regen` auf dem Referenzrechner (bestätigen, dass die harten
+  Schatten bei Regen weg sind); greller Lichtball im Palas-Vorhof; Abstimmung je Region im Spiel.

@@ -1,0 +1,71 @@
+{
+	"_beschreibung": "Licht und Atmosphäre je Region (docs/stil-vorgabe.md, Stufe L1). 'standard' gilt überall; eine Region überschreibt nur, was sie anders braucht. Farben linear 0–1 als [r, g, b]. Zeiten: tag (Sonne hoch), daemmerung (Sonne am Horizont), nacht; bedeckt gilt bei dichten Wolken und Niederschlag und wird über die Tageszeit gelegt. Gelesen von szenen/welt/stimmung.gd.",
+	"standard": {
+		"sonne": {
+			"tag": [1.0, 0.94, 0.84],
+			"daemmerung": [1.0, 0.56, 0.27],
+			"staerke": 2.0,
+			"bedeckt_staerke": 0.12
+		},
+		"mond": {"staerke": 0.8},
+		"himmel": {
+			"tag": [[0.13, 0.3, 0.64], [0.56, 0.68, 0.84]],
+			"daemmerung": [[0.18, 0.2, 0.36], [0.98, 0.58, 0.32]],
+			"nacht": [[0.015, 0.03, 0.075], [0.07, 0.1, 0.17]],
+			"bedeckt": [[0.36, 0.4, 0.46], [0.5, 0.54, 0.58]],
+			"wolken": {"tag": [1.0, 1.0, 1.0], "daemmerung": [1.0, 0.72, 0.55], "nacht": [0.07, 0.09, 0.14],
+				"bedeckt": [0.62, 0.65, 0.7]},
+			"wolken_deckung": [0.75, 1.0]
+		},
+		"schatten": {
+			"tag": [0.62, 0.72, 0.95],
+			"daemmerung": [0.6, 0.6, 0.72],
+			"nacht": [0.16, 0.22, 0.36],
+			"bedeckt": [0.66, 0.7, 0.76],
+			"energie_tag": 1.0,
+			"energie_nacht": 0.75,
+			"energie_bedeckt": 1.15,
+			"himmel_anteil": 0.75
+		},
+		"dunst": {
+			"tag": [0.58, 0.68, 0.84],
+			"daemmerung": [0.85, 0.6, 0.45],
+			"nacht": [0.06, 0.08, 0.14],
+			"bedeckt": [0.5, 0.55, 0.6],
+			"luftperspektive": 0.65,
+			"sonnenstreuung": 0.35,
+			"himmel_einfluss": 0.35
+		},
+		"farbe": {
+			"saettigung": 1.12,
+			"kontrast": 1.08,
+			"bedeckt_saettigung": 0.88,
+			"bedeckt_kontrast": 1.02,
+			"nacht_saettigung": 0.9,
+			"schatten_ton": [-0.012, 0.0, 0.02],
+			"licht_ton": [0.02, 0.008, -0.025]
+		},
+		"belichtung": {"tag": 1.0, "nacht": 1.6, "bedeckt": 1.15}
+	},
+	"drachenstein": {
+		"dunst": {"tag": [0.6, 0.7, 0.84]}
+	},
+	"kuestenweg": {
+		"dunst": {"tag": [0.62, 0.7, 0.82], "bedeckt": [0.52, 0.56, 0.6]}
+	},
+	"riverlock": {
+		"dunst": {"tag": [0.6, 0.7, 0.76]},
+		"farbe": {"saettigung": 1.15}
+	},
+	"ashenveil": {
+		"himmel": {"tag": [[0.24, 0.32, 0.46], [0.6, 0.64, 0.68]]},
+		"dunst": {"tag": [0.56, 0.6, 0.64], "bedeckt": [0.46, 0.5, 0.52]},
+		"farbe": {"saettigung": 0.95, "kontrast": 1.04, "schatten_ton": [-0.01, 0.005, 0.012]}
+	},
+	"nordstrasse": {
+		"farbe": {"saettigung": 1.05}
+	},
+	"suedstrasse": {
+		"farbe": {"saettigung": 1.1}
+	}
+}

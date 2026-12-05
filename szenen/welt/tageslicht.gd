@@ -1,32 +1,43 @@
 extends DirectionalLight3D
-## Bewegt die Sonne passend zur Spielzeit und dunkelt Himmel und Umgebung nachts ab.
+## Bewegt die Sonne passend zur Spielzeit und stellt Licht und Atmosphäre nach Tageszeit, Wetter und Region ein:
+## Sonne, Mond, Grundlicht im Schatten, Himmel, Dunst, Belichtung und Farbabstimmung. Die Werte rechnet Stimmung
+## (szenen/welt/stimmung.gd) aus daten/stimmung.json (docs/stil-vorgabe.md, Stufe L1).
 
 @export var umgebung: WorldEnvironment
 ## Schwaches, bläuliches Licht, das nachts übernimmt.
 @export var mond: DirectionalLight3D
 
-const FARBE_MITTAG := Color(1.0, 0.96, 0.88)
-const FARBE_DAEMMERUNG := Color(1.0, 0.55, 0.3)
+## Farbabstimmung nur neu berechnen, wenn sich ein Ton um mehr als das ändert (sonst jedes Bild ein neues Bild)
+const KURVEN_SCHWELLE := 0.002
 
-## Himmelsfarben bei Tag, in der Dämmerung und nachts: [oben, Horizont].
-const HIMMEL_TAG := [Color(0.22, 0.38, 0.62), Color(0.74, 0.73, 0.7)]
-const HIMMEL_DAEMMERUNG := [Color(0.2, 0.2, 0.32), Color(0.75, 0.45, 0.3)]
-const HIMMEL_NACHT := [Color(0.03, 0.05, 0.1), Color(0.12, 0.15, 0.22)]
-## Dunst bei Tag: warm und golden (wie im Referenzbild der Burgfeste), nicht grau-blau.
-const DUNST_TAG := Color(0.76, 0.7, 0.6)
-## Grundlicht im Schatten: tagsüber warm (Licht, das von Stein und Boden zurückgeworfen wird), sonst wären Fels und
-## Mauern im Schatten fast schwarzblau; nachts kühl.
-const SCHATTEN_TAG := Color(0.7, 0.62, 0.52)
-const SCHATTEN_NACHT := Color(0.12, 0.15, 0.22)
-## Farbe des Himmels unter dem Horizont: fernes Meer
-const MEER_FERN := Color(0.1, 0.2, 0.23)
-
+var stimmung: Stimmung
 var _himmel: ProceduralSkyMaterial
+## Farbe unter dem Horizont aus der Szene (Drachenstein: fernes Meer), nachts dunkler
+var _boden := Color(0.1, 0.1, 0.1)
+var _kurven: ImageTexture
+var _kurven_toene := PackedFloat32Array()
+## zuletzt angewendete Werte (Tests, Messanzeige)
+var werte: Dictionary = {}
 
 
 func _ready() -> void:
+	var p := get_parent()
+	var id: Variant = p.get("region_id") if p != null else null
+	stimmung = Stimmung.new(String(id) if id != null else "")
 	if umgebung and umgebung.environment.sky:
 		_himmel = umgebung.environment.sky.sky_material as ProceduralSkyMaterial
+		if _himmel:
+			_boden = _himmel.ground_bottom_color
+
+
+## Bedeckung aus dem Wetter (EDEN): dichte Wolken und Niederschlag nehmen die Sonne
+static func bedeckung(z: Dictionary) -> float:
+	if z.is_empty():
+		return 0.0
+	var wolken := clampf(float(z.get("bewoelkung", 0.0)), 0.0, 1.0)
+	var nieder := clampf(float(z.get("niederschlag", 0.0)) * 2.0, 0.0, 1.0)
+	var nebel := clampf(float(z.get("nebel", 0.0)) * 1.2, 0.0, 1.0)
+	return clampf(maxf(maxf(smoothstep(0.35, 1.0, wolken), nieder), nebel * 0.8), 0.0, 1.0)
 
 
 func _process(_delta: float) -> void:
@@ -36,43 +47,63 @@ func _process(_delta: float) -> void:
 	# Nie ganz senkrecht: So werfen Mauern und Türme auch mittags lange, lesbare Schatten.
 	rotation_degrees.x = -maxf(hoehe, -0.2) * 58.0
 	rotation_degrees.y = 90.0 - (anteil - 0.25) * 360.0
-	var tag := clampf(hoehe * 2.0, 0.0, 1.0)
-	# EDEN (autoload/eden.gd): Wolken dämpfen die Sonne und machen die Schatten weich, der Himmel wird grau
-	var wolken := 0.0
 	var eden := get_node_or_null("/root/Eden")
-	if eden != null and not (eden.hier as Dictionary).is_empty():
-		wolken = clampf(float(eden.hier["bewoelkung"]), 0.0, 1.0)
-	var sonne_durch := 1.0 - 0.72 * smoothstep(0.35, 1.0, wolken)
-	light_energy = tag * 1.5 * sonne_durch
-	shadow_opacity = lerpf(1.0, 0.35, smoothstep(0.5, 1.0, wolken))
-	# Ab dem Nachmittag wird das Licht allmählich golden (bis 1 ganz mittäglich, darunter wärmer)
-	light_color = FARBE_DAEMMERUNG.lerp(FARBE_MITTAG, clampf(hoehe * 1.6, 0.0, 1.0))
-	shadow_enabled = tag > 0.05
+	var bedeckt := bedeckung(eden.hier) if eden != null else 0.0
+	werte = stimmung.werte(hoehe, bedeckt)
+	var w := werte
+
+	light_color = w["sonne_farbe"]
+	light_energy = w["sonne_energie"]
+	# Glanzlichter der Sonne (Wasser, nasse Steine) nur, wenn sie zu sehen ist
+	light_specular = w["sonne_glanz"]
+	shadow_opacity = w["schatten_deckung"]
+	shadow_enabled = light_energy > 0.05
 	if mond:
-		mond.light_energy = (1.0 - tag) * 0.45
-		mond.visible = tag < 0.99
+		mond.light_energy = w["mond_energie"]
+		mond.visible = mond.light_energy > 0.005
 
 	if umgebung:
-		umgebung.environment.background_energy_multiplier = lerpf(0.6, 1.0, tag)
-		umgebung.environment.ambient_light_energy = lerpf(0.5, 1.0, tag) * lerpf(1.0, 0.8, wolken)  # nachts bleibt Mondlicht
-		umgebung.environment.ambient_light_color = SCHATTEN_NACHT.lerp(SCHATTEN_TAG, tag)
-		umgebung.environment.fog_light_color = Color(0.08, 0.1, 0.15).lerp(DUNST_TAG, tag)
+		var env := umgebung.environment
+		env.background_energy_multiplier = 1.0
+		env.ambient_light_color = w["grundlicht_farbe"]
+		env.ambient_light_energy = w["grundlicht_energie"]
+		env.ambient_light_sky_contribution = w["himmel_anteil"]
+		env.fog_light_color = w["dunst_farbe"]
+		env.fog_aerial_perspective = w["luftperspektive"]
+		env.fog_sun_scatter = w["sonnenstreuung"]
+		env.fog_sky_affect = w["himmel_einfluss"]
+		env.tonemap_exposure = w["belichtung"]
+		env.adjustment_enabled = true
+		env.adjustment_saturation = w["saettigung"]
+		env.adjustment_contrast = w["kontrast"]
+		_farbabstimmung(env, w["schatten_ton"], w["licht_ton"])
 	if _himmel:
-		# Nachts dunkel, in der Dämmerung warm, am Tag hell.
-		var daemmerung := clampf(1.0 - absf(hoehe) * 4.0, 0.0, 1.0)
-		var nacht := clampf(-hoehe * 4.0, 0.0, 1.0)
-		for i in 2:
-			var farbe: Color = HIMMEL_TAG[i].lerp(HIMMEL_DAEMMERUNG[i], daemmerung).lerp(HIMMEL_NACHT[i], nacht)
-			# bedeckt: grau, so hell wie der Himmel ohne Wolken im Mittel
-			var grau := Color(farbe.get_luminance(), farbe.get_luminance(), farbe.get_luminance()) * Color(0.95, 0.97, 1.0)
-			farbe = farbe.lerp(grau * 0.85, smoothstep(0.3, 1.0, wolken) * 0.85)
-			if i == 0:
-				_himmel.sky_top_color = farbe
-			else:
-				_himmel.sky_horizon_color = farbe
-				_himmel.ground_horizon_color = farbe
-			# für die Spiegelung des Himmels im Wasser (wasser.gdshader), so hell wie der Hintergrund
-			RenderingServer.global_shader_parameter_set("himmel_oben" if i == 0 else "himmel_horizont",
-				farbe * lerpf(0.6, 1.0, tag))
-		# Unter dem Horizont (hinter der Sichtweite der Kamera) liegt Meer, kein brauner Boden
-		_himmel.ground_bottom_color = MEER_FERN.lerp(Color(0.02, 0.03, 0.05), clampf(-hoehe * 4.0, 0.0, 1.0))
+		_himmel.sky_top_color = w["himmel_oben"]
+		_himmel.sky_horizon_color = w["himmel_horizont"]
+		_himmel.ground_horizon_color = w["himmel_horizont"]
+		# Wolken nehmen das Licht der Tageszeit an (nachts dunkel, abends angestrahlt)
+		var wf: Color = w["wolken_farbe"]
+		_himmel.sky_cover_modulate = Color(wf.r, wf.g, wf.b, w["wolken_deckung"])
+		_himmel.ground_bottom_color = _boden.lerp(Color(0.02, 0.03, 0.05), clampf(-hoehe * 4.0, 0.0, 1.0))
+		# für die Spiegelung des Himmels im Wasser (wasser.gdshader)
+		RenderingServer.global_shader_parameter_set("himmel_oben", w["himmel_oben"])
+		RenderingServer.global_shader_parameter_set("himmel_horizont", w["himmel_horizont"])
+
+
+func _farbabstimmung(env: Environment, schatten: Color, licht: Color) -> void:
+	var toene := PackedFloat32Array([schatten.r, schatten.g, schatten.b, licht.r, licht.g, licht.b])
+	if _kurven != null and _kurven_toene.size() == 6:
+		var gleich := true
+		for i in 6:
+			if absf(toene[i] - _kurven_toene[i]) > KURVEN_SCHWELLE:
+				gleich = false
+				break
+		if gleich:
+			return
+	_kurven_toene = toene
+	var bild := Stimmung.kurven(schatten, licht)
+	if _kurven == null:
+		_kurven = ImageTexture.create_from_image(bild)
+	else:
+		_kurven.update(bild)
+	env.adjustment_color_correction = _kurven

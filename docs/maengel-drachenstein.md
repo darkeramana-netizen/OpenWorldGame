@@ -554,6 +554,12 @@ Himmel, Sättigung der Texturen uneinheitlich (Bauten grau, Pflanzen knallig), G
 Klotz-Ausstattung neben Scans, Tiere, Kinder und Animationen stilisiert (Quaternius). Offen: Rundgangbilder vom
 Referenzrechner (im Container zu wenig Speicher), dann Stufe L1 (Licht und Atmosphäre).
 
+**L1 Licht und Atmosphäre (5.12.2026)**: Stimmung je Region (`daten/stimmung.json`, `szenen/welt/stimmung.gd`),
+warme Sonne gegen kühle Schatten, blaue Luftperspektive, Wetter steuert Sonne, Glanz und Dunst (Regen kühl-grau statt
+sandfarben, kein Glitzern auf dem Wasser), Wolken im Licht der Tageszeit, Nacht lesbarer, Farbkurven. Die dunklen
+Flecken auf den Höfen bei Regen waren harte Sonnenschatten trotz Bewölkung, mit L1 behoben. Test
+`tests/test_stimmung.gd`. Offen: Rundgang klar und Regen auf dem Referenzrechner, Lichtball im Palas-Vorhof.
+
 ## Nächste Schritte
 
 1. Neuer Rundgang (Hoch und Episch) zur Bestätigung von M1–M3, M9, M11, M22, M25–M29.
