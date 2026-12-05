@@ -3,26 +3,105 @@
   "bart": "bart_kurz",
   "groom": true,
   "geschlecht": "m",
-  "bart_maske": "groom/bart_kurz_haut.png",
   "darstellung": {
+   "mip_ausgleich": 0.5,
+   "schwelle": 0.15,
+   "normale_fest": true,
+   "glanz_r": 0.5,
+   "haar_rauheit": 0.5,
    "bart_ton": 0.85
   },
+  "bart_maske": "groom/bart_kurz_haut.png",
   "kennzahlen": {
    "echte_haare": 17744,
-   "zeit_s": 15.9
+   "zeit_s": 15.1
   }
  },
  "groombart/bart_stoppeln": {
   "bart": "bart_stoppeln",
   "groom": true,
   "geschlecht": "m",
-  "bart_maske": "groom/bart_stoppeln_haut.png",
   "darstellung": {
+   "mip_ausgleich": 0.5,
+   "schwelle": 0.15,
+   "normale_fest": true,
+   "glanz_r": 0.5,
+   "haar_rauheit": 0.5,
    "bart_ton": 0.85
   },
+  "bart_maske": "groom/bart_stoppeln_haut.png",
   "kennzahlen": {
    "echte_haare": 17744,
-   "zeit_s": 16.1
+   "zeit_s": 14.0
+  }
+ },
+ "bartkarten/bart_voll": {
+  "bart": "bart_voll",
+  "groom": true,
+  "geschlecht": "m",
+  "darstellung": {
+   "mip_ausgleich": 0.5,
+   "schwelle": 0.15,
+   "normale_fest": true,
+   "glanz_r": 0.5,
+   "haar_rauheit": 0.5,
+   "bart_ton": 0.85
+  },
+  "bart_maske": "groom/bart_voll_haut.png",
+  "farbe": "groom/bart_voll_farbe.png",
+  "daten": "groom/bart_voll_daten.png",
+  "kennzahlen": {
+   "echte_haare": 17744,
+   "karten": 1350,
+   "kacheln": 128,
+   "haare_je_karte": [
+    2.9000000000000057,
+    7.0,
+    10.0
+   ],
+   "breite_mm": [
+    1.67,
+    3.59,
+    5.59
+   ],
+   "ecken": 14158,
+   "dreiecke": 11458,
+   "lage_mittel": 0.795,
+   "tiefe_aussen_tief": [
+    0.402,
+    0.177
+   ],
+   "normale_aussen": 0.9977,
+   "ecken_vor_stirn": 0,
+   "straehnen": {
+    "haare": 8980,
+    "einheiten": 6164,
+    "bueschel": 649,
+    "vorlaeufer": 131,
+    "abstehend": 55,
+    "unter_haut_mm": -0.2699474109222065,
+    "hoehe_schnurrbart_mm": [
+     2.2,
+     4.2
+    ],
+    "hoehe_kinn_mm": [
+     10.2,
+     16.5
+    ],
+    "hoehe_wangen_mm": [
+     4.4,
+     6.7
+    ],
+    "hoehe_hals_mm": [
+     3.8,
+     5.6
+    ],
+    "hoehe_kotelette_mm": [
+     3.1,
+     4.7
+    ]
+   },
+   "zeit_s": 38.4
   }
  },
  "haarkarten/kurz_natur": {
@@ -63,7 +142,7 @@
    "normale_aussen": 0.9978,
    "ecken_vor_stirn": 7,
    "echte_haare_kopfhaut": 114721,
-   "zeit_s": 250.5
+   "zeit_s": 180.8
   }
  }
 }

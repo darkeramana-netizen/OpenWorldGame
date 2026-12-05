@@ -533,13 +533,17 @@ Einzelheiten in `docs/technik-weg.md`.
   Pixelvergleich, und unter Haar ist das SSS gemindert. Im Spiel: Viele Männer tragen Stoppeln (auch 30 % der
   Bartlosen), ein Teil der Bartträger einen Kurzbart. Die alten Bartkarten bleiben. Offen: Silhouette des
   Kurzbarts (Karten, B3), Abstand des Schnurrbarts zur Nase prüfen.
+  Bart B3 (5.12.): Vollbart aus Strähnen und Karten (`bartkarten/bart_voll`, eigener Atlas, etwa 1400 Karten), die
+  Wurzeln in der Haut. Der Schnurrbart endet kurz unter der Oberlippenkante, und das Kinn ist rund. Im Spiel trägt
+  ihn der größte Teil der Bartträger; die alten Bartkarten bleiben für den Vergleich. Offen: Kante unter dem Kinn,
+  aufstehende Karten am Schnurrbart, Bewegung des Barts.
   Ladevorhang (4.12.): `test_ladevorhang` schlug zeitweise fehl. Die Groom-Frisur kostet nur etwa 0,8 s mehr. Die
   Ursache lag älter: Hinter dem Vorhang baute die Warteschlange nur eine Figur je Bild (Budget 4 ms, ein Bau 20–150
   ms). In Drachenstein sind 198 Figuren zu bauen, das sind etwa 9,5 s reine Bauzeit, und die 15 s von MAX_S reichten
   nicht (danach fehlten bis zu 39 Figuren). Jetzt gelten hinter dem Vorhang 250 ms je Bild, die Wartephase dauert so
   12–14 s, und MAX_S ist als Notbremse auf 30 s angehoben. Offen: den Bau einer Figur (im Mittel 49 ms) verbilligen.
   Offen: Abnahme durch den Entwickler (Ansatz hoch mit Geheimratsecken, wie in K1 beschrieben), Flimmern abstehender
-  Haare in 3 m, wenig Glanz bei Schwarz; Abnahme der Bärte B2; dann Vollbart B3.
+  Haare in 3 m, wenig Glanz bei Schwarz; Abnahme der Bärte B2 und B3.
 
 ## Nächste Schritte
 

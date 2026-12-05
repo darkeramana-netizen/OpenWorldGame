@@ -763,8 +763,8 @@ func persona_werte(w: bool) -> Dictionary:
 		var liste: Array = (PERSONA_FRISUREN_W if w else PERSONA_FRISUREN_M) + PersonaBau.groom_frisuren("w" if w else "m")
 		var f: String = liste[z.randi() % liste.size()]
 		anhaenge += PersonaBau.frisur_teile(f)
-	# Bärte: alte Bartkarten (Vollbart, kurz) und Groom-Bärte im Hautmaterial (B2: Stoppeln, Kurzbart); Männer ohne
-	# Bart sind zum Teil seit ein paar Tagen unrasiert (Stoppeln)
+	# Bärte: Groom-Bärte (B2: Stoppeln und Kurzbart im Hautmaterial, B3: Vollbart aus Karten) und zum Vergleich die
+	# alten Bartkarten (Vollbart, kurz); Männer ohne Bart sind zum Teil seit ein paar Tagen unrasiert (Stoppeln)
 	var groom_baerte: Array = PersonaBau.groom_baerte()
 	if not w and float(makro["alter"]) > 17.0:
 		var wurf := z.randf()
@@ -773,6 +773,8 @@ func persona_werte(w: bool) -> Dictionary:
 				anhaenge.append("groombart/bart_kurz")
 			elif wurf < 0.4 and groom_baerte.has("groombart/bart_stoppeln"):
 				anhaenge.append("groombart/bart_stoppeln")
+			elif wurf < 0.8 and groom_baerte.has("bartkarten/bart_voll"):
+				anhaenge.append("bartkarten/bart_voll")      # Vollbart aus dem Groom (B3), Wurzeln in der Haut
 			else:
 				var art := "voll" if z.randf() < 0.65 else "kurz"
 				if PersonaBau.bartkarten(art) != "":

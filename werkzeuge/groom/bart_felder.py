@@ -47,6 +47,7 @@ class BartFelder:
         self.r_laenge = Rauschen(saat + 4, 0.03)
         self.r_richtung = Rauschen(saat + 5, 0.02)
         self.r_flecken = Rauschen(saat + 6, 0.02)
+        self.r_volumen = Rauschen(saat + 7, 0.03)
 
     # Merkmale des Gesichts ----------------------------------------------------------------------------------------
     def _ziel_ids(self, name, anteil=0.2):
@@ -401,7 +402,11 @@ class BartFelder:
         t = 0.5 + 0.5 * np.clip(self.r_laenge(p), -1, 1)
         lo = np.array([L[n][0] for n in self.REGIONEN])
         hi = np.array([L[n][1] for n in self.REGIONEN])
-        return (g @ lo + (g @ (hi - lo)) * t) * (1.0 - 0.5 * self.im_verlauf(p))
+        L_ = (g @ lo + (g @ (hi - lo)) * t) * (1.0 - 0.5 * self.im_verlauf(p))
+        # Schnurrbart: hängt höchstens laengen.ueber_lippe über den Lippenrand (sonst stößt er an die Unterlippe und
+        # wird von ihr abgeknickt, B3)
+        grenze = np.maximum(self._abstand_lippe(p), 0.0) + L.get("ueber_lippe", 0.003)
+        return L_ * (1.0 - g[:, 0]) + np.minimum(L_, grenze) * g[:, 0]
 
     @staticmethod
     def _tangential(v, n):
@@ -420,7 +425,8 @@ class BartFelder:
         eins = np.ones(len(p))
         null = np.zeros(len(p))
         schnurr = np.stack([sx * (0.25 + 0.9 * aussen), -eins, null], 1)
-        kinn = np.stack([sx * 0.1, -eins, 0.05 * eins], 1)
+        # Kinn nach unten, außen etwas zur Seite (sonst laufen die Haare unter dem Kinn zu einer Spitze zusammen)
+        kinn = np.stack([sx * (0.1 + 0.5 * aussen), -eins, 0.05 * eins], 1)
         wangen = np.stack([null, -eins, 0.3 * eins], 1)
         kot = np.stack([null, -eins, 0.05 * eins], 1)
         if self.b["richtung"]["hals"] == "zum_kinn":
@@ -441,3 +447,25 @@ class BartFelder:
     def wuchswinkel(self, p):
         ww = self.b["richtung"]["wuchswinkel"]
         return self.regionen(p) @ np.array([ww[n] for n in self.REGIONEN], np.float64)
+
+    # Für Strähnen und Karten (B3, wie K3/K4 beim Kopfhaar) ----------------------------------------------------------
+    def volumen(self, p):
+        """Angestrebter Abstand der äußeren Haare von der Haut (m) je Region (volumen.abstand)."""
+        A = self.b["volumen"]["abstand"]
+        g = self.regionen(p)
+        lo = np.array([A[n][0] for n in self.REGIONEN])
+        hi = np.array([A[n][1] for n in self.REGIONEN])
+        t = 0.5 + 0.5 * np.clip(self.r_volumen(p), -1, 1)
+        return (g @ lo + (g @ (hi - lo)) * t) * (1.0 - 0.6 * self.im_verlauf(p))
+
+    def vorlaeufer_erlaubt(self, p):
+        """Vorläufer vor der Bartlinie nur außen (Wange, Hals), nicht auf dem Lippenrot: mindestens 2 mm davon."""
+        return glatt(0.002, 0.004, self._abstand_lippe(p))
+
+    def wirbel_anteil(self, p):
+        """Kein Wirbel im Bart."""
+        return np.zeros(len(p))
+
+    def gestrichen(self):
+        """Kein gestrichenes Haar an einer Stirnlinie."""
+        return False

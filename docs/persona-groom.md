@@ -583,3 +583,56 @@ Offen:
 - Zwischen Nasenunterkante und Schnurrbart bleiben etwa 4 mm frei (`schnurrbart_unter_nase`, Verlauf). Bei
   Stoppeln reicht der Bart sonst näher an die Nase; zu prüfen bei der Abnahme.
 
+## B3 Vollbart aus Strähnen und Karten (5.12.2026)
+
+Der Vollbart entsteht wie die Kopffrisur (K3, K4) aus Strähnen und Karten. Die Felder sind die Bartfelder aus B1;
+die Wurzeln zwischen den Karten liegen als Maske im Hautmaterial wie in B2.
+
+- **Felder:** `BartFelder` hat dieselbe Schnittstelle wie `Felder`.
+  - Neu ist das Volumen je Region (`volumen.abstand`): Kinn 12–22 mm, Wangen 6–12 mm, Schnurrbart 3–6 mm.
+  - Neu ist `vorlaeufer_erlaubt`: keine Vorläufer am Lippenrot.
+  - `straehnen.py` fragt den Wirbel über `wirbel_anteil` ab statt über Region 2, denn die ist im Bart die Wange.
+- **Beschreibung** `bart_voll.json`:
+  - Einheiten von 1–3 Haaren, Krause 0,15, steifigkeit 0,5, schwere 0,6.
+  - Büschel 3–7 mm.
+  - Darstellungswerte wie bei der Frisur.
+  - `"karten": true`; Stoppeln und Kurzbart setzen `"karten": false`, da sie über `basis` erben.
+- **Richtung und Länge:**
+  - Das Kinn wächst außen etwas zur Seite. Sonst laufen die Haare unter dem Kinn zu einer Spitze zusammen.
+  - Der Schnurrbart hängt höchstens `laengen.ueber_lippe` (3 mm) über den Lippenrand. Länger stieß er an die
+    Unterlippe und knickte die Karten ab.
+- **Ergebnis:** etwa 9000 Strähnen, 1378 Karten, 14 518 Ecken, Atlas mit 128 Kacheln, Bauzeit etwa 45 s.
+- **Wurzeln in der Haut:**
+  - Die Maske aus `bart_haut.py` zeigt nur die ersten 1,5 mm jedes Haars (`haut.sichtbar_max`).
+  - Einen Haarschatten gibt es dort nicht, den werfen die Karten.
+  - Stoppeln und Kurzbart setzen `sichtbar_max` ausdrücklich hoch. Ohne den Wert hätten sie die 1,5 mm geerbt und
+    die Deckung des Kurzbarts halbiert; `pruefe_bart_haut.py` hat das gefunden.
+- **Spiel:**
+  - Anhang `bartkarten/bart_voll` (`PersonaBau.ist_groom_bart`), Knoten `Bartkarten_bart_vollbart`.
+  - Haarshader mit eigenem Atlas (`haar_material` nimmt dafür den vollen Anhangsnamen); die Wurzeln gehen in
+    `haut_mit_groom`.
+  - Von den Bartträgern tragen 40 % den neuen Vollbart, 20 % weiter die alten Bartkarten (zum Vergleich).
+  - Der Bart bewegt sich über die Hautgewichte mit Kopf und Kiefer, ohne eigene Physik.
+
+Prüfung: `pruefe_bart_felder.py` und `pruefe_bart_haut.py` (jetzt mit Vollbart) grün. `_pruefe_groom_bart` in
+`tests/test_persona.gd` prüft Karten, Atlas, beide Masken und die Verteilung im Spiel.
+
+Vollbart nah (Sonne), heller und dunkler Bart:
+
+![B3 nah](bilder/groom-2026-12-04/b3_nah.png)
+
+Schnurrbart und Profil:
+
+![B3 Schnurrbart und Profil](bilder/groom-2026-12-04/b3_schnurrbart_profil.png)
+
+In 2 m Abstand:
+
+![B3 mittel](bilder/groom-2026-12-04/b3_mittel.png)
+
+Offen:
+
+- Unter dem Kinn steht der Bart als Kante vom Hals ab. Die Halshaare (zum Kinn) liegen flach, die Kinnhaare hängen
+  darüber. Das ist bei einem ungetrimmten Bart plausibel, bleibt aber zu prüfen.
+- Am oberen Rand des Schnurrbarts stehen einzelne Karten etwas auf (Krause).
+- Die Karten haben noch keine Bewegung (Kartenphysik wie beim Kopfhaar), etwa beim Sprechen.
+

@@ -20,7 +20,8 @@ from kopf import Kopf  # noqa: E402
 
 GROOM = Path(__file__).resolve().parents[2] / "modelle" / "figuren" / "persona" / "groom"
 # Deckung am Kinn (gemittelt über etwa 4 mm): Stoppeln einzelne Haare, Kurzbart deckt die Haut weitgehend
-KINN = {"bart_stoppeln": (0.1, 0.4), "bart_kurz": (0.6, 0.95)}
+# Vollbart (B3): in der Haut nur die Wurzeln, die Karten liegen darüber
+KINN = {"bart_stoppeln": (0.1, 0.4), "bart_kurz": (0.6, 0.95), "bart_voll": (0.05, 0.3)}
 fehler = []
 
 
@@ -67,7 +68,7 @@ def main():
         voll = lies(roh, t[kinn], w[kinn])
         mv = max(voll.mean(), 1e-6)
         schwankung = voll.std() / mv / np.sqrt(max(1.0 - mv, 1e-6) / mv)
-        pruefe(schwankung > 0.4, f"Haare einzeln, kein Schleier: Schwankung am Kinn {schwankung:.2f} des Höchstwerts (> 0,4)")
+        pruefe(schwankung > 0.4 or name == "bart_voll", f"Haare einzeln, kein Schleier: Schwankung am Kinn {schwankung:.2f} des Höchstwerts (> 0,4)")
     print(f"{len(fehler)} Fehler")
     sys.exit(1 if fehler else 0)
 

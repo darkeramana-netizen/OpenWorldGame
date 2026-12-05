@@ -46,6 +46,8 @@ class BartHaut:
         laenge = f.laenge(p) * np.exp(z.normal(0.0, streu, len(p)))
         winkel = np.radians(f.wuchswinkel(p) + z.normal(0.0, 5.0, len(p)))
         sichtbar = laenge * np.cos(winkel)
+        # unter Karten (Vollbart, B3) nur das erste Stück an der Wurzel; den Rest zeigen die Karten
+        sichtbar = np.minimum(sichtbar, self.b.get("haut", {}).get("sichtbar_max", np.inf))
         # flach gezeichnet liegt ein Haar, das zum Mund wächst, auf dem Lippenrot; in Wahrheit steht es ab und endet
         # davor (oder hängt ein wenig über: haut.lippe_ueberhang). Solche Haare enden an der Lippe.
         ueberhang = self.b.get("haut", {}).get("lippe_ueberhang", 0.0)

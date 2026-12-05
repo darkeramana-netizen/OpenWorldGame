@@ -1,6 +1,7 @@
 {
  "_beschreibung": "Groom-Beschreibung des Barts (PERSONA Bart, B2): Stoppeln nach zwei bis vier Tagen (etwa 0,4 mm je Tag). Bartlinie, Dichte und Wuchsrichtungen vom Vollbart (basis); nur als Maske im Hautmaterial (bart_haut.py, docs/persona-groom.md B2).",
  "basis": "bart_voll",
+ "karten": false,
  "name": "bart_stoppeln",
  "darstellung": {
   "bart_ton": 0.85
@@ -15,7 +16,8 @@
   "unter_weich": 0.00015,
   "schatten": 0.15,
   "schatten_weich": 0.0003,
-  "lippe_ueberhang": 0.0
+  "lippe_ueberhang": 0.0,
+  "sichtbar_max": 1.0
  },
  "laengen": {
   "schnurrbart": [

@@ -16,7 +16,8 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from ausgabe import Stueck, schreibe  # noqa: E402
-from felder import Felder, lade_beschreibung  # noqa: E402
+from felder import lade_beschreibung  # noqa: E402
+from felder_bild import felder_zu  # noqa: E402
 from kopf import Kopf  # noqa: E402
 from straehnen import Straehnen  # noqa: E402
 
@@ -47,7 +48,7 @@ def main():
     saat = int(sys.argv[5]) if len(sys.argv) > 5 else 5
     ziel.mkdir(parents=True, exist_ok=True)
     kopf = Kopf(mh, sysa)
-    f = Felder(kopf, lade_beschreibung(name))
+    f = felder_zu(kopf, lade_beschreibung(name))   # Kopfhaar oder Bart
     st = Straehnen(kopf, f, np.random.default_rng(saat))
     schreibe(ziel / "straehnen.bin.gz", [baender(st)], kopf)
     k = st.kennzahlen()

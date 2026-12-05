@@ -143,15 +143,21 @@ static func haut_mit_groom(basis: Material, frisur: String, bart: String, haarfa
 	return _materialien[schl]
 
 
-## Groom-Bärte ("groombart/bart_stoppeln" …): Stoppeln und Kurzbart als Maske im Hautmaterial (B2)
+## Groom-Bärte: "groombart/bart_stoppeln" … (Stoppeln und Kurzbart nur als Maske im Hautmaterial, B2) und
+## "bartkarten/bart_voll" (Vollbart aus Karten mit Wurzeln im Hautmaterial, B3)
 static func groom_baerte() -> Array:
 	var aus := []
 	if bereit():
 		for n: String in _haar:
-			if n.begins_with("groombart/"):
+			if n.begins_with("groombart/") or ist_groom_bart(n):
 				aus.append(n)
 	aus.sort()
 	return aus
+
+
+## Groom-Bart mit Karten ("bartkarten/bart_voll"; die alten "bartkarten/voll" sind es nicht)
+static func ist_groom_bart(anhang: String) -> bool:
+	return anhang.begins_with("bartkarten/") and bereit() and bool((_haar.get(anhang, {}) as Dictionary).get("groom", false))
 
 
 ## Kleidungssätze (werkzeuge/persona_kleidung.py): kittel, kleid, schmied, koch, magd, wache, wache_frau, moench
@@ -290,7 +296,9 @@ static func haar_material(farbe: Color, frisur := "") -> Material:
 		var m := ShaderMaterial.new()
 		m.resource_name = "Haarkarten"
 		m.shader = HAAR_SHADER
-		var g: Dictionary = _haar.get("haarkarten/" + frisur, {}) if frisur != "" else {}
+		# frisur: Name der Groom-Frisur ("kurz_natur") oder voller Anhang ("bartkarten/bart_voll", B3)
+		var schluessel := frisur if "/" in frisur else "haarkarten/" + frisur
+		var g: Dictionary = _haar.get(schluessel, {}) if frisur != "" else {}
 		if bool(g.get("groom", false)):
 			m.set_shader_parameter("farbe_tex", load(DATEN + String(g["farbe"])))
 			m.set_shader_parameter("daten_tex", load(DATEN + String(g["daten"])))
@@ -424,6 +432,8 @@ static func baue(makro_: Dictionary, ziele: Dictionary = {}, haut: Material = nu
 			groombart = n
 		else:
 			flaechen.append(n)
+			if ist_groom_bart(n):
+				groombart = n          # Wurzeln des Vollbarts im Hautmaterial, die Karten als Fläche (B3)
 	var e: Dictionary = _koerper.baue(makro_, ziele, flaechen)
 	var modell := Node3D.new()
 	modell.name = "Modell"
@@ -494,6 +504,8 @@ static func baue(makro_: Dictionary, ziele: Dictionary = {}, haut: Material = nu
 			mat = kleidungs_material(n)
 		elif n.begins_with("haarkarten/") and ist_groom(n):
 			mat = haar_material(haarfarbe, n.get_file())
+		elif ist_groom_bart(n):
+			mat = haar_material(haarfarbe, n)
 		elif n.begins_with("haarkarten/") or n.begins_with("bartkarten/"):
 			mat = haar_material(haarfarbe)
 		elif n.begins_with("kopfhaut/"):

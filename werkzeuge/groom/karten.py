@@ -300,9 +300,11 @@ class Karten:
             np.add.at(N, T[:, k], Fn)
         self.normale_aussen = float((np.einsum("ij,ij->i", N, E - mitte_kopf) > 0).mean())
         # Stirnlinie (gestrichen): Kartenecken mehr als 2 mm vor dem Ansatz an Stirn und Schläfenecke
-        sp2, _, _ = st.haut(E)
-        vor = (st.f.ansatz(sp2) < -0.002) & (st.f.stirnbereich(sp2) > 0.3)
-        self.ecken_vor_stirn = int(vor.sum())
+        self.ecken_vor_stirn = 0
+        if st.f.gestrichen():
+            sp2, _, _ = st.haut(E)
+            vor = (st.f.ansatz(sp2) < -0.002) & (st.f.stirnbereich(sp2) > 0.3)
+            self.ecken_vor_stirn = int(vor.sum())
         return Stueck(name, E, UV, T, D)
 
     def kennzahlen(self):

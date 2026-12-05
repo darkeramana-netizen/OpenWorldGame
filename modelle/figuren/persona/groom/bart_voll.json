@@ -1,15 +1,22 @@
 {
- "_beschreibung": "Groom-Beschreibung des Barts (PERSONA Bart, B1): Vollbart. Regionen, Bartlinie und Wuchsfelder; Längen in Metern, Winkel in Grad, Dichten je cm². Orte im Gesicht über Merkmale des Grundkörpers (bart_felder.py, docs/persona-groom.md B1).",
+ "_beschreibung": "Groom-Beschreibung des Barts (PERSONA Bart, B1, B3): Vollbart. Regionen, Bartlinie und Wuchsfelder (B1); Strähnen, Karten und Wurzeln in der Haut (B3). Längen in Metern, Winkel in Grad, Dichten je cm². Orte im Gesicht über Merkmale des Grundkörpers (bart_felder.py, docs/persona-groom.md B1, B3).",
  "fassung": 1,
  "art": "bart",
  "name": "bart_voll",
  "geschlecht": "m",
+ "karten": true,
  "haar": {
   "dichte_je_cm2": 120,
   "dargestellt_je_cm2": 60,
-  "durchmesser": 0.0001,
-  "krause": 0.25,
-  "welle_laenge": 0.012
+  "durchmesser": 0.00012,
+  "krause": 0.15,
+  "welle_laenge": 0.012,
+  "follikel_haare": [
+   0.6,
+   0.32,
+   0.08
+  ],
+  "_beschreibung": "Barthaar: dicker als Kopfhaar, kraus, in Einheiten von 1–3 Haaren."
  },
  "dichte": {
   "_beschreibung": "Anteil von dichte_je_cm2 je Region; flecken: Schwankung auf den Wangen (0 … 1) über etwa 2 cm.",
@@ -30,27 +37,122 @@
   "wange_mitte_ueber_kiefer": 0.035,
   "wange_unter_jochbein": 0.0,
   "vor_dem_ohr": 0.0,
-  "kotelette_ueberlappung": 0.010,
+  "kotelette_ueberlappung": 0.01,
   "hals_unter_kinn": 0.035,
   "hals_unter_kieferwinkel": 0.012,
-  "verlauf_wange": [0.006, 0.012],
-  "verlauf_hals": [0.010, 0.016],
-  "verlauf_schnurrbart": [0.002, 0.004],
-  "verlauf_lippe": [0.0006, 0.0012],
+  "verlauf_wange": [
+   0.006,
+   0.012
+  ],
+  "verlauf_hals": [
+   0.01,
+   0.016
+  ],
+  "verlauf_schnurrbart": [
+   0.002,
+   0.004
+  ],
+  "verlauf_lippe": [
+   0.0006,
+   0.0012
+  ],
   "unregelmaessig": 0.003
  },
  "laengen": {
-  "schnurrbart": [0.012, 0.020],
-  "kinn": [0.025, 0.040],
-  "wangen": [0.015, 0.025],
-  "hals": [0.012, 0.020],
-  "kotelette": [0.012, 0.018],
-  "streuung": 0.2
+  "schnurrbart": [
+   0.008,
+   0.014
+  ],
+  "kinn": [
+   0.025,
+   0.04
+  ],
+  "wangen": [
+   0.015,
+   0.025
+  ],
+  "hals": [
+   0.012,
+   0.02
+  ],
+  "kotelette": [
+   0.012,
+   0.018
+  ],
+  "streuung": 0.2,
+  "ueber_lippe": 0.003,
+  "_beschreibung": "Länge je Region (Meter); ueber_lippe: so weit hängt der Schnurrbart höchstens über den Lippenrand."
  },
  "richtung": {
   "_beschreibung": "Schnurrbart nach unten und zur Seite, Kinn nach unten, Wangen nach unten und leicht nach vorn, Hals nach oben zum Kinn (zum_kinn) oder nach unten (unten), Kotelette nach unten.",
   "hals": "zum_kinn",
-  "wuchswinkel": {"schnurrbart": 25, "kinn": 30, "wangen": 15, "hals": 15, "kotelette": 12},
+  "wuchswinkel": {
+   "schnurrbart": 25,
+   "kinn": 30,
+   "wangen": 15,
+   "hals": 15,
+   "kotelette": 12
+  },
   "streuung": 12
+ },
+ "haaransatz": {
+  "_beschreibung": "Im Verlauf an der Bartlinie fast nur Einzelhaare (straehnen.py).",
+  "einzelhaare_im_verlauf": 0.8
+ },
+ "volumen": {
+  "_beschreibung": "Abstand der äußeren Haare von der Haut je Region (Meter); steifigkeit 0 … 1, schwere: wie stark das Haar nach unten hängt.",
+  "abstand": {
+   "schnurrbart": [
+    0.003,
+    0.006
+   ],
+   "kinn": [
+    0.012,
+    0.022
+   ],
+   "wangen": [
+    0.006,
+    0.012
+   ],
+   "hals": [
+    0.004,
+    0.01
+   ],
+   "kotelette": [
+    0.004,
+    0.008
+   ]
+  },
+  "steifigkeit": 0.5,
+  "schwere": 0.6
+ },
+ "bueschel": {
+  "breite": [
+   0.003,
+   0.007
+  ],
+  "zug_zur_spitze": 0.6,
+  "zug_streuung": 0.3,
+  "abstehende_anteil": 0.006
+ },
+ "darstellung": {
+  "mip_ausgleich": 0.5,
+  "schwelle": 0.15,
+  "normale_fest": true,
+  "glanz_r": 0.5,
+  "haar_rauheit": 0.5,
+  "bart_ton": 0.85
+ },
+ "haut": {
+  "_beschreibung": "Wurzeln zwischen den Karten (Maske im Hautmaterial wie B2): nur das erste Stück jedes Haars (sichtbar_max), kein Haarschatten (den werfen die Karten).",
+  "unter": 0.25,
+  "unter_laenge": [
+   0.001,
+   0.0015
+  ],
+  "unter_weich": 0.00015,
+  "schatten": 0.0,
+  "sichtbar_max": 0.0015,
+  "lippe_ueberhang": 0.0
  }
 }

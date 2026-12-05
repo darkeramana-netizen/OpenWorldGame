@@ -98,7 +98,7 @@ class Straehnen:
         s = f.ansatz(p)
         d = f.dichte(p)
         # Vorläufer vor der Linie: bis 4 mm davor, nach außen seltener
-        vor = np.where(s < 0, 0.18 * (1.0 - glatt(0.0, 0.004, -s)), 0.0)
+        vor = np.where(s < 0, 0.18 * (1.0 - glatt(0.0, 0.004, -s)), 0.0) * f.vorlaeufer_erlaubt(p)
         an = z.random(len(p)) < np.maximum(d, vor)
         # keine Wurzeln im Körper der Ohrmuschel (Ansatz der Muschel am Schädel): Die Haare würden sofort aus ihm
         # hinausgeschoben und dabei verzerrt
@@ -150,13 +150,13 @@ class Straehnen:
         ziel_h = np.minimum(ziel_h, 0.7 * L * np.sin(np.maximum(a, np.radians(8))) + 0.002)
         ziel_h[abst] *= 1.6
         # am Wirbel liegen die Haare flacher (sie umkreisen die Mitte), sonst bleibt sie offen
-        ziel_h *= 1.0 - 0.6 * f.regionen(W)[:, 2]
+        ziel_h *= 1.0 - 0.6 * f.wirbel_anteil(W)
         steif = b["volumen"]["steifigkeit"]
         schwere = b["volumen"].get("schwere", 0.0) * (1.0 - steif) * 2.0
         kappa = np.full(M, 0.08 + 0.35 * (1.0 - steif))
         kappa[abst] *= 0.6
         # am Wirbel folgen die Haare der Spirale (sie biegen sich mit ihr), sonst laufen sie geradeaus hinaus
-        kappa += 0.45 * f.regionen(W)[:, 2]
+        kappa += 0.45 * f.wirbel_anteil(W)
         seg = L / (self.K - 1)
         P = np.zeros((M, self.K, 3))
         P[:, 0] = W + N * 0.0001

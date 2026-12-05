@@ -266,25 +266,47 @@ func _pruefe_groom_bart() -> void:
 	pruefe(h2 != null and h2.get_shader_parameter("kopfhaut_maske") is Texture2D and h2.get_shader_parameter("bart_maske") is Texture2D,
 		"Groom-Frisur und Kurzbart: beide Masken in einem Hautmaterial")
 	beide.free()
+	# Vollbart aus dem Groom (B3): Karten mit eigenem Atlas am Skelett, Wurzeln als Maske in der Haut, mit der Frisur
+	# beide Masken
+	pruefe(PersonaBau.ist_groom_bart("bartkarten/bart_voll") and not PersonaBau.ist_groom_bart("bartkarten/voll"),
+		"Groom-Vollbart erkannt, alte Bartkarten nicht")
+	var voll := PersonaBau.baue({"geschlecht": 1.0}, {}, null, PersonaBau.frisur_teile("haare/kurz_natur") + ["bartkarten/bart_voll"],
+		"brownlight", farbe)
+	var vsk: Skeleton3D = voll.get_node("Armature/Skeleton3D")
+	var vk := vsk.get_node_or_null("Bartkarten_bart_vollbart") as MeshInstance3D
+	var vmat: ShaderMaterial = vk.mesh.surface_get_material(0) as ShaderMaterial if vk != null else null
+	var vatlas := ""
+	if vmat != null and vmat.get_shader_parameter("farbe_tex") is Texture2D:
+		vatlas = (vmat.get_shader_parameter("farbe_tex") as Texture2D).resource_path
+	var vgross := vk.mesh.get_aabb().size if vk != null else Vector3.ZERO
+	pruefe(vk != null and vk.visible and vatlas.ends_with("groom/bart_voll_farbe.png") and vgross.y > 0.06 and vgross.y < 0.2
+		and (vk.mesh as ArrayMesh).surface_get_array_len(0) > 5000,
+		"Vollbart-Karten am Skelett mit eigenem Atlas (Höhe %.2f m)" % vgross.y)
+	var vh := (vsk.get_node("Koerper") as MeshInstance3D).mesh.surface_get_material(0) as ShaderMaterial
+	var vm: Variant = vh.get_shader_parameter("bart_maske") if vh != null else null
+	pruefe(vh != null and vm is Texture2D and (vm as Texture2D).resource_path.ends_with("groom/bart_voll_haut.png")
+		and vh.get_shader_parameter("kopfhaut_maske") is Texture2D, "Vollbart: Wurzeln und Kopfhaut im Hautshader")
+	voll.free()
 	var ohne := PersonaBau.baue({"geschlecht": 1.0}, {}, null, ["augen/augen"], "brownlight", farbe)
 	pruefe((ohne.get_node("Armature/Skeleton3D/Koerper") as MeshInstance3D).mesh.surface_get_material(0) is StandardMaterial3D,
 		"ohne Groom bleibt die Haut StandardMaterial3D")
 	ohne.free()
 	# Verteilung im Spiel (Figur.persona_werte): Männer mit Stoppeln und Kurzbart, Frauen ohne
-	var zahl := {"groombart/bart_stoppeln": 0, "groombart/bart_kurz": 0, "frau": 0}
+	var zahl := {"groombart/bart_stoppeln": 0, "groombart/bart_kurz": 0, "bartkarten/bart_voll": 0, "frau": 0}
 	for i in 120:
 		var f := Figur.new()
 		f._name_text = "Mann %d" % i
 		f.bart = i % 3 == 0
 		var a: Array = f.persona_werte(false)["anhaenge"]
-		for n: String in ["groombart/bart_stoppeln", "groombart/bart_kurz"]:
+		for n: String in ["groombart/bart_stoppeln", "groombart/bart_kurz", "bartkarten/bart_voll"]:
 			zahl[n] += 1 if a.has(n) else 0
 		var aw: Array = f.persona_werte(true)["anhaenge"]
-		zahl["frau"] += 1 if aw.any(func(x): return String(x).begins_with("groombart/")) else 0
+		zahl["frau"] += 1 if aw.any(func(x): return String(x).begins_with("groombart/") or String(x).begins_with("bartkarten/")) else 0
 		f.free()
-	pruefe(zahl["groombart/bart_stoppeln"] >= 15 and zahl["groombart/bart_kurz"] >= 3 and zahl["frau"] == 0,
-		"Bärte im Spiel: %d Stoppeln, %d Kurzbart von 120 Männern; Frauen %d" % [zahl["groombart/bart_stoppeln"],
-		zahl["groombart/bart_kurz"], zahl["frau"]])
+	pruefe(zahl["groombart/bart_stoppeln"] >= 15 and zahl["groombart/bart_kurz"] >= 3 and zahl["bartkarten/bart_voll"] >= 5
+		and zahl["frau"] == 0,
+		"Bärte im Spiel: %d Stoppeln, %d Kurzbart, %d Vollbart von 120 Männern; Frauen %d" % [zahl["groombart/bart_stoppeln"],
+		zahl["groombart/bart_kurz"], zahl["bartkarten/bart_voll"], zahl["frau"]])
 
 
 ## Haaransatz (Phase 2.3): jede Frisur mit Karten hat eine Kopfhaut-Schicht (getönt, zur Haargrenze auslaufend); die

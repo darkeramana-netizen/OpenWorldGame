@@ -329,6 +329,14 @@ class Felder:
         q = np.cross(n, v)
         return v * np.cos(w)[:, None] + q * np.sin(w)[:, None]
 
+    def vorlaeufer_erlaubt(self, p):
+        """Wo vor der Linie feine Vorläufer stehen dürfen (0 … 1): am Kopf überall."""
+        return np.ones(len(p))
+
+    def wirbel_anteil(self, p):
+        """Gewicht des Wirbels (0 … 1): Dort liegen die Haare flacher und folgen der Spirale (straehnen.py)."""
+        return self.regionen(p)[:, 2]
+
     def gestrichen(self):
         """Stirn hochgestrichen (kein Pony): Haar bleibt hinter dem Stirnansatz (straehnen.py hält es dort)."""
         return self.b["richtung"]["stirn"].startswith("hoch")
