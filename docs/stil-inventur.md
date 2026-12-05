@@ -42,35 +42,36 @@ ebenso stimmen, daher ist der Befund wertvoll.
 
 **Licht und Atmosphäre**
 
-- Der Regendunst ist **sandfarben statt kühl grau-blau**: Berge, Meer und Ferne sehen aus wie im Sandsturm (01–06, 07,
-  20). In der Draufsicht (05) ist das ganze Bild einfarbig sepia. Ursache: Dunstfarbe und Grundlicht sind warm
+- Der Regendunst ist **sandfarben statt kühl grau-blau**: Berge, Meer und Ferne sehen aus wie im Sandsturm
+  (Luftbilder, Bergfried-Dach, Ordensvorwerk). In der Draufsicht ist das ganze Bild einfarbig sepia. Ursache: Dunstfarbe und Grundlicht sind warm
   (Abschnitt 2), und Regen verstärkt den Dunst nur, ohne ihn abzukühlen.
-- Am Horizont stößt das sandfarbene Meer hart an den grauen Himmel (01, 05).
-- Bei Regen glitzert die Sonne auf dem Wasser (01), und Mauern leuchten gelb wie im Sonnenlicht (15, 16): Licht und Wetter
+- Am Horizont stößt das sandfarbene Meer hart an den grauen Himmel.
+- Bei Regen glitzert die Sonne auf dem Wasser, und Mauern leuchten gelb wie im Sonnenlicht (Rampe, Höfe): Licht und Wetter
   passen nicht zusammen.
-- Auf den Höfen liegen große, scharf begrenzte dunkle Flecken auf dem Pflaster ohne sichtbaren Werfer (16, 17, 18, 19).
+- Auf den Höfen liegen große, scharf begrenzte dunkle Flecken auf dem Pflaster ohne sichtbaren Werfer (Burghöfe, Palas-Vorhof,
+  Übungsplatz).
   Wahrscheinlich Schatten von Wolken oder Dächern außerhalb des Bilds oder ein Fehler im indirekten Licht; zu klären.
-- Ein greller weißer Lichtball im Palas-Hof (18), Lampen im Untergrundhafen als weiße Quadrate ohne Schein (13).
-- Die **Nacht (21)** kommt dem Ziel am nächsten: blau, nasses Pflaster spiegelt, warme Fenster. Nur die Häuser sind
+- Ein greller weißer Lichtball im Palas-Hof (Palas-Vorhof), Lampen im Untergrundhafen als weiße Quadrate ohne Schein.
+- Die **Nacht** (Markt) kommt dem Ziel am nächsten: blau, nasses Pflaster spiegelt, warme Fenster. Nur die Häuser sind
   schwarze Flächen ohne Zeichnung.
 - Regenstreifen teils sehr lang und hell, auch in 150–650 m Höhe dicht vor der Kamera.
 
 **Materialien und Form**
 
 - **Ein Mauerstein für alles**: dieselbe gelbbraune Textur auf Stadtmauer, Burg, Türmen und Bergfried, stark gekachelt,
-  grobes Muster; unter grauem Himmel leuchtet sie fast gelb. Daneben grauer Fels in ganz anderem Ton (14, 15) und
-  dunkle Felsflächen, die als Rechtecke an der Mauer kleben (16).
+  grobes Muster; unter grauem Himmel leuchtet sie fast gelb. Daneben grauer Fels in ganz anderem Ton (Rampe) und
+  dunkle Felsflächen, die als Rechtecke an der Mauer kleben (Burghof mit Pferden).
 - **Gleiche Teile in Reihe**: identische Zinnen, gleiche Fachwerkhäuser, gleiche Dächer; alle Kanten schnurgerade.
 - **Fachwerk**: Balken einheitlich schwarzbraun, Gefache flach und ohne Verschmutzung; Erdgeschosse als glatte Blöcke.
-- **Dächer**: Ziegel einheitlich kräftig orangerot, aus der Luft wie Spielzeug (03, 04, 20).
+- **Dächer**: Ziegel einheitlich kräftig orangerot, aus der Luft wie Spielzeug (Luftbilder).
 - **Pflaster**: dieselbe Kachel über ganze Plätze, ohne Rand, Schmutz, Pfützen (bei Tag trotz Regen trocken).
-- **Gebirge**: grobe Dreiecke ohne Textur, scharfe Zacken wie aus Pappe (03, 04, 07, 09).
+- **Gebirge**: grobe Dreiecke ohne Textur, scharfe Zacken wie aus Pappe
 - **Felder**: einfarbige Streifen; Wälder aus der Ferne dunkle, verrauschte Flecken.
 
 **Fremdkörper**
 
-- Pferde (Quaternius) weiß und orange wie Spielzeug (16, 19), Übungspuppe aus Klötzen (19), Möwen und Tauben als
-  Klumpen auf Stäbchen (08, 12).
+- Pferde (Quaternius) weiß und orange wie Spielzeug, Übungspuppe aus Klötzen, Möwen und Tauben als Klumpen auf
+  Stäbchen (Markt, Drachenkai).
 - Marktstände und Ausstattung aus dünnen Stäben und Kästen; Boote im Untergrundhafen als Schalen mit Klötzen.
 - Kübelpflanzen und Büsche an Mauern knallgrün und klein.
 
