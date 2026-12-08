@@ -24,6 +24,22 @@ func _initialize() -> void:
 	await process_frame
 	G.setze(G.HOCH)
 
+	# Datenbilder des Geländes (Maske, Flur) dürfen nie verlustbehaftet komprimiert werden: die 4×4-Blöcke von
+	# S3TC/BC verfälschen Hof, Weg und Feldwinkel in 10-m-Quadraten (Rückmeldung 8.12.2026, eckige Flecken in den
+	# Burghöfen). Auch nicht, wenn der Editor sie als 3D-Textur erkennt.
+	var datenbilder := 0
+	for ordner in DirAccess.get_directories_at("res://daten"):
+		if not ordner.begins_with("gelaende"):
+			continue
+		for datei in DirAccess.get_files_at("res://daten/" + ordner):
+			if datei.ends_with(".png.import"):
+				var s := FileAccess.get_file_as_string("res://daten/%s/%s" % [ordner, datei])
+				datenbilder += 1
+				pruefe(s.contains("compress/mode=0") and s.contains("detect_3d/compress_to=0")
+					and not s.contains("mipmaps/generate=true"),
+					"Geländedaten %s/%s verlustfrei, ohne 3D-Komprimierung" % [ordner, datei])
+	pruefe(datenbilder >= 6, "Geländedaten-Importe gefunden (%d)" % datenbilder)
+
 	# Eine kleine Szene wie eine Region: Umgebung mit den Werten von Hoch, Sonne mit Schatten
 	var wurzel := Node3D.new()
 	var we := WorldEnvironment.new()

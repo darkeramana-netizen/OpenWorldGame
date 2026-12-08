@@ -566,10 +566,14 @@ vorgesehen. Behoben: Das Meer glitzerte im Regen noch (das Wasser raut unter Reg
 Regenstriche waren ungetönte weiße Balken direkt vor der Kamera (`szenen/eden/regen.gdshader`: Farbe des Himmels,
 weiche Enden, nah ausgeblendet). Offen:
 - Dunkle, eckige Flecken in Mittelburg, Oberburg, Palas-Vorhof und auf dem Übungsplatz, bei klarem Wetter und im Regen.
-  Gegenprobe im Container mit Gelände, Burgbauten, Unterwelt, Bewuchs, Orten und Personen ohne Flecken (nur der ovale
-  Matschfleck mit Pfütze in der Mittelburg, gewollt). Die Unterwelt ist aus SDFGI ausgenommen und reicht nur an den
-  Abgängen an die Oberfläche. Verdacht: SDFGI oder SSIL der vollen Grafik. Prüfung: Rundgang mit
-  `--grafik mittel --nur 16,17,18,19` (ohne SDFGI und SSIL).
+  Zerlegung (`rundgang.gd --zerlegen ja`): die Flecken bleiben ohne Sonnenschatten, Schattenhüllen, SSAO, SDFGI, SSIL,
+  Nässe und ohne jede Objektgruppe; im Container gar keine. Ursache vermutlich der Import der Geländemaske: ihre
+  Importdatei erlaubte dem Editor, sie als 3D-Textur VRAM-komprimiert neu zu importieren (`detect_3d/compress_to=1`).
+  S3TC fasst 4 × 4 Bildpunkte zusammen, im Gelände rund 10 × 10 m; Probe: an 259 von 3500 Hofpunkten weicht Blau
+  (Pflaster/Felsgrund) oder Rot (Weg) um bis zu 0,34 ab. Behoben: alle Masken, Flur- und Vorschaubilder unter
+  `daten/gelaende*` mit `detect_3d/compress_to=0`, `test_grafik.gd` prüft das. Auf einem Rechner, auf dem der Editor
+  schon umgestellt hat, die lokalen Änderungen dieser `.import`-Dateien verwerfen und neu importieren. Bestätigung
+  durch den Rundgang steht aus.
 - Schwarzer Bergfried auf der Schattenseite fast schwarz (Basalt, gehört zu M1), Draufsicht aus 650 m fast weiß,
   Lichtball im Palas-Vorhof, weiße Lampenquadrate im Untergrundhafen.
 
