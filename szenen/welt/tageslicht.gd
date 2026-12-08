@@ -60,6 +60,7 @@ func _process(_delta: float) -> void:
 	shadow_enabled = light_energy > 0.05
 	if mond:
 		mond.light_energy = w["mond_energie"]
+		mond.light_specular = w["mond_glanz"]
 		mond.visible = mond.light_energy > 0.005
 
 	if umgebung:
@@ -88,6 +89,8 @@ func _process(_delta: float) -> void:
 		# für die Spiegelung des Himmels im Wasser (wasser.gdshader)
 		RenderingServer.global_shader_parameter_set("himmel_oben", w["himmel_oben"])
 		RenderingServer.global_shader_parameter_set("himmel_horizont", w["himmel_horizont"])
+	# Bedeckung für Shader, die selbst auf die Sonne reagieren (wasser.gdshader: kein Glitzern unter Regenwolken)
+	RenderingServer.global_shader_parameter_set("himmel_bedeckt", bedeckt)
 
 
 func _farbabstimmung(env: Environment, schatten: Color, licht: Color) -> void:

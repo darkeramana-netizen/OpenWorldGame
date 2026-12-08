@@ -8,6 +8,8 @@ extends Node3D
 const REGEN_MENGE := 7000
 const SCHNEE_MENGE := 4000
 const DACHKARTE := preload("res://szenen/eden/eden_dachkarte.gd")
+## Tropfen nehmen das Licht des Himmels an und blenden vor der Kamera aus (Schnee bleibt beim festen Weiß)
+const REGEN_SHADER := preload("res://szenen/eden/regen.gdshader")
 
 var _regen: GPUParticles3D
 var _schnee: GPUParticles3D
@@ -59,6 +61,14 @@ func _teilchen(menge: int, dauer: float, groesse: Vector2, farbe: Color, schnee:
 	t.process_material = p
 	var quad := QuadMesh.new()
 	quad.size = groesse
+	if not schnee:
+		var r := ShaderMaterial.new()
+		r.shader = REGEN_SHADER
+		r.set_shader_parameter("deckkraft", farbe.a)
+		quad.material = r
+		t.draw_pass_1 = quad
+		add_child(t)
+		return t
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA

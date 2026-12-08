@@ -75,6 +75,9 @@ func werte(hoehe: float, bedeckt: float) -> Dictionary:
 		"sonne_glanz": 1.0 - 0.95 * smoothstep(0.2, 0.8, bedeckt),
 		"schatten_deckung": lerpf(1.0, 0.3, smoothstep(0.3, 0.9, bedeckt)),
 		"mond_energie": (1.0 - float(a["tag"])) * float(d["mond"]["staerke"]) * lerpf(1.0, 0.3, bedeckt),
+		# Der Mond ist viel lichtschwächer als die Sonne: nur ein matter Schimmer auf nassen Dächern und Steinen, hinter
+		# Regenwolken keiner (vorher glänzten die Dächer nachts wie Metall)
+		"mond_glanz": float(d["mond"].get("glanz", 0.3)) * (1.0 - smoothstep(0.2, 0.8, bedeckt)),
 		"himmel_oben": _himmel(0, a, bedeckt),
 		"himmel_horizont": _himmel(1, a, bedeckt),
 		"wolken_farbe": _zeit(d["himmel"]["wolken"], a, bedeckt),

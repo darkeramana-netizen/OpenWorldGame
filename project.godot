@@ -208,3 +208,7 @@ himmel_horizont={
 "type": "color",
 "value": Color(0.62, 0.68, 0.74, 1)
 }
+himmel_bedeckt={
+"type": "float",
+"value": 0.0
+}

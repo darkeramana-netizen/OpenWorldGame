@@ -58,6 +58,8 @@ func _initialize() -> void:
 	pruefe(waerme(n["grundlicht_farbe"]) < -0.3 and (n["grundlicht_farbe"] as Color).get_luminance() > 0.1,
 		"Nacht: Grundlicht blau und nicht schwarz")
 	pruefe(n["belichtung"] > m["belichtung"], "Nacht: Belichtung höher (Umrisse lesbar)")
+	pruefe(n["mond_glanz"] > 0.0 and n["mond_glanz"] < 0.5, "Nacht: Mond glänzt nur matt (keine Metalldächer)")
+	pruefe(s.werte(-0.8, 1.0)["mond_glanz"] < 0.01, "Nacht im Regen: kein Mondglanz")
 
 	# Regen am Mittag: keine Sonne, keine Glanzlichter, kühl-grau, weniger Sättigung
 	var r := s.werte(0.8, 1.0)
@@ -129,6 +131,7 @@ func _initialize() -> void:
 	print("       Regen im Spiel: Bedeckung %.2f, Sonne %.2f, Glanz %.2f" % [
 		TL.bedeckung(eden.hier), sonne.light_energy, sonne.light_specular])
 	pruefe(sonne.light_specular < 0.2 and sonne.light_energy < 0.5, "Im Spiel, Regen: Sonne und Glanzlichter weg")
+	pruefe(float(RenderingServer.global_shader_parameter_get("himmel_bedeckt")) > 0.9, "Im Spiel, Regen: Bedeckung für das Wasser gesetzt")
 	pruefe(waerme(env.fog_light_color) < 0.0, "Im Spiel, Regen: Dunst nicht sandfarben")
 	eden.erzwinge("", 0.0)
 	wurzel.free()

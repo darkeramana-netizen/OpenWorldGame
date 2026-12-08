@@ -10,6 +10,8 @@ global uniform vec4 gelaende_rahmen;
 // Himmel für die Spiegelung (tageslicht.gd setzt beide je Bild): Wasser spiegelt flach gesehen fast ganz (Fresnel)
 global uniform vec4 himmel_oben : source_color;
 global uniform vec4 himmel_horizont : source_color;
+// 0 klar … 1 dicht bewölkt mit Niederschlag (tageslicht.gd): Regentropfen rauen die Fläche auf, kein Sonnenglitzern
+global uniform float himmel_bedeckt;
 uniform float spiegelung = 1.0;
 uniform vec3 farbe_tief = vec3(0.012, 0.05, 0.065);  // tiefes Blaugrün wie im Referenzbild
 uniform vec3 farbe_hell = vec3(0.025, 0.085, 0.095);
@@ -140,6 +142,9 @@ void fragment() {
 	// Mit der Kräuselung darf die Oberfläche glatter sein: Die Sonne glitzert in vielen kleinen Lichtern statt
 	// eines großen weißen Flecks. Gischt ist matt.
 	ROUGHNESS = mix(mix(0.2, 0.06, staerke / max(kraeuseln, 0.001)), 0.8, schaum);
+	// Unter Regenwolken: Die gebündelte Sonne fehlt, Tropfen rauen die Oberfläche auf. Bei dieser Glätte ergab selbst
+	// das schwache Restlicht der Sonne noch Glitzerpunkte (Rundgang 5.12.2026, Regen)
+	ROUGHNESS = mix(ROUGHNESS, max(ROUGHNESS, 0.32), smoothstep(0.3, 0.8, himmel_bedeckt));
 	SPECULAR = 0.5;
 	// Spiegelung des Himmels nach Fresnel (Wasser: 2 % senkrecht, flach fast ganz), mit den Wellen verzerrt; macht aus
 	// der dunklen Fläche erkennbar Wasser (vorher wirkte es wie ein blauer Boden)

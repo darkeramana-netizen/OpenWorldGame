@@ -7,7 +7,7 @@
 			"staerke": 2.0,
 			"bedeckt_staerke": 0.12
 		},
-		"mond": {"staerke": 0.8},
+		"mond": {"staerke": 0.8, "glanz": 0.3},
 		"himmel": {
 			"tag": [[0.13, 0.3, 0.64], [0.56, 0.68, 0.84]],
 			"daemmerung": [[0.18, 0.2, 0.36], [0.98, 0.58, 0.32]],
