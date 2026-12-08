@@ -6,7 +6,8 @@ extends SceneTree
 ##   godot --path . --script res://werkzeuge/rundgang/rundgang.gd -- --grafik episch
 ## Weitere Angaben nach --: --region drachenstein, --nur 08_markt (nur Blickpunkte, deren Name so beginnt;
 ## mehrere mit Komma: --nur 14,15), --wetter klar (Wetterlage für alle Fotos, Standard klar, damit Rundgänge vergleichbar
-## sind; „frei“ lässt das Wetter laufen; Namen in autoload/eden.gd LAGE_NAMEN), --aufloesung 1920x1080, --ausgabe <Ordner>. Die Fotos landen in user://rundgang/<region>_<Zeit>/ (unter Windows
+## sind; „frei“ lässt das Wetter laufen; Namen in autoload/eden.gd LAGE_NAMEN), --aufloesung 1920x1080, --ausgabe <Ordner>,
+## --zerlegen ja (Fehlersuche: je Blickpunkt weitere Fotos mit je einer abgeschalteten Sache, siehe _zerlegen). Die Fotos landen in user://rundgang/<region>_<Zeit>/ (unter Windows
 ## %APPDATA%\Godot\app_userdata\Ordo Custodum_ Der zweite Eid\rundgang\); der Ordner steht am Ende der Ausgabe.
 
 const WARTEN_MIN := 90       # so viele Bilder je Blickpunkt mindestens (SDFGI, Schatten und Ausblenden setzen sich)
@@ -109,12 +110,86 @@ func _initialize() -> void:
 		bild.save_png(datei)
 		liste.append("%s  (Uhr %.1f, Kamera %s → %s)" % [p["name"], float(p.get("uhr", 10.0)), str(p["von"]), str(p["auf"])])
 		print("FOTO ", ProjectSettings.globalize_path(datei))
+		if _args.get("zerlegen", "") == "ja":
+			await _zerlegen(szene, ausgabe, String(p["name"]))
 	var info := FileAccess.open(ausgabe.path_join("inhalt.txt"), FileAccess.WRITE)
 	info.store_string("Rundgang %s, Grafik %s, Wetter %s, %s\n%s\n" % [region, root.get_node("Grafik").name_(),
 		_args.get("wetter", "klar"), zeit, "\n".join(liste)])
 	info.close()
 	print("RUNDGANG fertig: %d Fotos in %s" % [liste.size(), ProjectSettings.globalize_path(ausgabe)])
 	quit(0)
+
+
+## Fehlersuche (--zerlegen ja): Zu jedem Blickpunkt weitere Fotos, auf denen je eine Sache fehlt (Sonnenschatten,
+## Schattenhüllen, SSAO, Nässe, Objektgruppen). Fehlt ein Bildfehler auf einem dieser Fotos, ist sein Verursacher
+## gefunden. Dateien: <Blickpunkt>__<Variante>.png
+func _zerlegen(szene: Node, ausgabe: String, name_: String) -> void:
+	var sonne := szene.find_child("Sonne", true, false) as DirectionalLight3D
+	var umg := szene.find_children("*", "WorldEnvironment", true, false)
+	var env: Environment = (umg[0] as WorldEnvironment).environment if not umg.is_empty() else null
+	var eden := root.get_node("Eden")
+	var mit_skript := func(namen: Array) -> Array:
+		return szene.find_children("*", "Node3D", true, false).filter(func(n: Node) -> bool:
+			var sk: Script = n.get_script()
+			return sk != null and sk.resource_path.get_file().get_basename() in namen)
+	var huellen: Array = szene.find_children("*_Schatten", "GeometryInstance3D", true, false).filter(func(n: Node) -> bool:
+		return (n as GeometryInstance3D).cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY)
+	# [Name, aus, wieder an]
+	var varianten: Array = []
+	if sonne != null:
+		varianten.append(["sonnenschatten_aus", func() -> void:
+			sonne.process_mode = Node.PROCESS_MODE_DISABLED
+			sonne.shadow_enabled = false,
+			func() -> void:
+				sonne.process_mode = Node.PROCESS_MODE_INHERIT])
+	varianten.append(["schattenhuellen_aus", func() -> void:
+		for h: GeometryInstance3D in huellen:
+			h.visible = false,
+		func() -> void:
+			for h: GeometryInstance3D in huellen:
+				h.visible = true])
+	if env != null:
+		for e: Array in [["ssao_aus", "ssao_enabled"], ["sdfgi_aus", "sdfgi_enabled"], ["ssil_aus", "ssil_enabled"]]:
+			var feld: String = e[1]
+			if env.get(feld):
+				varianten.append([e[0], func() -> void: env.set(feld, false), func() -> void: env.set(feld, true)])
+	varianten.append(["naesse_aus", func() -> void:
+		eden.process_mode = Node.PROCESS_MODE_DISABLED
+		RenderingServer.global_shader_parameter_set("eden_naesse", 0.0),
+		func() -> void:
+			eden.process_mode = Node.PROCESS_MODE_INHERIT])
+	var gruppen := {
+		"burgbauten_aus": mit_skript.call(["burgbau", "turm"]),
+		"haeuser_aus": mit_skript.call(["stadthaeuser"]),
+		"ausstattung_aus": mit_skript.call(["ausstattung"]),
+		"unterwelt_aus": szene.get_tree().get_nodes_in_group("unterwelt"),
+		"figuren_aus": mit_skript.call(["person"]),
+		"bewuchs_aus": mit_skript.call(["bewuchs"]),
+		"lampen_aus": szene.find_children("*", "OmniLight3D", true, false) + szene.find_children("*", "SpotLight3D", true, false),
+	}
+	for g: String in gruppen:
+		var knoten: Array = gruppen[g]
+		if knoten.is_empty():
+			continue
+		varianten.append([g, func() -> void:
+			for n: Node3D in knoten:
+				if is_instance_valid(n):
+					n.visible = false,
+			func() -> void:
+				for n: Node3D in knoten:
+					if is_instance_valid(n):
+						n.visible = true])
+	for v: Array in varianten:
+		(v[1] as Callable).call()
+		for i in 40:    # Schatten, SDFGI und Bildraumeffekte setzen sich erst
+			await process_frame
+		var bild := root.get_viewport().get_texture().get_image()
+		if bild != null:
+			bild.save_png(ausgabe.path_join("%s__%s.png" % [name_, v[0]]))
+		(v[2] as Callable).call()
+		for i in 20:
+			await process_frame
+	print("ZERLEGT ", name_, ": ", varianten.size(), " Varianten")
 
 
 func _v(a: Array) -> Vector3:
