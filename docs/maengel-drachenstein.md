@@ -567,13 +567,13 @@ Regenstriche waren ungetönte weiße Balken direkt vor der Kamera (`szenen/eden/
 weiche Enden, nah ausgeblendet). Offen:
 - Dunkle, eckige Flecken in Mittelburg, Oberburg, Palas-Vorhof und auf dem Übungsplatz, bei klarem Wetter und im Regen.
   Zerlegung (`rundgang.gd --zerlegen ja`): die Flecken bleiben ohne Sonnenschatten, Schattenhüllen, SSAO, SDFGI, SSIL,
-  Nässe und ohne jede Objektgruppe; im Container gar keine. Ursache vermutlich der Import der Geländemaske: ihre
-  Importdatei erlaubte dem Editor, sie als 3D-Textur VRAM-komprimiert neu zu importieren (`detect_3d/compress_to=1`).
-  S3TC fasst 4 × 4 Bildpunkte zusammen, im Gelände rund 10 × 10 m; Probe: an 259 von 3500 Hofpunkten weicht Blau
-  (Pflaster/Felsgrund) oder Rot (Weg) um bis zu 0,34 ab. Behoben: alle Masken, Flur- und Vorschaubilder unter
-  `daten/gelaende*` mit `detect_3d/compress_to=0`, `test_grafik.gd` prüft das. Auf einem Rechner, auf dem der Editor
-  schon umgestellt hat, die lokalen Änderungen dieser `.import`-Dateien verwerfen und neu importieren. Bestätigung
-  durch den Rundgang steht aus.
+  Nässe und ohne jede Objektgruppe; im Container gar keine, auch nicht vom selben Standpunkt mit Bauten und Personen.
+  Die Flecken sind braun, von der Sonne beschienen, aber ohne das blaue Himmelslicht (echte Schatten sind blau).
+  Widerlegt: Import der Geländemaske (eine absichtlich S3TC-komprimierte Maske ergibt nur eine weiche Verdunkelung;
+  die Importe bleiben trotzdem verlustfrei, `test_grafik.gd` prüft das), Reflexionssonden der Unterwelt (ohne
+  Baucache und mit allen Zellen reichen 2 von 41 an den Boden, keine in die Höfe), SSR (nur Episch), Höhentextur
+  (liest das Gelände nicht). Nächste Prüfung auf dem Referenzrechner: `--zerlegen ja` zeichnet jetzt auch das Gelände
+  grau, unbeleuchtet, als Normalen und mit vollen Detailstufen.
 - Schwarzer Bergfried auf der Schattenseite fast schwarz (Basalt, gehört zu M1), Draufsicht aus 650 m fast weiß,
   Lichtball im Palas-Vorhof, weiße Lampenquadrate im Untergrundhafen.
 
