@@ -18,6 +18,8 @@ var _kurven: ImageTexture
 var _kurven_toene := PackedFloat32Array()
 ## zuletzt angewendete Werte (Tests, Messanzeige)
 var werte: Dictionary = {}
+## zuletzt angewendete Bedeckung (0 klar … 1 Regen), auch als globaler Shader-Parameter himmel_bedeckt
+var bedeckt := 0.0
 
 
 func _ready() -> void:
@@ -48,7 +50,7 @@ func _process(_delta: float) -> void:
 	rotation_degrees.x = -maxf(hoehe, -0.2) * 58.0
 	rotation_degrees.y = 90.0 - (anteil - 0.25) * 360.0
 	var eden := get_node_or_null("/root/Eden")
-	var bedeckt := bedeckung(eden.hier) if eden != null else 0.0
+	bedeckt = bedeckung(eden.hier) if eden != null else 0.0
 	werte = stimmung.werte(hoehe, bedeckt)
 	var w := werte
 

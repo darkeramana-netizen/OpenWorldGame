@@ -131,7 +131,7 @@ func _initialize() -> void:
 	print("       Regen im Spiel: Bedeckung %.2f, Sonne %.2f, Glanz %.2f" % [
 		TL.bedeckung(eden.hier), sonne.light_energy, sonne.light_specular])
 	pruefe(sonne.light_specular < 0.2 and sonne.light_energy < 0.5, "Im Spiel, Regen: Sonne und Glanzlichter weg")
-	pruefe(float(RenderingServer.global_shader_parameter_get("himmel_bedeckt")) > 0.9, "Im Spiel, Regen: Bedeckung für das Wasser gesetzt")
+	pruefe(float(sonne.get("bedeckt")) > 0.9, "Im Spiel, Regen: Bedeckung für das Wasser gesetzt")
 	pruefe(waerme(env.fog_light_color) < 0.0, "Im Spiel, Regen: Dunst nicht sandfarben")
 	eden.erzwinge("", 0.0)
 	wurzel.free()
