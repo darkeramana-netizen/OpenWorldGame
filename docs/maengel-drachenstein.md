@@ -560,6 +560,19 @@ sandfarben, kein Glitzern auf dem Wasser), Wolken im Licht der Tageszeit, Nacht 
 Flecken auf den Höfen bei Regen waren harte Sonnenschatten trotz Bewölkung, mit L1 behoben. Test
 `tests/test_stimmung.gd`. Offen: Rundgang klar und Regen auf dem Referenzrechner, Lichtball im Palas-Vorhof.
 
+**Rundgang nach L1 (klar und Regen, Referenzrechner, 8.12.2026)**: Licht, Himmel und Regenstimmung wirken wie
+vorgesehen. Behoben: Das Meer glitzerte im Regen noch (das Wasser raut unter Regenwolken auf, globaler Parameter
+`himmel_bedeckt`); Dächer und Pflaster glänzten nachts im Mondlicht wie Metall (Mondglanz 0,3, im Regen keiner);
+Regenstriche waren ungetönte weiße Balken direkt vor der Kamera (`szenen/eden/regen.gdshader`: Farbe des Himmels,
+weiche Enden, nah ausgeblendet). Offen:
+- Dunkle, eckige Flecken in Mittelburg, Oberburg, Palas-Vorhof und auf dem Übungsplatz, bei klarem Wetter und im Regen.
+  Gegenprobe im Container mit Gelände, Burgbauten, Unterwelt, Bewuchs, Orten und Personen ohne Flecken (nur der ovale
+  Matschfleck mit Pfütze in der Mittelburg, gewollt). Die Unterwelt ist aus SDFGI ausgenommen und reicht nur an den
+  Abgängen an die Oberfläche. Verdacht: SDFGI oder SSIL der vollen Grafik. Prüfung: Rundgang mit
+  `--grafik mittel --nur 16,17,18,19` (ohne SDFGI und SSIL).
+- Schwarzer Bergfried auf der Schattenseite fast schwarz (Basalt, gehört zu M1), Draufsicht aus 650 m fast weiß,
+  Lichtball im Palas-Vorhof, weiße Lampenquadrate im Untergrundhafen.
+
 ## Nächste Schritte
 
 1. Neuer Rundgang (Hoch und Episch) zur Bestätigung von M1–M3, M9, M11, M22, M25–M29.
