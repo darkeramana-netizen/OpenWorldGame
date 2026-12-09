@@ -1998,6 +1998,42 @@ func _kastell(mitte: Vector3, umriss: Array, hoehe: float) -> void:
 		_klotz("holz_dunkel", q - Vector3(0.05, 0.0, 0.05), q + Vector3(0.05, hoehe, 0.05))
 
 
+## Fotoscan-Materialien für die gebauten Arten (Stufe A1, docs/stil-inventur.md): Name → [Textursatz in texturen/,
+## Ton, Kacheln je Meter, Materialart in daten/materialarten.json]. Der Ton trifft die frühere Farbe, so weit die
+## Bereiche der Art es zulassen (Helligkeit, Sättigung; tests/test_material.gd prüft das). Vorher waren das einfarbige
+## Flächen ohne Struktur neben Fässern und Kisten aus Fotoscans.
+const FAMILIEN := {
+	"holz_dunkel": ["holz", Color(1.315, 1.24, 1.185), 0.6, "holz"],
+	"rumpf": ["holz", Color(1.688, 1.537, 1.295), 0.6, "holz"],
+	"rumpf_innen": ["holz", Color(1.457, 1.371, 1.185), 0.6, "holz"],
+	"deck": ["holz", Color(1.775, 1.759, 1.525), 0.6, "holz"],
+	"schindel": ["holz", Color(1.173, 1.24, 1.295), 0.8, "holz"],
+	"schindel_hell": ["holz", Color(1.601, 1.67, 1.629), 0.8, "holz"],
+	"weide": ["holz", Color(1.573, 1.463, 1.221), 1.2, "holz"],
+	"korb": ["holz", Color(1.842, 1.761, 1.435), 1.5, "holz"],
+	"kork": ["holz", Color(1.623, 1.496, 1.262), 1.5, "holz"],
+	"rumpf_teer": ["holz", Color(0.709, 0.688, 0.661), 0.6, "rinde"],
+	"sack": ["stoff", Color(1.328, 1.184, 0.905), 2.0, "stoff"],
+	"plane": ["stoff", Color(1.28, 1.2, 0.996), 2.0, "stoff"],
+	"markise_a": ["stoff", Color(0.73, 0.373, 0.342), 2.0, "stoff"],
+	"markise_b": ["stoff", Color(1.328, 1.216, 0.905), 2.0, "stoff"],
+	"segel": ["stoff", Color(1.344, 1.248, 1.027), 1.2, "stoff"],
+	"segel_streifen": ["stoff", Color(0.666, 0.364, 0.309), 1.2, "stoff"],
+	"wimpel": ["stoff", Color(0.66, 0.316, 0.303), 2.0, "stoff"],
+	"tuch_weiss": ["stoff", Color(1.28, 1.232, 1.09), 2.0, "stoff"],
+	"tuch_rot": ["stoff", Color(0.522, 0.27, 0.256), 2.0, "stoff"],
+	"ware_tuch": ["stoff", Color(0.365, 0.518, 0.774), 2.0, "stoff"],
+	"ware_tuch2": ["stoff", Color(0.451, 0.663, 0.361), 2.0, "stoff"],
+	"netz": ["stoff", Color(0.482, 0.421, 0.33), 3.0, "stoff"],
+	"seil": ["stoff", Color(0.784, 0.663, 0.482), 4.0, "stoff"],
+	"stoff_leder": ["stoff", Color(0.517, 0.364, 0.246), 2.0, "stoff"],
+	"heu": ["stroh", Color(1.389, 1.35, 1.055), 1.0, "dach"],
+	"erde_dunkel": ["erde", Color(0.626, 0.617, 0.61), 0.5, "erde"],
+	"mist": ["erde", Color(0.618, 0.609, 0.604), 0.5, "erde"],
+	"schlamm": ["erde", Color(0.626, 0.617, 0.61), 0.5, "erde"],
+	"lehm": ["erde", Color(0.759, 0.756, 0.794), 0.5, "erde"],
+}
+
 func _material(name_: String) -> Material:
 	if _mats.has(name_):
 		return _mats[name_]
@@ -2007,11 +2043,13 @@ func _material(name_: String) -> Material:
 			m = load("res://material/holz.tres")
 		"metall":
 			m = load("res://material/metall.tres")
-		"bruchstein":
+		"bruchstein", "stein":
+			# Brunnen, Tränke, Esse, Schutt: gemauerter Bruchstein mit dem Steinshader wie die Bauten
 			m = load("res://material/bruchstein.tres")
 		"quader":
 			m = load("res://material/hell.tres")
-		"ziegel":
+		"ziegel", "dach":
+			# auch die kleinen Dächer (Brunnen, Unterstand) aus Ziegeln wie die Häuser der Stadt
 			m = load("res://material/dach.tres")
 		"ziegelstein":
 			var zs: ShaderMaterial = load("res://material/dach.tres").duplicate()
@@ -2021,24 +2059,33 @@ func _material(name_: String) -> Material:
 		_:
 			var s := StandardMaterial3D.new()
 			s.roughness = 0.9
-			if name_ == "stein":
-				s.albedo_texture = load("res://texturen/klippe_farbe.jpg")
+			if FAMILIEN.has(name_):
+				var fam: Array = FAMILIEN[name_]
+				var satz: String = fam[0]
+				s.albedo_texture = load("res://texturen/%s_farbe.jpg" % satz)
+				s.albedo_color = fam[1]
+				s.normal_enabled = true
+				s.normal_texture = load("res://texturen/%s_normal.jpg" % satz)
+				s.roughness = 1.0
+				s.roughness_texture = load("res://texturen/%s_rau.jpg" % satz)
 				s.uv1_triplanar = true
-				s.uv1_scale = Vector3(0.5, 0.5, 0.5)
-			elif name_ in ["knochen", "wachs", "laub", "laub_hell", "bluete", "bluete_gelb", "erde_dunkel", "farbe_rot", "farbe_gelb"]:
-				pass
-			elif name_ in ["glut", "wasser", "glas", "kohle", "lehm", "stoff_leder", "ruß", "schlamm", "netz", "fisch", "fisch_dunkel", "kork", "pfuetze", "pfuetze_rand", "spaene", "splitter"]:
-				pass
-			elif name_ in ["fell", "haar", "taube", "taube_hals", "taube_dunkel"]:
-				pass
-			elif not name_ in ["holz_dunkel", "korb", "rumpf_teer", "deck", "rumpf", "rumpf_innen", "schindel", "schindel_hell", "mist", "weide"]:
+				s.uv1_world_triplanar = true
+				s.uv1_triplanar_sharpness = 4.0
+				s.uv1_scale = Vector3.ONE * float(fam[2])
+				s.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+				if name_.begins_with("markise") or name_ in ["segel", "segel_streifen", "wimpel", "plane"]:
+					s.cull_mode = BaseMaterial3D.CULL_DISABLED
+				s.resource_name = name_
+				_mats[name_] = s
+				return s
+			# Alles, was keine Fotoscan-Familie hat: Laub, Blüten, Farben, Tiere, Glut, Wasser, Glas … bleiben einfarbig,
+			# die übrigen Waren tragen die Stoffstruktur
+			if not name_ in ["knochen", "wachs", "laub", "laub_hell", "bluete", "bluete_gelb", "farbe_rot", "farbe_gelb", "glut",
+					"wasser", "glas", "kohle", "ruß", "fisch", "fisch_dunkel", "pfuetze", "pfuetze_rand", "spaene", "splitter", "fell",
+					"haar", "taube", "taube_hals", "taube_dunkel"]:
 				s.albedo_texture = load("res://texturen/stoff_farbe.jpg")
 				s.uv1_triplanar = true
 				s.uv1_scale = Vector3(3, 3, 3)
-			else:
-				s.albedo_texture = load("res://texturen/holz_farbe.jpg")
-				s.uv1_triplanar = true
-				s.uv1_scale = Vector3(0.6, 0.6, 0.6)
 			if name_ == "glut":
 				s.emission_enabled = true
 				s.emission = Color(1.0, 0.55, 0.2)
@@ -2047,23 +2094,13 @@ func _material(name_: String) -> Material:
 				s.roughness = 0.04
 				s.metallic = 0.55
 			s.albedo_color = {"laub": Color(0.2, 0.34, 0.12), "laub_hell": Color(0.36, 0.48, 0.18), "bluete": Color(0.62, 0.18, 0.28),
-				"bluete_gelb": Color(0.85, 0.7, 0.2), "erde_dunkel": Color(0.2, 0.15, 0.1), "farbe_rot": Color(0.55, 0.12, 0.08),
-				"farbe_gelb": Color(0.78, 0.6, 0.2), "knochen": Color(0.74, 0.7, 0.58), "wachs": Color(0.88, 0.84, 0.7), "tuch_weiss": Color(0.82, 0.79, 0.7),
-				"tuch_rot": Color(0.42, 0.08, 0.06), "holz_dunkel": Color(0.45, 0.36, 0.3), "glut": Color(1.0, 0.5, 0.15), "wasser": Color(0.1, 0.12, 0.12),
-				"stein": Color(0.62, 0.58, 0.52), "dach": Color(0.45, 0.25, 0.18), "heu": Color(0.82, 0.7, 0.36),
-				"fell": Color(0.36, 0.22, 0.13), "haar": Color(0.12, 0.09, 0.07), "korb": Color(0.85, 0.68, 0.42),
-				"rumpf_teer": Color(0.2, 0.16, 0.13), "deck": Color(0.8, 0.68, 0.52), "segel": Color(0.86, 0.8, 0.66),
-				"segel_streifen": Color(0.56, 0.17, 0.1), "rumpf": Color(0.58, 0.45, 0.33), "rumpf_innen": Color(0.5, 0.4, 0.3),
-				"sack": Color(0.85, 0.76, 0.58), "plane": Color(0.82, 0.77, 0.64), "markise_a": STOFFE[0], "markise_b": STOFFE[1],
-				"ware_rot": Color(0.75, 0.18, 0.1), "ware_gruen": Color(0.3, 0.5, 0.15),
-				"ware_tuch": STOFFE[2], "ware_tuch2": STOFFE[3], "seil": Color(0.5, 0.42, 0.3),
-				"wimpel": Color(0.65, 0.08, 0.06), "glas": Color(0.1, 0.13, 0.13), "kohle": Color(0.05, 0.05, 0.05),
-				"lehm": Color(0.32, 0.27, 0.22), "stoff_leder": Color(0.35, 0.22, 0.12),
-				"schlamm": Color(0.2, 0.15, 0.1), "taube": Color(0.55, 0.57, 0.62), "taube_hals": Color(0.35, 0.45, 0.42), "taube_dunkel": Color(0.32, 0.33, 0.37),
-				"ruß": Color(0.07, 0.06, 0.055), "netz": Color(0.3, 0.26, 0.2), "kork": Color(0.62, 0.45, 0.26),
-				"fisch": Color(0.68, 0.72, 0.74), "fisch_dunkel": Color(0.3, 0.34, 0.38),
-				"schindel": Color(0.4, 0.36, 0.33), "schindel_hell": Color(0.55, 0.49, 0.42),
-				"mist": Color(0.2, 0.14, 0.09), "weide": Color(0.55, 0.43, 0.3)}.get(name_, Color(0.6, 0.6, 0.6))
+				"bluete_gelb": Color(0.85, 0.7, 0.2), "farbe_rot": Color(0.55, 0.12, 0.08), "farbe_gelb": Color(0.78, 0.6, 0.2),
+				"knochen": Color(0.74, 0.7, 0.58), "wachs": Color(0.88, 0.84, 0.7), "glut": Color(1.0, 0.5, 0.15),
+				"wasser": Color(0.1, 0.12, 0.12), "fell": Color(0.36, 0.22, 0.13),
+				"haar": Color(0.12, 0.09, 0.07), "ware_rot": Color(0.75, 0.18, 0.1), "ware_gruen": Color(0.3, 0.5, 0.15),
+				"glas": Color(0.1, 0.13, 0.13), "kohle": Color(0.05, 0.05, 0.05), "taube": Color(0.55, 0.57, 0.62),
+				"taube_hals": Color(0.35, 0.45, 0.42), "taube_dunkel": Color(0.32, 0.33, 0.37), "ruß": Color(0.07, 0.06, 0.055),
+				"fisch": Color(0.68, 0.72, 0.74), "fisch_dunkel": Color(0.3, 0.34, 0.38)}.get(name_, Color(0.6, 0.6, 0.6))
 			if name_ in ["spaene", "splitter"]:
 				s.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 				s.albedo_color = Color(0.78, 0.64, 0.44, 0.7) if name_ == "spaene" else Color(0.55, 0.53, 0.49, 0.55)
@@ -2076,8 +2113,6 @@ func _material(name_: String) -> Material:
 			if name_ == "fisch":
 				s.metallic = 0.45
 				s.roughness = 0.35
-			if name_.begins_with("markise") or name_ in ["segel", "segel_streifen", "wimpel", "plane"]:
-				s.cull_mode = BaseMaterial3D.CULL_DISABLED
 			m = s
 	_mats[name_] = m
 	return m

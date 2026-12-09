@@ -37,12 +37,13 @@ QUELLEN = {
     "sand": ("coast_sand_01", "1k", False),
     "schnee": ("snow_02", "1k", False),
     "sumpf": ("mud_forest", "1k", False),
+    "stroh": ("acg:ThatchedRoof001A", "2k", False),  # Heu und Stroh der Ausstattung (Stufe A1)
 }
 API = "https://api.polyhaven.com"
 # Texturen mit Höhenkarte (<name>_hoehe.jpg): Mauern, Böden, Dächer, Holz
 MIT_HOEHE = {"quader", "bruchstein", "basalt", "hellstein", "holz", "dach", "schiefer", "platten", "pflaster", "putz"}
 # Kantenlänge einer Kachel für ambientCG-Texturen (die API nennt keine Größe)
-ACG_METER = {"Grass004": 2.0}
+ACG_METER = {"Grass004": 2.0, "ThatchedRoof001A": 1.5}
 
 
 def hole(url):

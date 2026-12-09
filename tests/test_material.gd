@@ -73,6 +73,23 @@ func _initialize() -> void:
 	pruefe(haus_falsch.is_empty(), "%d Materialien der Bürgerhäuser in den Bereichen" % haus_arten.size()
 		+ ("" if haus_falsch.is_empty() else ":\n    " + "\n    ".join(haus_falsch)))
 
+	# Ausstattung (szenen/welt/ausstattung.gd): Fotoscan-Familien der gebauten Arten (Stufe A1)
+	var ausst: Object = load("res://szenen/welt/ausstattung.gd").new()
+	var familien: Dictionary = ausst.get("FAMILIEN")
+	var fam_falsch: Array[String] = []
+	for name: String in familien:
+		var art: String = familien[name][3]
+		if not arten.has(art):
+			fam_falsch.append("%s: Art %s fehlt" % [name, art])
+			continue
+		var bef := _bewerte_material(ausst.call("_material", name), arten[art])
+		if bef != "":
+			fam_falsch.append("%s (%s): %s" % [name, art, bef])
+	if ausst is Node:
+		(ausst as Node).free()
+	pruefe(fam_falsch.is_empty() and familien.size() >= 29, "%d Fotoscan-Materialien der Ausstattung in den Bereichen" % familien.size()
+		+ ("" if fam_falsch.is_empty() else ":\n    " + "\n    ".join(fam_falsch)))
+
 	# Allgemein (Vorgabe Abschnitt 4): kein Material im Mittel unter 25 oder über 235
 	var grenze: Array[String] = []
 	for t: Dictionary in texturen:

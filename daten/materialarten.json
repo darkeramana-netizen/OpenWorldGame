@@ -45,6 +45,7 @@
     ["texturen/dach_*", "dach"],
     ["texturen/schiefer_*", "dach"],
     ["texturen/stoff_*", "stoff"],
+    ["texturen/stroh_*", "dach"],
     ["texturen/metall_*", "metall"],
     ["texturen/*", "stein"],
     ["modelle/felsen/*", "stein"],
