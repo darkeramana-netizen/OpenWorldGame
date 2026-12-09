@@ -274,7 +274,7 @@ for i, (name, anzeige) in enumerate([("Pim", "Pim, ein Junge aus dem Marktvierte
         "mittag": ("heim", ["weg"]),
         "nachmittag": (kreis[::-1], []),
         "stille_stunde": ("heim", ["weg"]),
-    }, sichtbar_wenn="alarm<2", tempo=2.2, groesse=0.68)
+    }, sichtbar_wenn="alarm<2", tempo=2.2)   # Größe: figur.gd (Kinderkörper)
 
 # --- Streifen des Ordens: tags zwei, nachts zwei, aus der Burg und zurück ---
 STADT_NORD = runde(WACHWECHSEL, *[W(PD.g3(q)) for q in ((312, 390), (305, 520), (404, 611))])   # Westviertel um St. Marien

@@ -307,6 +307,30 @@ func _pruefe_groom_bart() -> void:
 		and zahl["frau"] == 0,
 		"Bärte im Spiel: %d Stoppeln, %d Kurzbart, %d Vollbart von 120 Männern; Frauen %d" % [zahl["groombart/bart_stoppeln"],
 		zahl["groombart/bart_kurz"], zahl["bartkarten/bart_voll"], zahl["frau"]])
+	# Kinder (T1): Alter 9 bis 13 Jahre, nie kahl, ohne Bart; als Persona gebaut in natürlicher Kindergröße
+	var kinder_ok := 0
+	for i in 40:
+		var f := Figur.new()
+		f._name_text = "Kind %d" % i
+		f.beruf = "kind"
+		f.frisur = 4
+		f.bart = true
+		var werte: Dictionary = f.persona_werte(i % 2 == 0)
+		var a: Array = werte["anhaenge"]
+		var alter := float(werte["makro"]["alter"])
+		var frisur := a.any(func(x): return String(x).begins_with("haar") or String(x).begins_with("groom"))
+		var bartlos := not a.any(func(x): return String(x).contains("bart"))
+		kinder_ok += 1 if alter >= 9.0 and alter <= 13.0 and frisur and bartlos else 0
+		f.free()
+	pruefe(kinder_ok == 40, "Kinder: Alter 9–13, mit Frisur, ohne Bart (%d von 40)" % kinder_ok)
+	var kind := Figur.new()
+	kind._name_text = "Kind Probe"
+	kind.beruf = "kind"
+	var km: Node3D = kind._persona_modell(false)
+	var kh := float(km.get_meta("natur_hoehe"))
+	pruefe(kh > 1.2 and kh < 1.6, "Kind aus Persona: %.2f m groß (Erwachsene 1,6 bis 1,75 m)" % kh)
+	km.free()
+	kind.free()
 
 
 ## Haaransatz (Phase 2.3): jede Frisur mit Karten hat eine Kopfhaut-Schicht (getönt, zur Haargrenze auslaufend); die

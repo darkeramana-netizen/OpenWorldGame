@@ -539,7 +539,9 @@ func _haenge_an(skelett: Skeleton3D, pfad: String, filter := "", ohne := "") -> 
 
 func _baue_modell() -> bool:
 	var w := ist_weiblich()
-	if realistisch and beruf != "kind":
+	# Kinder (9 bis 13 Jahre) baut Persona mit Kinderkörper in natürlicher Größe (T1); die Fertigmodelle aus
+	# modelle/figuren/menschen haben keine Kinder, dort bleibt es beim verkleinerten Quaternius-Körper
+	if realistisch and (beruf != "kind" or _persona_an()):
 		return _baue_mensch(w)
 	var koerper_szene := _szene(MODELLE + ("Superhero_Female_FullBody.gltf" if w else "Superhero_Male_FullBody.gltf"))
 	var bib := _animationen()
@@ -549,6 +551,8 @@ func _baue_modell() -> bool:
 	_modell.name = "Modell"
 	_modell.set_meta("figur_teil", true)
 	_modell.rotation.y = PI          # die Modelle blicken nach +z, die Figur nach -z
+	if beruf == "kind":
+		_modell.scale = Vector3.ONE * 0.7   # Erwachsenenkörper verkleinert (ohne Persona)
 	add_child(_modell)
 	var skelett: Skeleton3D = _modell.get_node("Armature/Skeleton3D")
 	for m: MeshInstance3D in skelett.find_children("*", "MeshInstance3D", false, false):
@@ -758,7 +762,7 @@ func persona_werte(w: bool) -> Dictionary:
 			regler[r["name"]] = clampf(z.randfn(0.0, 0.3), -0.7, 0.7) if r["zweiseitig"] else z.randf_range(0.0, 0.35)
 	var anhaenge := ["augen/augen", "brauen/eyebrow%03d" % (z.randi() % 12 + 1),
 		"wimpern/eyelashes%02d" % ((z.randi() % 3 + 2) if w else (z.randi() % 2 + 1))]
-	if frisur != 4:
+	if frisur != 4 or beruf == "kind":   # keine kahlen Kinder
 		# alte Frisuren (Strähnenkarten über der Haarform, Stufe 3) und Groom-Frisuren (docs/persona-groom.md, K7)
 		var liste: Array = (PERSONA_FRISUREN_W if w else PERSONA_FRISUREN_M) + PersonaBau.groom_frisuren("w" if w else "m")
 		var f: String = liste[z.randi() % liste.size()]

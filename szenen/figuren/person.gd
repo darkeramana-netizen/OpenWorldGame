@@ -97,7 +97,7 @@ static func beruf_aus(name_: String, dialog: String) -> String:
 			return e[1]
 	if dialog == "burggesinde":
 		return "magd"
-	if dialog == "stadt_kind":
+	if dialog in ["stadt_kind", "kind_burg"]:
 		return "kind"
 	return ""
 

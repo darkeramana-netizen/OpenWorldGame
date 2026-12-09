@@ -243,7 +243,7 @@ for bx_, by_, bz_, _ in BURGBAEUME:
             k_ = k_[::-1]                       # das zweite Kind läuft andersherum: sie begegnen sich
         punkte_ = p3(k_, by_)
         person(f"BurgKind{name_}", BL, round(heim_[0], 2), by_, round(heim_[1], 2), anzeige_, "kind_burg", 0,
-               GESINDE_TRACHTEN[(_kd + 1) % 4], sichtbar_wenn="alarm<2", tempo=2.2, groesse=0.68,
+               GESINDE_TRACHTEN[(_kd + 1) % 4], sichtbar_wenn="alarm<2", tempo=2.2,
                ablauf={"vormittag": (punkte_, ["runde"]), "mittag": (p3([heim_], by_), ["weg"]),
                        "nachmittag": (punkte_[::-1], ["runde"]), "stille_stunde": (p3([heim_], by_), ["weg"])})
         _kd += 1
@@ -656,7 +656,7 @@ for name_, hof_, boden_ in _hoefe:
                         break
                     person(f"Hofleben{_hl}", BL, round(versatz_[0][0], 2), boden_, round(versatz_[0][1], 2),
                            hl_name("Kind", k_ == 0).replace("Kind ", "") , "kind_burg", 0, GESINDE_TRACHTEN[k_ + 1],
-                           sichtbar_wenn="alarm<2", tempo=2.6, groesse=0.72,
+                           sichtbar_wenn="alarm<2", tempo=2.6,
                            ablauf={"morgengrauen": (p3([heim_], boden_), ["weg"]),
                                    "vormittag": (p3(versatz_ + [versatz_[0]], boden_), ["runde"]),
                                    "mittag": (p3([heim_], boden_), ["weg"]),
