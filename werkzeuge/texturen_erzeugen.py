@@ -359,7 +359,7 @@ ALLE = {
 MATERIALIEN = {
     "mauer": ("quader", None, (1, 1, 1), 0.0, 1.0),
     "hell": ("hellstein", None, (1, 1, 1), 0.0, 1.0),
-    "basalt": ("basalt", None, (0.8, 0.8, 0.82), 0.0, 1.0),
+    "basalt": ("basalt", None, (0.96, 0.97, 1.0), 0.0, 1.0),
     "holz": ("holz", None, (1, 1, 1), 0.0, 1.0),
     "eis": ("fels", 25.0, (1.35, 1.45, 1.6), 0.0, 0.8),
     "kai": ("bruchstein", None, (1, 1, 1), 0.0, 1.0),
@@ -368,8 +368,8 @@ MATERIALIEN = {
     "bruchstein": ("bruchstein", None, (1, 1, 1), 0.0, 1.0),
     "dach": ("dach", None, (1, 1, 1), 0.0, 1.0),
     "dach_schiefer": ("schiefer", None, (1, 1, 1), 0.0, 1.0),
-    "stoff": ("stoff", 1.0, (0.62, 0.17, 0.13), 0.0, 1.0),
-    "metall": ("metall", None, (0.6, 0.6, 0.62), 0.6, 1.0),
+    "stoff": ("stoff", 1.0, (0.55, 0.32, 0.27), 0.0, 1.0),   # Krapprot, gedeckt
+    "metall": ("metall", None, (0.66, 0.66, 0.68), 0.6, 1.0),
     "fels": ("fels", 25.0, (1, 1, 1), 0.0, 1.0),
     "erde": ("erde", None, (1, 1, 1), 0.0, 1.0),
     "sand": ("sand", 6.0, (1, 1, 1), 0.0, 1.0),
@@ -449,10 +449,10 @@ texture_filter = 5
 
 
 if __name__ == "__main__":
-    # "material" schreibt nur die .tres-Dateien neu, ohne die Texturen zu berechnen. Ohne Namen entstehen nur
-    # die Wolken: Die übrigen Texturen sind Fotoscans von Poly Haven (texturen_laden.py). Wer doch eine selbst
-    # erzeugte möchte, nennt sie (z. B. "quader") und überschreibt damit den Scan.
-    namen = sys.argv[1:] or ["wolken"]
+    # Ohne Namen (oder mit "material") werden nur die .tres-Dateien neu geschrieben: Die Texturen sind Fotoscans von
+    # Poly Haven (texturen_laden.py), der Himmel ist ein Shader (szenen/welt/himmel.gdshader). Wer doch eine selbst
+    # erzeugte Textur möchte, nennt sie (z. B. "quader") und überschreibt damit den Scan.
+    namen = sys.argv[1:]
     for name in namen:
         if name in ALLE:
             ALLE[name]()

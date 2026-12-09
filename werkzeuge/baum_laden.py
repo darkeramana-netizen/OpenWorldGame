@@ -528,3 +528,7 @@ def verarbeite(name):
 
 for name in args:
     verarbeite(name)
+
+# Stilvorgabe: Helligkeit, Sättigung und Rauheit angleichen (Stufe M1)
+import angleichen
+angleichen.alle(nur=["modelle/baeume/"])

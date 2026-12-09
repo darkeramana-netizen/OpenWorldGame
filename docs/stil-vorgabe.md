@@ -76,6 +76,10 @@ geprüft (geplant: Test über alle Materialien, Abschnitt 8).
 | Eisen, Stahl | 90–160 | 0,3–0,7 | metallisch; nie chromglatt, Rost und Schmutz in Ecken |
 | Haut | nach Hautton | 0,5–0,7 | |
 
+Ergänzt mit M1 (Werte in `daten/materialarten.json`): Sand 95–180 / 0,8–1,0; Rinde 45–110 / 0,75–1,0; Schnee
+180–240 / 0,6–0,9. Höchste mittlere Sättigung (HSV) je Art: Putz 0,25, Metall 0,3, Stein 0,35, Sand und Rinde 0,4, Erde,
+Holz und Dach 0,45, Gras und Laub 0,55, Stoff 0,6.
+
 Allgemein: Kein Material unter 25 oder über 235 (außer Schnee, Kohle, Lichtquellen). Sättigung natürlicher Stoffe
 mäßig; die Kraft der Farbe kommt aus Licht und Farbabstimmung, nicht aus übersättigten Texturen.
 
@@ -114,8 +118,11 @@ Was diesen Stil heute am stärksten bricht (Inventur 5.12.2026, Abschnitt 9): st
 
 - **Blickpunkte**: der Foto-Rundgang (`werkzeuge/rundgang/`) ist die Bildgrundlage. Jede Stilarbeit wird an denselben
   Blickpunkten vorher und nachher verglichen.
-- **Materialtest** (geplant): liest alle Materialien des Spiels, ordnet sie einer Materialart zu und prüft Albedo,
-  Rauheit und Texeldichte gegen Abschnitt 4. Neue Assets, die nicht passen, fallen durch.
+- **Materialtest** (`tests/test_material.gd`, seit M1): ordnet jede Farbtextur der Umgebung und Ausstattung über
+  `daten/materialarten.json` einer Materialart zu und prüft Helligkeit, Sättigung und Rauheit gegen Abschnitt 4, bei
+  den Baumaterialien (`material/*.tres`) mit ihrem Farbton. Neue Assets ohne Zuordnung oder außerhalb der Bereiche
+  fallen durch; `werkzeuge/angleichen.py` schiebt sie hinein (die Ladewerkzeuge rufen es selbst auf). Offen: Texeldichte,
+  Farben, die Skripte zur Laufzeit setzen (Häuser, Ausstattung aus Klötzen), Figuren und Tiere (T1).
 - **Sichtprüfung** durch den Entwickler im Spiel bleibt das letzte Wort; die Tests verhindern Rückfälle.
 
 ## 9. Stil-Inventur

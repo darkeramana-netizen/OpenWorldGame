@@ -5,7 +5,7 @@
 [ext_resource type="Texture2D" path="res://texturen/metall_rau.jpg" id="3_rau"]
 
 [resource]
-albedo_color = Color(0.6, 0.6, 0.62, 1)
+albedo_color = Color(0.66, 0.66, 0.68, 1)
 albedo_texture = ExtResource("1_farbe")
 metallic = 0.6
 roughness = 1.0

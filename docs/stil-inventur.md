@@ -154,3 +154,24 @@ Nach Wirkung auf das Gesamtbild, jede Stufe vorher und nachher an denselben Blic
   Gegenlicht, dunkle Unterseiten; Menge aus der EDEN-Bewölkung, Zug mit dem Wind; bei Bedeckung geschlossene Decke.
 - **Nacht**: Sterne (verdeckt von Wolken), Mondscheibe.
 - **Prüfung**: `tests/test_stimmung.gd` (Mittag, Wind, Abend, Nacht, Regen); Abnahme der Optik auf dem Referenzrechner.
+
+### M1 Materialien angleichen (9.12.2026)
+
+- **Materialarten** in `daten/materialarten.json`: Bereiche aus der Stilvorgabe (Abschnitt 4) und Zuordnung aller
+  Farbtexturen (Bauten, Geländelagen, Felsen, Bäume, Pflanzen, Ausstattung, Hafen; Figuren und Tiere ausgenommen bis
+  T1). Baumaterialien (`material/*.tres`) zählen mit ihrem Farbton.
+- **Werkzeug** `werkzeuge/angleichen.py`: schiebt Helligkeit (linear), Sättigung (zum Grau gleicher Helligkeit) und
+  Rauheit (Verschiebung) in den Bereich ihrer Art, Muster bleiben; was passt, bleibt unberührt. Die Ladewerkzeuge
+  (`texturen_laden.py`, `modell_laden.py`, `baum_laden.py`, `gelaende_lagen.py`) rufen es am Ende auf.
+- **Angeglichen** (71 Dateien): Basalt 76 → 85 und ohne Abdunkeln im Material (Schwarzer Bergfried nicht mehr fast
+  schwarz), Klippen und Küstenfelsen 71–76 → 85, Quader-Rauheit 0,52 → 0,72 (Mauern glänzen nicht mehr), Fels- und
+  Wiesenrauheit der Scans, Pflanzen und Laub von 0,61–0,71 auf 0,53 Sättigung, Kisten, Eimer und Fässer von 0,6 auf
+  0,43, Sumpf 39 → 54, Putz 136 → 154, Schildbeschlag 27 → 94.
+- **Farbtöne**: Mauer 1,24/1,18/1,08 → 1,18/1,16/1,12 (der Mauerstein leuchtete gelb), Dach 0,92/0,6/0,48 →
+  0,82/0,76/0,74 (Ziegel orangerot wie Spielzeug, Sättigung 0,69 → 0,43), Stoff gedecktes Krapprot, Metall heller.
+- **Prüfung**: `tests/test_material.gd` (94 Farbtexturen, 17 Baumaterialien).
+- **Offen**: Farben, die Skripte zur Laufzeit setzen (Fachwerk und Putz in `stadthaeuser.gd`, Klotz-Ausstattung: mit
+  A1 und F1), Texeldichte, Figuren und Tiere (T1). `werkzeuge/texturen_erzeugen.py material` ist nicht mehr auf dem
+  Stand der Materialdateien (Dach mit eigenem Shader, Mauer mit Regen und Flicken) und darf nicht laufen, bevor es
+  nachgezogen ist.
+

@@ -187,6 +187,9 @@ def main():
               "| Lage | Quelle | Autoren | Lizenz | Kachel |", "|---|---|---|---|---|"]
     zeilen += [f"| {e['name']} | {e['quelle']} | {e['autoren']} | {e['lizenz']} | {e['meter']} m |" for e in eintraege]
     (ZIEL / "QUELLEN.md").write_text("\n".join(zeilen) + "\n", encoding="utf-8")
+    # Grenzen der Materialarten (Stufe M1): gleicht nach, was die Ziele der Lagen offen lassen (Sättigung)
+    import angleichen
+    angleichen.alle(nur=["texturen/gelaende/"])
 
 
 if __name__ == "__main__":

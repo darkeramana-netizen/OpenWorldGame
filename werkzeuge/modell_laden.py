@@ -195,6 +195,10 @@ def verarbeite(name):
 for name in args:
     verarbeite(name)
 
+# Stilvorgabe: Helligkeit, Sättigung und Rauheit angleichen (Stufe M1)
+import angleichen
+angleichen.alle(nur=["modelle/"])
+
 # Texturen komprimiert mit Mipmaps importieren (werkzeuge/textur_import.py)
 import subprocess as _sp
 _sp.run([sys.executable, str(Path(__file__).with_name("textur_import.py")),

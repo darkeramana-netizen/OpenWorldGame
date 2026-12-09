@@ -605,6 +605,16 @@ Probebilder im Container (ohne Gelände) sehen plausibel aus. Prüfen auf dem Re
 - Übergang Himmel zu Dunst und Meer am Horizont.
 - Bildzeit (Himmel inkrementell; falls Wolken springen, auf Echtzeit stellen und messen).
 
+**M1 Materialien (9.12.2026)**: Alle Farbtexturen in die Bereiche der Stilvorgabe (Helligkeit, Sättigung,
+Rauheit), Materialtest `tests/test_material.gd`, Werkzeug `werkzeuge/angleichen.py` (Einzelheiten in
+`docs/stil-inventur.md`, M1). Prüfen auf dem Referenzrechner:
+- Schwarzer Bergfried im Schatten: dunkler Stein mit Zeichnung statt fast schwarz.
+- Mauerstein unter grauem Himmel nicht mehr gelb; Dächer gedeckter (rotbraun statt orange).
+- Pflanzen, Laub und Gras weniger grell, aber noch satt; Kisten und Fässer nicht mehr orange.
+- Mauern und Felsen glänzen nicht mehr im Gegenlicht (Rauheit).
+- Bekannt: `werkzeuge/texturen_erzeugen.py material` überschreibt die Materialdateien mit altem Stand (Dachshader,
+  Regen und Flicken der Mauer) und darf erst nach Nachziehen laufen.
+
 ## Nächste Schritte
 
 1. Neuer Rundgang (Hoch und Episch) zur Bestätigung von M1–M3, M9, M11, M22, M25–M29.

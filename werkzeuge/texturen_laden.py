@@ -113,3 +113,6 @@ if __name__ == "__main__":
         groessen[name] = {"meter": meter, "quelle": quelle, "lizenz": "CC0",
                           "autoren": ", ".join(autoren)}
     groessen_datei.write_text(json.dumps(groessen, ensure_ascii=False, indent=1), encoding="utf-8")
+    # Stilvorgabe: Helligkeit, Sättigung und Rauheit angleichen (Stufe M1)
+    import angleichen
+    angleichen.alle(nur=["texturen/"])
