@@ -55,7 +55,11 @@ static func _phase(saat: int, i: int) -> float:
 
 ## Verformt alle Oberflächen von mesh (Punkte, Normalen, Tangenten) im Feld; lage bildet die Mesh-Koordinaten in die
 ## Koordinaten des Felds ab (Burgbau: Weltlage). Gibt ein neues ArrayMesh zurück (Materialien bleiben).
-static func verforme(mesh: ArrayMesh, lage := Transform3D(), saat := 0, staerke := 1.0, mit_forge := true) -> ArrayMesh:
+## fein: Oberflächen, die vorher in Dreiecke mit Kanten bis FEIN_KANTE geteilt werden. Nötig für schräge Laufflächen
+## über Treppenstufen: Eine Ebene mit Punkten nur an den Enden bliebe eben, die Stufenkanten darunter folgen dem
+## gekrümmten Feld, und über 7 m Länge stünden sie bis 11 cm durch die Lauffläche (Stolperkante).
+static func verforme(mesh: ArrayMesh, lage := Transform3D(), saat := 0, staerke := 1.0, mit_forge := true,
+		fein := PackedInt32Array()) -> ArrayMesh:
 	if mesh == null or staerke <= 0.0:
 		return mesh
 	# Wellen vorbereiten: Wellenvektor im Feld und in Mesh-Koordinaten zurückgeführt (lage ist starr)
@@ -77,6 +81,8 @@ static func verforme(mesh: ArrayMesh, lage := Transform3D(), saat := 0, staerke 
 	var neu := ArrayMesh.new()
 	for s in mesh.get_surface_count():
 		var arrays := mesh.surface_get_arrays(s)
+		if s in fein:
+			arrays = unterteile(arrays, FEIN_KANTE)
 		var punkte: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 		var normalen: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL] if arrays[Mesh.ARRAY_NORMAL] != null else PackedVector3Array()
 		var tangenten: PackedFloat32Array = arrays[Mesh.ARRAY_TANGENT] if arrays[Mesh.ARRAY_TANGENT] != null else PackedFloat32Array()
@@ -118,10 +124,66 @@ static func verforme(mesh: ArrayMesh, lage := Transform3D(), saat := 0, staerke 
 		if mit_t:
 			arrays[Mesh.ARRAY_TANGENT] = tangenten
 		neu.add_surface_from_arrays(mesh.surface_get_primitive_type(s), arrays, [], {},
-			mesh.surface_get_format(s) & Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES)
+			mesh.surface_get_format(s) & Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES if not s in fein else 0)
 		neu.surface_set_material(s, mesh.surface_get_material(s))
 		neu.surface_set_name(s, mesh.surface_get_name(s))
 	return neu
+
+
+## Größte Kantenlänge geteilter Flächen: Abweichung der Sehne vom Feld A·k²·l²/8 unter 1 mm
+const FEIN_KANTE := 0.5
+
+
+## Dreiecksliste (mit oder ohne Index) so teilen, dass keine Kante länger als max_kante ist: die längste Kante wird
+## halbiert, bis alle passen. Ergebnis ohne Index; Punkte, Normalen und UV werden gemittelt, sonstige Kanäle fallen weg.
+static func unterteile(arrays: Array, max_kante: float) -> Array:
+	var p_in: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var n_in = arrays[Mesh.ARRAY_NORMAL]
+	var uv_in = arrays[Mesh.ARRAY_TEX_UV]
+	var idx = arrays[Mesh.ARRAY_INDEX]
+	var mit_n: bool = n_in != null and (n_in as PackedVector3Array).size() == p_in.size()
+	var mit_uv: bool = uv_in != null and (uv_in as PackedVector2Array).size() == p_in.size()
+	var folge := PackedInt32Array(idx) if idx != null else PackedInt32Array(range(p_in.size()))
+	var p_aus := PackedVector3Array()
+	var n_aus := PackedVector3Array()
+	var uv_aus := PackedVector2Array()
+	var offen: Array = []   # je Dreieck drei Ecken als [Punkt, Normale, UV]
+	for i in range(0, folge.size() - 2, 3):
+		var ecken: Array = []
+		for j in 3:
+			var v := folge[i + j]
+			ecken.append([p_in[v], n_in[v] if mit_n else Vector3.ZERO, uv_in[v] if mit_uv else Vector2.ZERO])
+		offen.append(ecken)
+	var m2 := max_kante * max_kante
+	while not offen.is_empty():
+		var d: Array = offen.pop_back()
+		var laengste := -1
+		var l2 := m2
+		for j in 3:
+			var l := (d[j][0] as Vector3).distance_squared_to(d[(j + 1) % 3][0])
+			if l > l2:
+				l2 = l
+				laengste = j
+		if laengste < 0:
+			for e: Array in d:
+				p_aus.append(e[0])
+				n_aus.append(e[1])
+				uv_aus.append(e[2])
+			continue
+		var a: Array = d[laengste]
+		var b: Array = d[(laengste + 1) % 3]
+		var c: Array = d[(laengste + 2) % 3]
+		var m := [(a[0] + b[0]) * 0.5, ((a[1] + b[1]) * 0.5).normalized() if mit_n else Vector3.ZERO, (a[2] + b[2]) * 0.5]
+		offen.append([a, m, c])   # Umlaufsinn bleibt
+		offen.append([m, b, c])
+	var aus: Array = []
+	aus.resize(Mesh.ARRAY_MAX)
+	aus[Mesh.ARRAY_VERTEX] = p_aus
+	if mit_n:
+		aus[Mesh.ARRAY_NORMAL] = n_aus
+	if mit_uv:
+		aus[Mesh.ARRAY_TEX_UV] = uv_aus
+	return aus
 
 
 ## Satteldach: Punkte oberhalb von traufe sinken zur Mitte der Firstlänge hin (Parabel, an den Enden ±halbe_laenge

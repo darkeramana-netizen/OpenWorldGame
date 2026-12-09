@@ -182,6 +182,9 @@ Nach Wirkung auf das Gesamtbild, jede Stufe vorher und nachher an denselben Blic
   senkrecht (Bauchungen, schiefe Kanten); gleiche Punkte wandern gleich, Bauteile bleiben ohne Spalt. Dächer der
   Stadthäuser hängen in der Mitte des Firsts durch (3–10 cm je Länge, an der Traufe 40 %). Kollision verformt mit.
   Zinnen ±5 cm in der Breite. Bauzeit einer Region 19,4 → 21,6 s.
+  Schräge, unsichtbare Laufflächen über Treppenstufen werden vorher in Dreiecke bis 0,5 m Kantenlänge geteilt: Ungeteilt
+  blieb eine 7 m lange Lauffläche eben, die Stufenkanten folgten dem gekrümmten Feld und standen bis zu 2 cm hindurch,
+  drei Burggebäude und ein Fachwerkhaus waren nicht mehr begehbar (Prüfung in `tests/test_forge.gd`).
 - **Mauerfuß** (ATLAS-Maske `mauerfuss` aus den Grundrissen von Burgbau und Stadthäusern): Erde bis 2,6 m vor jeder
   Mauer, Geröll im ersten dreiviertel Meter (Regeln in `daten/gelaende_regeln.json`).
 - **Hauswände** mit eigenem Shader `szenen/welt/hauswand.gdshader`: je Haus Helligkeit, Vergrauung, Schmutz und

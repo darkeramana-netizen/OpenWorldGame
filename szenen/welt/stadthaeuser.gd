@@ -510,9 +510,11 @@ func _form_mesh(f: int, variante := 0) -> ArrayMesh:
 	var mesh := ArrayMesh.new()
 	var fest := ArrayMesh.new()
 	var namen := PackedStringArray()
+	var rampen := PackedInt32Array()   # Oberflächen von fest, die die Verformung fein teilt
 	for mat: String in flaechen:
 		var st: SurfaceTool = flaechen[mat]
 		if mat == "rampe":
+			rampen.append(fest.get_surface_count())
 			st.commit(fest)
 			continue
 		st.generate_normals()
@@ -529,7 +531,7 @@ func _form_mesh(f: int, variante := 0) -> ArrayMesh:
 	mesh = Verformung.verforme(Verformung.durchbiegen(mesh, giebelstaendig, laenge, traufe, traufe + firsthoehe, senkung),
 		Transform3D(), saat, 0.8)
 	fest = Verformung.verforme(Verformung.durchbiegen(fest, giebelstaendig, laenge, traufe, traufe + firsthoehe, senkung),
-		Transform3D(), saat, 0.8)
+		Transform3D(), saat, 0.8, true, rampen)
 	if begehbar:
 		var sh := ConcavePolygonShape3D.new()
 		sh.set_faces(fest.get_faces())

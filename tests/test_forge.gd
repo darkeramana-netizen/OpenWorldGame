@@ -67,6 +67,7 @@ func _lauf() -> void:
 	if not ClassDB.class_exists("ForgeFlaeche"):
 		_ende()
 		return
+	_pruefe_rampe()
 	root.get_node("Ladevorhang").aus = true
 	root.get_node("Zellwelt").aus = true      # Zellen bleiben im Baum (sonst lägen sie als Vorrat in Platzhaltern)
 	Baucache.aus = true
@@ -135,6 +136,49 @@ func _lauf() -> void:
 		"Alle Burgbauten mit FORGE genau wie mit SurfaceTool (%d Abweichungen)" % abweichend.size())
 	pruefe(float(neu["ms"]) < float(alt["ms"]) - 2000.0, "Neubau der Region ohne Baucache: %.1f s statt %.1f s" % [float(neu["ms"]) / 1000.0, float(alt["ms"]) / 1000.0])
 	_ende()
+
+
+## Schräge Lauffläche über Treppenstufen (szenen/welt/verformung.gd, fein): Nach der Verformung darf keine
+## Stufenkante durch die Lauffläche stehen. Ungeteilt blieb die 7 m lange Fläche eben und die Kanten standen bis 11 cm
+## hindurch (Stolperkante, die Häuser waren nicht mehr begehbar).
+func _pruefe_rampe() -> void:
+	var V = load("res://szenen/welt/verformung.gd")
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var a := Vector3(0, 0.02, 0); var b := Vector3(1.2, 0.02, 0); var c := Vector3(1.2, 4.02, -7.0); var d := Vector3(0, 4.02, -7.0)
+	for q in [a, b, c, a, c, d]:
+		st.set_normal(Vector3.UP)
+		st.add_vertex(q)
+	var rampe := ArrayMesh.new()
+	st.commit(rampe)
+	var geteilt: ArrayMesh = V.verforme(rampe, Transform3D(Basis(), Vector3(3.7, 0, -11.3)), 0, 1.0, true, PackedInt32Array([0]))
+	var ungeteilt: ArrayMesh = V.verforme(rampe, Transform3D(Basis(), Vector3(3.7, 0, -11.3)), 0, 1.0, true)
+	var kante_max := 0.0
+	var f: PackedVector3Array = geteilt.get_faces()
+	for i in range(0, f.size(), 3):
+		for j in 3:
+			kante_max = maxf(kante_max, f[i + j].distance_to(f[i + (j + 1) % 3]))
+	# Stufenkanten auf der Lauffläche (2 cm darunter), mit dem Feld verschoben wie die Stufen im Bau
+	var schlimmste_geteilt := INF
+	var schlimmste_ungeteilt := INF
+	for k in 21:
+		for x in [0.2, 0.6, 1.0]:
+			var p := Vector3(x, 4.0 * k / 21.0, -7.0 * k / 21.0)
+			var pw := p + Vector3(3.7, 0, -11.3)
+			var q: Vector3 = p + V.versatz(pw)
+			schlimmste_geteilt = minf(schlimmste_geteilt, _hoehe_ueber(geteilt.get_faces(), q))
+			schlimmste_ungeteilt = minf(schlimmste_ungeteilt, _hoehe_ueber(ungeteilt.get_faces(), q))
+	print("       Rampe: Kanten bis %.2f m, Lauffläche über den Stufenkanten mindestens %.3f m (ungeteilt %.3f m)" % [kante_max, schlimmste_geteilt, schlimmste_ungeteilt])
+	pruefe(kante_max <= V.FEIN_KANTE + 1e-4 and schlimmste_geteilt > 0.015,
+		"Verformte Lauffläche über Treppenstufen: keine Stufenkante steht hindurch")
+
+
+func _hoehe_ueber(faces: PackedVector3Array, q: Vector3) -> float:
+	for i in range(0, faces.size(), 3):
+		var t = Geometry3D.ray_intersects_triangle(q + Vector3.UP * 10.0, Vector3.DOWN, faces[i], faces[i + 1], faces[i + 2])
+		if t != null:
+			return (t as Vector3).y - q.y
+	return INF
 
 
 func _uv_nah(a: PackedVector2Array, b: PackedVector2Array) -> bool:

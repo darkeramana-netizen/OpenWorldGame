@@ -364,9 +364,11 @@ func _fertige(flach: Dictionary, rund: Dictionary, ziel: Node3D) -> void:
 	var mesh := ArrayMesh.new()
 	var fest := ArrayMesh.new()   # nur Stein und Boden: Fallgitter und Schießscharten halten niemanden auf
 	var namen := PackedStringArray()   # Material je Oberfläche (für die Schattenhülle)
+	var rampen := PackedInt32Array()   # Oberflächen von fest, die die Verformung fein teilt
 	for mat: String in flach:
 		var st = flach[mat]
 		if mat == "rampe":
+			rampen.append(fest.get_surface_count())
 			st.commit(fest)   # unsichtbare Lauffläche über Treppenstufen, nur Kollision
 			continue
 		st.generate_normals()
@@ -390,7 +392,7 @@ func _fertige(flach: Dictionary, rund: Dictionary, ziel: Node3D) -> void:
 	if verformung > 0.0:
 		var lage := global_transform if is_inside_tree() else Transform3D()
 		mesh = Verformung.verforme(mesh, lage, 0, verformung, forge_an)
-		fest = Verformung.verforme(fest, lage, 0, verformung, forge_an)
+		fest = Verformung.verforme(fest, lage, 0, verformung, forge_an, rampen)
 	var anzeige := MeshInstance3D.new()
 	anzeige.name = "Mesh"
 	anzeige.mesh = mesh
