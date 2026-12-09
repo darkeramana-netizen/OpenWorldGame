@@ -1,8 +1,13 @@
 @tool
 class_name Tier
 extends Node3D
-## Ein Tier aus den freien Modellen von Quaternius (CC0; modelle/tiere): Pferd, Kuh, Schaf, Schwein, Hund, Katze,
-## Wolf, Lama. Das Modell wird auf die echte Höhe gebracht und eingefärbt. Füße bei y = 0, Blick nach -z.
+## Ein Tier aus freien, realistischen Modellen (CC BY; Herkunft in modelle/tiere/QUELLEN.md): Pferd, Kuh, Schaf,
+## Schwein, Hund, Katze, Wolf, Esel. Das Modell wird auf die echte Höhe gebracht und nach -z gedreht; Füße bei y = 0.
+##
+## Bewegung: Pferd und Esel bringen eigene Animationen mit (Stehen, Grasen, Gehen, Trab oder Galopp). Die übrigen
+## Modelle haben höchstens ein Stehen; ihr Gehen und Traben legt PULSE (PulseGang, Engine-Modul) aus dem Skelett an:
+## Schrittfolge und Fußweg sind schlupffrei für die Geschwindigkeit, die Animation läuft schneller oder langsamer mit.
+## Ohne eigenes Stehen atmet das Tier (PulseGang.erzeuge_ruhe). Die Animationen entstehen einmal je Art.
 ##
 ## Verhalten (nur im Spiel): Mit einem Revier (Vieleck in Weltkoordinaten x, z) zieht das Tier darin umher: es steht
 ## eine Weile (Vieh grast dabei), sucht sich dann ein Ziel, zu dem der Weg frei ist (Strahl gegen Mauern, Zäune,
@@ -10,12 +15,13 @@ extends Node3D
 ## ihm manchmal eine Weile an. Ohne Revier bleibt das Tier stehen (angebundene Pferde). Weit weg vom Spieler ruht
 ## das Verhalten. Eine mitbewegte Kollision hält den Spieler ab (Bodenstrahlen überspringen sie: Meta "tier").
 
-@export_enum("Pferd", "Kuh", "Schaf", "Schwein", "Hund", "Katze", "Wolf", "Lama") var art: int = 0:
+@export_enum("Pferd", "Kuh", "Schaf", "Schwein", "Hund", "Katze", "Wolf", "Esel") var art: int = 0:
 	set(wert):
 		art = wert
 		if is_inside_tree():
 			_baue()
-## Farbe des Fells (Alpha 0: wie im Modell); bei Pferden und Kühen wird nur der Körper getönt
+## Farbe des Fells (Alpha 0: wie im Modell). Sie tönt die Fellfarbe des Modells (Vervielfachung), Muster und
+## Abzeichen bleiben erhalten; bei Pferden ohne Angabe wählt der Platz eines der PFERDEFELLE.
 @export var fell: Color = Color(0, 0, 0, 0):
 	set(wert):
 		fell = wert
@@ -24,28 +30,57 @@ extends Node3D
 ## Revier (Welt x, z); leer: bleibt an seinem Platz
 @export var revier := PackedVector2Array()
 
-const DATEIEN := ["Horse", "Cow", "Sheep", "Pig", "Dog", "Cat", "Wolf", "Llama"]
-## Höhe bis zum höchsten Punkt (Kopf) in Metern
-const HOEHEN := [2.1, 1.6, 1.05, 0.95, 0.75, 0.36, 0.95, 1.9]
-## Fellfarbe, wenn keine angegeben ist
-const FELLE := {4: Color(0.55, 0.4, 0.27), 5: Color(0.78, 0.52, 0.3), 6: Color(0.5, 0.5, 0.52)}
-## Pferde ohne eigene Farbe: je nach Platz eines dieser Felle (Mängelliste M30: alle gleich braun)
-## Brauner, Fuchs, Rappe, Schimmel, Falbe, Dunkelbrauner
-const PFERDEFELLE := [Color(0.55, 0.36, 0.22), Color(0.74, 0.42, 0.2), Color(0.2, 0.17, 0.16), Color(0.86, 0.85, 0.81),
-	Color(0.8, 0.67, 0.46), Color(0.36, 0.23, 0.15)]
+const DATEIEN := ["pferd", "kuh", "schaf", "schwein", "hund", "katze", "wolf", "esel"]
+## Höhe bis zum höchsten Punkt (Kopf in Ruhehaltung) in Metern. Mittelalterliche Rassen waren kleiner als heutige:
+## Pferde um 1,45 m Widerrist, Kühe um 1,15 m, Schweine hochbeinig und borstig.
+const HOEHEN := [1.95, 1.45, 1.0, 0.85, 0.72, 0.3, 0.95, 1.4]
+## Tönung, wenn keine Farbe angegeben ist (Vervielfachung der Modellfarbe): die schwarzbunte Kuh (eine Rasse des
+## 19. Jahrhunderts) wird rotbraun-bunt, das rosige Hausschwein rotbraun wie die alten Landschweine.
+const TOENUNG := {1: Color(0.82, 0.58, 0.4), 3: Color(0.62, 0.47, 0.4)}
+## Pferdefelle als Tönung des gescheckten Modells: Brauner, Fuchs, Rappe, Falbe, Dunkelbrauner, ungetönt (Schecke)
+## (Mängelliste M30: nicht alle gleich)
+const PFERDEFELLE := [Color(0.55, 0.36, 0.22), Color(0.74, 0.42, 0.2), Color(0.2, 0.17, 0.16), Color(0.8, 0.67, 0.46),
+	Color(0.36, 0.23, 0.15), Color(1, 1, 1)]
 ## Gehen und Laufen in m/s
 const GEHEN := [1.2, 0.8, 0.9, 0.8, 1.4, 1.0, 1.4, 1.0]
 const LAUFEN := [5.0, 3.0, 3.2, 2.8, 4.5, 3.8, 5.0, 3.5]
 ## Kollision: halbe Breite, Höhe, halbe Länge
-const KOERPER := [Vector3(0.35, 1.7, 1.1), Vector3(0.4, 1.4, 1.0), Vector3(0.3, 0.9, 0.55), Vector3(0.3, 0.8, 0.6),
-	Vector3(0.18, 0.6, 0.4), Vector3(0.1, 0.3, 0.25), Vector3(0.2, 0.8, 0.5), Vector3(0.3, 1.7, 0.7)]
-## Ohne eigenes Gehen leihen sie es von der Kuh (gleiches Skelett)
-const OHNE_GEHEN := [2, 3, 7]
+const KOERPER := [Vector3(0.32, 1.6, 1.05), Vector3(0.38, 1.35, 1.0), Vector3(0.3, 0.9, 0.55), Vector3(0.28, 0.8, 0.6),
+	Vector3(0.18, 0.6, 0.4), Vector3(0.1, 0.28, 0.25), Vector3(0.2, 0.8, 0.5), Vector3(0.28, 1.3, 0.8)]
 const SCHEU := [2, 3, 5]
+
+## Skelett der Modelle ohne eigenes Gehen (PulseGang): Beinketten vom Oberarm bzw. Oberschenkel bis zum Röhrbein in der
+## Reihenfolge hinten links, vorn links, hinten rechts, vorn rechts; Rumpf, Hals und Kopf, Schwanz. Knochennamen ohne
+## die Nummer, die der glTF-Import anhängt („Neck1“ findet „Neck1_19“). Kopf: für die Blickrichtung.
+const _KENCHOO := {   # Skelett der Modelle von kenchoo (Schaf, Hund, Wolf)
+	"beine": [["BackLeg.L", "BackUpperLeg.L", "BackLowerLeg.L"], ["FrontShoulder.L", "FrontUpperLeg.L", "FrontLowerLeg.L"],
+		["BackLeg.R", "BackUpperLeg.R", "BackLowerLeg.R"], ["FrontShoulder.R", "FrontUpperLeg.R", "FrontLowerLeg.R"]],
+	"rumpf": "Body", "hals": ["Neck1", "Neck2", "Neck3", "Head"], "schwanz": ["Tail1", "Tail2", "Tail3", "Tail4"], "kopf": "Head"}
+const SKELETTE := {
+	1: {"beine": [["Cow_l_HindLeg_HipSHJnt", "Cow_l_HindLeg_Knee1SHJnt"], ["Cow_l_FrontLeg_HipSHJnt", "Cow_l_FrontLeg_Knee1SHJnt"],
+			["Cow_r_HindLeg_HipSHJnt", "Cow_r_HindLeg_Knee1SHJnt"], ["Cow_r_FrontLeg_HipSHJnt", "Cow_r_FrontLeg_Knee1SHJnt"]],
+		"rumpf": "Cow_ROOTSHJnt", "hals": ["Cow_Neck_01SHJnt", "Cow_Neck_02SHJnt", "Cow_Neck_TopSHJnt"],
+		"schwanz": ["Cow_Tail_01_01SHJnt", "Cow_Tail_01_02SHJnt", "Cow_Tail_01_04SHJnt"], "kopf": "Cow_Head_TopSHJnt"},
+	2: _KENCHOO,
+	3: {"beine": [["Bone.005", "Bone.006"], ["Bone.011", "Bone.012"], ["Bone.008", "Bone.009"], ["Bone.014", "Bone.015"]],
+		"rumpf": "_rootJoint", "hals": ["Bone.002", "Bone.003"], "schwanz": [], "kopf": "Bone.003"},
+	4: _KENCHOO,
+	5: {"beine": [["Wolf_l_HindLeg_HipSHJnt", "Wolf_l_HindLeg_Knee1SHJnt", "Wolf_l_HindLeg_Knee2SHJnt"],
+			["Wolf_l_FrontLeg_HipSHJnt", "Wolf_l_FrontLeg_KneeSHJnt", "Wolf_l_FrontLeg_AnkleSHJnt"],
+			["Wolf_r_HindLeg_HipSHJnt", "Wolf_r_HindLeg_Knee1SHJnt", "Wolf_r_HindLeg_Knee2SHJnt"],
+			["Wolf_r_FrontLeg_HipSHJnt", "Wolf_r_FrontLeg_KneeSHJnt", "Wolf_r_FrontLeg_AnkleSHJnt"]],
+		"rumpf": "Wolf_ROOTSHJnt", "hals": ["Wolf_Neck_01SHJnt", "Wolf_Neck_02SHJnt", "Wolf_Neck_TopSHJnt"],
+		"schwanz": ["Wolf_Tail_01_02SHJnt", "Wolf_Tail_01_03SHJnt", "Wolf_Tail_01_04SHJnt", "Wolf_Tail_01_05SHJnt"],
+		"kopf": "Wolf_Neck_TopSHJnt"},
+	6: _KENCHOO,
+}
+## Kopf- und Beckenknochen der Modelle mit eigenen Animationen (für die Blickrichtung)
+const KOEPFE := {0: ["BN_Head_00", "BN_Spine_00"], 7: ["Head", "Pelvis"]}
 
 static var _szenen := {}
 static var _mats := {}
-static var _geliehen: AnimationLibrary
+static var _mass := {}          # Art -> {"skala", "drehung", "fuss", "einheit"}: einmal je Art aus der Haut gemessen
+static var _bibliotheken := {}  # Art -> AnimationLibrary aus PULSE
 
 enum Zustand { STEHEN, GEHEN, FLIEHEN, FOLGEN }
 
@@ -91,7 +126,7 @@ func _baue() -> void:
 		if k.has_meta("tier_teil"):
 			k.free()
 	_anim = null
-	var pfad := "res://modelle/tiere/%s.fbx" % DATEIEN[art]
+	var pfad := "res://modelle/tiere/%s.glb" % DATEIEN[art]
 	if not _szenen.has(pfad):
 		_szenen[pfad] = load(pfad) if ResourceLoader.exists(pfad) else null
 	var s: PackedScene = _szenen[pfad]
@@ -99,81 +134,228 @@ func _baue() -> void:
 		return
 	var m: Node3D = s.instantiate()
 	m.set_meta("tier_teil", true)
-	m.rotation.y = PI
 	add_child(m)
-	# auf die echte Höhe bringen
-	var hoehe := 0.0
+	if not _mass.has(art):
+		_mass[art] = _miss(m)
+	var mass: Dictionary = _mass[art]
+	m.scale = Vector3.ONE * float(mass["skala"])
+	m.rotation.y = float(mass["drehung"])
+	m.position = -(Basis(Vector3.UP, m.rotation.y) * (mass["fuss"] as Vector3)) * m.scale.x   # Mitte unter den Füßen auf 0
 	for mi: MeshInstance3D in m.find_children("*", "MeshInstance3D", true, false):
-		var box: AABB = (m.global_transform.affine_inverse() * mi.global_transform) * mi.get_aabb()
-		hoehe = maxf(hoehe, box.end.y)
 		mi.visibility_range_end = 160.0
-	if hoehe > 0.001:
-		m.scale = Vector3.ONE * (HOEHEN[art] / hoehe)
-	# einfärben
-	var farbe: Color = fell if fell.a > 0.0 else FELLE.get(art, Color(0, 0, 0, 0))
+	_toene(m)
+	var aps := m.find_children("*", "AnimationPlayer", true, false)
+	_anim = aps[0] if not aps.is_empty() else null
+	var skelett := m.find_children("*", "Skeleton3D", true, false)
+	if _anim == null and not skelett.is_empty():
+		_anim = AnimationPlayer.new()      # Modell ohne Animationen (Schwein): eigener Spieler
+		m.add_child(_anim)
+	if _anim == null:
+		return
+	if SKELETTE.has(art) and not skelett.is_empty():
+		var bib := _pulse_bibliothek(skelett[0], float(mass["skala"]) * float(mass["einheit"]))
+		if bib != null and not _anim.has_animation_library("pulse"):
+			_anim.add_animation_library("pulse", bib)
+	_ohne_wurzelbewegung(float(mass["skala"]) * float(mass["einheit"]))
+	# eigene Animationen des Modells vor denen aus PULSE
+	_namen.clear()
+	for kurz in ["stehen", "grasen", "gehen", "traben", "laufen"]:
+		for n in [kurz, "pulse/" + kurz]:
+			if _anim.has_animation(n):
+				_anim.get_animation(n).loop_mode = Animation.LOOP_LINEAR
+				_namen[kurz] = n
+				break
+	_anim.playback_default_blend_time = 0.3
+	if _namen.has("stehen"):
+		_anim.play(_namen["stehen"])
+		_anim.seek(fmod(absf(global_position.x * 1.7 + global_position.z), _anim.current_animation_length), true)
+
+
+## Wurzelbewegung aus den eigenen Schleifen ziehen: Ein Gang, der nicht dort endet, wo er anfängt, trägt das Tier
+## vorwärts (der Esel 1,4 m je Schritt), das Spiel bewegt es aber selbst. Der lineare Anteil wird abgezogen (das Wiegen
+## bleibt), seine Geschwindigkeit merkt sich das Tier als Eigentempo der Animation. Einmal je Animation (geteilt).
+static var _eigentempo := {}    # Animation -> m/s im Spiel
+func _ohne_wurzelbewegung(einheit: float) -> void:
+	for n in _anim.get_animation_list():
+		if String(n).begins_with("pulse/"):
+			continue
+		var a := _anim.get_animation(n)
+		if a.has_meta("ohne_wurzel"):
+			continue
+		a.set_meta("ohne_wurzel", true)
+		var weg := 0.0
+		for t in a.get_track_count():
+			var k := a.track_get_key_count(t)
+			if a.track_get_type(t) != Animation.TYPE_POSITION_3D or k < 2 or a.length <= 0.0:
+				continue
+			var anfang: Vector3 = a.track_get_key_value(t, 0)
+			var ende: Vector3 = a.track_get_key_value(t, k - 1)
+			var d := ende - anfang
+			var span := Vector3.ZERO
+			for i in k:
+				span = span.max(((a.track_get_key_value(t, i) as Vector3) - anfang).abs())
+			# nur Spuren, die wirklich wandern (mehr als ein Drittel ihres Ausschlags), nicht ein wenig offene Schleifen
+			if d.length() < 0.34 * span.length() or d.length() < 1e-4:
+				continue
+			for i in k:
+				var z := a.track_get_key_time(t, i) / a.length
+				a.track_set_key_value(t, i, (a.track_get_key_value(t, i) as Vector3) - d * z)
+			weg = maxf(weg, d.length())
+		if weg * einheit / a.length > 0.2:      # darunter: Schleife nur ungenau geschlossen, kein Gang
+			_eigentempo[a] = weg * einheit / a.length
+
+
+## Maße eines Modells: Skala auf die echte Höhe, Drehung so, dass der Kopf nach -z blickt, Mitte unter den Füßen.
+## Gemessen an der Haut im ersten Bild des eigenen Stehens (sonst in Ruhehaltung): Die Hülle der Netze stimmt bei
+## Modellen aus FBX nicht (Zentimeter, Bindematrizen), und manche Ruhehaltung hängt den Schweif unter die Hufe.
+func _miss(m: Node3D) -> Dictionary:
+	var aps := m.find_children("*", "AnimationPlayer", true, false)
+	if not aps.is_empty() and (aps[0] as AnimationPlayer).has_animation("stehen"):
+		var ap: AnimationPlayer = aps[0]
+		ap.play("stehen")
+		ap.seek(0.0, true)
+	var huelle := _huelle(m)
+	var skelette := m.find_children("*", "Skeleton3D", true, false)
+	var drehung := 0.0
+	var einheit := 1.0
+	if not skelette.is_empty():
+		var sk: Skeleton3D = skelette[0]
+		var zu_m := _relativ(sk, m)
+		einheit = zu_m.basis.get_scale().x
+		# Blick: vom Rumpf (Becken) zum Kopf
+		var namen: Array = [SKELETTE[art]["kopf"], SKELETTE[art]["rumpf"]] if SKELETTE.has(art) else KOEPFE.get(art, ["", ""])
+		var kopf := _knochen(sk, namen[0])
+		var hinten := _knochen(sk, namen[1])
+		if kopf >= 0 and hinten >= 0:
+			var d := (zu_m * sk.get_bone_global_pose(kopf)).origin - (zu_m * sk.get_bone_global_pose(hinten)).origin
+			# Drehung um y, die den Blick nach -z bringt (Basis(UP, w) dreht +z um w zu +x hin)
+			drehung = PI - atan2(d.x, d.z)
+	var hoch := maxf(huelle.size.y, 0.001)
+	var mitte := huelle.get_center()
+	return {"skala": HOEHEN[art] / hoch, "drehung": drehung, "fuss": Vector3(mitte.x, huelle.position.y, mitte.z), "einheit": einheit}
+
+
+## Hülle der Haut in der jetzigen Haltung (Raum des Modells), aus einer Auswahl von Punkten je Fläche
+static func _huelle(m: Node3D) -> AABB:
+	var aabb := AABB()
+	var erst := true
+	for mi: MeshInstance3D in m.find_children("*", "MeshInstance3D", true, false):
+		var sk := mi.get_node_or_null(mi.skeleton) as Skeleton3D
+		if mi.mesh == null:
+			continue
+		if mi.skin == null or sk == null:
+			var a: AABB = _relativ(mi, m) * mi.get_aabb()
+			aabb = a if erst else aabb.merge(a)
+			erst = false
+			continue
+		var bindung: Array[Transform3D] = []
+		var zu_m := _relativ(sk, m)
+		for i in mi.skin.get_bind_count():
+			var b := mi.skin.get_bind_bone(i)
+			if b < 0:
+				b = sk.find_bone(mi.skin.get_bind_name(i))
+			bindung.append(zu_m * sk.get_bone_global_pose(maxi(b, 0)) * mi.skin.get_bind_pose(i))
+		for f in mi.mesh.get_surface_count():
+			var arr := mi.mesh.surface_get_arrays(f)
+			var punkte: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			var knochen = arr[Mesh.ARRAY_BONES]
+			var gewichte = arr[Mesh.ARRAY_WEIGHTS]
+			if knochen == null or punkte.is_empty():
+				continue
+			var je: int = knochen.size() / punkte.size()
+			for j in range(0, punkte.size(), maxi(1, punkte.size() / 600)):
+				var p := Vector3.ZERO
+				for k in je:
+					var w: float = gewichte[j * je + k]
+					if w > 0.0:
+						p += w * (bindung[knochen[j * je + k]] * punkte[j])
+				if erst:
+					aabb = AABB(p, Vector3.ZERO)
+					erst = false
+				else:
+					aabb = aabb.expand(p)
+	return aabb
+
+
+## Lage eines Knotens im Raum eines Vorfahren (ohne Szenenbaum: der Bau läuft auch vor dem Einhängen)
+static func _relativ(n: Node, vorfahr: Node) -> Transform3D:
+	var t := Transform3D()
+	while n != null and n != vorfahr:
+		if n is Node3D:
+			t = (n as Node3D).transform * t
+		n = n.get_parent()
+	return t
+
+
+## Knochen nach Namen ohne die Nummer, die der glTF-Import anhängt
+static func _knochen(sk: Skeleton3D, name: String) -> int:
+	if name == "":
+		return -1
+	var b := sk.find_bone(name)
+	if b >= 0:
+		return b
+	for i in sk.get_bone_count():
+		var n := sk.get_bone_name(i)
+		if n.begins_with(name + "_") and n.substr(name.length() + 1).replace("_", "").is_valid_int():
+			return i
+	return -1
+
+
+## Gehen, Traben und (ohne eigenes) Stehen aus PULSE, einmal je Art. einheit: Meter je Skeletteinheit im Spiel.
+func _pulse_bibliothek(sk: Skeleton3D, einheit: float) -> AnimationLibrary:
+	if _bibliotheken.has(art):
+		return _bibliotheken[art]
+	var bau_art: Dictionary = SKELETTE[art]
+	var echt := func(namen: Array) -> PackedStringArray:
+		var r := PackedStringArray()
+		for n in namen:
+			var b := _knochen(sk, n)
+			if b >= 0:
+				r.append(sk.get_bone_name(b))
+		return r
+	var beine := []
+	for kette in bau_art["beine"]:
+		var k: PackedStringArray = echt.call(kette)
+		if k.size() != kette.size():
+			push_error("Tier %s: Beinkette unvollständig: %s" % [DATEIEN[art], kette])
+			_bibliotheken[art] = null
+			return null
+		beine.append(k)
+	var rumpf: PackedStringArray = echt.call([bau_art["rumpf"]])
+	var wurzel := _anim.get_node_or_null(_anim.root_node)
+	var bau := {"beine": beine, "rumpf": rumpf[0] if not rumpf.is_empty() else "",
+		"hals": echt.call(bau_art["hals"]), "schwanz": echt.call(bau_art["schwanz"]),
+		"pfad": String(wurzel.get_path_to(sk)) if wurzel != null else ".", "einheit": einheit}
+	var bib := AnimationLibrary.new()
+	bib.add_animation("gehen", PulseGang.erzeuge(sk, bau, 0, GEHEN[art]))
+	bib.add_animation("traben", PulseGang.erzeuge(sk, bau, 1, LAUFEN[art] * 0.6))
+	bib.add_animation("stehen", PulseGang.erzeuge_ruhe(sk, bau, 3.6))
+	_bibliotheken[art] = bib
+	return bib
+
+
+## Fell tönen: Vervielfachung der Grundfarbe aller Flächen (Augen und Hufe werden mitgetönt, fällt bei der Größe nicht auf)
+func _toene(m: Node3D) -> void:
+	var farbe: Color = fell if fell.a > 0.0 else TOENUNG.get(art, Color(0, 0, 0, 0))
 	if fell.a <= 0.0 and art == 0:
 		var platz := Vector2i(roundi(global_position.x * 2.0), roundi(global_position.z * 2.0)) if is_inside_tree() else Vector2i.ZERO
 		farbe = PFERDEFELLE[absi(hash(platz)) % PFERDEFELLE.size()]
-	if farbe.a > 0.0:
-		for mi: MeshInstance3D in m.find_children("*", "MeshInstance3D", true, false):
-			var basis := mi.mesh.surface_get_material(0) as StandardMaterial3D
+	if farbe.a <= 0.0 or farbe == Color(1, 1, 1):
+		return
+	for mi: MeshInstance3D in m.find_children("*", "MeshInstance3D", true, false):
+		for f in mi.mesh.get_surface_count():
+			var basis := mi.mesh.surface_get_material(f) as BaseMaterial3D
 			if basis == null:
 				continue
 			var schluessel := "%d|%s" % [basis.get_instance_id(), farbe.to_html()]
 			if not _mats.has(schluessel):
-				var neu: StandardMaterial3D = basis.duplicate()
-				neu.albedo_color = Color(basis.albedo_color.r * farbe.r * 1.6, basis.albedo_color.g * farbe.g * 1.6,
-					basis.albedo_color.b * farbe.b * 1.6) if art == 1 else farbe   # Pferde: das Fell selbst (ein Schimmel ist weiß)
+				var neu: BaseMaterial3D = basis.duplicate()
+				# Pferde: helle Flecken des Schecken werden zur Fellfarbe (×1,4), dunkle dunkler
+				var k := 1.4 if art == 0 else 1.0
+				neu.albedo_color = Color(basis.albedo_color.r * minf(farbe.r * k, 1.0), basis.albedo_color.g * minf(farbe.g * k, 1.0),
+					basis.albedo_color.b * minf(farbe.b * k, 1.0), basis.albedo_color.a)
 				_mats[schluessel] = neu
-			mi.set_surface_override_material(0, _mats[schluessel])
-	# Animationen: Stehen, Gehen, Laufen (Namen wie "Armature|Idle")
-	var aps := m.find_children("*", "AnimationPlayer", true, false)
-	if aps.is_empty():
-		return
-	_anim = aps[0]
-	if art in OHNE_GEHEN and _leihe_gehen() != null:
-		_anim.add_animation_library("geliehen", _geliehen)
-	_namen.clear()
-	for n in _anim.get_animation_list():
-		var kurz := String(n).get_slice("|", 1) if "|" in n else String(n).get_slice("/", 1) if "/" in n else String(n)
-		var a := _anim.get_animation(n)
-		if kurz in ["Idle", "Walk", "Walking", "WalkSlow", "Run"]:
-			a.loop_mode = Animation.LOOP_LINEAR
-		if kurz == "Idle" and not _namen.has("stehen"):
-			_namen["stehen"] = n
-		elif kurz in ["Walk", "Walking"]:
-			_namen["gehen"] = n
-		elif kurz == "WalkSlow":
-			_namen["langsam"] = n
-		elif kurz == "Run":
-			_namen["laufen"] = n
-	_anim.playback_default_blend_time = 0.3
-	if _namen.has("stehen"):
-		_anim.play(_namen["stehen"])
-		_anim.seek(fmod(absf(global_position.x * 1.7 + global_position.z), 2.0), true)
-
-
-## Gehen und Laufen der Kuh, nur mit Drehungen (die Proportionen der anderen Tiere sind anders)
-static func _leihe_gehen() -> AnimationLibrary:
-	if _geliehen != null:
-		return _geliehen
-	var pfad := "res://modelle/tiere/Cow.fbx"
-	if not ResourceLoader.exists(pfad):
-		return null
-	var kuh: Node = load(pfad).instantiate()
-	var ap: AnimationPlayer = kuh.find_children("*", "AnimationPlayer", true, false)[0]
-	_geliehen = AnimationLibrary.new()
-	for n in ["Armature|Walk", "Armature|Run"]:
-		if not ap.has_animation(n):
-			continue
-		var a: Animation = ap.get_animation(n).duplicate(true)
-		for t in range(a.get_track_count() - 1, -1, -1):
-			if a.track_get_type(t) != Animation.TYPE_ROTATION_3D:
-				a.remove_track(t)
-		a.loop_mode = Animation.LOOP_LINEAR
-		_geliehen.add_animation(n.get_slice("|", 1), a)
-	kuh.free()
-	return _geliehen
+			mi.set_surface_override_material(f, _mats[schluessel])
 
 
 func _process(delta: float) -> void:
@@ -190,18 +372,33 @@ func _process(delta: float) -> void:
 	_gang = lerpf(_gang, tempo, clampf(delta * 6.0, 0.0, 1.0))
 	var ziel: String = _namen.get("stehen", "")
 	var s := 1.0
-	if _gang > GEHEN[art] * 1.8 and _namen.has("laufen"):
-		ziel = _namen["laufen"]
-		s = _gang / LAUFEN[art]
+	if _gang > GEHEN[art] * 1.6 and (_namen.has("laufen") or _namen.has("traben")):
+		# Galopp (eigene Animation, für LAUFEN gemacht) oder Trab (PULSE: schlupffrei bei 0,6 · LAUFEN)
+		if _namen.has("laufen"):
+			ziel = _namen["laufen"]
+			s = _gang / _tempo_von(ziel, LAUFEN[art])
+		else:
+			ziel = _namen["traben"]
+			s = _gang / _tempo_von(ziel, LAUFEN[art] * 0.6)
+		s = clampf(s, 0.5, 1.8)
 	elif _gang > 0.15:
-		ziel = _namen.get("gehen", _namen.get("langsam", ziel))
-		s = clampf(_gang / maxf(GEHEN[art], 0.3), 0.5, 1.8)
-	if _gang <= 0.15 and _ruhe and _namen.has("stehen"):
-		s = 0.6                     # grasend: ruhiger Atem
+		ziel = _namen.get("gehen", ziel)
+		s = clampf(_gang / _tempo_von(ziel, GEHEN[art]), 0.5, 1.8)
+	elif _ruhe and _namen.has("grasen"):
+		ziel = _namen["grasen"]     # Vieh grast im Stehen
+	elif _ruhe:
+		s = 0.6                     # ruhiger Atem
 	if ziel != "" and _anim.current_animation != ziel:
 		_anim.play(ziel)
 	_anim.speed_scale = s
 	_laute(delta)
+
+
+## Geschwindigkeit, für die eine Animation gemacht ist: PULSE nach Vorgabe, eigene nach ihrer Wurzelbewegung, sonst
+## die Vorgabe der Art
+func _tempo_von(name: String, vorgabe: float) -> float:
+	var a := _anim.get_animation(name)
+	return maxf(float(_eigentempo.get(a, vorgabe)), 0.3)
 
 
 ## Geräusche (autoload/klang.gd), nur bis 40 m um die Kamera: ab und zu ein Ruf der Art (Pferde wiehern oder schnauben,

@@ -1,15 +1,17 @@
-"""Übernimmt freie Modelle (CC0) von Quaternius ins Projekt: Menschen, Kleidung, Haare, Animationen und Tiere.
+"""Übernimmt freie Modelle (CC0) von Quaternius ins Projekt: Menschen, Kleidung, Haare und Animationen.
 
 Quellen (alle CC0 1.0, https://quaternius.com):
   - Universal Base Characters [Standard]     https://quaternius.itch.io/universal-base-characters
   - Modular Character Outfits - Fantasy      https://quaternius.itch.io/modular-character-outfits-fantasy
   - Universal Animation Library [Standard]   https://quaternius.itch.io/universal-animation-library
-  - Farm Animals, Animal Pack Vol.2          https://opengameart.org (Nutzer Quaternius)
 
 Die Pakete werden von Hand (oder per Skript) heruntergeladen und entpackt; dieses Skript bekommt die Ordner:
-    python3 werkzeuge/modelle_uebernehmen.py <entpackte Figurenpakete> <entpackte Tierpakete>
-Es kopiert nur, was das Spiel braucht, nach modelle/figuren und modelle/tiere, verkleinert die 4K-Texturen auf
-1024 Pixel (Farbe und ORM als JPEG, Normalen als PNG) und schreibt die Verweise in den glTF-Dateien um.
+    python3 werkzeuge/modelle_uebernehmen.py <entpackte Figurenpakete>
+Es kopiert nur, was das Spiel braucht, nach modelle/figuren, verkleinert die 4K-Texturen auf 1024 Pixel (Farbe und
+ORM als JPEG, Normalen als PNG) und schreibt die Verweise in den glTF-Dateien um.
+
+Die Tiere (früher ebenfalls von Quaternius) sind seit T1 realistische Modelle unter CC BY 4.0: Herkunft und
+Übernahme in modelle/tiere/QUELLEN.md (werkzeuge/tiere_uebernehmen.py).
 """
 import json, shutil, sys
 from pathlib import Path
@@ -60,7 +62,7 @@ def gltf(quelle: Path, ziel_ordner: Path, neuer_name: str | None = None) -> None
     print("  ", (neuer_name or quelle.name))
 
 
-def main(figuren: Path, tiere: Path) -> None:
+def main(figuren: Path) -> None:
     fig = ZIEL / "figuren"
     outfits = next(figuren.rglob("Outfits"))
     for name in ["Male_Peasant", "Female_Peasant", "Male_Ranger", "Female_Ranger"]:
@@ -76,16 +78,8 @@ def main(figuren: Path, tiere: Path) -> None:
     print("   animationen.glb")
     for lizenz in figuren.rglob("License*.txt"):
         shutil.copy(lizenz, fig / ("LIZENZ_" + lizenz.parent.name.split("[")[0].strip().replace(" ", "_") + ".txt"))
-    t = ZIEL / "tiere"
-    t.mkdir(parents=True, exist_ok=True)
-    for name in ["Horse", "Cow", "Sheep", "Pig", "Dog", "Cat", "Wolf", "Llama"]:
-        quelle = next(tiere.rglob(f"{name}.fbx"))
-        shutil.copy(quelle, t / f"{name}.fbx")
-        print("  ", name)
-    for lizenz in tiere.rglob("License*.txt"):
-        shutil.copy(lizenz, t / "LIZENZ.txt")
     (ZIEL / "QUELLEN.md").write_text(__doc__, encoding="utf-8")
 
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1]), Path(sys.argv[2]))
+    main(Path(sys.argv[1]))

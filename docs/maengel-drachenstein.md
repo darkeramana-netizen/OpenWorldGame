@@ -88,7 +88,7 @@ erst Fehler, dann Welt und Fernsicht, dann Modelle und Materialien.
 
 | Nr. | Foto | Befund | Ursache | Stand |
 |---|---|---|---|---|
-| M30 | 15, 16, 18 | Pferde einfarbig braun, Figuren aus der Nähe einfach | Modelle aus Detailstufe 3 | teilweise: Pferde mit sechs Fellfarben je nach Platz (Brauner, Fuchs, Rappe, Schimmel, Falbe, Dunkelbrauner; `tier.gd`); bessere Modelle für Figuren offen. Ausstattung: erste Stücke aus Fotoscans (Fass, Kisten, Korb, Werkzeug, Schild, Laterne, neu Eimer, Waschzuber und Hocker; `werkzeuge/modell_laden.py`, `docs/grafik-richtung.md`) |
+| M30 | 15, 16, 18 | Pferde einfarbig braun, Figuren aus der Nähe einfach | Modelle aus Detailstufe 3 | teilweise: Pferde realistisch (T1, CC BY), sechs Fellfarben je nach Platz (Brauner, Fuchs, Rappe, Falbe, Dunkelbrauner, Schecke; `tier.gd`); Figuren aus Persona. Ausstattung: erste Stücke aus Fotoscans (Fass, Kisten, Korb, Werkzeug, Schild, Laterne, neu Eimer, Waschzuber und Hocker; `werkzeuge/modell_laden.py`, `docs/grafik-richtung.md`) |
 
 ## G. Echtheit (Runde vom 26.11.2026: „wie eine echte Burg“, Maßstab Kingdom Come 2)
 
@@ -99,7 +99,7 @@ erst Fehler, dann Welt und Fernsicht, dann Modelle und Materialien.
 | M44 | 16, 17, 18 | an den Hofmauern nur Häuser, keine einfachen Holzbauten | – | behoben (`ausstattung.gd`, Art 53/54): Mauerschuppen mit Schindeldach auf Mauerlatte und Kragsteinen, Pfosten auf Steinsockeln mit Kopfbändern, Bretterwände; darin Brennholz, Fässer, Wagenrad, Werkzeug. Fünf Stück in Oberburg und Palashof (an den übrigen Mauern stehen schon Häuser) |
 | M45 | 16 | nichts zeigt, dass an der Burg gebaut wird | – | behoben (Art 55): Baugerüst vor der Hofmauer der Mittelburg (Standbäume, Streichstangen, Netzriegel in den Rüstlöchern, Flechtwerk, Streben, Leiter, oben frische Quader, am Fuß Quader, Mörteltrog, Eimer) |
 | M46 | 12, 15–19 | Wachen barfuß, Kettenhemd endet mitten am Oberschenkel, Eisenhut wie Chrom-Plastik | Füße des Grundkörpers mit Zehen; Kettenhemd-Schoß kurz; Hut aus Kugel und Zylinder | behoben (`docs/grafik-richtung.md`, fünfte Runde): Wendeschuhe, Haubert bis zum Knie, Kesselhut mit Nieten und Polsterhaube |
-| M47 | alle | kein Ton: kein Wind, keine Schritte, kein Hämmern, keine Glocken | Das Spiel hatte bisher keine Geräusche | behoben (erste Runde, `docs/technik-weg.md` „Geräusche“): Wind, Vögel, Brandung, Feuer, Amboss, Glocken, Schritte, Tore, Türen, Kampf. Ton-Regler im Menü. Offen: Tiere, Markt, Hall |
+| M47 | alle | kein Ton: kein Wind, keine Schritte, kein Hämmern, keine Glocken | Das Spiel hatte bisher keine Geräusche | behoben (erste Runde, `docs/technik-weg.md` „Geräusche“): Wind, Vögel, Brandung, Feuer, Amboss, Glocken, Schritte, Tore, Türen, Kampf. Ton-Regler im Menü. Offen: Tiere, Markt, Hall (der Esel hat noch keinen Ruf) |
 | M48 | 18, 19 | Palashof und Übungsplatz: riesige leere Pflasterflächen | Werkplätze stehen am Rand, die Mitte bleibt frei | behoben (erste Runde): Misthaufen mit Forke und Jauchepfütze (Art 56) und Karren in Vorburg und Mittelburg, Kräutergärten im Flechtzaun aus Weidenruten (Art 57) mit zwei Beeten in Oberburg und Palashof (dort zwei), Fässerlager in Mittelburg, Oberburg und Palashof |
 | M49 | – | Rundgang-Fotos im Container: Stücke und Leute fehlten auf den ersten Bildern | Die Ausstattung meldet ihre Zellen erst an, wenn alles auf dem Boden steht; die Körper der realistischen Menschen laden im Hintergrund | behoben (`rundgang.gd`): wartet auf die Ausstattung und auf die Körper der Figuren nahe der Kamera (bis 40 s je Blickpunkt) |
 
@@ -649,6 +649,18 @@ Referenzrechner:
 - Brunnen, Tränke und Esse im Bruchstein der Häuser; Dächer von Brunnen und Unterstand.
 - Marktstände: Körbe, Äpfel und Zwiebeln; Übergang bei 30 m zur vereinfachten Fassung.
 - Bildzeit auf dem Markt (je Stand rund 12 000 Dreiecke in der Nähe).
+
+**T1 Kinder und Tiere (9.12.2026)**: Kinder (9 bis 13 Jahre) entstehen aus Persona mit Kinderkörper in natürlicher
+Größe (um 1,3 m) statt als verkleinerte Erwachsene. Die stilisierten Tiere von Quaternius sind durch realistische,
+frei lizenzierte Modelle ersetzt (CC BY 4.0, `modelle/tiere/QUELLEN.md`): Pferd, Esel (statt Lama), Kuh, Schaf,
+Schwein, Hund, Katze, Wolf. Pferd und Esel gehen, traben oder galoppieren und grasen mit eigenen Animationen; die
+übrigen gehen und traben mit Gangarten aus PULSE (Engine, `PulseGang`: Schrittfolge, schlupffreier Fußweg,
+Gelenkbeugung, Rumpf, Hals, Schwanz), das Schwein atmet im Stehen. Pferde je nach Platz in sechs Fellfarben getönt,
+die Kuh rotbraun-bunt statt schwarzbunt, das Schwein rotbraun. Westernsättel entfernt. `tests/test_tiere.gd`.
+Prüfen auf dem Referenzrechner:
+- Tiere in Burghof, Pferch und Stall: Größe, Farbe, Füße auf dem Boden, Pferde im Stall mit dem Kopf zur Krippe.
+- Gehen der Kühe, Schafe, Schweine, Hunde, Katzen: Beine schwingen, Füße rutschen nicht; Trab beim Weglaufen.
+- Bildzeit mit vielen Tieren (Pferd rund 30 000 Dreiecke, je Art eine Animation geteilt).
 
 ## Nächste Schritte
 

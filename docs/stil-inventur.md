@@ -119,7 +119,7 @@ Nach Wirkung auf das Gesamtbild, jede Stufe vorher und nachher an denselben Blic
 | M1 | Materialien angleichen: Sättigung, Rauheit, Helligkeit der Texturen in die Bereiche der Vorgabe; Materialtest gegen Rückfälle | Zusammenhalt Bauten–Natur |
 | F1 | Bauten handgemacht: Durchbiegung, Versatz, Verwitterung nach Ursache, Übergänge Mauer–Boden | Städte und Burg |
 | A1 | Ausstattung: die Klotz-Arten durch Scans oder eigene Modelle mit Fotoscan-Materialien ersetzen | Höfe, Markt, Hafen |
-| T1 | Tiere und Kinder realistisch (Kinder aus Persona; Tiere: CC0-Quellen suchen, sonst eigener Bau) | stilisierte Fremdkörper |
+| T1 | Tiere und Kinder realistisch (Kinder aus Persona; Tiere: freie Scans/Modelle CC BY, Gang aus PULSE) – erledigt 9.12. | stilisierte Fremdkörper |
 | N1 | Animationen: Ersatz der Quaternius-Bewegungen (CC0-Motion-Capture, z. B. CMU-Daten mit freier Nutzung, prüfen) | Gefühl beim Spielen |
 
 ## 5. Stand der Stufen
@@ -212,4 +212,24 @@ Nach Wirkung auf das Gesamtbild, jede Stufe vorher und nachher an denselben Blic
   Wurzeln und Erdhügel), Schatztruhe (verziert, 100 000 Dreiecke). Der Hackklotz bleibt gebaut, jetzt mit Holzscan.
 - **Offen**: Formen der gebauten Arten (Heuhaufen aus gestapelten Zylindern, kantige Säcke und Karren) brauchen
   eigene Modelle; eine Truhe und ein Tonkrug gibt es unter CC0 noch nicht passend.
+
+### T1 Kinder und Tiere (9.12.2026)
+
+- **Kinder** aus Persona (`figur.gd`): Alter 9 bis 13, Kinderkörper in natürlicher Größe (Meta `natur_hoehe`), immer
+  mit Haar, ohne Bart; die Bauskripte setzen keine Verkleinerung mehr. Ohne Persona bleibt der verkleinerte
+  Erwachsenenkörper als Rückfall.
+- **Tiere** (`szenen/figuren/tier.gd`, `modelle/tiere/`): acht realistische Modelle unter CC BY 4.0 (Herkunft und
+  Übernahmeaufrufe in `modelle/tiere/QUELLEN.md`, Werkzeug `werkzeuge/tiere_uebernehmen.py`: Texturen 1024 bzw.
+  2048 als JPEG neben der .glb, nur gebrauchte Netze und Animationen; zusammen rund 39 MB statt 290 MB). Größe,
+  Drehung und Fußhöhe misst das Tier einmal je Art an der Haut in Stehhaltung (die Hülle der Netze stimmt bei
+  FBX-Abkömmlingen nicht). Eigene Gänge mit Wurzelbewegung (Esel) werden davon befreit, ihr Tempo bestimmt die
+  Abspielgeschwindigkeit.
+- **Gangarten aus PULSE** (Engine, `PulseGang`, PULSE Stufe 2) für Kuh, Schaf, Schwein, Hund, Katze, Wolf: Schritt in
+  lateraler Folge, Trab in diagonalen Paaren, Dauer nach Beinlänge, schlupffreie Schwungweite, Gelenke nach dem Bau
+  der Säugetierbeine (Vorderknie nach hinten, Sprunggelenk nach vorn).
+- **Historisch**: mittelalterliche Rassen kleiner (Pferd 1,95 m bis zum Kopf, Kuh 1,45 m), keine schwarzbunte Kuh
+  (getönt rotbraun-bunt), kein rosiges Schwein, keine Westernsättel.
+- **Geprüft und verworfen**: Modelle unter NC/ND, aus Spielen gezogene Wildschweine (70 bis 80 Animationen ohne
+  Herkunft), Wolf ohne Skelett, Lama (passt nicht nach Mitteleuropa).
+- **Offen**: Schwein und Kuh als Texturen eigener Rassen statt getönt; Ruf des Esels; Liegen und Schlafen.
 
