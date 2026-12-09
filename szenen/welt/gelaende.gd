@@ -34,6 +34,8 @@ const Terrain3DBau := preload("res://szenen/welt/gelaende_terrain3d.gd")
 var breite: int = 0
 var tiefe: int = 0
 var abstand: float = 1.0
+## Rasterabstand der Daten (hoehen.json) vor der Verfeinerung
+var daten_abstand: float = 1.0
 var ursprung := Vector2.ZERO
 var meeresspiegel: float = -20.0
 var _hoehen := PackedFloat32Array()
@@ -198,6 +200,7 @@ func _lade() -> bool:
 	breite = int(info["breite"])
 	tiefe = int(info["tiefe"])
 	abstand = float(info["abstand"])
+	daten_abstand = abstand
 	ursprung = Vector2(info["ursprung_x"], info["ursprung_z"])
 	meeresspiegel = float(info["meeresspiegel"])
 	_hoehen = FileAccess.get_file_as_bytes(daten.path_join("hoehen.r32")).to_float32_array()
@@ -247,9 +250,18 @@ func _setze_hoehen_global() -> void:
 func _markiere_loecher() -> void:
 	_loch = PackedByteArray()
 	_loch.resize(breite * tiefe)
+	# Die Rechtecke sind für das Datenraster (daten_abstand) gesetzt: Dort fielen alle Dreiecke an den Rasterpunkten im
+	# Rechteck weg, also die Zellen rings um sie. Auf dem feinen Raster wird dieselbe Fläche frei: die Punkte bis
+	# daten_abstand − abstand um jeden groben Lochpunkt (die Dreiecke daran reichen dann genau bis zur alten Grenze).
+	var d := daten_abstand
+	var reichweite := maxf(d - abstand, 0.0) + 0.001
 	for r: Vector4 in loecher:
-		for iz in range(maxi(ceili((r.y - ursprung.y) / abstand), 0), mini(floori((r.w - ursprung.y) / abstand), tiefe - 1) + 1):
-			for ix in range(maxi(ceili((r.x - ursprung.x) / abstand), 0), mini(floori((r.z - ursprung.x) / abstand), breite - 1) + 1):
+		var x0 := ceilf((r.x - ursprung.x) / d) * d - reichweite
+		var x1 := floorf((r.z - ursprung.x) / d) * d + reichweite
+		var z0 := ceilf((r.y - ursprung.y) / d) * d - reichweite
+		var z1 := floorf((r.w - ursprung.y) / d) * d + reichweite
+		for iz in range(maxi(ceili(z0 / abstand), 0), mini(floori(z1 / abstand), tiefe - 1) + 1):
+			for ix in range(maxi(ceili(x0 / abstand), 0), mini(floori(x1 / abstand), breite - 1) + 1):
 				_loch[iz * breite + ix] = 1
 	# Genaue Schnitte: Terrain3D zeichnet Löcher nur je Rasterpunkt; die Kollision bleibt genau beschnitten
 	_loch_bild = _loch.duplicate()
