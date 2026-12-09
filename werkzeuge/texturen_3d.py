@@ -20,7 +20,7 @@ import re
 import sys
 
 ORDNER = ["texturen", "modelle"]
-AUSGENOMMEN = {"texturen/wolken.png"}
+AUSGENOMMEN: set[str] = set()   # Pfade, die das Werkzeug nicht anfasst
 HOHE_QUALITAET = re.compile(r"(normal|nor_gl|hoehe|disp)", re.IGNORECASE)
 
 

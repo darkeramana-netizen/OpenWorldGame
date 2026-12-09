@@ -11,7 +11,12 @@ extends DirectionalLight3D
 const KURVEN_SCHWELLE := 0.002
 
 var stimmung: Stimmung
-var _himmel: ProceduralSkyMaterial
+## Himmelsshader (szenen/welt/himmel.gdshader, Stufe L2)
+var _himmel: ShaderMaterial
+## Wolken, vom Wind verschoben (Zellen der Wolkenschicht)
+var _wolken_versatz := Vector2(0.0, 0.0)
+## Höhenwind gegenüber dem Bodenwind
+const WIND_OBEN := 2.5
 ## Farbe unter dem Horizont aus der Szene (Drachenstein: fernes Meer), nachts dunkler
 var _boden := Color(0.1, 0.1, 0.1)
 var _kurven: ImageTexture
@@ -27,9 +32,9 @@ func _ready() -> void:
 	var id: Variant = p.get("region_id") if p != null else null
 	stimmung = Stimmung.new(String(id) if id != null else "")
 	if umgebung and umgebung.environment.sky:
-		_himmel = umgebung.environment.sky.sky_material as ProceduralSkyMaterial
-		if _himmel:
-			_boden = _himmel.ground_bottom_color
+		_himmel = umgebung.environment.sky.sky_material as ShaderMaterial
+		if _himmel and _himmel.get_shader_parameter("boden") != null:
+			_boden = _himmel.get_shader_parameter("boden")
 
 
 ## Bedeckung aus dem Wetter (EDEN): dichte Wolken und Niederschlag nehmen die Sonne
@@ -42,7 +47,7 @@ static func bedeckung(z: Dictionary) -> float:
 	return clampf(maxf(maxf(smoothstep(0.35, 1.0, wolken), nieder), nebel * 0.8), 0.0, 1.0)
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	var anteil := Spielzeit.minuten / 1440.0
 	var hoehe := sin((anteil - 0.25) * TAU)  # -1 nachts, 1 mittags
 	# Die Sonne geht im Osten auf, steht mittags im Süden höchstens 58° hoch und geht im Westen unter.
@@ -81,18 +86,41 @@ func _process(_delta: float) -> void:
 		env.adjustment_contrast = w["kontrast"]
 		_farbabstimmung(env, w["schatten_ton"], w["licht_ton"])
 	if _himmel:
-		_himmel.sky_top_color = w["himmel_oben"]
-		_himmel.sky_horizon_color = w["himmel_horizont"]
-		_himmel.ground_horizon_color = w["himmel_horizont"]
-		# Wolken nehmen das Licht der Tageszeit an (nachts dunkel, abends angestrahlt)
-		var wf: Color = w["wolken_farbe"]
-		_himmel.sky_cover_modulate = Color(wf.r, wf.g, wf.b, w["wolken_deckung"])
-		_himmel.ground_bottom_color = _boden.lerp(Color(0.02, 0.03, 0.05), clampf(-hoehe * 4.0, 0.0, 1.0))
-		# für die Spiegelung des Himmels im Wasser (wasser.gdshader)
-		RenderingServer.global_shader_parameter_set("himmel_oben", w["himmel_oben"])
-		RenderingServer.global_shader_parameter_set("himmel_horizont", w["himmel_horizont"])
+		_stelle_himmel(w, hoehe, eden, delta)
 	# Bedeckung für Shader, die selbst auf die Sonne reagieren (wasser.gdshader: kein Glitzern unter Regenwolken)
 	RenderingServer.global_shader_parameter_set("himmel_bedeckt", bedeckt)
+
+
+## Himmelsshader: Verlauf und Wolkenlicht aus der Stimmung, Sonne und Mond aus den Lichtern, Wolkenmenge und Zug
+## aus EDEN (Bewölkung, Wind)
+func _stelle_himmel(w: Dictionary, hoehe: float, eden: Node, delta: float) -> void:
+	var h := _himmel
+	h.set_shader_parameter("himmel_oben", w["himmel_oben"])
+	h.set_shader_parameter("himmel_horizont", w["himmel_horizont"])
+	h.set_shader_parameter("boden", _boden.lerp(Color(0.02, 0.03, 0.05), clampf(-hoehe * 4.0, 0.0, 1.0)))
+	h.set_shader_parameter("sonne_richtung", global_transform.basis.z)
+	var sf: Color = w["sonne_farbe"]
+	var sichtbar := clampf((hoehe + 0.06) / 0.1, 0.0, 1.0)     # die Scheibe sinkt unter den Horizont
+	h.set_shader_parameter("sonne_farbe", Vector3(sf.r, sf.g, sf.b) * sichtbar)
+	h.set_shader_parameter("daemmerung", clampf(1.0 - absf(hoehe - 0.02) / 0.28, 0.0, 1.0))
+	h.set_shader_parameter("nacht", clampf((-hoehe - 0.05) / 0.2, 0.0, 1.0))
+	if mond:
+		h.set_shader_parameter("mond_richtung", mond.global_transform.basis.z)
+	var wf: Color = w["wolken_farbe"]
+	h.set_shader_parameter("wolken_licht", wf)
+	h.set_shader_parameter("wolken_decke", wf * 0.85)
+	var menge := 0.4
+	if eden != null and not (eden.hier as Dictionary).is_empty():
+		menge = clampf(float(eden.hier.get("bewoelkung", 0.4)), 0.0, 1.0)
+		var wind: Vector3 = eden.hier.get("wind", Vector3.ZERO)
+		var massstab := float(h.get_shader_parameter("wolken_massstab")) if h.get_shader_parameter("wolken_massstab") != null else 0.00045
+		_wolken_versatz += Vector2(wind.x, wind.z) * WIND_OBEN * massstab * delta
+	h.set_shader_parameter("wolken_menge", menge)
+	h.set_shader_parameter("wolken_versatz", _wolken_versatz)
+	h.set_shader_parameter("bedeckt", bedeckt)
+	# für die Spiegelung des Himmels im Wasser (wasser.gdshader)
+	RenderingServer.global_shader_parameter_set("himmel_oben", w["himmel_oben"])
+	RenderingServer.global_shader_parameter_set("himmel_horizont", w["himmel_horizont"])
 
 
 func _farbabstimmung(env: Environment, schatten: Color, licht: Color) -> void:

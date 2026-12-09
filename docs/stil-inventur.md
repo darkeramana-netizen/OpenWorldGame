@@ -143,3 +143,14 @@ Nach Wirkung auf das Gesamtbild, jede Stufe vorher und nachher an denselben Blic
   altem Licht zum Vergleich (`ALT=1`, `tests/_tageslicht_alt.gd`).
 - **Offen**: Rundgang mit `--wetter klar` und `--wetter regen` auf dem Referenzrechner (bestätigen, dass die harten
   Schatten bei Regen weg sind); greller Lichtball im Palas-Vorhof; Abstimmung je Region im Spiel.
+
+### L2 Himmel (9.12.2026)
+
+- **Eigener Himmelsshader** `szenen/welt/himmel.gdshader` (ersetzt ProceduralSkyMaterial und `texturen/wolken.png`),
+  in allen Regionen über `werkzeuge/bau/grundlage.py`, Werte jedes Bild aus `tageslicht.gd` (Stimmung und EDEN).
+- **Dämmerung mit Richtung**: zur Sonne warm (Gold bis Rot), gegenüber Erdschatten und violetter Gürtel; Sonnenhof mit
+  Vorwärtsstreuung (Henyey-Greenstein).
+- **Wolken beleuchtet**: Schicht in 1800 m aus Rauschen, drei Schritte Eigenschatten zur Sonne, Silberrand im
+  Gegenlicht, dunkle Unterseiten; Menge aus der EDEN-Bewölkung, Zug mit dem Wind; bei Bedeckung geschlossene Decke.
+- **Nacht**: Sterne (verdeckt von Wolken), Mondscheibe.
+- **Prüfung**: `tests/test_stimmung.gd` (Mittag, Wind, Abend, Nacht, Regen); Abnahme der Optik auf dem Referenzrechner.

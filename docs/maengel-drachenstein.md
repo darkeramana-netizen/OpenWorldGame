@@ -593,6 +593,18 @@ gibt es also nur dort):
 - Regen: Pfützen in Hof, Wegen und Senken; Schnee.
 - Bildzeit gegen die Messung vor G1 (Ladezeit der Region im Test etwa 9 s im Container).
 
+**L2 Himmel (9.12.2026)**: Eigener Himmelsshader `szenen/welt/himmel.gdshader` statt des prozeduralen Himmels und der
+Wolkentextur (`texturen/wolken.png` entfernt). Verlauf mit gerichteter Dämmerung (warm zur Sonne, Erdschatten und
+violetter Gürtel gegenüber), Sonnenhof nach Henyey-Greenstein, Wolkenschicht in 1800 m aus Rauschen mit Eigenschatten
+zur Sonne (Silberrand, dunkle Unterseiten), Menge aus der EDEN-Bewölkung, Zug mit dem Höhenwind, geschlossene Decke bei
+Bedeckung, Sterne und Mond nachts. Gesteuert von `tageslicht.gd`; der Himmel rechnet schrittweise (`process_mode`
+inkrementell), damit die Umgebungsspiegelung nicht jedes Bild neu entsteht. Test in `tests/test_stimmung.gd`.
+Probebilder im Container (ohne Gelände) sehen plausibel aus. Prüfen auf dem Referenzrechner:
+- Wolken mittags, nachmittags, im Regen; Ziehen der Wolken (ruckfrei?).
+- Dämmerung: warmer Himmel zur Sonne, violetter Gürtel gegenüber; Nacht mit Sternen und Mond.
+- Übergang Himmel zu Dunst und Meer am Horizont.
+- Bildzeit (Himmel inkrementell; falls Wolken springen, auf Echtzeit stellen und messen).
+
 ## Nächste Schritte
 
 1. Neuer Rundgang (Hoch und Episch) zur Bestätigung von M1–M3, M9, M11, M22, M25–M29.

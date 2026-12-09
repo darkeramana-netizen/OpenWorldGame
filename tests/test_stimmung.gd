@@ -102,7 +102,8 @@ func _initialize() -> void:
 	wurzel.set("region_id", "drachenstein")
 	var we := WorldEnvironment.new()
 	we.environment = Environment.new()
-	var himmel := ProceduralSkyMaterial.new()
+	var himmel := ShaderMaterial.new()
+	himmel.shader = load("res://szenen/welt/himmel.gdshader")
 	we.environment.sky = Sky.new()
 	we.environment.sky.sky_material = himmel
 	wurzel.add_child(we)
@@ -122,7 +123,32 @@ func _initialize() -> void:
 	var env := we.environment
 	pruefe(waerme(sonne.light_color) > 0.1 and waerme(env.ambient_light_color) < -0.2 and waerme(env.fog_light_color) < -0.2,
 		"Im Spiel, Mittag klar: Sonne warm, Schatten und Dunst kühl")
-	pruefe(env.adjustment_color_correction != null and himmel.sky_top_color.b > 0.5, "Im Spiel: Farbabstimmung und blauer Himmel gesetzt")
+	pruefe(env.adjustment_color_correction != null and (himmel.get_shader_parameter("himmel_oben") as Color).b > 0.5,
+		"Im Spiel: Farbabstimmung und blauer Himmel gesetzt")
+	# Himmel (L2): Sonne steht oben und ist sichtbar, keine Dämmerung, keine Sterne, Wolkenmenge von EDEN
+	var sr: Vector3 = himmel.get_shader_parameter("sonne_richtung")
+	pruefe(sr.y > 0.5 and (himmel.get_shader_parameter("sonne_farbe") as Vector3).length() > 0.5
+		and float(himmel.get_shader_parameter("daemmerung")) < 0.01 and float(himmel.get_shader_parameter("nacht")) < 0.01,
+		"Himmel mittags: Sonne hoch und sichtbar, keine Dämmerung, keine Sterne")
+	pruefe(absf(float(himmel.get_shader_parameter("wolken_menge")) - float(eden.hier["bewoelkung"])) < 0.001
+		and float(himmel.get_shader_parameter("bedeckt")) < 0.1, "Himmel klar: Wolkenmenge von EDEN, keine geschlossene Decke")
+	var versatz_vorher: Vector2 = himmel.get_shader_parameter("wolken_versatz")
+	for i in 10:
+		await process_frame
+	var wind: Vector3 = eden.hier["wind"]
+	var zug := (himmel.get_shader_parameter("wolken_versatz") as Vector2) - versatz_vorher
+	pruefe(wind.length() < 0.1 or zug.dot(Vector2(wind.x, wind.z)) > 0.0, "Wolken ziehen mit dem Wind (%s bei Wind %s)" % [zug, wind])
+	# Abend: Sonne am Horizont, Dämmerung, später Nacht mit Sternen
+	sz.minuten = 18 * 60.0 + 10.0
+	for i in 3:
+		await process_frame
+	pruefe(float(himmel.get_shader_parameter("daemmerung")) > 0.6, "Himmel am Abend: Dämmerung (%.2f)" % float(himmel.get_shader_parameter("daemmerung")))
+	sz.minuten = 23 * 60.0
+	for i in 3:
+		await process_frame
+	pruefe(float(himmel.get_shader_parameter("nacht")) > 0.9 and (himmel.get_shader_parameter("sonne_farbe") as Vector3).length() < 0.01,
+		"Himmel nachts: Sterne, keine Sonnenscheibe")
+	sz.minuten = 12 * 60.0
 	pruefe(sonne.light_specular > 0.9, "Im Spiel, klar: Glanzlichter der Sonne")
 	eden.erzwinge("regen", 24.0)
 	eden.hier = eden.zustand(Vector3.ZERO)
@@ -132,6 +158,7 @@ func _initialize() -> void:
 		TL.bedeckung(eden.hier), sonne.light_energy, sonne.light_specular])
 	pruefe(sonne.light_specular < 0.2 and sonne.light_energy < 0.5, "Im Spiel, Regen: Sonne und Glanzlichter weg")
 	pruefe(float(sonne.get("bedeckt")) > 0.9, "Im Spiel, Regen: Bedeckung für das Wasser gesetzt")
+	pruefe(float(himmel.get_shader_parameter("bedeckt")) > 0.9, "Himmel im Regen: geschlossene Wolkendecke")
 	pruefe(waerme(env.fog_light_color) < 0.0, "Im Spiel, Regen: Dunst nicht sandfarben")
 	eden.erzwinge("", 0.0)
 	wurzel.free()

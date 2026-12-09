@@ -304,19 +304,15 @@ def grundgeruest(gelaende_ordner, region_eigenschaften="", wasser_name="Meer", w
     shading_mode = 0
     albedo_color = Color(1, 0.62, 0.18, 1)''')
 
-    E("Texture2D", "res://texturen/wolken.png", "25_wolken")
-    S(f'''[sub_resource type="ProceduralSkyMaterial" id="Himmel_material"]
-    sky_top_color = Color(0.22, 0.38, 0.62, 1)
-    sky_horizon_color = Color(0.74, 0.73, 0.7, 1)
-    sky_curve = 0.12
-    sky_cover = ExtResource("25_wolken")
-    sky_cover_modulate = Color(1, 1, 1, 0.9)
-    ground_bottom_color = Color({boden_farbe}, 1)
-    ground_horizon_color = Color(0.74, 0.73, 0.7, 1)
-    sun_angle_max = 20.0
-    sun_curve = 0.08''')
+    E("Shader", "res://szenen/welt/himmel.gdshader", "25_himmel")
+    S(f'''[sub_resource type="ShaderMaterial" id="Himmel_material"]
+    shader = ExtResource("25_himmel")
+    shader_parameter/boden = Color({boden_farbe}, 1)''')
+    # Inkrementell: der Himmelsshader ändert sich jedes Bild (Wolkenzug), die Umgebungsbeleuchtung wird über mehrere
+    # Bilder verteilt nachgeführt statt in jedem Bild ganz
     S('''[sub_resource type="Sky" id="Himmel"]
-    sky_material = SubResource("Himmel_material")''')
+    sky_material = SubResource("Himmel_material")
+    process_mode = 2''')
     S(f'''[sub_resource type="Environment" id="Umgebung"]
     background_mode = 2
     sky = SubResource("Himmel")

@@ -23,7 +23,7 @@
 [ext_resource type="PackedScene" path="res://szenen/figuren/gegner.tscn" id="22_gegner"]
 [ext_resource type="Script" path="res://szenen/welt/gespraech.gd" id="23_gespraech"]
 [ext_resource type="Script" path="res://szenen/welt/durchsuchbar.gd" id="24_durchsuchbar"]
-[ext_resource type="Texture2D" path="res://texturen/wolken.png" id="25_wolken"]
+[ext_resource type="Shader" path="res://szenen/welt/himmel.gdshader" id="25_himmel"]
 [ext_resource type="Texture2D" path="res://texturen/gras_farbe.jpg" id="tex_gras_farbe"]
 [ext_resource type="Texture2D" path="res://texturen/gras_normal.jpg" id="tex_gras_normal"]
 [ext_resource type="Texture2D" path="res://texturen/erde_farbe.jpg" id="tex_erde_farbe"]
@@ -58,25 +58,20 @@
 shading_mode = 0
 albedo_color = Color(1, 0.62, 0.18, 1)
 
-[sub_resource type="ProceduralSkyMaterial" id="Himmel_material"]
-sky_top_color = Color(0.22, 0.38, 0.62, 1)
-sky_horizon_color = Color(0.74, 0.73, 0.7, 1)
-sky_curve = 0.12
-sky_cover = ExtResource("25_wolken")
-sky_cover_modulate = Color(1, 1, 1, 0.9)
-ground_bottom_color = Color(0.1, 0.1, 0.1, 1)
-ground_horizon_color = Color(0.74, 0.73, 0.7, 1)
-sun_angle_max = 20.0
-sun_curve = 0.08
+[sub_resource type="ShaderMaterial" id="Himmel_material"]
+shader = ExtResource("25_himmel")
+shader_parameter/boden = Color(0.1, 0.1, 0.1, 1)
 
 [sub_resource type="Sky" id="Himmel"]
 sky_material = SubResource("Himmel_material")
+process_mode = 2
 
 [sub_resource type="Environment" id="Umgebung"]
 background_mode = 2
 sky = SubResource("Himmel")
 ambient_light_source = 3
-ambient_light_sky_contribution = 0.85
+ambient_light_color = Color(0.7, 0.62, 0.52, 1)
+ambient_light_sky_contribution = 0.6
 reflected_light_source = 2
 tonemap_mode = 4
 tonemap_exposure = 1.05
