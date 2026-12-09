@@ -194,3 +194,22 @@ Nach Wirkung auf das Gesamtbild, jede Stufe vorher und nachher an denselben Blic
 - **Offen**: Verwitterung der Burgmauern nach Ursache (Wasserläufe unter Gesimsen, Moos auf der Wetterseite), Fenster
   und Türen leicht schief, Texeldichte.
 
+### A1 Ausstattung (9.12.2026)
+
+- **Fotoscan-Materialien für die gebauten Arten** (`szenen/welt/ausstattung.gd`, Tabelle `FAMILIEN`): 29 bisher
+  einfarbige Materialien (Holz, Bootsrumpf, Deck, Schindeln, Weide, Korb, Kork, Stoffe, Segel, Markisen, Seil, Netz,
+  Leder, Erde, Mist, Schlamm, Lehm, Heu) tragen Farbe, Normalen und Rauheit eines Scans, weltbezogen triplanar. Der
+  Ton trifft die frühere Farbe, soweit die Bereiche der Materialart es zulassen (gerechnet im Modell des
+  Materialtests: Textur mal Ton, linear). Heu aus einem neuen Strohscan (ambientCG ThatchedRoof001A, CC0,
+  `texturen/stroh_*`, Art „dach“). Kleine Dächer (Brunnen, Unterstand) aus denselben Ziegeln wie die Stadthäuser;
+  Brunnen, Tränke, Esse und Schutt aus Bruchstein mit dem Steinshader statt aus eingefärbter Klippe (wirkte wie
+  Marmor). Einfarbig bleiben mit Absicht: Laub, Blüten, Farbtöpfe, Tiere, Fisch, Glut, Wasser, Glas, Kohle, Ruß,
+  Wachs, Knochen, Pfützen, Späne. `tests/test_material.gd` prüft die Familien.
+- **CC0-Scans** (Poly Haven, `modelle/ausstattung/QUELLEN.md`): Marktstand mit zwei flachen Weidenkörben voller
+  Äpfel und Zwiebeln (vorher farbige Klötze in Zylindern), Tisch mit einer Schale Äpfel und zwei gedrechselten
+  Schalen. Speisen haben eine eigene Materialart `speise` (Sättigung bis 0,8; Stilvorgabe ergänzt).
+- **Geprüft und verworfen**: Krug `jug_01` (modernes Porzellan mit Tulpen), Baumstumpf als Hackklotz (Scan mit
+  Wurzeln und Erdhügel), Schatztruhe (verziert, 100 000 Dreiecke). Der Hackklotz bleibt gebaut, jetzt mit Holzscan.
+- **Offen**: Formen der gebauten Arten (Heuhaufen aus gestapelten Zylindern, kantige Säcke und Karren) brauchen
+  eigene Modelle; eine Truhe und ein Tonkrug gibt es unter CC0 noch nicht passend.
+

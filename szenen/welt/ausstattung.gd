@@ -79,11 +79,40 @@ const SCANS := {
 	40: [[140, Vector3.ZERO, Vector3.ZERO, Vector3.ONE],
 		["wooden_hammer_01", Vector3(-0.55, 0.932, 0.12), Vector3(-90, 25, 0), Vector3.ONE],
 		["handsaw_wood", Vector3(0.3, 0.94, -0.02), Vector3(0, 80, 90), Vector3.ONE]],
+	# Marktstand: Körbe mit Äpfeln und Zwiebeln (A1, vorher farbige Klötze in Zylindern)
+	3: [[103, Vector3.ZERO, Vector3.ZERO, Vector3.ONE],
+		["wicker_basket_01", Vector3(-0.9, 0.9, 0.1), Vector3(0, 12, 0), Vector3.ONE],
+		["wicker_basket_01", Vector3(-0.2, 0.9, -0.3), Vector3(0, -20, 0), Vector3.ONE],
+		["food_apple_01", Vector3(-0.9, 0.92, 0.1), Vector3(-17.458, 234.336, -21.378), Vector3.ONE],
+		["food_apple_01", Vector3(-0.79, 0.92, 0.1), Vector3(-6.716, 20.88, 0.372), Vector3.ONE],
+		["food_apple_01", Vector3(-0.845, 0.92, 0.169), Vector3(-3.318, 25.148, -20.464), Vector3.ONE],
+		["food_apple_01", Vector3(-0.955, 0.92, 0.169), Vector3(16.343, 44.569, -13.838), Vector3.ONE],
+		["food_apple_01", Vector3(-1.01, 0.92, 0.1), Vector3(22.385, 207.757, -5.166), Vector3.ONE],
+		["food_apple_01", Vector3(-0.955, 0.92, 0.031), Vector3(-22.671, 309.049, -10.52), Vector3.ONE],
+		["food_apple_01", Vector3(-0.845, 0.92, 0.031), Vector3(-19.11, 111.053, 15.806), Vector3.ONE],
+		["food_apple_01", Vector3(-0.852, 0.985, 0.119), Vector3(-19.156, 209.376, 8.335), Vector3.ONE],
+		["food_apple_01", Vector3(-0.947, 0.985, 0.121), Vector3(-7.656, 197.188, -26.233), Vector3.ONE],
+		["food_apple_01", Vector3(-0.901, 0.985, 0.06), Vector3(-26.424, 74.145, 10.824), Vector3.ONE],
+		["yellow_onion", Vector3(-0.2, 0.92, -0.3), Vector3(-9.293, 210.802, -2.341), Vector3.ONE],
+		["yellow_onion", Vector3(-0.09, 0.92, -0.3), Vector3(14.719, 251.638, -12.795), Vector3.ONE],
+		["yellow_onion", Vector3(-0.145, 0.92, -0.231), Vector3(1.26, 315.049, 11.472), Vector3.ONE],
+		["yellow_onion", Vector3(-0.255, 0.92, -0.231), Vector3(24.009, 42.504, -4.094), Vector3.ONE],
+		["yellow_onion", Vector3(-0.31, 0.92, -0.3), Vector3(-17.401, 176.027, -23.04), Vector3.ONE],
+		["yellow_onion", Vector3(-0.255, 0.92, -0.369), Vector3(13.229, 206.289, 18.774), Vector3.ONE],
+		["yellow_onion", Vector3(-0.145, 0.92, -0.369), Vector3(9.765, 213.973, 3.995), Vector3.ONE],
+		["yellow_onion", Vector3(-0.152, 0.985, -0.281), Vector3(-2.628, 302.388, 26.681), Vector3.ONE],
+		["yellow_onion", Vector3(-0.247, 0.985, -0.279), Vector3(-1.554, 239.095, -26.36), Vector3.ONE],
+		["yellow_onion", Vector3(-0.201, 0.985, -0.34), Vector3(12.09, 232.966, 29.586), Vector3.ONE]],
+	# Tisch mit Bänken: Schale mit Äpfeln und zwei gedrechselte Holzschalen statt flacher Scheiben
+	45: [[145, Vector3.ZERO, Vector3.ZERO, Vector3.ONE],
+		["wooden_bowl_01", Vector3(0.25, 0.8, 0.05), Vector3.ZERO, Vector3.ONE],
+		["wooden_bowl_02", Vector3(-0.3, 0.8, -0.2), Vector3(0, 40, 0), Vector3.ONE],
+		["wooden_bowl_02", Vector3(0.55, 0.8, 0.22), Vector3(0, 200, 0), Vector3.ONE],
+		["food_apple_01", Vector3(0.25, 0.815, 0.05), Vector3(-10.77, 138.885, 8.433), Vector3.ONE],
+		["food_apple_01", Vector3(0.32, 0.815, 0.05), Vector3(-1.915, 60.497, -19.145), Vector3.ONE],
+		["food_apple_01", Vector3(0.215, 0.815, 0.111), Vector3(13.412, 46.562, -12.619), Vector3.ONE],
+		["food_apple_01", Vector3(0.215, 0.815, -0.011), Vector3(18.571, 29.009, -2.541), Vector3.ONE]],
 	46: [[146, Vector3.ZERO, Vector3.ZERO, Vector3.ONE], ["wooden_axe_03", Vector3(-0.33, 1.06, 0), Vector3(145, 90, 0), Vector3.ONE]],
-	48: [[148, Vector3.ZERO, Vector3.ZERO, Vector3.ONE], ["kite_shield", Vector3(0.12, 0, 0.5), Vector3(-17, 8, 0), Vector3(0.68, 0.68, 0.68)]],
-	50: [["wooden_bucket_01", Vector3.ZERO, Vector3.ZERO, Vector3.ONE]],
-	51: [["wooden_bucket_02", Vector3.ZERO, Vector3.ZERO, Vector3.ONE]],
-	52: [["wooden_stool_01", Vector3.ZERO, Vector3.ZERO, Vector3.ONE]],
 }
 const SCAN_NAH := 30.0
 ## Mitte der Fischlage im Scan-Korb (wicker_basket_02, 1,5-fach): x, Höhe, z
@@ -409,7 +438,7 @@ func _mesh(art: int) -> ArrayMesh:
 				_zylinder("sack", Vector3(x, h, 0.02 * (k - 1)), 0.06, 0.09, 0.08, 8)
 				_zylinder("seil", Vector3(x, h - 0.01, 0.02 * (k - 1)), 0.065, 0.065, 0.03, 8)
 			_zylinder("sack", Vector3(-0.32, 0.62, 0.0), 0.13, 0.17, 0.62, 10, Basis(Vector3.FORWARD, PI / 2.0 - 0.1))
-		3:   # Marktstand: Tisch, Pfosten, schräge Markise in zwei Farben, Waren
+		103:   # Marktstand: Tisch, Pfosten, schräge Markise in zwei Farben, Tuchballen und Kiste (Körbe als Scan, Art 3)
 			_klotz("holz", Vector3(-1.5, 0.8, -0.8), Vector3(1.5, 0.9, 0.8))
 			for x: float in [-1.4, 1.4]:
 				for z: float in [-0.7, 0.7]:
@@ -423,11 +452,6 @@ func _mesh(art: int) -> ArrayMesh:
 				_viereck(mat, Vector3(x0, 2.5, 1.1), Vector3(x1, 2.5, 1.1), Vector3(x1, 2.2, -1.25), Vector3(x0, 2.2, -1.25), Vector3(0, 1, -0.1))
 				_viereck(mat, Vector3(x0, 2.5, 1.1), Vector3(x1, 2.5, 1.1), Vector3(x1, 2.2, -1.25), Vector3(x0, 2.2, -1.25), Vector3(0, -1, 0.1))
 				_viereck(mat, Vector3(x0, 2.2, -1.25), Vector3(x1, 2.2, -1.25), Vector3(x1, 1.95, -1.27), Vector3(x0, 1.95, -1.27), Vector3(0, 0, -1))
-			# Waren: Körbe mit Obst und Gemüse, Tuchballen
-			_zylinder("korb", Vector3(-0.9, 0.9, 0.1), 0.25, 0.28, 0.22, 10)
-			_klotz("ware_rot", Vector3(-1.1, 1.05, -0.1), Vector3(-0.7, 1.18, 0.3))
-			_zylinder("korb", Vector3(-0.2, 0.9, -0.3), 0.25, 0.28, 0.22, 10)
-			_klotz("ware_gruen", Vector3(-0.4, 1.05, -0.5), Vector3(0.0, 1.18, -0.1))
 			_zylinder("ware_tuch", Vector3(0.6, 0.98, 0.2), 0.12, 0.12, 0.8, 8, Basis(Vector3.FORWARD, PI / 2.0))
 			_zylinder("ware_tuch2", Vector3(0.6, 1.2, -0.25), 0.12, 0.12, 0.8, 8, Basis(Vector3.FORWARD, PI / 2.0))
 			_klotz("holz", Vector3(0.95, 0.9, -0.5), Vector3(1.4, 1.2, 0.0))
@@ -682,7 +706,7 @@ func _mesh(art: int) -> ArrayMesh:
 			_klotz("holz", Vector3(-0.9, 0.42, -0.17), Vector3(0.9, 0.48, 0.17))
 			for x: float in [-0.7, 0.7]:
 				_klotz("holz_dunkel", Vector3(x - 0.05, 0, -0.15), Vector3(x + 0.05, 0.42, 0.15))
-		45:  # Tisch mit zwei Bänken, darauf Krug, Becher, Brot und Holzteller
+		145:  # Tisch mit zwei Bänken, darauf Krug, Becher und Brot (Schalen als Scan, Art 45)
 			_klotz("holz", Vector3(-1.0, 0.74, -0.42), Vector3(1.0, 0.8, 0.42))
 			for x: float in [-0.85, 0.85]:
 				_klotz("holz_dunkel", Vector3(x - 0.06, 0, -0.32), Vector3(x + 0.06, 0.74, 0.32))
@@ -694,14 +718,10 @@ func _mesh(art: int) -> ArrayMesh:
 			_zylinder("kork", Vector3(0.1, 0.8, 0.0), 0.08, 0.1, 0.24, 10)
 			for b: Vector3 in [Vector3(-0.35, 0.8, 0.22), Vector3(0.45, 0.8, -0.2)]:
 				_zylinder("holz_dunkel", b, 0.04, 0.045, 0.1, 8)
-				_zylinder("holz", b + Vector3(0.05, 0, -0.25 * signf(b.z)), 0.12, 0.12, 0.015, 10)
 			_zylinder("sack", Vector3(-0.15, 0.8, -0.15), 0.1, 0.12, 0.09, 10)
-		46, 146:  # Hackklotz mit eingeschlagener Axt, ringsum Scheite (146 ohne Axt)
+		146:  # Hackklotz mit Scheiten ringsum (die Axt steckt als Scan darin, Art 46)
 			_zylinder("holz_dunkel", Vector3.ZERO, 0.32, 0.34, 0.55, 12)
 			_zylinder("holz", Vector3(0, 0.55, 0), 0.31, 0.31, 0.01, 12)
-			if art == 46:
-				_seil("holz", Vector3(0.05, 0.6, 0.0), Vector3(0.45, 1.05, 0.2), 0.022)
-				_klotz("metall", Vector3(-0.06, 0.52, -0.08), Vector3(0.1, 0.66, 0.08), 0.4)
 			for i in 6:
 				var w := i * 1.1
 				var m := Vector3(cos(w) * 0.6, 0.06, sin(w) * 0.55)

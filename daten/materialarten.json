@@ -12,6 +12,7 @@
     "dach":    {"albedo": [50, 140], "rau": [0.7, 0.95], "saett": 0.45},
     "stoff":   {"albedo": [40, 190], "rau": [0.8, 1.0],  "saett": 0.6},
     "metall":  {"albedo": [90, 160], "rau": [0.3, 0.7],  "saett": 0.3},
+    "speise":  {"albedo": [40, 170], "rau": [0.4, 0.9],  "saett": 0.8},
     "schnee":  {"albedo": [180, 240], "rau": [0.6, 0.9], "saett": 0.15}
   },
   "materialien": {
@@ -60,6 +61,8 @@
     ["modelle/pflanzen/*", "gras"],
     ["modelle/ausstattung/kite_shield/*clamps*", "metall"],
     ["modelle/ausstattung/kite_shield/*", "holz_neu"],
+    ["modelle/ausstattung/food_*", "speise"],
+    ["modelle/ausstattung/yellow_onion/*", "speise"],
     ["modelle/ausstattung/wicker_basket*", "holz"],
     ["modelle/ausstattung/*", "holz"],
     ["modelle/hafen/*", "holz"]

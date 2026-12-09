@@ -641,6 +641,15 @@ ungleich, Erde und Geröll am Mauerfuß, Hauswände je Haus anders gealtert mit 
 Prüfen auf dem Referenzrechner: Mauern und Burggebäude ohne Schlieren; Höhlenmund von See und von innen (Übergang
 Klippe zu Terrain3D, Felsrand, Felsbank); Farbe der Steilwände neben den Felsbrocken.
 
+**A1 Ausstattung (9.12.2026)**: Die gebauten Arten tragen Fotoscan-Materialien statt Einzelfarben, Heu aus einem
+Strohscan, kleine Dächer aus Ziegeln, Brunnen und Esse aus Bruchstein; am Marktstand Weidenkörbe mit gescannten
+Äpfeln und Zwiebeln, auf dem Tisch Holzschalen (Einzelheiten in `docs/stil-inventur.md`, A1). Prüfen auf dem
+Referenzrechner:
+- Karren, Boote, Koggen, Säcke, Segel, Markisen, Heuhaufen: Struktur sichtbar, Farben wie vorher, nicht zu dunkel.
+- Brunnen, Tränke und Esse im Bruchstein der Häuser; Dächer von Brunnen und Unterstand.
+- Marktstände: Körbe, Äpfel und Zwiebeln; Übergang bei 30 m zur vereinfachten Fassung.
+- Bildzeit auf dem Markt (je Stand rund 12 000 Dreiecke in der Nähe).
+
 ## Nächste Schritte
 
 1. Neuer Rundgang (Hoch und Episch) zur Bestätigung von M1–M3, M9, M11, M22, M25–M29.
