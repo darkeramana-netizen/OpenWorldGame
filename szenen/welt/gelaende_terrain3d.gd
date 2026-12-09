@@ -274,8 +274,12 @@ static func _lade_karten(t: Node3D, g: Node3D, atlas: RefCounted) -> void:
 
 
 ## Terrain3D richtet das feine Gitter an der Kamera aus; die Kamera kann wechseln (Spieler, Messfahrt, Entwickler).
-static func _folge_kamera(t: Node3D) -> void:
-	if not is_instance_valid(t) or not t.is_inside_tree():
+## Ungetypt: Wird das Gelände freigegeben (Regionswechsel), kommt der Timer mit einem freigegebenen Objekt.
+static func _folge_kamera(ziel: Variant) -> void:
+	if not is_instance_valid(ziel):
+		return
+	var t := ziel as Node3D
+	if t == null or not t.is_inside_tree():
 		return
 	var kamera := t.get_viewport().get_camera_3d()
 	if kamera != null and t.call("get_camera") != kamera:
