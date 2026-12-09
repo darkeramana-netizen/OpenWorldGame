@@ -573,9 +573,25 @@ weiche Enden, nah ausgeblendet). Offen:
   die Importe bleiben trotzdem verlustfrei, `test_grafik.gd` prüft das), Reflexionssonden der Unterwelt (ohne
   Baucache und mit allen Zellen reichen 2 von 41 an den Boden, keine in die Höfe), SSR (nur Episch), Höhentextur
   (liest das Gelände nicht). Nächste Prüfung auf dem Referenzrechner: `--zerlegen ja` zeichnet jetzt auch das Gelände
-  grau, unbeleuchtet, als Normalen und mit vollen Detailstufen.
+  grau, unbeleuchtet, als Normalen und mit vollen Detailstufen. **Mit G1 (9.12.2026) ist das Gelände ganz
+  erneuert** (Terrain3D, 1 m, Lagen aus ATLAS, neuer Shader; eigene Kacheln und ihr Material sind weg): Bleiben die
+  Flecken, liegt es nicht am Gelände. Die Zerlegung zeigt jetzt die Ansichten von Terrain3D (`gelaende_grau`,
+  `gelaende_lagen`, `gelaende_mischung`, `gelaende_farbkarte`, `gelaende_normalen`).
 - Schwarzer Bergfried auf der Schattenseite fast schwarz (Basalt, gehört zu M1), Draufsicht aus 650 m fast weiß,
   Lichtball im Palas-Vorhof, weiße Lampenquadrate im Untergrundhafen.
+
+**G1 Gelände neu (9.12.2026, `docs/g1-gelaende.md`)**: Terrain3D zeichnet als einzige Darstellung, ATLAS verfeinert
+die Höhen auf 1 m und legt 17 Lagen (CC0-Fotoscans mit Höhenkarte) nach Regeln aus `daten/gelaende_regeln.json` (Hang,
+Höhe, Ufer, Krümmung, Wege, Höfe, Felder, Stadt, Rauschen); Farbkarte mit feuchten Senken und ausgeblichenen Kuppen;
+EDEN am Boden (Nässe, Pfützen in Fugen und Senken, Schnee auf Erhebungen, Jahreszeit). Klang und Bewuchs fragen den
+Untergrund bei ATLAS (kein Gras mehr auf gezeichnetem Fels, Weg oder Pflaster). Test `tests/test_terrain3d.gd`.
+Prüfen auf dem Referenzrechner (im Container stürzt Terrain3D beim Zeichnen mit dem Software-Renderer ab, Bilder
+gibt es also nur dort):
+- Gesamteindruck, Übergänge der Lagen, Kachelmuster in der Ferne, Farbe der Lagen gegen die Stilvorgabe.
+- Abgänge in die Unterwelt (genaue Schnitte): Terrain3D kennt Löcher nur je Rasterpunkt (1 m); um die Treppenhäuser
+  kann ein schmaler Spalt bis 1 m sichtbar sein (die Kollision ist weiter genau).
+- Regen: Pfützen in Hof, Wegen und Senken; Schnee.
+- Bildzeit gegen die Messung vor G1 (Ladezeit der Region im Test etwa 9 s im Container).
 
 ## Nächste Schritte
 

@@ -199,11 +199,11 @@ func _bei_ready(n: Node) -> void:
 		_einzeln.append([dauer, k, str(n.get_path())])
 
 
-## Wer das Gelände zeichnet: "eigen" oder "terrain3d" (szenen/welt/gelaende.gd, Startargument --terrain3d)
+## Wer das Gelände zeichnet (seit G1 nur noch Terrain3D) und in welchem Raster
 func _gelaende_art() -> String:
 	for g in root.get_tree().get_nodes_in_group("gelaende"):
-		if g.has_method("mit_terrain3d"):
-			return "terrain3d" if g.get_node_or_null("Terrain3D") != null else "eigen"
+		if g.get_node_or_null("Terrain3D") != null:
+			return "terrain3d %.1f m" % float(g.get("abstand"))
 	return "?"
 
 

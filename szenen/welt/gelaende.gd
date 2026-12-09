@@ -3,16 +3,23 @@ extends Node3D
 ## Lädt die Höhendaten (daten/gelaende/ oder der Ordner einer anderen Region) und baut daraus Gelände und Kollision.
 ## Läuft auch im Editor (@tool), damit man das Gelände beim Bauen sieht.
 ## Neu erzeugen: werkzeuge/gelaende_erzeugen.gd ausführen.
+##
+## Ablauf (G1, docs/g1-gelaende.md): ATLAS (Engine-Modul, AtlasGelaende) verfeinert die Höhen auf RASTER, wendet das
+## Regelwerk an (welche Lage wo) und beantwortet untergrund_bei(); Terrain3D zeichnet (gelaende_terrain3d.gd);
+## Kollision, hoehe_bei() und Verdecker kommen aus denselben verfeinerten Höhen.
 
-## Quadrate pro Kachel. Kleinere Kacheln = feineres Ausblenden außerhalb des Blickfelds.
+## Rasterabstand der Darstellung und Kollision (m); die Daten liegen gröber (2,5 m) und werden bikubisch verfeinert
+const RASTER := 1.0
+## Rasterpunkte je Kachel der Kollision mit Löchern
 const KACHEL := 64
 ## Bis zu dieser Höhe reichen die Wände am Rand des Geländes hinunter.
 const RAND_UNTEN := -45.0
-## Rasterpunkte je Zelle des Verdeckers (2,5 m Abstand: 20 m)
-const VERDECKER_SCHRITT := 8
+## Zellgröße des Verdeckers (m)
+const VERDECKER_ZELLE := 20.0
 const Verdecker := preload("res://szenen/welt/verdecker.gd")
 const Terrain3DBau := preload("res://szenen/welt/gelaende_terrain3d.gd")
 
+## Parameter der Region: Masken (maske, flur), Pflasterflächen, Schneegrenze; gelesen von ATLAS
 @export var material: Material
 ## Ordner mit hoehen.r32 und hoehen.json, für jede Region ein eigener.
 @export_dir var daten: String = "res://daten/gelaende/"
@@ -23,12 +30,6 @@ const Terrain3DBau := preload("res://szenen/welt/gelaende_terrain3d.gd")
 ## Gier (Grad), halbe Länge (lokal z), halbe Breite (lokal x). Die Dreiecke werden genau an den Kanten beschnitten
 ## (Fläche und Kollision); ein Loch über Rasterpunkte (2,5 m) wäre für ein Treppenhäuschen viel zu grob.
 @export var schnitte := PackedFloat32Array()
-## Wer die Fläche zeichnet: "eigen" (Kacheln aus diesem Skript) oder "terrain3d" (addons/terrain_3d: feines Gitter
-## um die Kamera, nach außen gröber). Kollision, hoehe_bei() und Löcher sind in beiden Fällen dieselben.
-## Startargumente --terrain3d und --eigenes-gelaende gehen vor (für Vergleichsmessungen).
-@export_enum("eigen", "terrain3d") var darstellung := "eigen"
-## Gilt für alle Gelände, wenn gesetzt ("eigen" oder "terrain3d"), z. B. in Tests
-static var darstellung_vorgabe := ""
 
 var breite: int = 0
 var tiefe: int = 0
@@ -36,19 +37,23 @@ var abstand: float = 1.0
 var ursprung := Vector2.ZERO
 var meeresspiegel: float = -20.0
 var _hoehen := PackedFloat32Array()
-var _loch := PackedByteArray()   # je Rasterpunkt 1 = Loch
+var _loch := PackedByteArray()   # je Rasterpunkt 1 = Loch (Rechtecke; Fläche und Kollision)
+var _loch_bild := PackedByteArray()   # dazu die Punkte in genauen Schnitten (nur Darstellung)
+## AtlasGelaende mit verfeinerten Höhen und Landschaft (Lagen je Punkt)
+var atlas: RefCounted
+var _lagen_namen := {}           # Kennung → Name
 
 
 func _ready() -> void:
 	add_to_group("gelaende")
-	if _lade():
+	if _lade() and _verfeinere():
 		_setze_hoehen_global()
 		_markiere_loecher()
-		if mit_terrain3d() and not Engine.is_editor_hint():
-			if Terrain3DBau.baue(self) == null:
-				_baue_kacheln()
+		_berechne_landschaft()
+		if Terrain3DBau.verfuegbar():
+			Terrain3DBau.baue(self, atlas)
 		else:
-			_baue_kacheln()
+			push_error("Gelände: Terrain3D fehlt (addons/terrain_3d), es wird nicht gezeichnet.")
 		_baue_rand()
 		_baue_kollision()
 		if not Engine.is_editor_hint() and OS.get_environment("GELAENDE_VERDECKER_AUS") == "":
@@ -167,14 +172,14 @@ static func _halbebene(poly: Array, a: Vector2, b: Vector2, vorzeichen: float) -
 	return aus
 
 
-## Ob die Fläche von Terrain3D gezeichnet wird (Einstellung oder Startargument)
-func mit_terrain3d() -> bool:
-	var args := OS.get_cmdline_user_args()
-	if darstellung_vorgabe != "":
-		return darstellung_vorgabe == "terrain3d"
-	if "--eigenes-gelaende" in args:
-		return false
-	return darstellung == "terrain3d" or "--terrain3d" in args
+## Untergrund an einer Weltstelle (ATLAS): {lage (Name der Grundlage), auflage, mischung}. Für Schritte, Einschläge,
+## Bewuchs und alles, was wissen muss, worauf es steht.
+func untergrund_bei(x: float, z: float) -> Dictionary:
+	if atlas == null:
+		return {"lage": "wiese", "auflage": "wiese", "mischung": 0.0}
+	var u: Dictionary = atlas.untergrund_bei(x, z)
+	return {"lage": _lagen_namen.get(u.get("grundlage", 0), "wiese"),
+		"auflage": _lagen_namen.get(u.get("auflage", 0), "wiese"), "mischung": float(u.get("mischung", 0.0))}
 
 
 func groesse() -> Vector2:
@@ -199,6 +204,38 @@ func _lade() -> bool:
 	return _hoehen.size() == breite * tiefe
 
 
+## Höhen mit ATLAS auf RASTER verfeinern (bikubisch, ohne Überschwingen an Kanten)
+func _verfeinere() -> bool:
+	if not ClassDB.class_exists("AtlasGelaende"):
+		push_error("Gelände: ATLAS fehlt (addons/sorrowland_module).")
+		return false
+	atlas = ClassDB.instantiate("AtlasGelaende")
+	if not atlas.setze(_hoehen, PackedByteArray(), breite, tiefe, abstand, ursprung):
+		return false
+	if not is_equal_approx(abstand, RASTER) and not atlas.verfeinere(RASTER):
+		return false
+	var g: Vector2i = atlas.groesse()
+	breite = g.x
+	tiefe = g.y
+	abstand = atlas.abstand()
+	_hoehen = atlas.hoehen()
+	return true
+
+
+## Regelwerk und Masken setzen, Steuerkarte berechnen (welche Lage wo)
+func _berechne_landschaft() -> void:
+	var regeln := Terrain3DBau.regelwerk(self)
+	for n: String in regeln["lagen"]:
+		_lagen_namen[int(regeln["lagen"][n])] = n
+	if _loch_bild.has(1):
+		atlas.setze(_hoehen, _loch_bild, breite, tiefe, abstand, ursprung)
+	Terrain3DBau.setze_masken(atlas, self)
+	var fehler: String = atlas.setze_regeln(regeln)
+	if fehler != "":
+		push_error("Gelände: Regelwerk: " + fehler)
+	atlas.berechne_landschaft()
+
+
 ## Die Höhen als Textur für die Shader (stein.gdshader: Feuchte am Mauerfuß über dem Gelände).
 func _setze_hoehen_global() -> void:
 	var bild := Image.create_from_data(breite, tiefe, false, Image.FORMAT_RF, _hoehen.to_byte_array())
@@ -214,41 +251,19 @@ func _markiere_loecher() -> void:
 		for iz in range(maxi(ceili((r.y - ursprung.y) / abstand), 0), mini(floori((r.w - ursprung.y) / abstand), tiefe - 1) + 1):
 			for ix in range(maxi(ceili((r.x - ursprung.x) / abstand), 0), mini(floori((r.z - ursprung.x) / abstand), breite - 1) + 1):
 				_loch[iz * breite + ix] = 1
-
-
-## Mit ATLAS (Engine-Modul, Klasse AtlasGelaende; docs/technik-weg.md) entstehen die Kacheln in C++ und bekommen
-## Detailstufen: innen jeder 2., 4., 8. Rasterpunkt, der Rand der Kachel bleibt voll (kein Spalt zum Nachbarn). Je
-## Stufe ist der größte Höhenfehler gemessen; Godot nimmt sie erst, wenn dieser Fehler auf dem Bild unter einem Pixel
-## liegt (rendering/mesh_lod/lod_change/threshold_pixels). Kacheln mit Loch haben keine Stufen, Kacheln mit genauen
-## Schnitten baut weiter dieses Skript. Ohne Bibliothek oder mit ATLAS_AUS=1 alles wie bisher.
-func _baue_kacheln() -> void:
-	var atlas: RefCounted = null
-	if ClassDB.class_exists("AtlasGelaende") and OS.get_environment("ATLAS_AUS") == "":
-		atlas = ClassDB.instantiate("AtlasGelaende")
-		if not atlas.setze(_hoehen, _loch, breite, tiefe, abstand, ursprung):
-			atlas = null
-	for kz in range(0, tiefe - 1, KACHEL):
-		for kx in range(0, breite - 1, KACHEL):
-			var nx := mini(KACHEL, breite - 1 - kx)
-			var nz := mini(KACHEL, tiefe - 1 - kz)
-			var kachel := MeshInstance3D.new()
-			kachel.name = "Kachel_%d_%d" % [kx / KACHEL, kz / KACHEL]
-			if atlas != null and not _hat_schnitt(kx, kz, nx, nz):
-				kachel.mesh = atlas.kachel_mesh(kx, kz, nx, nz, true)
-			else:
-				kachel.mesh = _kachel_mesh(kx, kz, nx, nz)
-			kachel.material_override = material
-			add_child(kachel)
-
-
-func _hat_schnitt(x0: int, z0: int, nx: int, nz: int) -> bool:
-	var kachel_rahmen := Rect2(ursprung.x + x0 * abstand, ursprung.y + z0 * abstand, nx * abstand, nz * abstand)
+	# Genaue Schnitte: Terrain3D zeichnet Löcher nur je Rasterpunkt; die Kollision bleibt genau beschnitten
+	_loch_bild = _loch.duplicate()
 	for sch: Array in _schnitt_ecken():
-		if (sch[2] as Rect2).intersects(kachel_rahmen):
-			return true
-	return false
+		var gr: Rect2 = sch[2]
+		var ecken: Array[Vector2] = sch[0]
+		var vieleck := PackedVector2Array(ecken)
+		for iz in range(maxi(floori((gr.position.y - ursprung.y) / abstand), 0), mini(ceili((gr.end.y - ursprung.y) / abstand), tiefe - 1) + 1):
+			for ix in range(maxi(floori((gr.position.x - ursprung.x) / abstand), 0), mini(ceili((gr.end.x - ursprung.x) / abstand), breite - 1) + 1):
+				if Geometry2D.is_point_in_polygon(Vector2(ursprung.x + ix * abstand, ursprung.y + iz * abstand), vieleck):
+					_loch_bild[iz * breite + ix] = 1
 
 
+## Fläche eines Ausschnitts als Dreiecke ohne Löcher und genau beschnitten (Kollision an Löchern und Abgängen)
 func _kachel_mesh(x0: int, z0: int, nx: int, nz: int) -> ArrayMesh:
 	var punkte := PackedVector3Array()
 	var normalen := PackedVector3Array()
@@ -417,7 +432,7 @@ func _hoehenform(koerper: StaticBody3D, x0: int, z0: int, nx: int, nz: int) -> v
 ## darunter: Jedes Dreieck bleibt so überall unter der Geländefläche und verdeckt nie mehr als das Gelände selbst.
 ## Zellen mit Loch (Tunnel) bleiben frei. Ein Verdecker je Kachel.
 func _baue_verdecker() -> void:
-	var s := VERDECKER_SCHRITT
+	var s := maxi(1, roundi(VERDECKER_ZELLE / abstand))
 	var zx := ceili(float(breite - 1) / s)
 	var zz := ceili(float(tiefe - 1) / s)
 	# tiefste Höhe je Zelle (NAN: Zelle mit Loch)

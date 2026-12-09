@@ -168,36 +168,19 @@ func _zerlegen(szene: Node, ausgabe: String, name_: String) -> void:
 		"bewuchs_aus": mit_skript.call(["bewuchs"]),
 		"lampen_aus": szene.find_children("*", "OmniLight3D", true, false) + szene.find_children("*", "SpotLight3D", true, false),
 	}
-	# Gelände selbst zerlegen: einfaches Grau (bleibt der Fehler, liegt er an Licht oder Geometrie), nur die Farbe des
-	# Geländeshaders ohne Licht, seine Normalen als Farbe; dazu alle Detailstufen voll
-	var kacheln: Array = []
+	# Gelände selbst zerlegen (Terrain3D, G1): Ansichten des Terrain3D-Materials. Grau (bleibt der Fehler, liegt er an
+	# Licht oder Geometrie), Lagen (Steuerkarte von ATLAS), Mischung, Farbkarte, Normalen der Lagen
 	for gel: Node in szene.get_tree().get_nodes_in_group("gelaende"):
-		kacheln += gel.find_children("Kachel_*", "MeshInstance3D", false, false)
-	if not kacheln.is_empty():
-		var alt: Material = (kacheln[0] as MeshInstance3D).material_override
-		var grau := StandardMaterial3D.new()
-		grau.albedo_color = Color(0.5, 0.5, 0.5)
-		grau.roughness = 0.9
-		var ersatz := {"gelaende_grau": grau}
-		if alt is ShaderMaterial and (alt as ShaderMaterial).shader != null:
-			var code: String = (alt as ShaderMaterial).shader.code
-			for v: Array in [["gelaende_unbeleuchtet", ""], ["gelaende_normalen", "\tALBEDO = normale * 0.5 + 0.5;\n"]]:
-				var sh := Shader.new()
-				var neu := code.replace("shader_type spatial;", "shader_type spatial;\nrender_mode unshaded;")
-				if v[1] != "":
-					neu = neu.replace("\tROUGHNESS = rauheit;\n", "\tROUGHNESS = rauheit;\n" + v[1])
-				sh.code = neu
-				var m := (alt as ShaderMaterial).duplicate() as ShaderMaterial
-				m.shader = sh
-				ersatz[v[0]] = m
-		for e: String in ersatz:
-			var mat: Material = ersatz[e]
-			varianten.append([e, func() -> void:
-				for k: MeshInstance3D in kacheln:
-					k.material_override = mat,
-				func() -> void:
-					for k: MeshInstance3D in kacheln:
-						k.material_override = alt])
+		var t := gel.get_node_or_null("Terrain3D")
+		if t == null:
+			continue
+		var mat: Resource = t.get("material")
+		for v: Array in [["gelaende_grau", "show_grey"], ["gelaende_lagen", "show_control_texture"],
+				["gelaende_mischung", "show_control_blend"], ["gelaende_farbkarte", "show_colormap"],
+				["gelaende_normalen", "show_texture_normal"]]:
+			var feld: String = v[1]
+			varianten.append([v[0], func() -> void: mat.set(feld, true), func() -> void: mat.set(feld, false)])
+		break
 	var vp := root.get_viewport()
 	var lod_alt := vp.mesh_lod_threshold
 	varianten.append(["detailstufen_aus", func() -> void: vp.mesh_lod_threshold = 0.0,

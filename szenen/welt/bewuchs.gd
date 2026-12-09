@@ -196,6 +196,18 @@ func _in_stadt(x: float, z: float) -> bool:
 	return false
 
 
+## Lagen des Geländes, auf denen Gras wächst; Bäume, Büsche und Felsen stehen zusätzlich auf Erde und Geröll
+const LAGEN_GRAS := ["wiese", "wiese_trocken", "waldboden"]
+const LAGEN_PFLANZEN := ["wiese", "wiese_trocken", "waldboden", "erde", "geroell"]
+
+
+func _boden_traegt(u: Dictionary, raum: float) -> bool:
+	var erlaubt: Array = LAGEN_PFLANZEN if raum > 0.0 else LAGEN_GRAS
+	if u["lage"] in erlaubt:
+		return true
+	return u["auflage"] in erlaubt and float(u["mischung"]) > 0.35
+
+
 func _platz(x: float, z: float, steil_max: float, raum: float) -> float:
 	var h: float = _gelaende.hoehe_bei(x, z)
 	if h < _meer + 1.2 or h > schneegrenze - 5.0:
@@ -212,6 +224,9 @@ func _platz(x: float, z: float, steil_max: float, raum: float) -> float:
 		for versatz in [Vector2(raum + 1.5, 0), Vector2(-raum - 1.5, 0), Vector2(0, raum + 1.5), Vector2(0, -raum - 1.5)]:
 			if _maske_bei(x + versatz.x, z + versatz.y).r > 0.2:
 				return NAN
+	# Was ATLAS dort als Boden zeichnet (gelaende.gd: untergrund_bei): kein Gras auf Fels, Pflaster, Weg oder Sand
+	if _gelaende.has_method("untergrund_bei") and not _boden_traegt(_gelaende.untergrund_bei(x, z), raum):
+		return NAN
 	if _ist_frei(x, z) or _gelaende.am_loch(x, z, raum + 3.0):
 		return NAN
 	if raum > 0.0:
@@ -295,6 +310,8 @@ func _cache_datei() -> String:
 	var maske := material.get_shader_parameter("maske") as Texture2D if material != null else null
 	if maske != null and maske.resource_path != "":
 		zusatz += FileAccess.get_md5(maske.resource_path)
+	# die Lagen am Boden (ATLAS) hängen vom Regelwerk ab
+	zusatz += FileAccess.get_md5("res://daten/gelaende_regeln.json") + FileAccess.get_md5("res://daten/gelaende_lagen.json")
 	return Baucache.ordner + (Baucache.schluessel(self) + zusatz).md5_text() + ".bewuchs"
 
 

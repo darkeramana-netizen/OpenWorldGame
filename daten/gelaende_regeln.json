@@ -1,0 +1,83 @@
+{
+	"_hinweis": "Regeln der Steuerkarte (ATLAS, docs/g1-gelaende.md Abschnitt 3). Der Reihe nach wie Malschichten: eine spätere Regel deckt frühere um ihre Deckung ab. Lagen nach Namen aus daten/gelaende_lagen.json. Masken: weg (maske.png R), sumpf (G), hof (B: 1 Pflaster, 0,5 Felsgrund), flur (flur.png: R Acker, G Getreide, B Weide 0,5 / Wiese 1, A Furchenrichtung 0..180°), stadt (Pflasterflächen der Region, R). Größen: hang (Grad), hoehe, ueber_wasser (m), kruemmung (m, > 0 Senke), kanal, rauschen. Je Region ergänzbar in <Geländeordner>/regeln.json (Schlüssel ersetzen, Regeln anhängen).",
+	"kruemmung_radius": 6.0,
+	"saat": 7,
+	"schneegrenze": 85.0,
+	"farbe": {
+		"rauschen_skala": 70.0,
+		"rauschen_staerke": 0.10,
+		"senke_dunkel": 0.12,
+		"kuppe_bleich": 0.07,
+		"kruemmung_voll": 1.5
+	},
+	"regeln": [
+		{ "lage": "wiese", "deckung": 1.0 },
+		{ "lage": "wiese_trocken", "deckung": 0.75, "wenn": [
+			{ "groesse": "rauschen", "rauschen": [45.0, 1.0], "von": 0.58, "rand": 0.08 } ] },
+		{ "lage": "wiese_trocken", "deckung": 0.8, "wenn": [
+			{ "groesse": "kruemmung", "bis": -0.35, "rand": 0.4, "rauschen": [18.0, 0.25] } ] },
+		{ "lage": "erde", "deckung": 0.65, "wenn": [
+			{ "groesse": "rauschen", "rauschen": [22.0, 1.0], "von": 0.7, "rand": 0.06 },
+			{ "groesse": "hang", "bis": 30.0, "rand": 6.0 } ] },
+		{ "lage": "waldboden", "deckung": 0.7, "wenn": [
+			{ "groesse": "kruemmung", "von": 0.35, "rand": 0.35, "rauschen": [14.0, 0.25] },
+			{ "groesse": "hang", "bis": 25.0, "rand": 6.0 } ] },
+		{ "lage": "schlamm", "deckung": 0.6, "wenn": [
+			{ "groesse": "kruemmung", "von": 1.1, "rand": 0.5, "rauschen": [9.0, 0.35] },
+			{ "groesse": "hang", "bis": 8.0, "rand": 4.0 } ] },
+
+		{ "lage": "wiese", "deckung": 0.85, "wenn": [
+			{ "groesse": "kanal", "maske": "flur", "kanal": 2, "von": 0.2, "rand": 0.15 } ] },
+		{ "lage": "acker", "deckung": 1.0, "winkel": { "maske": "flur", "kanal": 3, "bereich": 180.0 }, "wenn": [
+			{ "groesse": "kanal", "maske": "flur", "kanal": 0, "von": 0.5, "rand": 0.2 } ] },
+		{ "lage": "acker", "deckung": 1.0, "winkel": { "maske": "flur", "kanal": 3, "bereich": 180.0 }, "wenn": [
+			{ "groesse": "kanal", "maske": "flur", "kanal": 1, "von": 0.5, "rand": 0.2 } ] },
+
+		{ "lage": "sand", "deckung": 1.0, "wenn": [
+			{ "groesse": "ueber_wasser", "bis": 1.4, "rand": 1.2, "rauschen": [6.0, 0.5] },
+			{ "groesse": "hang", "bis": 18.0, "rand": 6.0 } ] },
+		{ "lage": "strandkies", "deckung": 0.9, "wenn": [
+			{ "groesse": "ueber_wasser", "bis": 0.35, "rand": 0.45, "rauschen": [4.0, 0.25] },
+			{ "groesse": "hang", "bis": 22.0, "rand": 6.0 } ] },
+
+		{ "lage": "sumpf", "deckung": 1.0, "wenn": [
+			{ "groesse": "kanal", "maske": "sumpf", "kanal": 1, "von": 0.5, "rand": 0.3 } ] },
+
+		{ "lage": "erde", "deckung": 0.55, "wenn": [
+			{ "groesse": "kanal", "maske": "weg", "kanal": 0, "von": 0.25, "rand": 0.2, "rauschen": [2.5, 0.12] } ] },
+		{ "lage": "feldweg", "deckung": 0.95, "wenn": [
+			{ "groesse": "kanal", "maske": "weg", "kanal": 0, "von": 0.55, "rand": 0.2, "rauschen": [1.8, 0.1] } ] },
+
+		{ "lage": "erde", "deckung": 0.9, "wenn": [
+			{ "groesse": "kanal", "maske": "stadt", "kanal": 0, "von": 0.5, "rand": 0.3 },
+			{ "groesse": "rauschen", "rauschen": [16.0, 1.0], "bis": 0.66, "rand": 0.08 } ] },
+		{ "lage": "pflaster", "deckung": 0.95, "wenn": [
+			{ "groesse": "kanal", "maske": "stadt", "kanal": 0, "von": 0.5, "rand": 0.3 },
+			{ "groesse": "rauschen", "rauschen": [11.0, 1.0], "von": 0.52, "rand": 0.08 },
+			{ "groesse": "ueber_wasser", "von": 0.5, "rand": 0.3 } ] },
+		{ "lage": "pflaster", "deckung": 1.0, "wenn": [
+			{ "groesse": "kanal", "maske": "stadt", "kanal": 0, "von": 0.5, "rand": 0.3 },
+			{ "groesse": "kanal", "maske": "weg", "kanal": 0, "von": 0.3, "rand": 0.2 } ] },
+		{ "lage": "pflaster", "deckung": 1.0, "wenn": [
+			{ "groesse": "kanal", "maske": "stadt", "kanal": 0, "von": 0.5, "rand": 0.3 },
+			{ "groesse": "hoehe", "bis": -17.3, "rand": 0.3 },
+			{ "groesse": "ueber_wasser", "von": 0.5, "rand": 0.2 } ] },
+
+		{ "lage": "felsgrund", "deckung": 1.0, "wenn": [
+			{ "groesse": "kanal", "maske": "hof", "kanal": 2, "von": 0.35, "bis": 0.7, "rand": 0.15 } ] },
+		{ "lage": "pflaster", "deckung": 1.0, "wenn": [
+			{ "groesse": "kanal", "maske": "hof", "kanal": 2, "von": 0.85, "rand": 0.12 } ] },
+
+		{ "lage": "geroell", "deckung": 0.75, "wenn": [
+			{ "groesse": "hang", "von": 26.0, "bis": 40.0, "rand": 5.0, "rauschen": [8.0, 4.0] },
+			{ "groesse": "kruemmung", "von": 0.0, "rand": 0.6 } ] },
+		{ "lage": "fels", "deckung": 1.0, "wenn": [
+			{ "groesse": "hang", "von": 38.0, "rand": 6.0, "rauschen": [20.0, 5.0] } ] },
+		{ "lage": "klippe", "deckung": 1.0, "wenn": [
+			{ "groesse": "hang", "von": 54.0, "rand": 6.0, "rauschen": [15.0, 5.0] } ] },
+
+		{ "lage": "schnee", "deckung": 1.0, "wenn": [
+			{ "groesse": "hoehe", "von": "schneegrenze", "rand": 25.0, "rauschen": [60.0, 15.0] },
+			{ "groesse": "hang", "bis": 32.0, "rand": 8.0 } ] }
+	]
+}

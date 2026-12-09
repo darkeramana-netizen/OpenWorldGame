@@ -114,6 +114,7 @@ Nach Wirkung auf das Gesamtbild, jede Stufe vorher und nachher an denselben Blic
 | Stufe | Inhalt | Wirkung |
 |---|---|---|
 | L1 | Licht und Atmosphäre: warme Sonne gegen kühlen Schatten, blaue Luftperspektive, Belichtung, Farbabstimmung je Region und Tageszeit | trifft jedes Bild |
+| G1 | Gelände neu mit Terrain3D: Lagen nach Höhenstruktur, Steuerkarte aus Regeln (ATLAS), feineres Gitter, Wetter am Boden (`g1-gelaende.md`) | jedes Außenbild, Grundlage für Bewuchs und Wege |
 | L2 | Himmel mit beleuchteten Wolken (eigener Himmelsshader), farbige Dämmerung | ein Drittel jedes Außenbilds |
 | M1 | Materialien angleichen: Sättigung, Rauheit, Helligkeit der Texturen in die Bereiche der Vorgabe; Materialtest gegen Rückfälle | Zusammenhalt Bauten–Natur |
 | F1 | Bauten handgemacht: Durchbiegung, Versatz, Verwitterung nach Ursache, Übergänge Mauer–Boden | Städte und Burg |

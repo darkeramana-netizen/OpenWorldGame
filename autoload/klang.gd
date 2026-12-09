@@ -47,9 +47,7 @@ var _vogel_in := 3.0
 var _amboss_in := 0.0
 var _amboss_folge := 0
 var _region: Node = null
-var _maske: Image = null
-var _maske_ursprung := Vector2.ZERO
-var _maske_groesse := Vector2.ONE
+var _gelaende: Node = null
 var _glocken: Array = []            # [Ort, groß?]
 var _glocken_noch := 0
 var _glocken_in := 0.0
@@ -229,19 +227,22 @@ func untergrund(collider: Object, ort: Vector3) -> String:
 	return untergrund_gelaende(ort)
 
 
+## Klang je Lage des Geländes (ATLAS: Gelände.untergrund_bei, daten/gelaende_lagen.json)
+const KLANG_DER_LAGE := {
+	"wiese": "gras", "wiese_trocken": "gras", "waldboden": "erde", "erde": "erde", "feldweg": "erde",
+	"kiesweg": "stein", "pflaster": "stein", "felsgrund": "stein", "fels": "stein", "klippe": "stein",
+	"geroell": "stein", "sand": "erde", "strandkies": "stein", "schlamm": "erde", "sumpf": "erde", "acker": "erde",
+	"schnee": "erde",
+}
+
+
 func untergrund_gelaende(ort: Vector3) -> String:
-	_maske_laden()
-	if _maske == null:
+	if _gelaende == null or not is_instance_valid(_gelaende):
+		_gelaende = _region.get_node_or_null("Gelaende") if _region != null else null
+	if _gelaende == null or not _gelaende.has_method("untergrund_bei"):
 		return "gras"
-	var uv := (Vector2(ort.x, ort.z) - _maske_ursprung) / _maske_groesse
-	if uv.x < 0.0 or uv.y < 0.0 or uv.x >= 1.0 or uv.y >= 1.0:
-		return "gras"
-	var c := _maske.get_pixel(int(uv.x * _maske.get_width()), int(uv.y * _maske.get_height()))
-	if c.b > 0.75:
-		return "stein"        # Burghof
-	if c.r > 0.3:
-		return "erde"         # Weg (in der Stadt gepflastert; dort steht man meist auf den Kais und Höfen)
-	return "gras"
+	var u: Dictionary = _gelaende.untergrund_bei(ort.x, ort.z)
+	return KLANG_DER_LAGE.get(u["lage"], "gras")
 
 
 ## Ein Dauergeräusch (Schleife) an einem Ding; gibt die Klangquelle zurück
@@ -349,7 +350,7 @@ func _umgebung_pruefen(kamera: Camera3D) -> void:
 		if hoerer != null:
 			hoerer.global_position = kamera.global_position
 			hoerer.sofort.call_deferred()      # neuer Ort: Raum gleich ganz abtasten
-		_maske = null
+		_gelaende = null
 		_meer_y = NAN
 		_glocken_finden()
 		var meer := szene.get_node_or_null("Meer") as Node3D if szene != null else null
@@ -380,28 +381,6 @@ func _tropfen(delta: float, k: Vector3) -> void:
 	var w := randf() * TAU
 	var r := randf_range(2.0, 12.0)
 	spiele("tropfen", k + Vector3(cos(w) * r, randf_range(0.5, 2.5), sin(w) * r), -6.0, 30.0)
-
-
-func _maske_laden() -> void:
-	if _maske != null or _region == null:
-		return
-	var g := _region.get_node_or_null("Gelaende")
-	if g == null:
-		return
-	for m in g.find_children("*", "MeshInstance3D", true, false):
-		var mat := (m as MeshInstance3D).material_override as ShaderMaterial
-		if mat == null or mat.get_shader_parameter("maske") == null:
-			continue
-		var t := mat.get_shader_parameter("maske") as Texture2D
-		var bild := t.get_image() if t != null else null
-		if bild == null:
-			return
-		if bild.is_compressed():
-			bild.decompress()
-		_maske = bild
-		_maske_ursprung = mat.get_shader_parameter("welt_ursprung")
-		_maske_groesse = mat.get_shader_parameter("welt_groesse")
-		return
 
 
 ## Vogelrufe bei Tag, draußen: alle paar Sekunden einer aus einer Richtung um den Hörer, in Baumhöhe
