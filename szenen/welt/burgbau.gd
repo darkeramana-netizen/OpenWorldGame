@@ -365,6 +365,9 @@ func _fertige(flach: Dictionary, rund: Dictionary, ziel: Node3D) -> void:
 	var fest := ArrayMesh.new()   # nur Stein und Boden: Fallgitter und Schießscharten halten niemanden auf
 	var namen := PackedStringArray()   # Material je Oberfläche (für die Schattenhülle)
 	var rampen := PackedInt32Array()   # Oberflächen von fest, die die Verformung fein teilt
+	# Oberflächen, die Kante an Kante an Terrain3D stoßen (nachgebaute Klippe am Felsmund): nicht verformen
+	var bleibt := PackedInt32Array()
+	var bleibt_fest := PackedInt32Array()
 	for mat: String in flach:
 		var st = flach[mat]
 		if mat == "rampe":
@@ -374,6 +377,9 @@ func _fertige(flach: Dictionary, rund: Dictionary, ziel: Node3D) -> void:
 		st.generate_normals()
 		if mat.ends_with("_uv"):
 			st.generate_tangents()   # für die Normalenkarte der Dächer
+		if mat == "gelaende":
+			bleibt.append(mesh.get_surface_count())
+			bleibt_fest.append(fest.get_surface_count())
 		st.commit(mesh)
 		mesh.surface_set_material(mesh.get_surface_count() - 1, _material(mat))
 		namen.append(mat)
@@ -391,8 +397,8 @@ func _fertige(flach: Dictionary, rund: Dictionary, ziel: Node3D) -> void:
 	# Ausbauchen und unruhige Kanten im Feld der Welt: Nachbarteile (auch aus anderen Zellen) passen weiter zusammen
 	if verformung > 0.0:
 		var lage := global_transform if is_inside_tree() else Transform3D()
-		mesh = Verformung.verforme(mesh, lage, 0, verformung, forge_an)
-		fest = Verformung.verforme(fest, lage, 0, verformung, forge_an, rampen)
+		mesh = Verformung.verforme(mesh, lage, 0, verformung, forge_an, PackedInt32Array(), bleibt)
+		fest = Verformung.verforme(fest, lage, 0, verformung, forge_an, rampen, bleibt_fest)
 	var anzeige := MeshInstance3D.new()
 	anzeige.name = "Mesh"
 	anzeige.mesh = mesh
@@ -4663,14 +4669,21 @@ func _hoehle(w: PackedFloat32Array, verschlossen := true, mat_rand := "fels") ->
 		var e: Vector2 = umriss[k + 1]
 		if verschlossen:
 			_dreieck("dunkel", mitte, pt.call(a.x, a.y, 1.0), pt.call(e.x, e.y, 1.0), nrm)
-		# Felsrand: innen weit vorstehend, außen flach in den Fels
+		# Felsrand: innen vorstehend, außen flach in den Fels. Vor einer verschlossenen Höhle steht er weit vor (deckt die
+		# Fuge zur Felswand); am offenen Felsmund liegt die nachgebaute Klippe dicht um die Öffnung, dort nur eine
+		# flache Laibung (vorher eine 1,6 m vorstehende Haube vor der Wand)
+		var vor := 1.6 if verschlossen else 0.45
 		var aa := Vector2(a.x * 1.35, a.y * 1.2)
 		var ee := Vector2(e.x * 1.35, e.y * 1.2)
-		_viereck(mat_rand, pt.call(a.x, a.y, 1.6), pt.call(e.x, e.y, 1.6), pt.call(ee.x, ee.y, -0.4), pt.call(aa.x, aa.y, -0.4), nrm + t * 0.3)
-		_viereck(mat_rand, pt.call(a.x, a.y, 1.6), pt.call(e.x, e.y, 1.6), pt.call(e.x, e.y, 0.95), pt.call(a.x, a.y, 0.95), -nrm)
-	# Steinpodest vor der Öffnung, knapp über dem Wasser
+		_viereck(mat_rand, pt.call(a.x, a.y, vor), pt.call(e.x, e.y, vor), pt.call(ee.x, ee.y, -0.4), pt.call(aa.x, aa.y, -0.4), nrm + t * 0.3)
+		_viereck(mat_rand, pt.call(a.x, a.y, vor), pt.call(e.x, e.y, vor), pt.call(e.x, e.y, vor - 0.65), pt.call(a.x, a.y, vor - 0.65), -nrm)
+	# Vor der Öffnung knapp über dem Wasser: an verschlossenen Höhlen ein Steinpodest bis zu den Stufen; am offenen
+	# Felsmund der Schmuggler eine Felsbank, so breit wie die Öffnung (ein gemauerter Anleger verriete das Versteck)
 	var c2 := Vector2(fuss.x, fuss.z) + Vector2(o.x, o.z) * 1.0
-	_klotz("bruchstein", c2, Vector2(r.x, r.z), Vector2(o.x, o.z), -b - 1.2, b + 3.5, -1.2, 1.8, -21.5, -19.45)
+	if verschlossen:
+		_klotz("bruchstein", c2, Vector2(r.x, r.z), Vector2(o.x, o.z), -b - 1.2, b + 3.5, -1.2, 1.8, -21.5, -19.45)
+	else:
+		_klotz(mat_rand, c2, Vector2(r.x, r.z), Vector2(o.x, o.z), -b - 0.5, b + 0.5, -1.2, 0.9, -21.5, -19.45)
 	# Stufen seitlich am Fels hinauf (nicht an der offenen Höhle: dort läge die nachgebaute Klippe darüber)
 	for k in (8 if verschlossen else 0):
 		var y := -19.45 + (k + 1) * 0.28

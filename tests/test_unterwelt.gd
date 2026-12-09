@@ -176,6 +176,58 @@ func _initialize() -> void:
 			else:
 				print("  Klippe offen: von %s nach %s" % [aussen_p.snapped(Vector3.ONE * 0.1), ziel.snapped(Vector3.ONE * 0.1)])
 		pruefe(dicht == 3, "Neben und über der Öffnung ist die Klippe geschlossen (%d von 3)" % dicht)
+		# Darstellung: Terrain3D lässt jede Rasterzelle an einem Lochpunkt weg; die nachgebaute Klippe (Material klippe)
+		# muss genau diese Zellen decken, außerhalb der Öffnung ohne Lücke und anderswo ohne doppelte Fläche
+		var klippe_mat := load("res://material/klippe.tres")
+		var flaechen := PackedVector3Array()
+		for mi: MeshInstance3D in uw.find_children("*", "MeshInstance3D", true, false):
+			if mi.mesh == null:
+				continue
+			for si in mi.mesh.get_surface_count():
+				if mi.mesh.surface_get_material(si) != klippe_mat:
+					continue
+				var arr := mi.mesh.surface_get_arrays(si)
+				var pkt: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+				var idx = arr[Mesh.ARRAY_INDEX]
+				var folge := PackedInt32Array(idx) if idx != null else PackedInt32Array(range(pkt.size()))
+				for v in folge:
+					flaechen.append(mi.global_transform * pkt[v])
+		var loch: PackedByteArray = gel.get("_loch_bild")
+		var fuss_m := Vector2(fm[0], fm[1])
+		var r_m := Vector2(-mo.z, mo.x)
+		var o_m := Vector2(mo.x, mo.z)
+		var gedeckt := 0
+		var luecken := 0
+		var doppelt := 0
+		for gz in range(-24, 25):
+			for gx in range(-24, 25):
+				var xz := fuss_m + Vector2(gx, gz) * 0.37 + Vector2(0.11, 0.07)
+				var fx: float = (xz.x - gel.ursprung.x) / gel.abstand
+				var fz: float = (xz.y - gel.ursprung.y) / gel.abstand
+				var ix := floori(fx)
+				var iz := floori(fz)
+				var am_loch: bool = loch[iz * gel.breite + ix] + loch[iz * gel.breite + ix + 1] + loch[(iz + 1) * gel.breite + ix] + loch[(iz + 1) * gel.breite + ix + 1] > 0
+				var y: float = gel.hoehe_dreieck(xz.x, xz.y)
+				var m := xz - fuss_m
+				var b_m := fm[4] / 2.0
+				var in_oeffnung := absf(m.dot(r_m)) < b_m + 0.4 and m.dot(o_m) < 1.6 and y > fm[3] - 0.6 and y < fm[3] + fm[5] + 0.4
+				var treffer := false
+				for t in range(0, flaechen.size(), 3):
+					var hit = Geometry3D.ray_intersects_triangle(Vector3(xz.x, y + 2.0, xz.y), Vector3.DOWN, flaechen[t], flaechen[t + 1], flaechen[t + 2])
+					if hit != null and absf((hit as Vector3).y - y) < 0.3:
+						treffer = true
+						break
+				if am_loch and not in_oeffnung:
+					if treffer:
+						gedeckt += 1
+					else:
+						luecken += 1
+						print("  Lücke bei %s, Höhe %.2f, quer %.2f, längs %.2f" % [xz, y, m.dot(r_m), m.dot(o_m)])
+				elif not am_loch and treffer:
+					doppelt += 1
+		print("  Felsmund: %d Dreiecke, %d Punkte an Lochzellen gedeckt, %d Lücken, %d doppelt" % [flaechen.size() / 3, gedeckt, luecken, doppelt])
+		pruefe(gedeckt > 20 and luecken == 0 and doppelt == 0,
+			"Nachgebaute Klippe am Felsmund deckt genau die Lochzellen von Terrain3D (%d Lücken, %d doppelt)" % [luecken, doppelt])
 	var ab2 := uw.abgaenge as PackedFloat32Array
 	for k in range(0, ab2.size() - 6, 7):
 		var gk := deg_to_rad(ab2[k + 2])

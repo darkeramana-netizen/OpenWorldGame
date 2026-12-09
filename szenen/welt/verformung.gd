@@ -58,8 +58,9 @@ static func _phase(saat: int, i: int) -> float:
 ## fein: Oberflächen, die vorher in Dreiecke mit Kanten bis FEIN_KANTE geteilt werden. Nötig für schräge Laufflächen
 ## über Treppenstufen: Eine Ebene mit Punkten nur an den Enden bliebe eben, die Stufenkanten darunter folgen dem
 ## gekrümmten Feld, und über 7 m Länge stünden sie bis 11 cm durch die Lauffläche (Stolperkante).
+## bleibt: Oberflächen, die unverändert übernommen werden (z. B. Flächen, die Kante an Kante an das Gelände stoßen).
 static func verforme(mesh: ArrayMesh, lage := Transform3D(), saat := 0, staerke := 1.0, mit_forge := true,
-		fein := PackedInt32Array()) -> ArrayMesh:
+		fein := PackedInt32Array(), bleibt := PackedInt32Array()) -> ArrayMesh:
 	if mesh == null or staerke <= 0.0:
 		return mesh
 	# Wellen vorbereiten: Wellenvektor im Feld und in Mesh-Koordinaten zurückgeführt (lage ist starr)
@@ -81,6 +82,12 @@ static func verforme(mesh: ArrayMesh, lage := Transform3D(), saat := 0, staerke 
 	var neu := ArrayMesh.new()
 	for s in mesh.get_surface_count():
 		var arrays := mesh.surface_get_arrays(s)
+		if s in bleibt:
+			neu.add_surface_from_arrays(mesh.surface_get_primitive_type(s), arrays, [], {},
+				mesh.surface_get_format(s) & Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES)
+			neu.surface_set_material(s, mesh.surface_get_material(s))
+			neu.surface_set_name(s, mesh.surface_get_name(s))
+			continue
 		if s in fein:
 			arrays = unterteile(arrays, FEIN_KANTE)
 		var punkte: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
@@ -88,6 +95,14 @@ static func verforme(mesh: ArrayMesh, lage := Transform3D(), saat := 0, staerke 
 		var tangenten: PackedFloat32Array = arrays[Mesh.ARRAY_TANGENT] if arrays[Mesh.ARRAY_TANGENT] != null else PackedFloat32Array()
 		var mit_n := normalen.size() == punkte.size()
 		var mit_t := tangenten.size() == punkte.size() * 4
+		# Normale vor der Verformung in UV2 (x, z; auf 0,25..0,75 verschoben, 0 heißt "keine"): stein.gdshader legt
+		# seine Projektionen danach, sonst wanderte die Textur mit der leicht gekippten Normale
+		if mit_n and arrays[Mesh.ARRAY_TEX_UV2] == null:
+			var uv2 := PackedVector2Array()
+			uv2.resize(punkte.size())
+			for v in punkte.size():
+				uv2[v] = Vector2(normalen[v].x, normalen[v].z) * 0.25 + Vector2(0.5, 0.5)
+			arrays[Mesh.ARRAY_TEX_UV2] = uv2
 		if mit_forge and forge_da:
 			var aus: Array = ClassDB.class_call_static("ForgeFlaeche", "verschiebe", punkte, normalen, tangenten,
 				PackedVector3Array(achsen), PackedFloat32Array(weiten), PackedVector3Array(vektoren), PackedFloat32Array(phasen))

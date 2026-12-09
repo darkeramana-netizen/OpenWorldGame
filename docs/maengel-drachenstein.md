@@ -625,6 +625,22 @@ ungleich, Erde und Geröll am Mauerfuß, Hauswände je Haus anders gealtert mit 
 - Spalten an Türen und Toren: Durch die Verformung können eingesetzte Teile bis etwa 8 cm von der Wand abweichen.
 - Bildzeit und Ladezeit (die Verformung läuft beim Bauen; Baucache neu gefüllt).
 
+**Rückmeldung nach F1 (9.12.2026)**: Die eckigen Flecken in den Höfen sind weg (G1). Behoben:
+- **Verzogene Steintexturen** an Mauern und Burggebäuden (lange Schlieren und Streifen): Der Steinshader legt die
+  Textur entlang der Wand und nahm die Richtung aus der Normale jedes Bildpunkts. Seit der Verformung kippt die
+  Normale um Bruchteile eines Grades; bei Weltkoordinaten um 170 m wanderte die Textur dadurch um Meter, auf geraden
+  Wänden sprang außerdem die Rundturm-Projektion an. Jetzt legt die Verformung die unverformte Normale in UV2 ab, und
+  der Shader richtet seine Projektionen danach (das Licht nimmt weiter die verformte Normale).
+- **Eingang der Schmugglerhöhle**: Die nachgebaute Klippe um die Öffnung trug noch das Material des alten Geländes
+  und lag auch dort, wo Terrain3D selbst zeichnet. Jetzt deckt sie genau die Rasterzellen, die Terrain3D am Schnitt
+  weglässt (fein geteilt, nicht verformt, im neuen Material `material/klippe.tres` aus der Klippenlage von Terrain3D;
+  Prüfung in `tests/test_unterwelt.gd`). Der Felsrand steht nicht mehr als 1,6 m tiefe Haube vor der Wand, und statt
+  des einseitigen Bruchsteinpodests liegt eine Felsbank so breit wie die Öffnung vor dem Mund.
+- **Klippen braun wie Erde**: Die Klippenlage (rock_face_03) war orangebraun neben den grauen Küstenfelsen; sie ist
+  jetzt entsättigt (40 % Farbe) und dunkler (`werkzeuge/gelaende_lagen.py`, GRAU).
+Prüfen auf dem Referenzrechner: Mauern und Burggebäude ohne Schlieren; Höhlenmund von See und von innen (Übergang
+Klippe zu Terrain3D, Felsrand, Felsbank); Farbe der Steilwände neben den Felsbrocken.
+
 ## Nächste Schritte
 
 1. Neuer Rundgang (Hoch und Episch) zur Bestätigung von M1–M3, M9, M11, M22, M25–M29.

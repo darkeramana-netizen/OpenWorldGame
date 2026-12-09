@@ -17,7 +17,7 @@
   "materialien": {
     "_info": "material/<name>.tres: wirksame Farbe aus Textur und Ton (albedo_color, shader_parameter/ton oder /albedo); null = ausgenommen",
     "basalt": "stein", "boden": "stein", "bruchstein": "stein", "fels": "stein", "felsmassiv": "stein",
-    "felssockel": "stein", "hell": "stein", "kai": "stein", "mauer": "stein", "pflaster": "stein",
+    "felssockel": "stein", "klippe": "stein", "hell": "stein", "kai": "stein", "mauer": "stein", "pflaster": "stein",
     "dach": "dach", "dach_schiefer": "dach", "erde": "erde", "sand": "sand", "holz": "holz", "stoff": "stoff",
     "metall": "metall", "eis": null
   },

@@ -146,8 +146,8 @@
    "autoren": "Dario Barresi, Rico Cilliers",
    "entkachelung_drehung": 0.2,
    "entkachelung_verschiebung": 0.2,
-   "albedo_mittel": 109.9,
-   "albedo_vorher": 109.9,
+   "albedo_mittel": 99.9,
+   "albedo_vorher": 109.6,
    "rauheit_mittel": 0.818,
    "rauheit_vorher": 0.818
   },

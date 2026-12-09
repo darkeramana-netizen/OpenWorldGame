@@ -184,12 +184,9 @@ func _fertige(flach: Dictionary, rund: Dictionary, ziel: Node3D) -> void:
 
 
 func _material(name_: String) -> Material:
-	# die nachgebaute Klippe am Felsmund trägt das Material des Geländes (gleiche Felsen, gleiche Farben)
+	# die nachgebaute Klippe am Felsmund: dieselbe Lage wie die Steilwände von Terrain3D (Klippe, gepackte Texturen)
 	if name_ == "gelaende":
-		var gel := get_parent().get_node_or_null("Gelaende") if get_parent() != null else null
-		if gel != null and gel.get("material") is Material:
-			return gel.get("material")
-		return super._material("fels")
+		return super._material("klippe")
 	if EIGENE_FARBEN.has(name_) and not _materialien.has(name_):
 		var m := StandardMaterial3D.new()
 		m.albedo_color = EIGENE_FARBEN[name_]
@@ -1258,7 +1255,10 @@ func _hoehlenraum(w: PackedFloat32Array, oeff: Array) -> void:
 		zier & 32 != 0)
 
 
-## Felsmund: die Klippe um eine Meereshöhle genau auf den Dreiecken des Geländes nachgebaut, mit der Öffnung darin
+## Felsmund: die Klippe um eine Meereshöhle mit der Öffnung darin. Terrain3D kennt Löcher nur je Rasterpunkt: Wo der
+## Schnitt des Abgangs Punkte frei macht, fehlen alle Zellen daran. Genau diese Zellen baut der Felsmund nach (auf den
+## Dreiecken des Geländes, je Zelle 6 × 6 Stücke: an der Steilwand reicht eine Zelle über Meter in der Höhe, der Rand
+## der Öffnung folgt so dem Bogen), außerhalb zeichnet Terrain3D selbst, ohne doppelte Flächen.
 func _felsmund(w: PackedFloat32Array) -> void:
 	var fuss := Vector2(w[0], w[1])
 	var g := deg_to_rad(w[2])
@@ -1273,30 +1273,56 @@ func _felsmund(w: PackedFloat32Array) -> void:
 	var gel := get_parent().get_node_or_null("Gelaende") if get_parent() != null else null
 	if gel == null or not gel.has_method("hoehe_dreieck"):
 		return
+	var loch: PackedByteArray = gel.get("_loch_bild")
+	var ab: float = gel.abstand
+	var ur: Vector2 = gel.ursprung
+	var nx: int = gel.breite
+	var nz: int = gel.tiefe
+	if loch.size() != nx * nz:
+		return
+	# Rasterzellen im Umkreis des Munds (lokal quer ±P, längs -tief..1,6), die einen Lochpunkt berühren
 	var P := b + 3.0
-	var nq := int(ceil(2.0 * P / 0.33))
-	var nd := int(ceil((tief + 1.6) / 0.33))
-	var punkt := func(iq: int, id: int) -> Vector3:
-		var q := -P + 2.0 * P * iq / nq
-		var d := -tief + (tief + 1.6) * id / nd
-		var xz := fuss + r * q + o * d
-		return Vector3(xz.x, gel.hoehe_dreieck(xz.x, xz.y), xz.y)
-	for iq in nq:
-		for id in nd:
-			var a: Vector3 = punkt.call(iq, id)
-			var bb: Vector3 = punkt.call(iq + 1, id)
-			var cc: Vector3 = punkt.call(iq + 1, id + 1)
-			var dd: Vector3 = punkt.call(iq, id + 1)
-			var qc := -P + 2.0 * P * (iq + 0.5) / nq
-			var dc := -tief + (tief + 1.6) * (id + 0.5) / nd
-			var y0 := minf(minf(a.y, bb.y), minf(cc.y, dd.y))
-			var y1 := maxf(maxf(a.y, bb.y), maxf(cc.y, dd.y))
-			# das Loch etwas kleiner als der Gang (der ist breiter): keine Spalten am Rand
-			var bl := b - 0.15
-			var scheitel := boden + maxf(h - b, 1.2) + sqrt(maxf(bl * bl - qc * qc, 0.0)) - 0.1
-			if absf(qc) < bl and dc < 1.3 and y1 > boden - 0.3 and y0 < scheitel:
+	var ecken: Array[Vector2] = []
+	for q in [-P, P]:
+		for d in [-tief, 1.6]:
+			ecken.append(fuss + r * q + o * d)
+	var lo := ecken[0]
+	var hi := ecken[0]
+	for e in ecken:
+		lo = Vector2(minf(lo.x, e.x), minf(lo.y, e.y))
+		hi = Vector2(maxf(hi.x, e.x), maxf(hi.y, e.y))
+	var ix0 := maxi(floori((lo.x - ur.x) / ab) - 1, 0)
+	var ix1 := mini(ceili((hi.x - ur.x) / ab) + 1, nx - 1)
+	var iz0 := maxi(floori((lo.y - ur.y) / ab) - 1, 0)
+	var iz1 := mini(ceili((hi.y - ur.y) / ab) + 1, nz - 1)
+	var bl := b - 0.15   # das Loch etwas kleiner als der Gang (der ist breiter): keine Spalten am Rand
+	var teile := 6
+	for iz in range(iz0, iz1):
+		for ix in range(ix0, ix1):
+			if loch[iz * nx + ix] == 0 and loch[iz * nx + ix + 1] == 0 and loch[(iz + 1) * nx + ix] == 0 \
+					and loch[(iz + 1) * nx + ix + 1] == 0:
 				continue
-			_viereck("gelaende", a, bb, cc, dd, Vector3.UP)
+			var x0 := ur.x + ix * ab
+			var z0 := ur.y + iz * ab
+			for sz in teile:
+				for sx in teile:
+					var punkt := func(fx: float, fz: float) -> Vector3:
+						var x := x0 + ab * fx / teile
+						var z := z0 + ab * fz / teile
+						return Vector3(x, gel.hoehe_dreieck(x, z), z)
+					var a: Vector3 = punkt.call(sx, sz)
+					var bb: Vector3 = punkt.call(sx + 1, sz)
+					var cc: Vector3 = punkt.call(sx + 1, sz + 1)
+					var dd: Vector3 = punkt.call(sx, sz + 1)
+					var m := Vector2((a.x + cc.x) / 2.0, (a.z + cc.z) / 2.0) - fuss
+					var qc := m.dot(r)
+					var dc := m.dot(o)
+					var ym := (a.y + bb.y + cc.y + dd.y) / 4.0
+					var scheitel := boden + maxf(h - b, 1.2) + sqrt(maxf(bl * bl - qc * qc, 0.0)) - 0.1
+					if absf(qc) < bl and dc < 1.3 and ym > boden - 0.3 and ym < scheitel:
+						continue
+					# Umlauf wie die Geländekacheln: Vorderseite nach oben bzw. aus dem Hang
+					_viereck("gelaende", a, dd, cc, bb, Vector3.UP)
 	# Tageslicht im Mund
 	var innen := fuss - o * 1.5
 	_licht(Vector3(innen.x, boden + h * 0.7, innen.y), LICHT_KALT, 1.4, 16.0, false)

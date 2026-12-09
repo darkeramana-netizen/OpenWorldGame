@@ -17,6 +17,9 @@ uniform sampler2D normalen : hint_normal, filter_linear_mipmap_anisotropic, repe
 uniform sampler2D rauheit : hint_roughness_r, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D hoehe : hint_default_white, filter_linear_mipmap, repeat_enable;
 uniform float meter = 2.5;               // Kantenlänge einer Kachel
+// Texturen wie für Terrain3D gepackt (texturen/gelaende/*_ah, *_nr): Höhe im Alpha der Farbe, Rauheit im Alpha der
+// Normalen; rauheit und hoehe bleiben dann leer
+uniform bool gepackt = false;
 uniform vec3 ton : source_color = vec3(1.0);
 uniform float schwankung = 0.18;         // Farbschwankung über große Flächen
 uniform float moos = 0.35;               // Moos und Flechten auf nach oben weisenden Flächen
@@ -50,6 +53,10 @@ global uniform float eden_schnee;
 
 varying vec3 welt_pos;
 varying vec3 welt_normale;
+// Normale vor der Verformung (szenen/welt/verformung.gd legt sie in UV2 ab): Danach richten sich die Projektionen.
+// Mit der verformten Normale kippte die Richtung "entlang der Wand" um Bruchteile eines Grades, und bei
+// Weltkoordinaten um 170 m wanderte die Textur dadurch um Meter (lange Streifen, Rundturm-Erkennung auf geraden Wänden).
+varying vec3 grund_normale;
 
 float zufall(vec2 p) {
 	return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);
@@ -72,15 +79,28 @@ vec2 drehe(vec2 p) {
 	return vec2(c * p.x - s * p.y, s * p.x + c * p.y);
 }
 
+float rau_t(vec2 a) {
+	return gepackt ? texture(normalen, a).a : texture(rauheit, a).r;
+}
+
+float hoehe_t(vec2 a) {
+	return gepackt ? texture(farbe, a).a : texture(hoehe, a).r;
+}
+
 void vertex() {
 	welt_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	welt_normale = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	grund_normale = welt_normale;
+	if (UV2.x > 0.1) {
+		vec2 g = (UV2 - 0.5) * 4.0;
+		grund_normale = normalize((MODEL_MATRIX * vec4(g.x, sqrt(max(1.0 - dot(g, g), 0.0)), g.y, 0.0)).xyz);
+	}
 }
 
 // Parallax entlang einer Projektion: p_ab Weltkoordinaten in der Ebene, v_ab und v_n der Blick (zur Kamera)
 // in der Ebene und entlang der Flächennormale. Gibt die verschobene Ebenenkoordinate (Meter) zurück.
 float hoehe_bei(vec2 uv, bool deckel) {
-	return deckel ? textureLod(deckel_hoehe, uv, 0.0).r : textureLod(hoehe, uv, 0.0).r;
+	return deckel ? textureLod(deckel_hoehe, uv, 0.0).r : (gepackt ? textureLod(farbe, uv, 0.0).a : textureLod(hoehe, uv, 0.0).r);
 }
 
 vec2 parallax(vec2 p_ab, vec2 v_ab, float v_n, float staerke, bool deckel) {
@@ -126,8 +146,9 @@ void fragment() {
 	// Zwei Projektionen (Meter): Wände entlang der Wand selbst (waagrecht entlang der Wand, senkrecht die Höhe),
 	// so bleibt der Stein auf schräg stehenden Mauern unverzerrt (vorher entlang der Weltachsen: gestreckt und
 	// doppelt überblendet, Mängelliste M19); Oberseiten von oben. Parallax nur für die vorherrschende.
-	vec2 entlang = normalize(vec2(-n.z, n.x) + vec2(0.0001, 0.0));
-	vec2 nach_aussen = normalize(n.xz + vec2(0.0001, 0.0));
+	vec3 ng = normalize(grund_normale);
+	vec2 entlang = normalize(vec2(-ng.z, ng.x) + vec2(0.0001, 0.0));
+	vec2 nach_aussen = normalize(ng.xz + vec2(0.0001, 0.0));
 	float g_wand = gewicht.x + gewicht.z;
 	vec2 ebene[2] = { vec2(dot(welt_pos.xz, entlang), welt_pos.y), welt_pos.xz };
 	vec2 blick[2] = { vec2(dot(v.xz, entlang), v.y), v.xz };
@@ -136,7 +157,7 @@ void fragment() {
 	// Gekrümmte Wände (Rundtürme): Entlang der Wand gemessen ist die Koordinate rund um den Turm überall gleich, die
 	// Steine würden zu senkrechten Streifen (Mängelliste M33). Dort deshalb die Projektion entlang der Weltachsen, je
 	// nach Richtung der Normale überblendet. Krümmung = Änderung der Normale je Meter.
-	float kruemmung = length(fwidth(n.xz)) / max(length(fwidth(welt_pos)), 0.0001);
+	float kruemmung = length(fwidth(ng.xz)) / max(length(fwidth(welt_pos)), 0.0001);
 	float rund = smoothstep(0.02, 0.05, kruemmung);
 
 	float mischung = smoothstep(0.3, 0.7, rauschen3(welt_pos * 0.06));
@@ -164,15 +185,15 @@ void fragment() {
 		vec2 a = e / meter;
 		if (i == 0 && rund > 0.0) {
 			// um den Turm: zwei Achsenprojektionen; je weiter die Normale zu einer Achse zeigt, desto mehr zählt sie
-			vec2 gx = vec2(welt_pos.z * sign(n.x), welt_pos.y) / meter;
-			vec2 gz = vec2(-welt_pos.x * sign(n.z), welt_pos.y) / meter;
-			float wx = pow(abs(n.x), 4.0);
-			float wz = pow(abs(n.z), 4.0);
+			vec2 gx = vec2(welt_pos.z * sign(ng.x), welt_pos.y) / meter;
+			vec2 gz = vec2(-welt_pos.x * sign(ng.z), welt_pos.y) / meter;
+			float wx = pow(abs(ng.x), 4.0);
+			float wz = pow(abs(ng.z), 4.0);
 			wx /= max(wx + wz, 0.0001);
 			vec3 alb_r = texture(farbe, gx).rgb * wx + texture(farbe, gz).rgb * (1.0 - wx);
 			vec3 nk_r = texture(normalen, gx).rgb * wx + texture(normalen, gz).rgb * (1.0 - wx);
-			float rau_r = texture(rauheit, gx).r * wx + texture(rauheit, gz).r * (1.0 - wx);
-			float hh_r = texture(hoehe, gx).r * wx + texture(hoehe, gz).r * (1.0 - wx);
+			float rau_r = rau_t(gx) * wx + rau_t(gz) * (1.0 - wx);
+			float hh_r = hoehe_t(gx) * wx + hoehe_t(gz) * (1.0 - wx);
 			if (rund >= 0.999) {
 				alb += alb_r * g;
 				nk += nk_r * g;
@@ -183,16 +204,16 @@ void fragment() {
 			vec2 b0 = a * 0.55 + 0.31;
 			alb += mix(mix(texture(farbe, a).rgb, texture(farbe, b0).rgb, mischung * 0.6), alb_r, rund) * g;
 			nk += mix(mix(texture(normalen, a).rgb, texture(normalen, b0).rgb, mischung * 0.6), nk_r, rund) * g;
-			rau += mix(mix(texture(rauheit, a).r, texture(rauheit, b0).r, mischung * 0.6), rau_r, rund) * g;
-			hh += mix(texture(hoehe, a).r, hh_r, rund) * g;
+			rau += mix(mix(rau_t(a), rau_t(b0), mischung * 0.6), rau_r, rund) * g;
+			hh += mix(hoehe_t(a), hh_r, rund) * g;
 			continue;
 		}
 		// Waagrechte Steinlagen müssen waagrecht bleiben: gedreht wird nur auf Oberseiten
 		vec2 b = (i == 1 ? drehe(a) : a) * 0.55 + 0.31;
 		alb += mix(texture(farbe, a).rgb, texture(farbe, b).rgb, mischung * 0.6) * g;
 		nk += mix(texture(normalen, a).rgb, texture(normalen, b).rgb, mischung * 0.6) * g;
-		rau += mix(texture(rauheit, a).r, texture(rauheit, b).r, mischung * 0.6) * g;
-		hh += texture(hoehe, a).r * g;
+		rau += mix(rau_t(a), rau_t(b), mischung * 0.6) * g;
+		hh += hoehe_t(a) * g;
 	}
 	// Großflächige Farbschwankung: hellere und dunklere, wärmere und kühlere Partien
 	float gross = rauschen3(welt_pos * 0.11);
@@ -204,7 +225,7 @@ void fragment() {
 
 	float senkrecht = 1.0 - smoothstep(0.35, 0.7, abs(n.y));
 	// Regenspuren: in der Waagrechten fein, in der Senkrechten lang gezogen, nach unten auslaufend
-	float quer = dot(welt_pos.xz, normalize(vec2(-n.z, n.x) + vec2(0.0001)));
+	float quer = dot(welt_pos.xz, normalize(vec2(-ng.z, ng.x) + vec2(0.0001)));
 	float spur = rauschen(vec2(quer * 3.1, welt_pos.y * 0.22)) * rauschen(vec2(quer * 0.9 + 4.0, welt_pos.y * 0.08));
 	spur = smoothstep(0.25, 0.65, spur) * senkrecht * regen;
 	alb *= 1.0 - spur * 0.55;

@@ -36,7 +36,7 @@ LAGEN = [
     ("pflaster", "ph:cobblestone_floor_01", "Höfe, Gassen", (90, 140), (0.7, 0.9), (0.0, 0.0)),
     ("felsgrund", "ph:rocks_ground_01", "Höfe auf dem Burgfels, Pfade über Fels", (95, 145), (0.75, 0.9), (0.2, 0.2)),
     ("fels", "ph:lichen_rock", "Hänge ab etwa 35 Grad", (90, 150), (0.75, 0.95), (0.3, 0.2)),
-    ("klippe", "ph:rock_face_03", "Steilwände", (90, 150), (0.75, 0.95), (0.2, 0.2)),
+    ("klippe", "ph:rock_face_03", "Steilwände", (85, 100), (0.75, 0.95), (0.2, 0.2)),
     ("geroell", "ph:rocks_ground_02", "Hangfüße unter Fels und Klippen", (85, 135), (0.8, 0.95), (0.3, 0.2)),
     ("sand", "ph:coast_sand_01", "Strand", (110, 160), (0.8, 0.95), (0.3, 0.2)),
     ("strandkies", "ph:coast_sand_04", "Brandungssaum, Ufer", (95, 140), (0.75, 0.9), (0.3, 0.2)),
@@ -46,6 +46,9 @@ LAGEN = [
     ("schnee", "ph:snow_02", "über der Schneegrenze", (200, 235), (0.6, 0.85), (0.3, 0.2)),
 ]
 ACG_METER = {"Grass004": 2.0}
+# Entsättigen (so viel Farbe bleibt): Der Scan der Steilwände ist orangebraun und stand neben den grauen Felsscans der
+# Küste (modelle/felsen, mit --grau geladen) wie Erde; so passt er zum Burgfels und zu den Brocken davor.
+GRAU = {"klippe": 0.4}
 
 
 def hole(url):
@@ -93,6 +96,8 @@ def in_bereich(wert, bereich):
 
 def packe(name, karten, albedo_bereich, rau_bereich):
     farbe = karten["farbe"].convert("RGB").resize((GROESSE, GROESSE), Image.LANCZOS)
+    if name in GRAU:
+        farbe = Image.blend(farbe.convert("L").convert("RGB"), farbe, GRAU[name])
     # Albedo-Mittel in den Bereich der Stilvorgabe (Faktor auf alle Kanäle, Farbton bleibt)
     ist = helligkeit(farbe)
     soll = in_bereich(ist, albedo_bereich)
