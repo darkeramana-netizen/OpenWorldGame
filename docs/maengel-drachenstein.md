@@ -662,6 +662,18 @@ Prüfen auf dem Referenzrechner:
 - Gehen der Kühe, Schafe, Schweine, Hunde, Katzen: Beine schwingen, Füße rutschen nicht; Trab beim Weglaufen.
 - Bildzeit mit vielen Tieren (Pferd rund 30 000 Dreiecke, je Art eine Animation geteilt).
 
+**N1 Bewegungen aus Motion Capture (9.12.2026)**: Stehen, Reden im Stehen, Gehen, Joggen und Rennen der Menschen
+kommen jetzt aus echten Aufnahmen (100STYLE, CC BY 4.0; CMU-Datenbank, frei) statt aus den übertriebenen
+Quaternius-Bewegungen; übertragen mit `werkzeuge/bewegungen_uebernehmen.py` nach `modelle/figuren/bewegungen.glb`
+(Herkunft `modelle/figuren/QUELLEN.md`). Eigentempo je Gangart aus `bewegungen.json` (Gehen 1,20 m/s, Joggen
+3,22 m/s, Rennen 4,09 m/s). Schrittgeräusche: neue Regel unabhängig vom Tempo (die alte erkannte die weich
+aufsetzenden Füße der Aufnahmen nicht). `tests/test_bewegungen.gd`.
+Prüfen auf dem Referenzrechner:
+- Leute auf Gassen und Markt: Gehen ruhig und natürlich, Füße rutschen kaum, Kleidung reißt weniger auf als vorher.
+- Spieler: Laufen (4 m/s, Joggen) und Rennen (7 m/s, Rennen mit 1,7-fachem Takt; schnellere freie Aufnahmen fehlen).
+- Schritte hörbar bei jedem Aufsetzen, nicht doppelt.
+- Reden im Stehen: Gesten, Figuren drehen sich nicht weg.
+
 ## Nächste Schritte
 
 1. Neuer Rundgang (Hoch und Episch) zur Bestätigung von M1–M3, M9, M11, M22, M25–M29.

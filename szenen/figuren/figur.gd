@@ -83,6 +83,8 @@ const HALTUNGEN := {"": "Idle", "reden": "Idle_Talking", "sitzen": "Sitting_Idle
 
 static var _szenen := {}
 static var _bibliothek: AnimationLibrary
+## Eigentempo der Gangarten in m/s (bewegungen.json): Gehen, Joggen, Rennen spielen mit Tempo / Eigentempo
+static var _eigentempo := {"Walk": 1.45, "Jog_Fwd": 3.4, "Sprint": 6.0}
 static var _bibliothek_mensch: AnimationLibrary
 ## Realistische Menschen aus MakeHuman (modelle/figuren/menschen, gebaut mit werkzeuge/mensch_bauen.py) statt der
 ## Quaternius-Körper, seit 26.11.2026 Standard (docs/grafik-richtung.md). Die alten Figuren zum Vergleich: Umgebungs-
@@ -495,9 +497,24 @@ static func _animationen() -> AnimationLibrary:
 		var i := s.instantiate()
 		var ap: AnimationPlayer = i.get_node("AnimationPlayer")
 		_bibliothek = ap.get_animation_library("")
+		i.free()
+		# Motion-Capture-Bewegungen (werkzeuge/bewegungen_uebernehmen.py) ersetzen gleichnamige Quaternius-Animationen
+		var b := _szene(MODELLE + "bewegungen.glb")
+		if b != null:
+			var bi := b.instantiate()
+			var bib: AnimationLibrary = (bi.get_node("AnimationPlayer") as AnimationPlayer).get_animation_library("")
+			for n in bib.get_animation_list():
+				if _bibliothek.has_animation(n):
+					_bibliothek.remove_animation(n)
+				_bibliothek.add_animation(n, bib.get_animation(n))
+			bi.free()
+			var info: Variant = JSON.parse_string(FileAccess.get_file_as_string(MODELLE + "bewegungen.json"))
+			if info is Dictionary:
+				for n: String in info:
+					if float(info[n].get("tempo", 0.0)) > 0.1:
+						_eigentempo[n] = float(info[n]["tempo"])
 		for n in _bibliothek.get_animation_list():
 			_bibliothek.get_animation(n).loop_mode = Animation.LOOP_LINEAR if n in SCHLEIFEN else Animation.LOOP_NONE
-		i.free()
 	return _bibliothek
 
 
@@ -2002,7 +2019,7 @@ var _mess_zeit := 0.0
 var schritt_laut := -6.0
 var schritt_untergrund := Callable()
 var _fuss_y := [INF, INF]
-var _fuss_sinkt := [false, false]
+var _fuss_sinkt := [0.0, 0.0]     # höchste Sinkgeschwindigkeit je Fuß (fuss_aufsetzen)
 var _fuss_knochen := [-1, -1]
 var _fuss_ruhe := [0.0, 0.0]
 var _fuss_skelett: Skeleton3D = null
@@ -2027,11 +2044,30 @@ func _schritte(_delta: float, tempo: float) -> void:
 			continue
 		var y := _fuss_skelett.get_bone_global_pose(_fuss_knochen[i]).origin.y
 		if _fuss_y[i] != INF:
-			var dy: float = y - _fuss_y[i]
-			if _fuss_sinkt[i] and dy >= -0.0005 and y < _fuss_ruhe[i] + 0.06:
+			var z := fuss_aufsetzen(y, _fuss_y[i], _delta, _fuss_ruhe[i], _fuss_sinkt[i])
+			_fuss_sinkt[i] = z.y
+			if z.x == 1.0:
 				_schritt_hoeren(i)
-			_fuss_sinkt[i] = dy < -0.002
 		_fuss_y[i] = y
+
+
+## Regel für das Aufsetzen eines Fußes (Knöchelhöhe y, im Bild davor vorher, Zeitschritt dt, Höhe in Ruhe; zustand:
+## höchste Sinkgeschwindigkeit des laufenden Absenkens, 0 = sinkt nicht). Der Fuß sinkt aus der Schwungphase
+## (schneller als 12 cm/s, mehr als 6 cm über der Ruhe; Wackeln im Stand, auch auf dem Ballen, zählt nicht); ein
+## Schritt, sobald er nahe dem Boden (höchstens 6 cm über der Ruhe) auf weniger als 30 % dieser Geschwindigkeit
+## abbremst. Unabhängig vom Tempo der Gangart: Aufnahmen aus Motion Capture bremsen den Fuß weich ab, feste
+## Schwellen lösten je nach Abtastung früher oder später oder gar nicht aus (bis N1, 9.12.2026).
+## Ergebnis: x = 1 bei einem Schritt, y = neuer Zustand.
+static func fuss_aufsetzen(y: float, vorher: float, dt: float, ruhe: float, zustand: float) -> Vector2:
+	var v := (y - vorher) / maxf(dt, 0.001)
+	if zustand == 0.0:
+		return Vector2(0.0, v if v < -0.12 and y > ruhe + 0.06 else 0.0)
+	var spitze := minf(zustand, v)
+	if v > 0.3 * spitze and y < ruhe + 0.06:
+		return Vector2(1.0, 0.0)
+	if v > 0.12:
+		return Vector2(0.0, 0.0)
+	return Vector2(0.0, spitze)
 
 
 func _schritt_hoeren(fuss: int) -> void:
@@ -2063,15 +2099,16 @@ func _bewege_modell(delta: float, tempo: float) -> void:
 	var tempo_anim := 1.0
 	# mit Spielraum an den Grenzen (sonst wechselt die Animation hin und her)
 	var jetzt := _anim.current_animation
-	if _gang > (4.0 if jetzt == "Sprint" else 4.5):
+	# Wechsel etwa beim geometrischen Mittel der Eigentempi (gleich weit zu schnell wie zu langsam abgespielt)
+	if _gang > (4.2 if jetzt == "Sprint" else 4.6):
 		ziel = "Sprint"
-		tempo_anim = _gang / 6.0
-	elif _gang > (2.1 if jetzt in ["Jog_Fwd", "Sprint"] else 2.5):
+		tempo_anim = _gang / float(_eigentempo["Sprint"])
+	elif _gang > (1.8 if jetzt in ["Jog_Fwd", "Sprint"] else 2.1):
 		ziel = "Jog_Fwd"
-		tempo_anim = _gang / 3.4
+		tempo_anim = _gang / float(_eigentempo["Jog_Fwd"])
 	elif _gang > 0.25:
 		ziel = "Walk"
-		tempo_anim = clampf(_gang / 1.45, 0.4, 1.6)
+		tempo_anim = clampf(_gang / float(_eigentempo["Walk"]), 0.4, 1.8)
 	elif haltung == "arbeiten":
 		tempo_anim = 0.8
 	if _anim.current_animation != ziel:

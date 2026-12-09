@@ -17,7 +17,7 @@ als Ring; `helper-skirt`: Rock bis zum Knie bzw. Kleid bis zum Knöchel; Schuhe 
 Kleidung entfällt.
 
 Skelett: das der Quaternius-Figuren (65 Knochen, `../Superhero_Male_FullBody.gltf`), damit die Animationen
-(`../animationen.glb`) laufen. Die Animationen werden ohne Positionsspuren (außer Wurzel und Becken) abgespielt, damit
+(`../animationen.glb`, Bewegungen aus Motion Capture in `../bewegungen.glb`, siehe `../QUELLEN.md`) laufen. Die Animationen werden ohne Positionsspuren (außer Wurzel und Becken) abgespielt, damit
 die Proportionen des MakeHuman-Körpers bleiben.
 
 Umhang der Wachen (`umhang=1`, seit 29.11.2026): Wollbahn aus dem Bauskript, Stoff

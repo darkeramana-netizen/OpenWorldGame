@@ -1,0 +1,816 @@
+#!/usr/bin/env python3
+"""Überträgt Motion-Capture-Aufnahmen (BVH, ASF/AMC) auf das Skelett der Figuren und schreibt sie als
+modelle/figuren/bewegungen.glb (dazu bewegungen.json mit Tempo und Dauer je Bewegung).
+
+Die Figuren (MakeHuman-Körper und die alten Quaternius-Figuren) teilen ein Skelett mit 65 Knochen in T-Haltung
+(modelle/figuren/animationen.glb). Die Bewegungen hier ersetzen gleichnamige Animationen dieser Bibliothek
+(szenen/figuren/figur.gd lädt beide, die neuen haben Vorrang).
+
+Quellen (Herkunft und Lizenz: modelle/figuren/QUELLEN.md):
+  * 100STYLE (Mason, Starke, Komura 2022), CC BY 4.0, https://zenodo.org/records/8127870
+    Gang- und Ruheaufnahmen in 100 Stilen (BVH, 60 Bilder/s, Zentimeter). Die Dateien werden einzeln aus der Zip im
+    Netz geholt (Range-Anfragen, nicht die ganzen 1,5 GB).
+  * CMU Graphics Lab Motion Capture Database, http://mocap.cs.cmu.edu (frei kopier-, änder- und weitergebbar):
+    Skelett je Proband (.asf) und Versuch (.amc, 120 Bilder/s). Lange gerade Wege für Gehen und Laufen.
+Beide werden im Lager zwischengespeichert (Umgebungsvariable BEWEGUNGEN_LAGER, sonst ~/.cache/ordo_bewegungen).
+
+Übertragung je Bild:
+  1. Vorwärtsrechnung der Aufnahme: Weltdrehung S und Lage jedes Gelenks.
+  2. Auf der Stelle: Bei Gangarten wird ein ganzer Doppelschritt (linker Fuß setzt auf bis linker Fuß setzt wieder
+     auf, sonst zwei möglichst gleiche Haltungen) auf gerader Strecke gesucht und geprüft (jeder Fuß hebt sich genau
+     einmal); dessen lineare Fortbewegung wird abgezogen und die Laufrichtung auf +Z gedreht. Bei Ruhe wird ein
+     Fenster mit möglichst gleichem Anfang und Ende gesucht und mittig gesetzt.
+  3. Knochen des Ziels: Weltdrehung G = S · A · R, R die Ruhedrehung des Zielknochens, A die kleinste Drehung, die
+     die Richtung des Zielknochens in Ruhe auf die des Quellknochens in Ruhe legt (beide T-Haltung). So zeigt jeder
+     Zielknochen dorthin, wohin der Quellknochen zeigt, auch wenn die Ruhehaltungen leicht abweichen.
+  4. Becken: Lage der Hüftmitte mit dem Verhältnis der Beinlängen skaliert; die Höhe so, dass die Füße über den
+     ganzen Zyklus den Boden berühren und nicht eindringen.
+  5. Finger (die Aufnahme hat keine): entspannte Hand aus der Quaternius-Ruhe.
+  6. Schleife: Der Unterschied zwischen letztem und erstem Bild wird gleichmäßig über den Zyklus verteilt.
+
+Aufruf:
+  werkzeuge/bewegungen_uebernehmen.py            (alle Bewegungen aus BEWEGUNGEN, rund eine Minute)
+"""
+import argparse
+import csv
+import io
+import json
+import os
+import struct
+import sys
+import urllib.request
+import zipfile
+from pathlib import Path
+
+import numpy as np
+from scipy.spatial.transform import Rotation
+
+PROJEKT = Path(__file__).resolve().parent.parent
+FIGUREN = PROJEKT / "modelle" / "figuren"
+SKELETT_GLB = FIGUREN / "animationen.glb"
+ZIEL_GLB = FIGUREN / "bewegungen.glb"
+ZIEL_JSON = FIGUREN / "bewegungen.json"
+LAGER = Path(os.environ.get("BEWEGUNGEN_LAGER", Path.home() / ".cache" / "ordo_bewegungen"))
+STYLE_ZIP = "https://zenodo.org/records/8127870/files/100STYLE.zip"
+
+CMU = "http://mocap.cs.cmu.edu/subjects/"
+
+# Name in Godot, Quelle („100style:<Datei in der Zip>“ oder „cmu:<Versuch>“), Art („gang“: ein Doppelschritt auf der
+# Stelle; „ruhe“: ein Fenster von … bis … Sekunden)
+BEWEGUNGEN = [
+    ("Idle", "100style:Neutral/Neutral_ID.bvh", "ruhe", (6.0, 9.0)),
+    ("Idle_Talking", "cmu:18_08", "ruhe", (6.0, 10.0)),
+    ("Walk", "cmu:35_03", "gang", None),
+    ("Jog_Fwd", "cmu:35_25", "gang", None),
+    ("Sprint", "cmu:16_46", "gang", None),
+]
+
+# Zielknochen → Quellgelenk, je Quelle. Ein Gelenk dreht den Abschnitt zu seinem Kind.
+ZUORDNUNG = {
+    "100style": {
+        "pelvis": "Hips", "spine_01": "Chest", "spine_02": "Chest2", "spine_03": "Chest4", "neck_01": "Neck",
+        "Head": "Head",
+        "clavicle_l": "LeftCollar", "upperarm_l": "LeftShoulder", "lowerarm_l": "LeftElbow", "hand_l": "LeftWrist",
+        "clavicle_r": "RightCollar", "upperarm_r": "RightShoulder", "lowerarm_r": "RightElbow",
+        "hand_r": "RightWrist",
+        "thigh_l": "LeftHip", "calf_l": "LeftKnee", "foot_l": "LeftAnkle", "ball_l": "LeftToe",
+        "thigh_r": "RightHip", "calf_r": "RightKnee", "foot_r": "RightAnkle", "ball_r": "RightToe",
+    },
+    "cmu": {
+        "pelvis": "root", "spine_01": "lowerback", "spine_02": "upperback", "spine_03": "thorax",
+        "neck_01": "lowerneck", "Head": "head",
+        "clavicle_l": "lclavicle", "upperarm_l": "lhumerus", "lowerarm_l": "lradius", "hand_l": "lhand",
+        "clavicle_r": "rclavicle", "upperarm_r": "rhumerus", "lowerarm_r": "rradius", "hand_r": "rhand",
+        "thigh_l": "lfemur", "calf_l": "ltibia", "foot_l": "lfoot", "ball_l": "ltoes",
+        "thigh_r": "rfemur", "calf_r": "rtibia", "foot_r": "rfoot", "ball_r": "rtoes",
+    },
+}
+# Richtung eines Zielknochens: zu diesem Kind (Ziel) bzw. zu diesem Gelenk der Quelle; ohne Eintrag A = 1
+RICHTUNG_ZIEL = {
+    "spine_01": "spine_02", "spine_02": "spine_03", "spine_03": "neck_01", "neck_01": "Head",
+    "clavicle_l": "upperarm_l", "upperarm_l": "lowerarm_l", "lowerarm_l": "hand_l", "hand_l": "middle_01_l",
+    "clavicle_r": "upperarm_r", "upperarm_r": "lowerarm_r", "lowerarm_r": "hand_r", "hand_r": "middle_01_r",
+    "thigh_l": "calf_l", "calf_l": "foot_l", "foot_l": "ball_l", "ball_l": "ball_leaf_l",
+    "thigh_r": "calf_r", "calf_r": "foot_r", "foot_r": "ball_r", "ball_r": "ball_leaf_r",
+}
+RICHTUNG_QUELLE = {
+    "100style": {
+        "spine_01": "Chest2", "spine_02": "Chest3", "spine_03": "Neck", "neck_01": "Head",
+        "clavicle_l": "LeftShoulder", "upperarm_l": "LeftElbow", "lowerarm_l": "LeftWrist",
+        "hand_l": "LeftWrist_Ende",
+        "clavicle_r": "RightShoulder", "upperarm_r": "RightElbow", "lowerarm_r": "RightWrist",
+        "hand_r": "RightWrist_Ende",
+        "thigh_l": "LeftKnee", "calf_l": "LeftAnkle", "foot_l": "LeftToe", "ball_l": "LeftToe_Ende",
+        "thigh_r": "RightKnee", "calf_r": "RightAnkle", "foot_r": "RightToe", "ball_r": "RightToe_Ende",
+    },
+    "cmu": {
+        "spine_01": "upperback", "spine_02": "thorax", "spine_03": "lowerneck", "neck_01": "head",
+        "clavicle_l": "lhumerus", "upperarm_l": "lradius", "lowerarm_l": "lwrist", "hand_l": "lfingers",
+        "clavicle_r": "rhumerus", "upperarm_r": "rradius", "lowerarm_r": "rwrist", "hand_r": "rfingers",
+        "thigh_l": "ltibia", "calf_l": "lfoot", "foot_l": "ltoes", "ball_l": "ltoes_Ende",
+        "thigh_r": "rtibia", "calf_r": "rfoot", "foot_r": "rtoes", "ball_r": "rtoes_Ende",
+    },
+}
+BILDRATE = 30.0
+
+
+# ---------- Holen ----------
+
+class _FernDatei(io.RawIOBase):
+    """Datei im Netz, gelesen über Range-Anfragen (für zipfile)."""
+
+    def __init__(self, url):
+        self.url, self.pos = url, 0
+        r = urllib.request.urlopen(urllib.request.Request(url, method="HEAD"), timeout=60)
+        self.groesse = int(r.headers["Content-Length"])
+
+    def seekable(self):
+        return True
+
+    def readable(self):
+        return True
+
+    def seek(self, o, w=0):
+        self.pos = o if w == 0 else (self.pos + o if w == 1 else self.groesse + o)
+        return self.pos
+
+    def tell(self):
+        return self.pos
+
+    def readinto(self, b):
+        n = min(len(b), self.groesse - self.pos)
+        if n <= 0:
+            return 0
+        anf = urllib.request.Request(self.url, headers={"Range": "bytes=%d-%d" % (self.pos, self.pos + n - 1)})
+        d = urllib.request.urlopen(anf, timeout=120).read()
+        b[:len(d)] = d
+        self.pos += len(d)
+        return len(d)
+
+
+_zip = None
+
+
+def hole_100style(name):
+    """Datei aus der 100STYLE-Zip (aus dem Lager, sonst aus dem Netz)."""
+    global _zip
+    ziel = LAGER / "100STYLE" / name
+    if not ziel.exists():
+        if _zip is None:
+            _zip = zipfile.ZipFile(io.BufferedReader(_FernDatei(STYLE_ZIP), 1 << 20))
+        ziel.parent.mkdir(parents=True, exist_ok=True)
+        ziel.write_bytes(_zip.read("100STYLE/" + name))
+        print("  geholt:", name)
+    return ziel
+
+
+def hole_cmu(name):
+    """Datei der CMU-Datenbank, z. B. „35/35.asf“ (aus dem Lager, sonst aus dem Netz)."""
+    ziel = LAGER / "cmu" / name
+    if not ziel.exists():
+        ziel.parent.mkdir(parents=True, exist_ok=True)
+        ziel.write_bytes(urllib.request.urlopen(CMU + name, timeout=120).read())
+        print("  geholt:", name)
+    return ziel
+
+
+def schnitte():
+    """Gültige Bildbereiche je Stil und Art (Frame_Cuts.csv): {(Stil, Kürzel): (Anfang, Ende)}."""
+    erg = {}
+    with open(hole_100style("Frame_Cuts.csv"), encoding="utf-8") as f:
+        for z in csv.DictReader(f):
+            for k in ("BR", "BW", "FR", "FW", "ID", "SR", "SW", "TR1", "TR2", "TR3"):
+                a, e = z.get(k + "_START", "N/A"), z.get(k + "_STOP", "N/A")
+                if a not in ("N/A", "", None):
+                    erg[(z["STYLE_NAME"], k)] = (int(a), int(e))
+    return erg
+
+
+def lade(quelle):
+    """Aufnahme und gültiger Bildbereich zu „100style:…“ oder „cmu:…“."""
+    art, name = quelle.split(":", 1)
+    if art == "100style":
+        a = Bvh(hole_100style(name))
+        stil, kurz = name.split("/")[0], name.rsplit("_", 1)[1][:-4]
+        von, bis = schnitte().get((stil, kurz), (0, a.bilder))
+    else:
+        person = name.split("_")[0]
+        a = AsfAmc(hole_cmu("%s/%s.asf" % (person, person)), hole_cmu("%s/%s.amc" % (person, name)))
+        von, bis = 0, a.bilder
+    a.art = art
+    return a, von, bis
+
+
+# ---------- Aufnahmen ----------
+# Gemeinsame Form: namen, eltern (Index, -1 für die Wurzel), ruhe (Lagen in T-Haltung, Meter), dt, bilder, und
+# welt(von, bis) → Weltdrehungen (F, n, 3, 3) und Lagen (F, n, 3); in Ruhe sind alle Drehungen die Einheit, ein
+# Gelenk dreht den Abschnitt zu seinen Kindern. Y oben, links +X, vorn +Z.
+
+class Bvh:
+    def __init__(self, pfad):
+        self.namen, self.eltern, offset, self.kanaele = [], [], [], []
+        stapel, kanal = [], 0
+        zeilen = Path(pfad).read_text().split("\n")
+        i = 0
+        while i < len(zeilen):
+            t = zeilen[i].split()
+            i += 1
+            if not t:
+                continue
+            if t[0] in ("ROOT", "JOINT") or (t[0] == "End" and t[1] == "Site"):
+                name = t[1] if t[0] != "End" else self.namen[stapel[-1]] + "_Ende"
+                self.namen.append(name)
+                self.eltern.append(stapel[-1] if stapel else -1)
+                offset.append(np.zeros(3))
+                self.kanaele.append((kanal, []))
+                stapel.append(len(self.namen) - 1)
+            elif t[0] == "OFFSET":
+                offset[stapel[-1]] = np.array([float(x) for x in t[1:4]]) * 0.01
+            elif t[0] == "CHANNELS":
+                self.kanaele[stapel[-1]] = (kanal, t[2:])
+                kanal += int(t[1])
+            elif t[0] == "}":
+                stapel.pop()
+            elif t[0] == "MOTION":
+                break
+        self.bilder = int(zeilen[i].split()[1])
+        self.dt = float(zeilen[i + 1].split()[2])
+        daten = np.loadtxt(zeilen[i + 2:i + 2 + self.bilder], dtype=np.float64)
+        self.daten = daten.reshape(self.bilder, -1)
+        self.offset = np.array(offset)
+        self.index = {n: k for k, n in enumerate(self.namen)}
+        self.ruhe = np.zeros((len(self.namen), 3))
+        for j, p in enumerate(self.eltern):
+            self.ruhe[j] = self.offset[j] + (self.ruhe[p] if p >= 0 else 0)
+
+    def welt(self, von=0, bis=None):
+        d = self.daten[von:bis]
+        f, n = len(d), len(self.namen)
+        dreh = np.zeros((f, n, 3, 3))
+        lage = np.zeros((f, n, 3))
+        for j in range(n):
+            k0, art = self.kanaele[j]
+            lokal = np.tile(np.eye(3), (f, 1, 1))
+            versatz = np.tile(self.offset[j], (f, 1))
+            winkel, achsen = [], ""
+            for c, a in enumerate(art):
+                if a.endswith("rotation"):
+                    winkel.append(d[:, k0 + c])
+                    achsen += a[0].upper()
+                else:
+                    versatz[:, "XYZ".index(a[0].upper())] = d[:, k0 + c] * 0.01
+            if achsen:
+                lokal = Rotation.from_euler(achsen, np.stack(winkel, 1), degrees=True).as_matrix()
+            p = self.eltern[j]
+            if p < 0:
+                dreh[:, j], lage[:, j] = lokal, versatz
+            else:
+                dreh[:, j] = dreh[:, p] @ lokal
+                lage[:, j] = lage[:, p] + np.einsum("fij,fj->fi", dreh[:, p], versatz)
+        return dreh, lage
+
+
+class AsfAmc:
+    """CMU-Aufnahme: Skelett (.asf) und Bewegung (.amc, 120 Bilder/s). Ein Knochen der ASF wird hier zum Gelenk an
+    seinem Anfang (Ende des Elternknochens); Blattknochen bekommen ein Gelenk „<name>_Ende“ an ihrem Ende."""
+
+    def __init__(self, asf, amc):
+        zeilen = Path(asf).read_text().split("\n")
+        mass = 1.0
+        knochen, glieder, abschnitt, b = {}, [], "", None
+        for z in zeilen:
+            t = z.split()
+            if not t or t[0].startswith("#"):
+                continue
+            if t[0].startswith(":"):
+                abschnitt = t[0]
+                continue
+            if abschnitt == ":units" and t[0] == "length":
+                mass = 0.0254 / float(t[1])   # Längen in Zoll · Faktor
+            elif abschnitt == ":bonedata":
+                if t[0] == "begin":
+                    b = {"dof": []}
+                elif t[0] == "end":
+                    knochen[b["name"]] = b
+                elif t[0] == "name":
+                    b["name"] = t[1]
+                elif t[0] == "direction":
+                    b["richtung"] = np.array([float(x) for x in t[1:4]])
+                elif t[0] == "length":
+                    b["laenge"] = float(t[1])
+                elif t[0] == "axis":
+                    b["achse"] = Rotation.from_euler("xyz", [float(x) for x in t[1:4]], degrees=True).as_matrix()
+                elif t[0] == "dof":
+                    b["dof"] = t[1:]
+            elif abschnitt == ":hierarchy" and t[0] not in ("begin", "end"):
+                for k in t[1:]:
+                    glieder.append((t[0], k))
+        self.mass = mass
+        # Gelenke: Wurzel, dann jeder Knochen (an seinem Anfang), Blätter mit Endgelenk
+        self.namen, self.eltern, self.ruhe = ["root"], [-1], [np.zeros(3)]
+        self.knochen = knochen
+        kinder = {}
+        for e, k in glieder:
+            kinder.setdefault(e, []).append(k)
+        ende = {"root": np.zeros(3)}
+        stapel = [("root", 0)]
+        self.knochen_von = [None]   # Gelenk → Knochenname (dessen Drehung)
+        self.vater_knochen = {}
+        while stapel:
+            e, ei = stapel.pop()
+            for k in kinder.get(e, []):
+                b = knochen[k]
+                self.namen.append(k)
+                self.eltern.append(ei)
+                self.ruhe.append(ende[e].copy())
+                self.knochen_von.append(k)
+                self.vater_knochen[k] = e
+                ende[k] = ende[e] + b["richtung"] * b["laenge"] * mass
+                ki = len(self.namen) - 1
+                if k in kinder:
+                    stapel.append((k, ki))
+                else:
+                    self.namen.append(k + "_Ende")
+                    self.eltern.append(ki)
+                    self.ruhe.append(ende[k].copy())
+                    self.knochen_von.append(None)
+        self.ruhe = np.array(self.ruhe)
+        self.index = {n: i for i, n in enumerate(self.namen)}
+        # Bewegung
+        bilder, akt = [], None
+        for z in Path(amc).read_text().split("\n"):
+            t = z.split()
+            if not t or t[0].startswith(("#", ":")):
+                continue
+            if len(t) == 1 and t[0].isdigit():
+                akt = {}
+                bilder.append(akt)
+            elif akt is not None:
+                akt[t[0]] = [float(x) for x in t[1:]]
+        self.amc = bilder
+        self.bilder = len(bilder)
+        self.dt = 1.0 / 120.0
+
+    def welt(self, von=0, bis=None):
+        bl = self.amc[von:bis]
+        f = len(bl)
+        n = len(self.namen)
+        dreh = np.zeros((f, n, 3, 3))
+        lage = np.zeros((f, n, 3))
+        wurzel = np.array([b["root"] for b in bl])
+        lage[:, 0] = wurzel[:, :3] * self.mass
+        dreh[:, 0] = Rotation.from_euler("xyz", wurzel[:, 3:6], degrees=True).as_matrix()
+        knochen_dreh = {"root": dreh[:, 0]}
+        knochen_ende = {"root": lage[:, 0]}
+        for j in range(1, n):
+            k = self.knochen_von[j]
+            p = self.eltern[j]
+            if k is None:   # Endgelenk
+                b = self.knochen[self.namen[p]]
+                dreh[:, j] = dreh[:, p]
+                lage[:, j] = lage[:, p] + np.einsum("fij,j->fi", dreh[:, p], b["richtung"] * b["laenge"] * self.mass)
+                continue
+            b = self.knochen[k]
+            werte = np.zeros((f, 3))
+            if b["dof"]:
+                roh = np.array([bb.get(k, [0.0] * len(b["dof"])) for bb in bl])
+                for c, d in enumerate(b["dof"]):
+                    werte[:, "xyz".index(d[1])] = roh[:, c]
+            m = Rotation.from_euler("xyz", werte, degrees=True).as_matrix()
+            c = b["achse"]
+            vater = self.vater_knochen[k]
+            dreh[:, j] = knochen_dreh[vater] @ c @ m @ c.T
+            lage[:, j] = knochen_ende[vater]
+            knochen_dreh[k] = dreh[:, j]
+            knochen_ende[k] = lage[:, j] + np.einsum("fij,j->fi", dreh[:, j], b["richtung"] * b["laenge"] * self.mass)
+        return dreh, lage
+
+
+# ---------- glb ----------
+
+def lies_glb(pfad):
+    roh = Path(pfad).read_bytes()
+    lj = struct.unpack("<I", roh[12:16])[0]
+    g = json.loads(roh[20:20 + lj])
+    lb = struct.unpack("<I", roh[20 + lj:24 + lj])[0]
+    return g, roh[28 + lj:28 + lj + lb]
+
+
+def accessor(g, bin_, i):
+    a = g["accessors"][i]
+    bv = g["bufferViews"][a["bufferView"]]
+    n = {"SCALAR": 1, "VEC3": 3, "VEC4": 4, "MAT4": 16}[a["type"]]
+    off = bv.get("byteOffset", 0) + a.get("byteOffset", 0)
+    return np.frombuffer(bin_, np.float32, a["count"] * n, off).reshape(a["count"], n)
+
+
+class Ziel:
+    """Das Skelett der Figuren aus animationen.glb: Knotenbaum, Ruhelagen, entspannte Finger aus Idle."""
+
+    def __init__(self):
+        self.g, self.bin = lies_glb(SKELETT_GLB)
+        nodes = self.g["nodes"]
+        self.gelenke = list(self.g["skins"][0]["joints"])
+        self.name = {i: nodes[i]["name"] for i in range(len(nodes))}
+        self.knoten = {nodes[i]["name"]: i for i in range(len(nodes))}
+        self.eltern = {}
+        for i, n in enumerate(nodes):
+            for c in n.get("children", []):
+                self.eltern[c] = i
+        self.r_lokal, self.t_lokal = {}, {}
+        for i, n in enumerate(nodes):
+            self.r_lokal[i] = Rotation.from_quat(n.get("rotation", [0, 0, 0, 1])).as_matrix()
+            self.t_lokal[i] = np.array(n.get("translation", [0, 0, 0]), dtype=np.float64)
+        self.r_welt, self.t_welt = {}, {}
+        for i in range(len(nodes)):
+            self._welt(i)
+        # Finger aus dem ersten Bild der Quaternius-Ruhe
+        self.finger = {}
+        idle = next(a for a in self.g["animations"] if a["name"] == "Idle_Loop")
+        for ch in idle["channels"]:
+            if ch["target"]["path"] != "rotation":
+                continue
+            nm = self.name[ch["target"]["node"]]
+            if any(nm.startswith(f) for f in ("thumb", "index", "middle", "ring", "pinky")):
+                q = accessor(self.g, self.bin, idle["samplers"][ch["sampler"]]["output"])[0]
+                self.finger[ch["target"]["node"]] = Rotation.from_quat(q).as_matrix()
+        # Reihenfolge Eltern vor Kindern
+        self.ordnung = sorted(self.gelenke, key=self._tiefe)
+
+    def _welt(self, i):
+        if i in self.r_welt:
+            return
+        p = self.eltern.get(i)
+        if p is None:
+            self.r_welt[i], self.t_welt[i] = self.r_lokal[i], self.t_lokal[i]
+        else:
+            self._welt(p)
+            self.r_welt[i] = self.r_welt[p] @ self.r_lokal[i]
+            self.t_welt[i] = self.t_welt[p] + self.r_welt[p] @ self.t_lokal[i]
+
+    def _tiefe(self, i):
+        t = 0
+        while i in self.eltern:
+            i = self.eltern[i]
+            t += 1
+        return t
+
+    def lage(self, name):
+        return self.t_welt[self.knoten[name]]
+
+
+def kleinste_drehung(a, b):
+    """Drehmatrix, die die Richtung a auf b legt."""
+    a, b = a / np.linalg.norm(a), b / np.linalg.norm(b)
+    v, c = np.cross(a, b), float(np.dot(a, b))
+    if np.linalg.norm(v) < 1e-9:
+        return np.eye(3)
+    return Rotation.from_rotvec(v / np.linalg.norm(v) * np.arctan2(np.linalg.norm(v), c)).as_matrix()
+
+
+def dreh_y(winkel):
+    return Rotation.from_euler("y", winkel).as_matrix()
+
+
+# ---------- Ausschnitt suchen ----------
+
+def q(auf, ziel_knochen):
+    """Index des Quellgelenks zu einem Zielknochen."""
+    return auf.index[ZUORDNUNG[auf.art][ziel_knochen]]
+
+
+def blick(auf, dreh):
+    """Blickrichtung (Gierwinkel) des Beckens je Bild."""
+    z = dreh[:, q(auf, "pelvis")] @ np.array([0.0, 0.0, 1.0])
+    return np.arctan2(z[:, 0], z[:, 2])
+
+
+def huefmitte(auf, lage):
+    return (lage[:, q(auf, "thigh_l")] + lage[:, q(auf, "thigh_r")]) / 2.0
+
+
+def nahtfehler(auf, dreh, lage, a, e):
+    """Wie verschieden zwei Bilder sind: Drehungen der zugeordneten Gelenke gegen ihr Elterngelenk (beim Becken nur
+    Neigung, ohne Gier) und Beckenhöhe."""
+    fehler = 0.0
+    for zn, qn in ZUORDNUNG[auf.art].items():
+        j = auf.index[qn]
+        p = auf.eltern[j]
+        if p < 0:
+            ya = Rotation.from_matrix(dreh[a, j]).as_euler("YXZ")
+            ye = Rotation.from_matrix(dreh[e, j]).as_euler("YXZ")
+            fehler += float(np.abs(ya[1:] - ye[1:]).sum())
+        else:
+            ra = Rotation.from_matrix(dreh[a, p].T @ dreh[a, j])
+            re = Rotation.from_matrix(dreh[e, p].T @ dreh[e, j])
+            fehler += float((ra.inv() * re).magnitude())
+    h = huefmitte(auf, lage)
+    return fehler + 10.0 * abs(h[a, 1] - h[e, 1])
+
+
+def aufsetzer(auf, lage):
+    """Bilder, in denen der linke Fuß aufsetzt."""
+    fuss = lage[:, q(auf, "foot_l")]
+    h = fuss[:, 1] - np.percentile(fuss[:, 1], 2)
+    erg, oben = [], False
+    for f in range(len(h)):
+        if h[f] > 0.06:
+            oben = True
+        elif oben and h[f] < 0.02:
+            erg.append(f)
+            oben = False
+    return erg
+
+
+def doppelschritte(auf, dreh, lage):
+    """Alle Doppelschritte: (Anfang, Ende, Tempo, seitliche Abweichung der Mitte, Drehung des Blicks)."""
+    huefte = huefmitte(auf, lage)
+    gier = np.unwrap(blick(auf, dreh))
+    erg = []
+    au = aufsetzer(auf, lage)
+    for a, e in zip(au, au[1:]):
+        dauer = (e - a) * auf.dt
+        weg = huefte[e, [0, 2]] - huefte[a, [0, 2]]
+        if not 0.5 < dauer < 2.0 or np.linalg.norm(weg) < 0.3:
+            continue
+        mitte = huefte[(a + e) // 2, [0, 2]] - huefte[a, [0, 2]]
+        r = weg / np.linalg.norm(weg)
+        erg.append((a, e, np.linalg.norm(weg) / dauer, abs(r[0] * mitte[1] - r[1] * mitte[0]), abs(gier[e] - gier[a])))
+    return erg
+
+
+def suche_doppelschritt(auf, dreh, lage):
+    """Bester gerader Doppelschritt: Tempo nahe dem Mittel der geraden, dann kleinster Nahtfehler. Gibt es keinen
+    ganzen zwischen zwei Aufsetzern (kurze Aufnahmen, Rennen), dann das Paar möglichst gleicher Haltungen im Abstand
+    eines Zyklus (0,45 bis 1,4 s) mit geradem Weg."""
+    gerade = [k for k in doppelschritte(auf, dreh, lage) if k[3] < 0.05 and k[4] < np.radians(8)]
+    if gerade:
+        mittel = np.median([k[2] for k in gerade])
+        passend = [k for k in gerade if abs(k[2] - mittel) < 0.12 * mittel]
+        beste = min(passend, key=lambda k: nahtfehler(auf, dreh, lage, k[0], k[1]) + 3.0 * k[4])
+        return beste[0], beste[1], len(passend)
+    huefte = huefmitte(auf, lage)
+    gier = np.unwrap(blick(auf, dreh))
+    beste, wert = None, 1e9
+    for a in range(0, len(huefte)):
+        for e in range(a + int(0.45 / auf.dt), min(a + int(1.4 / auf.dt), len(huefte))):
+            weg = huefte[e, [0, 2]] - huefte[a, [0, 2]]
+            if np.linalg.norm(weg) < 0.3 or abs(gier[e] - gier[a]) > np.radians(8):
+                continue
+            w = nahtfehler(auf, dreh, lage, a, e)
+            if w < wert:
+                beste, wert = (a, e), w
+    if beste is None:
+        sys.exit("kein gerader Doppelschritt gefunden")
+    print("  (Zyklus aus gleichen Haltungen, Nahtfehler %.2f)" % wert)
+    return beste[0], beste[1], 1
+
+
+def suche_ruhefenster(auf, dreh, lage, laenge):
+    huefte = huefmitte(auf, lage)
+    n_min, n_max = (int(x / auf.dt) for x in laenge)
+    schritt = max(1, int(0.25 / auf.dt))
+    beste, wert = None, 1e9
+    for a in range(0, len(huefte) - n_min, schritt):
+        for e in range(a + n_min, min(a + n_max, len(huefte) - 1), schritt):
+            weg = np.ptp(huefte[a:e, [0, 2]], axis=0).max()
+            if weg > 0.25:   # Schritte zur Seite: nicht als Ruhe
+                continue
+            w = nahtfehler(auf, dreh, lage, a, e) + 2.0 * weg
+            if w < wert:
+                beste, wert = (a, e), w
+    if beste is None:
+        sys.exit("kein Ruhefenster gefunden")
+    return beste
+
+
+def pruefe_zyklus(auf, lage, a, e):
+    """Jeder Fuß hebt sich im Zyklus genau einmal (sonst sind es zwei Doppelschritte, etwa bei falscher Bildrate:
+    Proband 141/143 der CMU-Liste ist mit 120 Bildern/s angegeben, läuft dann aber mit 5,7 Schritten/s)."""
+    for s in ("foot_l", "foot_r"):
+        h = lage[a:e + 1, q(auf, s), 1]
+        h = h - h.min()
+        oben = h > 0.5 * h.max()
+        # Anstiege über die halbe Hubhöhe, über die Naht hinweg (zyklisch)
+        anstiege = int(np.sum(oben & ~np.roll(oben, 1)))
+        if anstiege != 1:
+            sys.exit("Zyklus %d–%d: %s hebt sich %d-mal (erwartet einmal)" % (a, e, s, anstiege))
+
+
+# ---------- Übertragen ----------
+
+def uebertrage(ziel, auf, dreh, lage, a, e, art):
+    """Lokale Drehungen aller Gelenke und Beckenlage je Bild (Bilder a..e des Ausschnitts, auf BILDRATE)."""
+    zuo = ZUORDNUNG[auf.art]
+    schritt = max(1, int(round(1.0 / (BILDRATE * auf.dt))))
+    bilder = list(range(a, e, schritt)) + [e]
+    zeiten = (np.array(bilder) - a) * auf.dt
+    hm = huefmitte(auf, lage)
+    if art == "gang":
+        weg = hm[e] - hm[a]
+        gier = np.arctan2(weg[0], weg[2])
+        anteil = (zeiten / zeiten[-1])[:, None]
+        bahn = hm[a] + anteil * np.array([weg[0], 0.0, weg[2]])
+        tempo = float(np.linalg.norm(weg[[0, 2]]) / zeiten[-1])
+    else:
+        gier = float(np.angle(np.exp(1j * blick(auf, dreh[a:e])).mean()))
+        m = hm[a:e].mean(0)
+        bahn = np.tile([m[0], 0.0, m[2]], (len(bilder), 1))
+        tempo = 0.0
+    ausrichten = dreh_y(-gier)
+    s_dreh = np.einsum("ij,fnjk->fnik", ausrichten, dreh[bilder])
+    s_huefte = (hm[bilder] - bahn) @ ausrichten.T
+
+    # Beinlängen: Verhältnis Ziel / Quelle
+    rq = auf.ruhe
+    lq = (np.linalg.norm(rq[q(auf, "calf_l")] - rq[q(auf, "thigh_l")])
+          + np.linalg.norm(rq[q(auf, "foot_l")] - rq[q(auf, "calf_l")]))
+    lz = (np.linalg.norm(ziel.lage("calf_l") - ziel.lage("thigh_l"))
+          + np.linalg.norm(ziel.lage("foot_l") - ziel.lage("calf_l")))
+    k = lz / lq
+
+    # Ausgleichsdrehung A je Zielknochen
+    ausgleich = {}
+    for zn, kind_z in RICHTUNG_ZIEL.items():
+        dz = ziel.lage(kind_z) - ziel.lage(zn)
+        dq = rq[auf.index[RICHTUNG_QUELLE[auf.art][zn]]] - rq[q(auf, zn)]
+        ausgleich[zn] = kleinste_drehung(dz, dq)
+
+    pelvis = ziel.knoten["pelvis"]
+    mitte_z = (ziel.lage("thigh_l") + ziel.lage("thigh_r")) / 2.0
+    h_lokal = ziel.r_welt[pelvis].T @ (mitte_z - ziel.t_welt[pelvis])
+    wurzel = ziel.eltern[pelvis]
+    f = len(bilder)
+    lokal = {}
+    welt = {}
+    for j in ziel.ordnung:
+        nm = ziel.name[j]
+        p = ziel.eltern.get(j)
+        eltern_welt = welt[p] if p in welt else np.tile(ziel.r_welt[p], (f, 1, 1))
+        if nm in zuo:
+            g = s_dreh[:, auf.index[zuo[nm]]] @ ausgleich.get(nm, np.eye(3)) @ ziel.r_welt[j]
+        else:
+            g = eltern_welt @ ziel.finger.get(j, ziel.r_lokal[j])
+        welt[j] = g
+        lokal[j] = np.einsum("fji,fjk->fik", eltern_welt, g)
+    # Becken: Hüftmitte skaliert (Höhe relativ zur Ruhe des Ziels), dann Höhe nach den Füßen
+    becken = k * s_huefte - np.einsum("fij,j->fi", welt[pelvis], h_lokal)
+    becken[:, 1] += mitte_z[1] - k * float(np.median(s_huefte[:, 1]))
+    becken[:, 1] += bodenausgleich(ziel, welt, becken)
+    wr, wt = ziel.r_welt[wurzel], ziel.t_welt[wurzel]
+    becken_lokal = (becken - wt) @ wr
+    return zeiten, lokal, becken_lokal, tempo * k, k
+
+
+def bodenausgleich(ziel, welt, becken):
+    """Höhe, um die das Becken zu verschieben ist, damit das Standbein den Boden berührt und nicht eindringt."""
+    pelvis = ziel.knoten["pelvis"]
+    tiefst = []
+    for s in ("l", "r"):
+        kette = [ziel.knoten[n % s] for n in ("thigh_%s", "calf_%s", "foot_%s", "ball_%s", "ball_leaf_%s")]
+        ort = becken.copy()
+        dreh = welt[pelvis]
+        hoehe = []
+        for i, j in enumerate(kette):
+            ort = ort + np.einsum("fij,j->fi", dreh, ziel.t_lokal[j])
+            dreh = welt[j]
+            if i >= 2:
+                hoehe.append(ort[:, 1] - ziel.lage(ziel.name[j])[1])
+        tiefst.append(np.min(hoehe, axis=0))
+    stand = np.minimum(*tiefst)
+    return -float(np.percentile(stand, 10))
+
+
+def schliessen(lokal, becken):
+    """Schleife: Unterschied zwischen letztem und erstem Bild gleichmäßig verteilen."""
+    f = len(becken)
+    t = np.linspace(0.0, 1.0, f)
+    for j, m in lokal.items():
+        r = Rotation.from_matrix(m)
+        d = r[0] * r[-1].inv()
+        teil = Rotation.from_rotvec(np.outer(t, d.as_rotvec()))
+        lokal[j] = (teil * r).as_matrix()
+        lokal[j][-1] = lokal[j][0]
+    becken += np.outer(t, becken[0] - becken[-1])
+    becken[-1] = becken[0]
+
+
+# ---------- Schreiben ----------
+
+def schreibe(ziel, ergebnisse):
+    g = json.loads(json.dumps(ziel.g))
+    alt_bin = ziel.bin
+    # Puffer neu: alles außer den alten Animationen übernehmen
+    benutzt = set()
+    for m in g.get("meshes", []):
+        for pr in m["primitives"]:
+            benutzt.update(pr["attributes"].values())
+            if "indices" in pr:
+                benutzt.add(pr["indices"])
+            for t in pr.get("targets", []):
+                benutzt.update(t.values())
+    for s in g.get("skins", []):
+        if "inverseBindMatrices" in s:
+            benutzt.add(s["inverseBindMatrices"])
+    neue_acc, neue_bv, daten = [], [], bytearray()
+
+    def anhaengen(roh, ziel_art=None):
+        while len(daten) % 4:
+            daten.append(0)
+        bv = {"buffer": 0, "byteOffset": len(daten), "byteLength": len(roh)}
+        if ziel_art:
+            bv["target"] = ziel_art
+        daten.extend(roh)
+        neue_bv.append(bv)
+        return len(neue_bv) - 1
+
+    zuordnung = {}
+    for i in sorted(benutzt):
+        a = dict(g["accessors"][i])
+        bv = g["bufferViews"][a["bufferView"]]
+        roh = alt_bin[bv.get("byteOffset", 0):bv.get("byteOffset", 0) + bv["byteLength"]]
+        neu_bv = anhaengen(roh, bv.get("target"))
+        if "byteStride" in bv:
+            neue_bv[neu_bv]["byteStride"] = bv["byteStride"]
+        a["bufferView"] = neu_bv
+        neue_acc.append(a)
+        zuordnung[i] = len(neue_acc) - 1
+    for m in g.get("meshes", []):
+        for pr in m["primitives"]:
+            pr["attributes"] = {k: zuordnung[v] for k, v in pr["attributes"].items()}
+            if "indices" in pr:
+                pr["indices"] = zuordnung[pr["indices"]]
+            if "targets" in pr:
+                pr["targets"] = [{k: zuordnung[v] for k, v in t.items()} for t in pr["targets"]]
+    for s in g.get("skins", []):
+        if "inverseBindMatrices" in s:
+            s["inverseBindMatrices"] = zuordnung[s["inverseBindMatrices"]]
+    if g.get("images"):
+        sys.exit("Bilder in animationen.glb werden nicht unterstützt")
+
+    def acc(werte, typ):
+        werte = np.ascontiguousarray(werte, dtype=np.float32)
+        i = anhaengen(werte.tobytes())
+        a = {"bufferView": i, "componentType": 5126, "count": len(werte), "type": typ}
+        if typ == "SCALAR":
+            a["min"], a["max"] = [float(werte.min())], [float(werte.max())]
+        neue_acc.append(a)
+        return len(neue_acc) - 1
+
+    g["animations"] = []
+    pelvis = ziel.knoten["pelvis"]
+    for name, (zeiten, lokal, becken, schleife) in ergebnisse.items():
+        ein = acc(zeiten, "SCALAR")
+        kanaele, sampler = [], []
+        for j in ziel.gelenke:
+            q = Rotation.from_matrix(lokal[j]).as_quat()
+            for i in range(1, len(q)):   # gleiche Hemisphäre, sonst dreht die Interpolation den langen Weg
+                if np.dot(q[i], q[i - 1]) < 0:
+                    q[i] = -q[i]
+            sampler.append({"input": ein, "output": acc(q, "VEC4"), "interpolation": "LINEAR"})
+            kanaele.append({"sampler": len(sampler) - 1, "target": {"node": j, "path": "rotation"}})
+        sampler.append({"input": ein, "output": acc(becken, "VEC3"), "interpolation": "LINEAR"})
+        kanaele.append({"sampler": len(sampler) - 1, "target": {"node": pelvis, "path": "translation"}})
+        g["animations"].append({"name": name + ("_Loop" if schleife else ""), "channels": kanaele,
+                                "samplers": sampler})
+    g["accessors"], g["bufferViews"] = neue_acc, neue_bv
+    while len(daten) % 4:
+        daten.append(0)
+    g["buffers"] = [{"byteLength": len(daten)}]
+    g["asset"] = {"version": "2.0", "generator": "werkzeuge/bewegungen_uebernehmen.py"}
+    js = json.dumps(g, separators=(",", ":")).encode()
+    js += b" " * (-len(js) % 4)
+    roh = (struct.pack("<III", 0x46546C67, 2, 12 + 8 + len(js) + 8 + len(daten))
+           + struct.pack("<II", len(js), 0x4E4F534A) + js + struct.pack("<II", len(daten), 0x004E4942) + bytes(daten))
+    ZIEL_GLB.write_bytes(roh)
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.parse_args()
+    ziel = Ziel()
+    ergebnisse, info = {}, {}
+    for name, quelle, art, opt in BEWEGUNGEN:
+        print(name, "←", quelle)
+        auf, von, bis = lade(quelle)
+        dreh, lage = auf.welt(von, bis)
+        if art == "gang":
+            a, e, n = suche_doppelschritt(auf, dreh, lage)
+            pruefe_zyklus(auf, lage, a, e)
+            print("  %d passende gerade Doppelschritte, gewählt Bild %d–%d" % (n, von + a, von + e))
+        else:
+            a, e = suche_ruhefenster(auf, dreh, lage, opt)
+            print("  Ruhefenster Bild %d–%d" % (von + a, von + e))
+        zeiten, lokal, becken, tempo, k = uebertrage(ziel, auf, dreh, lage, a, e, art)
+        schliessen(lokal, becken)
+        ergebnisse[name] = (zeiten, lokal, becken, True)
+        info[name] = {"quelle": quelle, "bilder": [von + a, von + e], "dauer": round(float(zeiten[-1]), 4),
+                      "tempo": round(tempo, 4)}
+        print("  Dauer %.2f s, Tempo %.2f m/s (Maßstab %.3f)" % (zeiten[-1], tempo, k))
+    schreibe(ziel, ergebnisse)
+    ZIEL_JSON.write_text(json.dumps(info, indent=1, ensure_ascii=False) + "\n")
+    print("geschrieben:", ZIEL_GLB.relative_to(PROJEKT), "%.1f MB" % (ZIEL_GLB.stat().st_size / 1e6))
+
+
+if __name__ == "__main__":
+    main()

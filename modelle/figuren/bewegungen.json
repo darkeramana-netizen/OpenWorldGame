@@ -1,0 +1,47 @@
+{
+ "Idle": {
+  "quelle": "100style:Neutral/Neutral_ID.bvh",
+  "bilder": [
+   893,
+   1252
+  ],
+  "dauer": 5.9835,
+  "tempo": 0.0
+ },
+ "Idle_Talking": {
+  "quelle": "cmu:18_08",
+  "bilder": [
+   900,
+   1950
+  ],
+  "dauer": 8.75,
+  "tempo": 0.0
+ },
+ "Walk": {
+  "quelle": "cmu:35_03",
+  "bilder": [
+   53,
+   188
+  ],
+  "dauer": 1.125,
+  "tempo": 1.1954
+ },
+ "Jog_Fwd": {
+  "quelle": "cmu:35_25",
+  "bilder": [
+   18,
+   103
+  ],
+  "dauer": 0.7083,
+  "tempo": 3.2159
+ },
+ "Sprint": {
+  "quelle": "cmu:16_46",
+  "bilder": [
+   49,
+   130
+  ],
+  "dauer": 0.675,
+  "tempo": 4.0911
+ }
+}

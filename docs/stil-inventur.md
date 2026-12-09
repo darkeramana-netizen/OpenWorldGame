@@ -120,7 +120,7 @@ Nach Wirkung auf das Gesamtbild, jede Stufe vorher und nachher an denselben Blic
 | F1 | Bauten handgemacht: Durchbiegung, Versatz, Verwitterung nach Ursache, Übergänge Mauer–Boden | Städte und Burg |
 | A1 | Ausstattung: die Klotz-Arten durch Scans oder eigene Modelle mit Fotoscan-Materialien ersetzen | Höfe, Markt, Hafen |
 | T1 | Tiere und Kinder realistisch (Kinder aus Persona; Tiere: freie Scans/Modelle CC BY, Gang aus PULSE) – erledigt 9.12. | stilisierte Fremdkörper |
-| N1 | Animationen: Ersatz der Quaternius-Bewegungen (CC0-Motion-Capture, z. B. CMU-Daten mit freier Nutzung, prüfen) | Gefühl beim Spielen |
+| N1 | Animationen: Ersatz der Quaternius-Bewegungen (CC0-Motion-Capture, z. B. CMU-Daten mit freier Nutzung, prüfen) – Stufe 1 (Stehen, Reden, Gehen, Joggen, Rennen) erledigt 9.12. | Gefühl beim Spielen |
 
 ## 5. Stand der Stufen
 
@@ -232,4 +232,23 @@ Nach Wirkung auf das Gesamtbild, jede Stufe vorher und nachher an denselben Blic
 - **Geprüft und verworfen**: Modelle unter NC/ND, aus Spielen gezogene Wildschweine (70 bis 80 Animationen ohne
   Herkunft), Wolf ohne Skelett, Lama (passt nicht nach Mitteleuropa).
 - **Offen**: Schwein und Kuh als Texturen eigener Rassen statt getönt; Ruf des Esels; Liegen und Schlafen.
+
+### N1 Bewegungen aus Motion Capture, Stufe 1 (9.12.2026)
+
+- **Quellen** (`modelle/figuren/QUELLEN.md`): 100STYLE (Mason, Starke, Komura 2022; CC BY 4.0; 100 Gangstile, nur
+  auf engem Raum im Kreis aufgenommen, daher langsam) für das Stehen; CMU Graphics Lab Motion Capture Database (frei
+  kopier-, änder- und weitergebbar) für Reden, Gehen, Joggen, Rennen mit langen geraden Wegen. Die Dateien holt das
+  Werkzeug einzeln (100STYLE per Range-Anfragen aus der 1,5-GB-Zip) und hält sie im Lager außerhalb des Repos.
+- **Übertragung** (`werkzeuge/bewegungen_uebernehmen.py`, BVH und ASF/AMC): Weltdrehung je Knochen mit Ausgleich der
+  Ruhehaltungen (kleinste Drehung, die die Richtung des Zielknochens auf die des Quellknochens legt), Becken nach dem
+  Verhältnis der Beinlängen, Füße auf den Boden; Gangarten als ein gerader Doppelschritt auf der Stelle, Ruhe als
+  Fenster mit ähnlichem Anfang und Ende; Schleife durch Verteilen des Restfehlers. Schutzprüfung: Jeder Fuß hebt sich
+  im Zyklus genau einmal (die Probanden 141 und 143 der CMU-Liste laufen mit der angegebenen Bildrate unmöglich
+  schnell, 5,7 Schritte/s; verworfen).
+- **Figur** (`figur.gd`): neue Bewegungen ersetzen die gleichnamigen der Quaternius-Bibliothek; Gehen, Joggen,
+  Rennen mit Tempo / Eigentempo, Wechsel nahe dem geometrischen Mittel; Aufsetzen der Füße für die Schritte nach
+  der Sinkgeschwindigkeit (`Figur.fuss_aufsetzen`).
+- **Offen** (Stufe 2): Sitzen und Reden im Sitzen (Sitzhöhe muss zu Bänken passen), Knien, Arbeiten, Aufheben,
+  Kampf (Schwert, Faust), Treffer und Tod; schnelleres Rennen (frei verfügbare Aufnahmen bis 4,1 m/s); Stile je
+  Person (100STYLE: alt, stolz, müde) und Übergänge (Anlaufen, Anhalten).
 
