@@ -77,7 +77,7 @@ geprüft (geplant: Test über alle Materialien, Abschnitt 8).
 | Haut | nach Hautton | 0,5–0,7 | |
 
 Ergänzt mit M1 (Werte in `daten/materialarten.json`): Sand 95–180 / 0,8–1,0; Rinde 45–110 / 0,75–1,0; Schnee
-180–240 / 0,6–0,9. Höchste mittlere Sättigung (HSV) je Art: Putz 0,25, Metall 0,3, Stein 0,35, Sand und Rinde 0,4, Erde,
+180–240 / 0,6–0,9. Höchste mittlere Sättigung (HSV) je Art: Metall 0,3, Putz (Kalk mit Erdpigmenten) 0,32, Stein 0,35, Sand und Rinde 0,4, Erde,
 Holz und Dach 0,45, Gras und Laub 0,55, Stoff 0,6.
 
 Allgemein: Kein Material unter 25 oder über 235 (außer Schnee, Kohle, Lichtquellen). Sättigung natürlicher Stoffe

@@ -175,3 +175,19 @@ Nach Wirkung auf das Gesamtbild, jede Stufe vorher und nachher an denselben Blic
   Stand der Materialdateien (Dach mit eigenem Shader, Mauer mit Regen und Flicken) und darf nicht laufen, bevor es
   nachgezogen ist.
 
+### F1 Bauten handgemacht (9.12.2026)
+
+- **Verformung** (`szenen/welt/verformung.gd`, Rechnung in FORGE `ForgeFlaeche.verschiebe`, GDScript als Rückfall):
+  ein Feld aus Sinuswellen im Weltraum verschiebt Mauern, Türme und Häuser um bis zu etwa 7 cm waagrecht und 1 cm
+  senkrecht (Bauchungen, schiefe Kanten); gleiche Punkte wandern gleich, Bauteile bleiben ohne Spalt. Dächer der
+  Stadthäuser hängen in der Mitte des Firsts durch (3–10 cm je Länge, an der Traufe 40 %). Kollision verformt mit.
+  Zinnen ±5 cm in der Breite. Bauzeit einer Region 19,4 → 21,6 s.
+- **Mauerfuß** (ATLAS-Maske `mauerfuss` aus den Grundrissen von Burgbau und Stadthäusern): Erde bis 2,6 m vor jeder
+  Mauer, Geröll im ersten dreiviertel Meter (Regeln in `daten/gelaende_regeln.json`).
+- **Hauswände** mit eigenem Shader `szenen/welt/hauswand.gdshader`: je Haus Helligkeit, Vergrauung, Schmutz und
+  Putzton (Instanzdaten), Spritzwasserzone am Sockel mit grünlichem Anflug, Vergrauung des Holzes, Nässe aus EDEN.
+  Dächer je Haus heller oder dunkler, mit Flechten. Putz in Kalkweiß, Ocker und Rosé (Sättigung bis 0,32), Fachwerk
+  graubraun. Der Materialtest prüft die zehn Hausmaterialien mit.
+- **Offen**: Verwitterung der Burgmauern nach Ursache (Wasserläufe unter Gesimsen, Moos auf der Wetterseite), Fenster
+  und Türen leicht schief, Texeldichte.
+

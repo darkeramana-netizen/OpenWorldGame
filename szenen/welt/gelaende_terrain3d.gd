@@ -18,6 +18,13 @@ const REGION := 256
 const LOCH_BIT := 4
 ## Rasterabstand der Pflasterflächen-Maske (m)
 const STADT_RASTER := 2.0
+## Mauerfuß (Stufe F1): Raster der Maske und Breite des Streifens vor Mauern, Türmen und Häusern (voll bis BAND_VOLL,
+## auslaufend bis BAND_ENDE Meter vor der Wand)
+const FUSS_RASTER := 1.0
+const BAND_VOLL := 0.7
+const BAND_ENDE := 2.6
+const BURGBAU := "res://szenen/welt/burgbau.gd"
+const STADTHAEUSER := "res://szenen/welt/stadthaeuser.gd"
 
 
 static func verfuegbar() -> bool:
@@ -79,6 +86,7 @@ static func setze_masken(atlas: RefCounted, g: Node3D) -> void:
 		flur = Image.create(4, 4, false, Image.FORMAT_RGBA8)
 	atlas.setze_maske("flur", flur, ursprung, groesse)
 	atlas.setze_maske("stadt", _stadtmaske(sm, g), g.ursprung, g.groesse())
+	atlas.setze_maske("mauerfuss", mauerfussmaske(g), g.ursprung, g.groesse())
 
 
 static func _bild(t: Variant) -> Image:
@@ -91,6 +99,97 @@ static func _bild(t: Variant) -> Image:
 	if b.is_compressed():
 		b.decompress()
 	return b
+
+
+## Mauerfuß (Stufe F1, Übergang Mauer–Boden statt harter Linie): R = 1 im Streifen vor den Wänden aller Bauten der
+## Region (Mauerstücke, Rundtürme, Tortürme und Gebäude aus burgbau.gd; Bürgerhäuser aus stadthaeuser.gd), nach außen
+## auslaufend. Die Regeln legen dort Erde und Geröll (Tropfkante, Trampelpfad, Bauschutt).
+static func mauerfussmaske(g: Node3D) -> Image:
+	var groesse: Vector2 = g.groesse()
+	var w := maxi(2, ceili(groesse.x / FUSS_RASTER))
+	var d := maxi(2, ceili(groesse.y / FUSS_RASTER))
+	var bild := Image.create(w, d, false, Image.FORMAT_L8)
+	var wurzel := g.get_parent()
+	if wurzel == null:
+		return bild
+	# Grundrisse sammeln: [Mitte (Welt x/z), Achse u, halbe Länge, halbe Tiefe] als Quader; Kreise als [Mitte, Radius]
+	var quader: Array = []
+	var kreise: Array = []
+	for n in wurzel.find_children("*", "Node3D", true, false):
+		var s: Script = n.get_script()
+		if s == null:
+			continue
+		var lage := (n as Node3D).global_transform
+		if s.resource_path == BURGBAU:
+			var m: PackedFloat32Array = n.get("mauern")
+			for i in range(0, m.size() - 9, 10):
+				var a := Vector2(m[i], m[i + 1])
+				var b := Vector2(m[i + 2], m[i + 3])
+				if a.distance_to(b) > 0.01:
+					_quader_dazu(quader, lage, (a + b) / 2.0, (b - a).normalized(), a.distance_to(b) / 2.0, m[i + 6] / 2.0)
+			var tu: PackedFloat32Array = n.get("tuerme")
+			for i in range(0, tu.size() - 6, 7):
+				var c := lage * Vector3(tu[i], 0.0, tu[i + 1])
+				kreise.append([Vector2(c.x, c.z), tu[i + 4]])
+			var tb: PackedFloat32Array = n.get("torbauten")
+			for i in range(0, tb.size() - 9, 10):
+				_quader_dazu(quader, lage, Vector2(tb[i], tb[i + 1]), Vector2(tb[i + 2], tb[i + 3]).normalized(), tb[i + 6] / 2.0, tb[i + 7] / 2.0)
+			var ge: PackedFloat32Array = n.get("gebaeude")
+			for i in range(0, ge.size() - 11, 12):
+				var gier := deg_to_rad(ge[i + 2])
+				_quader_dazu(quader, lage, Vector2(ge[i], ge[i + 1]), Vector2(cos(gier), -sin(gier)), ge[i + 3] / 2.0, ge[i + 4] / 2.0)
+		elif s.resource_path == STADTHAEUSER:
+			var hs: PackedVector4Array = n.get("haeuser")
+			var fs: PackedInt32Array = n.get("formen")
+			var formen: Array = s.get_script_constant_map()["FORMEN"]
+			for i in hs.size():
+				var f: int = fs[i] if i < fs.size() else i % formen.size()
+				var gier := deg_to_rad(hs[i].w)
+				_quader_dazu(quader, lage, Vector2(hs[i].x, hs[i].z), Vector2(cos(gier), -sin(gier)),
+					float(formen[f][0]) / 2.0, float(formen[f][1]) / 2.0)
+	var u0: Vector2 = g.ursprung
+	for q: Array in quader:
+		var mitte: Vector2 = q[0]
+		var u: Vector2 = q[1]
+		var hl: float = q[2]
+		var ht: float = q[3]
+		var nn := Vector2(-u.y, u.x)
+		var r := hl + ht + BAND_ENDE
+		_male(bild, u0, mitte, r, func(p: Vector2) -> float:
+			var o := p - mitte
+			var du := maxf(absf(o.dot(u)) - hl, 0.0)
+			var dn := maxf(absf(o.dot(nn)) - ht, 0.0)
+			return Vector2(du, dn).length())
+	for k: Array in kreise:
+		var mitte: Vector2 = k[0]
+		var rad: float = k[1]
+		_male(bild, u0, mitte, rad + BAND_ENDE, func(p: Vector2) -> float:
+			return maxf(p.distance_to(mitte) - rad, 0.0))
+	return bild
+
+
+## Grundriss (in den Koordinaten des Knotens) in Welt-x/z umrechnen und merken
+static func _quader_dazu(liste: Array, lage: Transform3D, mitte: Vector2, u: Vector2, hl: float, ht: float) -> void:
+	var m := lage * Vector3(mitte.x, 0.0, mitte.y)
+	var a := lage.basis * Vector3(u.x, 0.0, u.y)
+	liste.append([Vector2(m.x, m.z), Vector2(a.x, a.z).normalized(), hl, ht])
+
+
+## Streifen um einen Grundriss malen: abstand(p) ist der Abstand von der Wand (0 auf und in ihr)
+static func _male(bild: Image, ursprung: Vector2, mitte: Vector2, radius: float, abstand: Callable) -> void:
+	var x0 := clampi(floori((mitte.x - radius - ursprung.x) / FUSS_RASTER), 0, bild.get_width() - 1)
+	var x1 := clampi(ceili((mitte.x + radius - ursprung.x) / FUSS_RASTER), 0, bild.get_width() - 1)
+	var z0 := clampi(floori((mitte.y - radius - ursprung.y) / FUSS_RASTER), 0, bild.get_height() - 1)
+	var z1 := clampi(ceili((mitte.y + radius - ursprung.y) / FUSS_RASTER), 0, bild.get_height() - 1)
+	for z in range(z0, z1 + 1):
+		for x in range(x0, x1 + 1):
+			var p := ursprung + (Vector2(x, z) + Vector2(0.5, 0.5)) * FUSS_RASTER
+			var a: float = abstand.call(p)
+			if a >= BAND_ENDE:
+				continue
+			var v := 1.0 - smoothstep(BAND_VOLL, BAND_ENDE, a)
+			if v > bild.get_pixel(x, z).r:
+				bild.set_pixel(x, z, Color(v, v, v))
 
 
 ## Pflasterflächen (Vielecke pflaster_punkte / pflaster_laengen) als Maske: R = 1 innen

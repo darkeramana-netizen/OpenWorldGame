@@ -18,6 +18,7 @@ const Schattenhuelle := preload("res://szenen/welt/schattenhuelle.gd")
 const Baucache := preload("res://szenen/welt/baucache.gd")
 const Zellteil := preload("res://szenen/welt/zellteil.gd")
 const Verdecker := preload("res://szenen/welt/verdecker.gd")
+const Verformung := preload("res://szenen/welt/verformung.gd")
 
 ## Je Mauerstück 10 Werte: ax, az, bx, bz, unten, oben (Wehrgang), Dicke, außen x, außen z, Zinnen (0/1)
 @export var mauern := PackedFloat32Array():
@@ -84,6 +85,8 @@ const Verdecker := preload("res://szenen/welt/verdecker.gd")
 	set(w):
 		hoehlen = w
 		_neu_bauen()
+## Handgemachte Unregelmäßigkeit (szenen/welt/verformung.gd): 1 voll, 0 schnurgerade
+@export var verformung := 1.0
 @export var kollision := true:
 	set(w):
 		kollision = w
@@ -383,6 +386,11 @@ func _fertige(flach: Dictionary, rund: Dictionary, ziel: Node3D) -> void:
 		namen.append(mat)
 		if not mat.begins_with("metall") and mat != "dunkel" and not mat.begins_with("zier_"):
 			st.commit(fest)
+	# Ausbauchen und unruhige Kanten im Feld der Welt: Nachbarteile (auch aus anderen Zellen) passen weiter zusammen
+	if verformung > 0.0:
+		var lage := global_transform if is_inside_tree() else Transform3D()
+		mesh = Verformung.verforme(mesh, lage, 0, verformung, forge_an)
+		fest = Verformung.verforme(fest, lage, 0, verformung, forge_an)
 	var anzeige := MeshInstance3D.new()
 	anzeige.name = "Mesh"
 	anzeige.mesh = mesh
@@ -710,7 +718,10 @@ func _zinnen(m: Vector2, u: Vector2, n: Vector2, laenge: float, n0: float, n1: f
 		var mitte := -laenge / 2.0 + rest + (k + 0.5) * ZINNE_ABSTAND
 		if mitte - ZINNE_BREITE / 2 < von or mitte + ZINNE_BREITE / 2 > bis:
 			continue
-		_zinne(m, u, n, mitte - ZINNE_BREITE / 2, mitte + ZINNE_BREITE / 2, n0, n1, y, ZINNE_HOEHE)
+		# gesetzt, nicht gegossen: jede Zinne ein wenig anders breit und versetzt (bis ±5 cm)
+		var w0 := (_h01(m + u * mitte * 1.7 + n * 0.37) - 0.5) * 0.1
+		var w1 := (_h01(m + u * mitte * 2.3 - n * 0.71) - 0.5) * 0.1
+		_zinne(m, u, n, maxf(mitte - ZINNE_BREITE / 2 + w0, von), minf(mitte + ZINNE_BREITE / 2 + w1, bis), n0, n1, y, ZINNE_HOEHE)
 
 
 ## Zufall aus der Lage: bei jedem Bau gleich

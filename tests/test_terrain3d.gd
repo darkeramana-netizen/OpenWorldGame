@@ -109,6 +109,34 @@ func _initialize() -> void:
 			zaehler["hof"] += 1
 			zaehler["hof_pflaster"] += 1 if lage == "pflaster" else 0
 	print("       Stichprobe: ", zaehler)
+	# Mauerfuß (F1): dicht vor den Mauern Erde oder Geröll, deutlich öfter als 8 m davor
+	var fuss := {"nah": 0, "nah_erde": 0, "nah_geroell": 0, "fern": 0, "fern_erde": 0, "fern_geroell": 0}
+	for bau: Node in r.find_children("*", "Node3D", true, false):
+		if bau.get_script() == null or bau.get_script().resource_path != "res://szenen/welt/burgbau.gd":
+			continue
+		var m: PackedFloat32Array = bau.get("mauern")
+		for i in range(0, m.size() - 9, 10):
+			var a := Vector2(m[i], m[i + 1])
+			var b := Vector2(m[i + 2], m[i + 3])
+			var feld := Vector2(m[i + 7], m[i + 8])
+			for s: float in [0.25, 0.5, 0.75]:
+				var q := a.lerp(b, s)
+				for paar: Array in [["nah", m[i + 6] / 2.0 + 0.4], ["fern", m[i + 6] / 2.0 + 8.0]]:
+					var p := q + feld * float(paar[1])
+					var u: Dictionary = g.untergrund_bei(p.x, p.y)
+					if u["lage"] in ["pflaster", "felsgrund", "fels", "klippe", "sand", "strandkies"]:
+						continue   # gepflastert, felsig oder Ufer: dort gibt es keinen Erdstreifen
+					fuss[paar[0]] += 1
+					fuss[paar[0] + "_erde"] += 1 if u["lage"] in ["erde", "geroell"] else 0
+					fuss[paar[0] + "_geroell"] += 1 if u["lage"] == "geroell" or u["auflage"] == "geroell" else 0
+	print("       Mauerfuß: ", fuss)
+	var anteil_nah := float(fuss["nah_erde"]) / maxf(fuss["nah"], 1.0)
+	var anteil_fern := float(fuss["fern_erde"]) / maxf(fuss["fern"], 1.0)
+	var geroell_nah := float(fuss["nah_geroell"]) / maxf(fuss["nah"], 1.0)
+	var geroell_fern := float(fuss["fern_geroell"]) / maxf(fuss["fern"], 1.0)
+	pruefe(fuss["nah"] > 30 and anteil_nah > 0.8 and geroell_nah > geroell_fern + 0.15,
+		"Mauerfuß: vor den Mauern Erde oder Geröll (%.0f %%, in 8 m %.0f %%), Geröll %.0f %% gegen %.0f %%"
+		% [anteil_nah * 100, anteil_fern * 100, geroell_nah * 100, geroell_fern * 100])
 	pruefe(zaehler["steil"] > 20 and zaehler["steil_fels"] >= zaehler["steil"] * 0.95, "Steilwände (über 65°) sind Fels oder Klippe")
 	pruefe(zaehler["ufer"] > 20 and zaehler["ufer_sand"] >= zaehler["ufer"] * 0.9, "Flaches Ufer ist Sand oder Strandkies")
 	pruefe(zaehler["hof"] > 20 and zaehler["hof_pflaster"] >= zaehler["hof"] * 0.95, "Burghöfe sind gepflastert")

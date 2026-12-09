@@ -6,7 +6,7 @@
     "gras":    {"albedo": [45, 110], "rau": [0.6, 0.9],  "saett": 0.55},
     "rinde":   {"albedo": [45, 110], "rau": [0.75, 1.0], "saett": 0.4},
     "stein":   {"albedo": [80, 170], "rau": [0.7, 0.95], "saett": 0.35},
-    "putz":    {"albedo": [150, 210], "rau": [0.8, 0.95], "saett": 0.25},
+    "putz":    {"albedo": [150, 210], "rau": [0.8, 0.95], "saett": 0.32},
     "holz":    {"albedo": [70, 140], "rau": [0.7, 0.95], "saett": 0.45},
     "holz_neu": {"albedo": [60, 130], "rau": [0.5, 0.8], "saett": 0.5},
     "dach":    {"albedo": [50, 140], "rau": [0.7, 0.95], "saett": 0.45},

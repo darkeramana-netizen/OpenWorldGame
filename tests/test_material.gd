@@ -52,36 +52,26 @@ func _initialize() -> void:
 		if name.begins_with("_") or mats[name] == null:
 			continue
 		var mat: Material = load("res://material/%s.tres" % name)
-		var tex: Texture2D
-		var ton := Color(1, 1, 1)
-		var rau_tex: Texture2D
-		if mat is StandardMaterial3D:
-			tex = mat.albedo_texture
-			ton = mat.albedo_color
-			rau_tex = mat.roughness_texture
-		elif mat is ShaderMaterial:
-			tex = mat.get_shader_parameter("farbe")
-			for p: String in ["ton", "albedo"]:
-				var v: Variant = mat.get_shader_parameter(p)
-				if v is Color:
-					ton = ton * (v as Color)
-			var r: Variant = mat.get_shader_parameter("rauheit")
-			if r is Texture2D:
-				rau_tex = r
-			else:
-				r = mat.get_shader_parameter("rauheit_tex")
-				if r is Texture2D:
-					rau_tex = r
-		if tex == null:
-			falsch.append("%s: keine Farbtextur" % name)
-			continue
 		n += 1
-		var m := _miss_farbe(tex.resource_path, false, ton)
-		var bef := _bewerte(m, arten[mats[name]], rau_tex.resource_path if rau_tex else "", 0)
+		var bef := _bewerte_material(mat, arten[mats[name]])
 		if bef != "":
-			falsch.append("material/%s.tres (%s, Ton %s): %s" % [name, mats[name], _ton_text(ton), bef])
+			falsch.append("material/%s.tres (%s): %s" % [name, mats[name], bef])
 	pruefe(falsch.is_empty(), "%d Baumaterialien mit ihrem Ton in den Bereichen" % n
 		+ ("" if falsch.is_empty() else ":\n    " + "\n    ".join(falsch)))
+
+	# Bürgerhäuser (szenen/welt/stadthaeuser.gd): Farben, die das Skript setzt
+	var haeuser: Node3D = load("res://szenen/welt/stadthaeuser.gd").new()
+	var haus_arten := {"quader": "stein", "bruchstein": "stein", "balken": "holz", "putz0": "putz", "putz1": "putz",
+		"putz2": "putz", "dach0": "dach", "dach1": "dach", "dach2": "dach", "dach3": "dach"}
+	var haus_falsch: Array[String] = []
+	for name: String in haus_arten:
+		var mat: Material = haeuser.call("_material", name)
+		var bef := _bewerte_material(mat, arten[haus_arten[name]])
+		if bef != "":
+			haus_falsch.append("%s (%s): %s" % [name, haus_arten[name], bef])
+	haeuser.free()
+	pruefe(haus_falsch.is_empty(), "%d Materialien der Bürgerhäuser in den Bereichen" % haus_arten.size()
+		+ ("" if haus_falsch.is_empty() else ":\n    " + "\n    ".join(haus_falsch)))
 
 	# Allgemein (Vorgabe Abschnitt 4): kein Material im Mittel unter 25 oder über 235
 	var grenze: Array[String] = []
@@ -232,3 +222,31 @@ func _bewerte(m: Dictionary, a: Dictionary, rau: String, kanal: int) -> String:
 
 static func _ton_text(c: Color) -> String:
 	return "%.2f/%.2f/%.2f" % [c.r, c.g, c.b]
+
+
+## Wirksame Farbe eines Materials (Farbtextur mal Ton) gegen die Bereiche einer Art; leer, wenn alles passt
+func _bewerte_material(mat: Material, art: Dictionary) -> String:
+	var tex: Texture2D
+	var ton := Color(1, 1, 1)
+	var rau_tex: Texture2D
+	if mat is StandardMaterial3D:
+		tex = mat.albedo_texture
+		ton = mat.albedo_color
+		rau_tex = mat.roughness_texture
+	elif mat is ShaderMaterial:
+		tex = mat.get_shader_parameter("farbe")
+		for p: String in ["ton", "albedo"]:
+			var v: Variant = mat.get_shader_parameter(p)
+			if v is Color:
+				ton = ton * (v as Color)
+		for p: String in ["rauheit", "rauheit_tex"]:
+			var r: Variant = mat.get_shader_parameter(p)
+			if r is Texture2D:
+				rau_tex = r
+				break
+	if tex == null:
+		return "keine Farbtextur"
+	var m := _miss_farbe(tex.resource_path, false, ton)
+	var bef := _bewerte(m, art, rau_tex.resource_path if rau_tex else "", 0)
+	return "" if bef == "" else "Ton %s: %s" % [_ton_text(ton), bef]
+

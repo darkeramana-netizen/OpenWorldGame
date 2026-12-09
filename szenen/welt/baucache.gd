@@ -25,6 +25,9 @@ const VERSION := 3     # erhöhen, wenn sich das Dateiformat ändert
 ## RenderingServer; ohne Grafik (Tests, Werkzeuge) behält Godot sie nicht, und ein Cache aus einem solchen Lauf hätte
 ## alle Exemplare im Ursprung. Wer MultiMeshes baut, setzt diese Metadaten; beim Laden werden die Lagen daraus gesetzt.
 const LAGEN := "lagen"
+## Dazu wahlweise die Zusatzdaten der Exemplare (Array[Color], INSTANCE_CUSTOM, z. B. Abwandlung je Haus); das MultiMesh
+## hat dann use_custom_data an.
+const ZUSATZ := "zusatz"
 
 static var ordner := "user://baucache/"   # Tests nehmen einen eigenen
 static var aus := false                    # true: immer bauen (wie --ohne-baucache)
@@ -175,6 +178,10 @@ static func nachbereite(n: Node, material: Callable) -> void:
 		mm.instance_count = lagen.size()
 		for i in lagen.size():
 			mm.set_instance_transform(i, lagen[i])
+		if n.has_meta(ZUSATZ) and mm.use_custom_data:
+			var zusatz: Array = n.get_meta(ZUSATZ)
+			for i in mini(zusatz.size(), lagen.size()):
+				mm.set_instance_custom_data(i, zusatz[i])
 	var mesh: Mesh = null
 	if n is MeshInstance3D:
 		mesh = (n as MeshInstance3D).mesh

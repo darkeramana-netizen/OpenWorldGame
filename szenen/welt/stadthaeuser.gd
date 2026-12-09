@@ -11,6 +11,7 @@ extends Node3D
 const Schattenhuelle := preload("res://szenen/welt/schattenhuelle.gd")
 const Baucache := preload("res://szenen/welt/baucache.gd")
 const Verdecker := preload("res://szenen/welt/verdecker.gd")
+const Verformung := preload("res://szenen/welt/verformung.gd")
 
 ## Je Haus (x, y, z, Gier in Grad)
 @export var haeuser: PackedVector4Array = PackedVector4Array():
@@ -72,7 +73,14 @@ const FORMEN := [
 	[4.5, 7.0, 2, 1, true, 1, 0], [5.0, 8.0, 1, 0, true, 0, 0], [5.5, 7.5, 2, 3, false, 2, 0], [4.5, 8.0, 2, 0, true, 2, 0],
 	[5.0, 7.0, 3, 1, true, 0, 0], [5.5, 8.5, 1, 3, true, 1, 0], [4.8, 7.5, 2, 2, false, 0, 0], [5.2, 8.0, 2, 1, true, 2, 0],
 ]
-const PUTZFARBEN := [Color(1.0, 0.97, 0.9), Color(0.98, 0.86, 0.66), Color(0.92, 0.8, 0.78)]
+## Kalkweiß, Ocker, Rosé: Kalk mit Erdpigmenten (Stilvorgabe: Putz 150–210, Sättigung bis 0,32)
+const PUTZFARBEN := [Color(1.02, 1.0, 0.94), Color(1.07, 1.0, 0.87), Color(1.1, 0.97, 0.93)]
+## Farbtöne in den Bereichen der Stilvorgabe (tests/test_material.gd): Ziegel gedeckt rotbraun statt orange, Stein wie
+## die Burgmauern (material/mauer.tres), Balken mittelbraun (vergraut im Shader je Haus)
+const DACHTOENE := {"dach0": Color(0.82, 0.76, 0.74), "dach2": Color(0.72, 0.67, 0.66), "dach3": Color(0.9, 0.84, 0.8),
+	"dach1": Color(0.85, 0.88, 0.95)}
+const WANDTON_STEIN := Color(1.18, 1.16, 1.12)
+const WANDTON_BALKEN := Color(1.08, 1.0, 0.92)
 
 static var _mesh_cache := {}
 static var _schornsteine := {}   # Form → Oberkante des Schornsteins (lokal), für den Rauch
@@ -138,17 +146,22 @@ func _baue_neu() -> void:
 		var mesh := _form_mesh(f, fv % VARIANTEN)
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_custom_data = true    # Abwandlung je Haus (hauswand.gdshader)
 		mm.mesh = mesh
 		mm.instance_count = je_form[gruppe].size()
 		var form: Array = FORMEN[f]
 		var kiste := BoxShape3D.new()
 		kiste.size = Vector3(form[0] + 2 * VORKRAGUNG, EG + OG * form[2], form[1] + 2 * VORKRAGUNG)
 		var lagen: Array[Transform3D] = []
+		var zusatz: Array[Color] = []
 		for k in je_form[gruppe].size():
 			var h: Vector4 = haeuser[je_form[gruppe][k]]
 			var t := Transform3D(Basis(Vector3.UP, deg_to_rad(h.w)), Vector3(h.x, h.y, h.z))
 			mm.set_instance_transform(k, t)
 			lagen.append(t)
+			var abw := abwandlung(h)
+			mm.set_instance_custom_data(k, abw)
+			zusatz.append(abw)
 			var form_k := CollisionShape3D.new()
 			if begehbar:
 				form_k.shape = _form_cache[_schluessel(f, fv % VARIANTEN)]
@@ -172,6 +185,7 @@ func _baue_neu() -> void:
 		mmi.name = "Form%d_%d_%d_%d" % [f, fv % VARIANTEN, gruppe.y, gruppe.z]
 		mmi.multimesh = mm
 		mmi.set_meta(Baucache.LAGEN, lagen)    # die Lagen gehören in die Daten (siehe baucache.gd)
+		mmi.set_meta(Baucache.ZUSATZ, zusatz)
 		add_child(mmi)
 		var huelle: ArrayMesh = _huellen_cache.get(_schluessel(f, fv % VARIANTEN))
 		if huelle != null:
@@ -183,6 +197,14 @@ func _baue_neu() -> void:
 			var h: Vector4 = haeuser[je_form[gruppe][k]]
 			var t := Transform3D(Basis(Vector3.UP, deg_to_rad(h.w)), Vector3(h.x, h.y, h.z))
 			add_child(Rauch.erzeuge(t * (_schornsteine[_schluessel(f, fv % VARIANTEN)] as Vector3)))
+
+
+## Abwandlung eines Hauses aus seiner Lage (bei jedem Bau gleich) für hauswand.gdshader: r Helligkeit -1..1, g Vergrauung
+## des Holzes 0..1, b zusätzlicher Schmutz 0..1, a Farbton des Putzes -1..1 (warm/ocker bis kühl/kalkgrau)
+static func abwandlung(h: Vector4) -> Color:
+	var z := RandomNumberGenerator.new()
+	z.seed = hash(Vector3i(roundi(h.x * 10.0), roundi(h.z * 10.0), roundi(h.w)))
+	return Color(z.randf_range(-1.0, 1.0), z.randf(), z.randf(), z.randf_range(-1.0, 1.0))
 
 
 ## Tür eines Hauses (für Wege): Weltpunkt vor der Tür.
@@ -500,6 +522,14 @@ func _form_mesh(f: int, variante := 0) -> ArrayMesh:
 		namen.append(mat)
 		if begehbar and mat not in ["glas", "glut", "fensterlicht", "laden"]:
 			st.commit(fest)
+	# Handgemacht (szenen/welt/verformung.gd): First und Traufe hängen zur Mitte hin durch (alte Balken geben nach,
+	# je Haus verschieden), dazu leichtes Ausbauchen; jede Form und Ausstattung mit eigener Saat
+	var senkung := clampf(laenge / 70.0, 0.03, 0.1) * zufall.randf_range(0.6, 1.3)
+	var saat := 1 + f * VARIANTEN + variante
+	mesh = Verformung.verforme(Verformung.durchbiegen(mesh, giebelstaendig, laenge, traufe, traufe + firsthoehe, senkung),
+		Transform3D(), saat, 0.8)
+	fest = Verformung.verforme(Verformung.durchbiegen(fest, giebelstaendig, laenge, traufe, traufe + firsthoehe, senkung),
+		Transform3D(), saat, 0.8)
 	if begehbar:
 		var sh := ConcavePolygonShape3D.new()
 		sh.set_faces(fest.get_faces())
@@ -989,13 +1019,13 @@ func _material(name_: String) -> Material:
 		var dm := _dach_material(name_)
 		_mat_cache[name_] = dm
 		return dm
+	if name_ in ["quader", "bruchstein", "balken"] or name_.begins_with("putz"):
+		var wm := _wand_material(name_)
+		_mat_cache[name_] = wm
+		return wm
 	var m := StandardMaterial3D.new()
 	# Textur und Meter je Kachel (Fotoscans, echte Größe siehe texturen/groessen.json)
-	var tex := {"quader": ["quader", 2.5], "bruchstein": ["bruchstein", 2.0], "dach0": ["dach", 2.0],
-		"dach2": ["dach", 2.0], "dach3": ["dach", 2.0], "dach1": ["schiefer", 3.0], "balken": ["holz", 2.0], "tuer": ["holz", 1.5], "laden": ["holz", 1.5],
-		"rahmen": ["holz", 2.0]}
-	if name_.begins_with("putz"):
-		tex[name_] = ["putz", 1.6]
+	var tex := {"tuer": ["holz", 1.5], "laden": ["holz", 1.5], "rahmen": ["holz", 2.0]}
 	if tex.has(name_):
 		var t: String = tex[name_][0]
 		m.albedo_texture = load("res://texturen/%s_farbe.jpg" % t)
@@ -1014,18 +1044,7 @@ func _material(name_: String) -> Material:
 			m.heightmap_min_layers = 6
 			m.heightmap_max_layers = 16
 	match name_:
-		# Ziegel kräftiger als die Textur (deren helle Fugen und Flechten mitteln sich aus der Ferne zu Beige)
-		"dach0":
-			m.albedo_color = Color(0.92, 0.6, 0.48)
-		"dach2":
-			m.albedo_color = Color(0.7, 0.47, 0.38)
-		"dach3":
-			m.albedo_color = Color(1.0, 0.72, 0.55)
-		"dach1":
-			m.albedo_color = Color(0.85, 0.88, 0.95)
-		"quader", "bruchstein":
-			m.albedo_color = Color(1.25, 1.18, 1.05)   # heller, warmer Kalkstein wie an den Burgmauern
-		"balken", "rahmen":
+		"rahmen":
 			m.albedo_color = Color(0.62, 0.5, 0.4)
 		"nagel":
 			m.albedo_color = Color(0.2, 0.15, 0.11)
@@ -1066,10 +1085,37 @@ func _material(name_: String) -> Material:
 			m.albedo_color = Color(0.08, 0.1, 0.12)
 			m.metallic = 0.4
 			m.roughness = 0.15
-	if name_.begins_with("putz"):
-		m.albedo_color = PUTZFARBEN[int(name_.substr(4))]
 	m.resource_name = name_    # für den Baucache (gemeinsames Material beim Laden)
 	_mat_cache[name_] = m
+	return m
+
+
+## Wände (Stein, Putz, Fachwerkbalken): szenen/welt/hauswand.gdshader mit Abwandlung je Haus, Sockelschmutz und Nässe.
+## Farbtöne in den Bereichen der Stilvorgabe (daten/materialarten.json, tests/test_material.gd).
+func _wand_material(name_: String) -> ShaderMaterial:
+	var t := "putz" if name_.begins_with("putz") else ("holz" if name_ == "balken" else name_)
+	var meter := {"quader": 2.5, "bruchstein": 2.0, "holz": 2.0, "putz": 1.6}[t] as float
+	var m := ShaderMaterial.new()
+	m.shader = load("res://szenen/welt/hauswand.gdshader")
+	var ton := Color(1, 1, 1)
+	match name_:
+		"quader", "bruchstein":
+			ton = WANDTON_STEIN
+		"balken":
+			ton = WANDTON_BALKEN
+		_:
+			ton = PUTZFARBEN[int(name_.substr(4))]
+	m.set_shader_parameter("ton", ton)
+	m.set_shader_parameter("art", 1 if t == "putz" else (2 if t == "holz" else 0))
+	m.set_shader_parameter("farbe", load("res://texturen/%s_farbe.jpg" % t))
+	m.set_shader_parameter("normalen", load("res://texturen/%s_normal.jpg" % t))
+	m.set_shader_parameter("rauheit_tex", load("res://texturen/%s_rau.jpg" % t))
+	m.set_shader_parameter("uv_massstab", Vector2.ONE / meter)
+	if PARALLAX.has(t):
+		m.set_shader_parameter("mit_hoehe", true)
+		m.set_shader_parameter("hoehe_tex", load("res://texturen/%s_hoehe.jpg" % t))
+		m.set_shader_parameter("hoehe_staerke", PARALLAX[t])
+	m.resource_name = name_    # für den Baucache (gemeinsames Material beim Laden)
 	return m
 
 
@@ -1078,8 +1124,7 @@ func _material(name_: String) -> Material:
 func _dach_material(name_: String) -> ShaderMaterial:
 	var t := "schiefer" if name_ == "dach1" else "dach"
 	var meter := 3.0 if name_ == "dach1" else 2.0
-	var farben := {"dach0": Color(0.92, 0.6, 0.48), "dach2": Color(0.7, 0.47, 0.38), "dach3": Color(1.0, 0.72, 0.55),
-		"dach1": Color(0.85, 0.88, 0.95)}
+	var farben := DACHTOENE
 	var m := ShaderMaterial.new()
 	m.shader = load("res://szenen/welt/dach.gdshader")
 	m.set_shader_parameter("albedo", farben.get(name_, Color(1, 1, 1)))

@@ -615,6 +615,16 @@ Rauheit), Materialtest `tests/test_material.gd`, Werkzeug `werkzeuge/angleichen.
 - Bekannt: `werkzeuge/texturen_erzeugen.py material` überschreibt die Materialdateien mit altem Stand (Dachshader,
   Regen und Flicken der Mauer) und darf erst nach Nachziehen laufen.
 
+**F1 Bauten handgemacht (9.12.2026)**: Mauern, Türme und Häuser leicht verformt (FORGE), Dächer hängen durch, Zinnen
+ungleich, Erde und Geröll am Mauerfuß, Hauswände je Haus anders gealtert mit Spritzwasserschmutz, Putz in drei Tönen
+(Einzelheiten in `docs/stil-inventur.md`, F1). Prüfen auf dem Referenzrechner:
+- Bauchungen der Mauern und Türme: sichtbar, aber nicht wackelig; Kanten im Streiflicht.
+- Durchhängende Dachfirste der Stadthäuser; Zinnen ungleich breit.
+- Erd- und Geröllstreifen am Mauerfuß, Übergang zum Gras.
+- Häuserzeilen: Unterschiede von Haus zu Haus, Schmutz am Sockel, Putztöne (Ocker, Rosé) nicht zu bunt.
+- Spalten an Türen und Toren: Durch die Verformung können eingesetzte Teile bis etwa 8 cm von der Wand abweichen.
+- Bildzeit und Ladezeit (die Verformung läuft beim Bauen; Baucache neu gefüllt).
+
 ## Nächste Schritte
 
 1. Neuer Rundgang (Hoch und Episch) zur Bestätigung von M1–M3, M9, M11, M22, M25–M29.

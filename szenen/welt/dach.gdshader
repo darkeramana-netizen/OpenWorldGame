@@ -34,6 +34,8 @@ varying vec3 tri_gewicht;
 varying vec3 tri_pos;
 varying vec3 welt_pos;
 varying vec3 welt_normale;
+// Abwandlung je Haus (stadthaeuser.gd, INSTANCE_CUSTOM: r Helligkeit -1..1, b Flechten 0..1); ohne MultiMesh 0
+varying vec4 haus;
 
 void vertex() {
 	if (welt_dreifach) {   // mit UV bleiben die Tangenten des Meshes
@@ -47,6 +49,7 @@ void vertex() {
 		BINORMAL = normalize(BINORMAL);
 	}
 	welt_normale = normalize(mat3(MODEL_MATRIX) * NORMAL);
+	haus = INSTANCE_CUSTOM;
 	tri_gewicht = pow(abs(welt_normale), vec3(schaerfe));
 	tri_gewicht /= dot(tri_gewicht, vec3(1.0));
 	welt_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -105,6 +108,10 @@ void fragment() {
 		rau = texture(rauheit_tex, uv).r * rauheit;
 		nk = texture(normalen, uv).rgb;
 	}
+	// je Haus etwas heller oder dunkler, ältere Dächer mit grauen Flechten in Flecken
+	alb *= 1.0 + haus.r * 0.07;
+	float flechten = haus.b * smoothstep(0.45, 0.8, rauschen(welt_pos.xz * 0.7 + welt_pos.y * 0.5));
+	alb = mix(alb, vec3(dot(alb, vec3(0.3, 0.55, 0.15))) * vec3(0.95, 1.0, 0.9), flechten * 0.45);
 	float tiefe = normal_staerke;
 	if (eden_naesse > 0.001 || eden_schnee > 0.001) {
 		float frei = eden_frei(welt_pos);

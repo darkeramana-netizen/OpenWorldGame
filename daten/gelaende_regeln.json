@@ -1,5 +1,5 @@
 {
-	"_hinweis": "Regeln der Steuerkarte (ATLAS, docs/g1-gelaende.md Abschnitt 3). Der Reihe nach wie Malschichten: eine spätere Regel deckt frühere um ihre Deckung ab. Lagen nach Namen aus daten/gelaende_lagen.json. Masken: weg (maske.png R), sumpf (G), hof (B: 1 Pflaster, 0,5 Felsgrund), flur (flur.png: R Acker, G Getreide, B Weide 0,5 / Wiese 1, A Furchenrichtung 0..180°), stadt (Pflasterflächen der Region, R). Größen: hang (Grad), hoehe, ueber_wasser (m), kruemmung (m, > 0 Senke), kanal, rauschen. Je Region ergänzbar in <Geländeordner>/regeln.json (Schlüssel ersetzen, Regeln anhängen).",
+	"_hinweis": "Regeln der Steuerkarte (ATLAS, docs/g1-gelaende.md Abschnitt 3). Der Reihe nach wie Malschichten: eine spätere Regel deckt frühere um ihre Deckung ab. Lagen nach Namen aus daten/gelaende_lagen.json. Masken: weg (maske.png R), sumpf (G), hof (B: 1 Pflaster, 0,5 Felsgrund), flur (flur.png: R Acker, G Getreide, B Weide 0,5 / Wiese 1, A Furchenrichtung 0..180°), stadt (Pflasterflächen der Region, R), mauerfuss (Streifen vor Mauern, Türmen und Häusern, R; szenen/welt/gelaende_terrain3d.gd). Größen: hang (Grad), hoehe, ueber_wasser (m), kruemmung (m, > 0 Senke), kanal, rauschen. Je Region ergänzbar in <Geländeordner>/regeln.json (Schlüssel ersetzen, Regeln anhängen).",
 	"kruemmung_radius": 6.0,
 	"saat": 7,
 	"schneegrenze": 85.0,
@@ -48,6 +48,11 @@
 		{ "lage": "feldweg", "deckung": 0.95, "wenn": [
 			{ "groesse": "kanal", "maske": "weg", "kanal": 0, "von": 0.55, "rand": 0.2, "rauschen": [1.8, 0.1] } ] },
 
+		{ "lage": "erde", "deckung": 0.85, "_zweck": "Mauerfuß: Tropfkante und Trampelpfad an Wänden (F1)", "wenn": [
+			{ "groesse": "kanal", "maske": "mauerfuss", "kanal": 0, "von": 0.3, "rand": 0.25, "rauschen": [3.0, 0.3] } ] },
+		{ "lage": "geroell", "deckung": 0.6, "_zweck": "Mauerfuß: Bauschutt und abgewitterte Steine dicht an der Wand", "wenn": [
+			{ "groesse": "kanal", "maske": "mauerfuss", "kanal": 0, "von": 0.75, "rand": 0.15 },
+			{ "groesse": "rauschen", "rauschen": [5.0, 1.0], "von": 0.55, "rand": 0.1 } ] },
 		{ "lage": "erde", "deckung": 0.9, "wenn": [
 			{ "groesse": "kanal", "maske": "stadt", "kanal": 0, "von": 0.5, "rand": 0.3 },
 			{ "groesse": "rauschen", "rauschen": [16.0, 1.0], "bis": 0.66, "rand": 0.08 } ] },
