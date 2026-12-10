@@ -725,6 +725,16 @@ Prüfen auf dem Referenzrechner:
 - Sitzende Leute auf Bänken: sitzen auf der Bank, nicht darin oder darüber; Füße am Boden.
 - Knien: ein Knie am Boden, nicht im Boden.
 
+**Schwebende Felsen und Pflanzen (10.12.2026)**: Messung aller Stücke in Drachenstein (`tests/_schweben_alles.gd`,
+von oben gemessen, ohne die eigenen Kollisionen): 92 Felsen und Klippenstücke schwebten, an Steilküsten bis 5 m.
+Ursache: Die Bauskripte setzen Felsen und Pflanzen nach dem groben Höhenraster (2,5 m), das Gelände im Spiel ist von
+ATLAS verfeinert und liegt dort tiefer. `felsen.gd` senkt jetzt nach dem Laden jedes Fels-, Pflanzen- und Naturstück
+auf den Boden darunter (tiefster Punkt gegen den höchsten Boden unter Mitte und Grundfläche; 94 Stücke). Baumschwamm
+bleibt am Stamm. Bäume, Büsche und Gras (`bewuchs.gd`) rechnen schon mit den verfeinerten Höhen; in allen Regionen
+schweben höchstens 0,5 m talseitig an steilen Hängen. Andere Regionen haben keine vorab gesetzten Felsen.
+Prüfen auf dem Referenzrechner:
+- Steilküste und Klippen um Drachenstein: keine Felsen mit Luft darunter, keine Farne in der Luft.
+
 ## Nächste Schritte
 
 1. Neuer Rundgang (Hoch und Episch) zur Bestätigung von M1–M3, M9, M11, M22, M25–M29.

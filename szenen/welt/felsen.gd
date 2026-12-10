@@ -48,7 +48,10 @@ var _modelle := {}   # Nummer des Modells → [Mesh (getönt), Lage im Modell, F
 
 func _ready() -> void:
 	_baue()
-	if (not auf_boden.is_empty() or not heben.is_empty()) and not Engine.is_editor_hint():
+	var natur := false        # Felsen und Pflanzen (absenken, wenn sie über dem verfeinerten Gelände schweben)
+	for pfad in modelle:
+		natur = natur or "/felsen/" in pfad or "/pflanzen/" in pfad
+	if (not auf_boden.is_empty() or not heben.is_empty() or natur) and not Engine.is_editor_hint():
 		# Erst wenn die Kollision der Umgebung steht, lässt sich der Boden darunter finden. Dann nur die betroffenen
 		# Stücke in der Höhe nachsetzen, statt alles neu zu bauen (das war ein langes Bild gleich nach dem Laden).
 		await get_tree().physics_frame
@@ -71,10 +74,51 @@ func _ready() -> void:
 				if not is_nan(y) and (m in auf_boden or y > p.y + 0.3):
 					neu[i + 2] = (global_transform.affine_inverse() * Vector3(p.x, y, p.z)).y
 					_versetze(i / SCHRITT, neu[i + 2] - stuecke[i + 2])
+					i += SCHRITT
+					continue
+			# Pilze nicht: Sie wachsen auch auf Stämmen desselben Knotens, deren Kollision hier nicht zählt
+			var pfad: String = modelle[m] if m < modelle.size() else ""
+			if not m in auf_boden and _modelle.has(m) and not "/pilze/" in pfad \
+					and ("/felsen/" in pfad or "/pflanzen/" in pfad or "/natur/" in pfad):
+				var frei := _frei_unter(raum, i, ohne)
+				if frei > 0.1:
+					neu[i + 2] -= (frei - 0.05) / global_transform.basis.get_scale().y
+					_versetze(i / SCHRITT, neu[i + 2] - stuecke[i + 2])
 			i += SCHRITT
 		_nur_hoehen = true
 		stuecke = neu
 		_nur_hoehen = false
+
+
+## Wie weit ein Stück überall über dem Boden schwebt (Meter, Welt): tiefster Punkt des Modells gegen den höchsten
+## Boden unter der Mitte und vier Punkten seiner Grundfläche (30 % zum Rand). Die Bauskripte setzen nach dem groben
+## Höhenraster (2,5 m); das Gelände im Spiel ist verfeinert (ATLAS) und liegt an Steilküsten teils Meter tiefer,
+## dort schwebten Klippen und Pflanzen. Gesucht wird von oben (4 m über dem tiefsten Punkt) ohne die eigenen
+## Kollisionen; Stücke anderer Knoten zählen als Boden (Farn auf einem Felsblock). Von unten zu suchen geht nicht:
+## Unter dem Gelände liegt eine weitere Fläche, eingegrabene Stücke sanken sonst einen Meter ab. Ohne Treffer: 0.
+func _frei_unter(raum: PhysicsDirectSpaceState3D, i: int, ohne: Array[RID]) -> float:
+	var m := int(stuecke[i])
+	var t := global_transform * _lage(i) * (_modelle[m][1] as Transform3D)
+	var aabb := (_modelle[m][0] as Mesh).get_aabb()
+	var unten := INF
+	var lo := Vector3(INF, 0, INF)
+	var hi := Vector3(-INF, 0, -INF)
+	for k in 8:
+		var q := t * aabb.get_endpoint(k)
+		unten = minf(unten, q.y)
+		lo = lo.min(q)
+		hi = hi.max(q)
+	var mitte := (lo + hi) * 0.5
+	var h := (hi - lo) * 0.3
+	var frei := INF
+	for v: Vector2 in [Vector2.ZERO, Vector2(h.x, 0), Vector2(-h.x, 0), Vector2(0, h.z), Vector2(0, -h.z)]:
+		var von := Vector3(mitte.x + v.x, unten + 4.0, mitte.z + v.y)
+		var abfrage := PhysicsRayQueryParameters3D.create(von, von + Vector3.DOWN * 40.0, 1, ohne)
+		var r := raum.intersect_ray(abfrage)
+		if r.is_empty():
+			return 0.0
+		frei = minf(frei, unten - (r["position"] as Vector3).y)
+	return maxf(frei, 0.0)
 
 
 ## Ein Stück um dy (lokal) anheben oder absenken: Exemplar im MultiMesh und seine Kollisionsform.
