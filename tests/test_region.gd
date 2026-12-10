@@ -155,6 +155,9 @@ func _initialize() -> void:
 		for j in n_ + 1:
 			var w_: float = wstart + 0.05 + (wt.PLATTFORM_SPANNE - 0.1) * j / n_
 			weg_w.append(hw_.call(wc + Vector2(cos(w_), sin(w_)) * rm))
+		# oben am Ende der Rampe geradeaus weiter auf die Plattform (die Luke liegt neben dem letzten Stück), dann zur Mitte
+		var w_e: float = wstart + wt.PLATTFORM_SPANNE + 0.45
+		weg_w.append(hw_.call(wc + Vector2(cos(w_e), sin(w_e)) * rm))
 		weg_w.append(hw_.call(wc))
 		await setze(hp(-31, 8.3, -12), hof_blick(0.0))
 		var ok_ := await gehe_ueber(weg_w, 10.0, 0.6)
@@ -172,6 +175,10 @@ func _initialize() -> void:
 	var tag_tore := fluegel.filter(func(n): return n.regel == "tag")
 	var zu_tore := fluegel.filter(func(n): return n.regel == "zu")
 	var tueren := fluegel.filter(func(n): return n.regel == "tuer")
+	# Nach dem Durchgehen (z. B. einer Streife) bleibt ein Tor noch 6 s offen: bis zu 10 s warten, bis es zufällt
+	var bis_zu := _sim_ms() + 10000
+	while _sim_ms() < bis_zu and (zu_tore + tueren).any(func(n): return n.ist_offen() and not _jemand_an(n)):
+		await physics_frame
 	for f_ in zu_tore + tueren:
 		if f_.ist_offen():
 			var nah_: Array = []

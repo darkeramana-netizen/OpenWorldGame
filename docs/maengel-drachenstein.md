@@ -752,6 +752,7 @@ Tür und die Rampe hinauf auf die Plattform; der Durchgangstest der hohlen Rundt
 Prüfen auf dem Referenzrechner:
 - Vorwerk von außen und vom Hof: runder Eckturm mit Zinnen, keine Rampe über der Brustwehr.
 - Vom Westwehrgang durch die Tür, die Rampe hinauf, durch die Luke auf die Plattform; Turmwache dort beginnen.
+Bild: `docs/bilder/vorwerk-2026-12-10/wachturm.jpg` (von außen, aus dem Hof)
 
 **Leute im Alltag (10.12.2026)**: Mangel M67, dritte Runde. Rund 45 Burgleute hatten keinen Tagesablauf: Der
 Burgschmied hämmerte um Mitternacht, an den Tischen saß man rund um die Uhr. `werkzeuge/bau/teil_burgleben.py`:
