@@ -25,11 +25,13 @@ extends Node3D
 		if is_inside_tree():
 			_baue()
 
-## Fels-Haut aus Fotoscans (Mängelliste M17): Felswand-Stücke liegen in Reihen übereinander vor der Wand und verdecken
-## deren glatte Flächen. Modelle wie bei felsen.gd, Front nach lokal +z; je Modell Breite, Höhe und wie weit die Front
-## vor dem Ursprung liegt (Meter), dazu eine Tönung. Leer: keine Haut.
+## Fels-Haut aus Fotoscans (Mängelliste M17): Felswand-Platten stehen überlappend in Reihen vor der Wand und bilden
+## ihre Oberfläche; die erzeugte Wand ist dann nur noch der glatte Grund dahinter (Böschung und große Ausbuchtungen).
+## Modelle wie bei felsen.gd. Je Modell 7 Werte aus werkzeuge/bau/fels_wandlage.py, die die Platte aufrichten (die
+## Scans liegen 30–45° gekippt): Neigung, Gier (Grad), Mitte x, Unterkante y, Front z, Breite, Höhe (Meter, Größe 1).
+## Dazu eine Tönung je Modell. Leer: keine Haut, die Wand trägt ihre eigenen Blöcke und Klüfte.
 @export var haut_modelle := PackedStringArray()
-@export var haut_masse := PackedVector3Array()
+@export var haut_lage := PackedFloat32Array()
 @export var haut_farben := PackedColorArray()
 
 const SCHRITT := 7
@@ -109,44 +111,38 @@ func _baue() -> void:
 	_baue_haut(n)
 
 
-## Die Fels-Haut als felsen.gd-Kind: an jeder zweiten Säule eines Abschnitts Stücke von unten nach oben gestapelt, die
-## Front knapp vor der Wand; das oberste endet unter der Hofkante, an den Enden eines Abschnitts (Tore, Wege) bleibt frei.
+## Die Fels-Haut als felsen.gd-Kind. Je Abschnitt (zwischen Toren und Wegen) entlang der Wand alle 0,6 Plattenbreiten
+## ein Stapel von unten nach oben, je Lage 0,72 Plattenhöhen höher, so dass sich die Platten überdecken. Die Front einer
+## Platte steht 0,25 m vor dem glatten Grund; die oberste endet unter der Hofkante, die äußersten bleiben 1 m vor den
+## Enden des Abschnitts (dort schließt die Kappe).
 func _baue_haut(n: int) -> void:
-	if haut_modelle.is_empty() or haut_masse.size() < haut_modelle.size():
+	const L := 7
+	if haut_modelle.is_empty() or haut_lage.size() < haut_modelle.size() * L:
 		return
 	var zufall := RandomNumberGenerator.new()
 	zufall.seed = 9090
 	var stuecke := PackedFloat32Array()
-	for k in range(2, n - 2, 2):
-		var i := k * SCHRITT
-		var abschnitt := saeulen[i + 6]
-		if saeulen[i - 2 * SCHRITT + 6] != abschnitt or saeulen[i + 2 * SCHRITT + 6] != abschnitt:
-			continue
-		var oben := saeulen[i + 4]
-		var unten := saeulen[i + 5]
-		if oben - unten < 2.0:
-			continue
-		var nx := saeulen[i + 2]
-		var nz := saeulen[i + 3]
-		var gier := rad_to_deg(atan2(nx, nz))
-		var y := unten
-		while y < oben - 0.8:
+	var k := 0
+	while k < n - 1:
+		# Säulen k .. e-1 bilden einen Abschnitt
+		var e := k + 1
+		while e < n and saeulen[e * SCHRITT + 6] == saeulen[k * SCHRITT + 6]:
+			e += 1
+		var laenge := 0.0
+		var bis := PackedFloat32Array([0.0])     # Weg entlang der Säulen
+		for q in range(k + 1, e):
+			laenge += Vector2(saeulen[q * SCHRITT], saeulen[q * SCHRITT + 1]).distance_to(
+				Vector2(saeulen[(q - 1) * SCHRITT], saeulen[(q - 1) * SCHRITT + 1]))
+			bis.append(laenge)
+		var weg := 1.0
+		while weg < laenge - 1.0:
 			var m := zufall.randi() % haut_modelle.size()
-			var mass: Vector3 = haut_masse[m]
-			var groesse := zufall.randf_range(1.0, 1.35) * 3.2 / mass.x      # etwa 3,2 bis 4,3 m breit
-			# nicht über die Hofkante
-			groesse = minf(groesse, (oben - 0.15 - y) / mass.y)
-			if groesse * mass.y < 0.8:
-				break
-			var t := clampf((oben - (y + mass.y * groesse * 0.5)) / maxf(oben - unten, 0.01), 0.0, 1.0)
-			var wand := _punkt(i, t)
-			# Front 0,2 m vor der mittleren Wandfläche (ohne die Blöcke der erzeugten Wand)
-			var vor := ABSTAND + (oben - (y + mass.y * groesse * 0.5)) * 0.1 + 0.2 - mass.z * groesse
-			stuecke.append_array([m, saeulen[i] + nx * vor, y, saeulen[i + 1] + nz * vor,
-				gier + zufall.randf_range(-10.0, 10.0), zufall.randf_range(-4.0, 8.0), groesse])
-			y += mass.y * groesse * 0.8
-			if wand.y < unten:
-				break
+			var lage := haut_lage.slice(m * L, m * L + L)
+			var breite := zufall.randf_range(3.2, 4.6)
+			var groesse := breite / lage[5]
+			_haut_stapel(stuecke, k, bis, weg, zufall, m, lage, groesse)
+			weg += breite * zufall.randf_range(0.5, 0.65)
+		k = e
 	if stuecke.is_empty():
 		return
 	var f: Node3D = (load("res://szenen/welt/felsen.gd") as GDScript).new()
@@ -156,6 +152,39 @@ func _baue_haut(n: int) -> void:
 	f.set("modelle", haut_modelle)
 	f.set("stuecke", stuecke)
 	add_child(f)
+
+
+## Ein Stapel Platten an der Stelle `weg` (Meter ab Säule k) eines Abschnitts
+func _haut_stapel(stuecke: PackedFloat32Array, k: int, bis: PackedFloat32Array, weg: float,
+		zufall: RandomNumberGenerator, m: int, lage: PackedFloat32Array, groesse: float) -> void:
+	var q := 1
+	while q < bis.size() - 1 and bis[q] < weg:
+		q += 1
+	var i := (k + q - 1) * SCHRITT
+	var j := (k + q) * SCHRITT
+	var f := clampf((weg - bis[q - 1]) / maxf(bis[q] - bis[q - 1], 0.01), 0.0, 1.0)
+	var oben := lerpf(saeulen[i + 4], saeulen[j + 4], f)
+	var unten := lerpf(saeulen[i + 5], saeulen[j + 5], f)
+	if oben - unten < 1.5:
+		return
+	var normale := Vector2(lerpf(saeulen[i + 2], saeulen[j + 2], f), lerpf(saeulen[i + 3], saeulen[j + 3], f)).normalized()
+	var tangente := Vector2(normale.y, -normale.x)        # lokal +x nach der Gier (Basis um y)
+	var gier := rad_to_deg(atan2(normale.x, normale.y)) + lage[1]
+	var y := unten
+	var erste := true
+	while y < oben - 0.6:
+		var g := groesse * zufall.randf_range(0.85, 1.15)
+		g = minf(g, (oben - 0.1 - y) / lage[6])              # nicht über die Hofkante
+		if g * lage[6] < 0.9 and not erste:
+			break
+		var mitte_y := y + lage[6] * g * 0.5
+		var t := clampf((oben - mitte_y) / maxf(oben - unten, 0.01), 0.0, 1.0)
+		var grund := _punkt(i, t).lerp(_punkt(j, t), f)
+		var vor := Vector2(grund.x, grund.z) + normale * (0.25 - lage[4] * g) - tangente * lage[2] * g
+		stuecke.append_array([m, vor.x, y - lage[3] * g, vor.y, gier + zufall.randf_range(-8.0, 8.0),
+			lage[0] + zufall.randf_range(-4.0, 4.0), g])
+		y += lage[6] * g * zufall.randf_range(0.65, 0.78)
+		erste = false
 
 
 ## Seitliche Kappe einer Säule: Fläche zwischen der Felsfront und der Mauerlinie über die ganze Höhe
@@ -202,6 +231,8 @@ func _punkt(i: int, t: float) -> Vector3:
 		vor += tiefe * 0.16 * unten_anteil
 		vor += (_grob.get_noise_2d(rx * 0.35 + 77.0, rz * 0.35) + 0.25) * 2.2 * m * smoothstep(0.05, 0.35, t)
 	vor += (_grob.get_noise_3d(rx, ry * 0.6, rz) + 0.4) * 0.6 * m          # große Ausbuchtungen
+	if not haut_modelle.is_empty():
+		return Vector3(x + nx * maxf(vor, 1.55), y, z + nz * maxf(vor, 1.55))   # Grund hinter der Fels-Haut
 	vor += (_bloecke.get_noise_3d(rx, ry * 0.3, rz) + 0.3) * 1.5 * m       # Blöcke
 	var naht := _klueft.get_noise_3d(rx, ry * 0.3, rz)                      # klein an den Zellgrenzen
 	vor -= (1.0 - smoothstep(-0.98, -0.82, naht)) * 1.6 * m                 # tiefe Klüfte zwischen den Blöcken

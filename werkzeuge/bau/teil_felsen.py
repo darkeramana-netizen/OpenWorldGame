@@ -244,16 +244,19 @@ for umriss_, hof_h, geschlossen_, mitte_ in [
 from collections import Counter as _Zaehler
 _zahl = _Zaehler(_SOCKEL[k_ + 6] for k_ in range(0, len(_SOCKEL), 7))
 _SOCKEL = [v_ for k_ in range(0, len(_SOCKEL), 7) if _zahl[_SOCKEL[k_ + 6]] > 1 for v_ in _SOCKEL[k_:k_ + 7]]   # einzelne Säulen bilden keine Wand
+# Fels-Haut (Mängelliste M17): aufgerichtete Felswand-Platten aus dem Scan rock_face_01 (entsättigt, 5 × 5 m). Die
+# Scans liegen 45° gekippt; fels_wandlage.py misst die Drehung, die sie aufrichtet (vorher standen sie wie
+# Regalbretter ab und wurden am 26.11.2026 abgeschaltet).
+from fels_wandlage import wandlage as _wandlage
+_HAUT = ["res://modelle/felsen/rock_face_01/rock_face_01.gltf"]
+_hl_werte = [round(v_, 4) for p_ in _HAUT for v_ in _wandlage(p_).values()]
+_haut = (f'haut_modelle = PackedStringArray({", ".join(chr(34) + p_ + chr(34) for p_ in _HAUT)})\n'
+         f'haut_lage = PackedFloat32Array({", ".join(str(v_) for v_ in _hl_werte)})\n'
+         'haut_farben = PackedColorArray(1.3, 1.3, 1.28, 1)')
 N("Felssockel", "Node3D", DS, f"""script = ExtResource("31_felssockel")
 saeulen = PackedFloat32Array({", ".join(f"{v:.6g}" for v in _SOCKEL)})
 material = ExtResource("32_felssockel_mat")
-haut_modelle = PackedStringArray()
-haut_masse = PackedVector3Array()
-haut_farben = PackedColorArray()""")
-# Fels-Haut (rock_face_02, Mängelliste M17) abgeschaltet (26.11.2026): Sie lag hinter den vorspringenden Blöcken der
-# erzeugten Wand, nur einzelne Kanten ragten als helle, waagrechte Bretter heraus; weiter vorn standen die Stücke wie
-# Regalbretter ab (der Scan liegt nicht wie erwartet mit der Front nach lokal +z). Wieder einschalten mit
-# haut_modelle = "res://modelle/felsen/rock_face_02/rock_face_02.gltf", haut_masse 2,7 / 2,5 / 0,9, wenn das geklärt ist.
+{_haut}""")
 print("Felssockel unter den Hofmauern:", len(_SOCKEL) // 7, "Säulen in", _abschnitt, "Abschnitten")
 
 # Küstenfels (wie im Referenzbild): Wo vor der Ringmauer das Meer liegt, steht dieselbe zerklüftete, hellgraue
