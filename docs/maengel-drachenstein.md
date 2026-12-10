@@ -124,7 +124,7 @@ erst Fehler, dann Welt und Fernsicht, dann Modelle und Materialien.
 | M64 | Mauerstücke am Tor der Mittelburg | Brüstung der Rampe als waagrechte Stufenblöcke | behoben: Brüstung mit schräger Krone und Abdeckplatte |
 | M65 | Platten statt Stoff an manchen Menschen | starre Schürzen, Wappenröcke und Talare für Berufe ohne eigenes Modell | behoben: nur noch Kleidung aus Stoff; neues Modell `wache_frau` |
 | M66 | letzter Burghof: alles auf einem Haufen in der Mitte | Gruppen frei im Hof suchten alle die Mitte | behoben: Abstand zu den anderen Gruppen |
-| M67 | KI der Leute zu einfach | – | erste Runde: Gruß je Tageszeit, Umschauen, Reaktion auf gezogene Waffen. Zweite Runde: Werkzeug in der Hand bei der Arbeit (Axt, Hammer, Hacke, Forke, Besen, Kochlöffel, Buch, Netz; nach Name und Beruf), Gespräche mit Inhalt (`szenen/figuren/gespraechsthemen.gd`: Wortwechsel nach Tageszeit, Alarmstufe, Beruf und Markt, als Zuruf über dem Sprecher bis 12 m, schleichend nah auch unten im Bild), Lärm (Schuss bis 60 m, Kampf bis 18 m): Bürger schreien und laufen fort, Wachen ziehen und eilen hin, danach geht jeder an seinen Platz zurück. Offen: Wetter, Tätigkeiten mit Ablauf (Wasser holen, Holz tragen), Schlafen und Essen |
+| M67 | KI der Leute zu einfach | – | erste Runde: Gruß je Tageszeit, Umschauen, Reaktion auf gezogene Waffen. Zweite Runde: Werkzeug in der Hand bei der Arbeit (Axt, Hammer, Hacke, Forke, Besen, Kochlöffel, Buch, Netz; nach Name und Beruf), Gespräche mit Inhalt (`szenen/figuren/gespraechsthemen.gd`: Wortwechsel nach Tageszeit, Alarmstufe, Beruf und Markt, als Zuruf über dem Sprecher bis 12 m, schleichend nah auch unten im Bild), Lärm (Schuss bis 60 m, Kampf bis 18 m): Bürger schreien und laufen fort, Wachen ziehen und eilen hin, danach geht jeder an seinen Platz zurück. Unterstellen bei Regen gibt es schon (ANIMA). Dritte Runde (10.12.2026): Tagesablauf für die Burgleute, Wasser holen, Holz tragen, Essen, Schlafen (siehe unten). Offen: ein Knecht ohne erreichbare Haustür (Lagerplatz in einer abgeschlossenen Ecke der Vorburg) |
 | M68 | Grafik und Detail insgesamt | – | laufend; erste Runde 27.11.2026: siehe M69–M71 |
 | M69 | Fels zwischen den Mauern kantig und zackig | 1-m-Netz mit flach schattierten Dreiecken, Zellenblöcke sprangen bis 2,6 m je Rasterpunkt | behoben (`felsmassiv.gd`): Höhen zweimal geglättet, weiche Normalen; gerundete, verwitterte Felsbänke |
 | M70 | Mauern kahl | kein Bewuchs an den Wänden | behoben (`efeu.gd`): 82 Efeustöcke mit rund 55 000 Blättern (selbst gezeichneter Blattatlas, `werkzeuge/efeu_textur.py`), wachsen verzweigt vom Mauerfuß hinauf, meist auf der Hofseite; nicht an Toren und nicht hinter Häusern, Schuppen oder Treppen (Strahlen) |
@@ -739,6 +739,24 @@ Prüfen auf dem Referenzrechner:
 - Unter den Hofmauern und am Küstenfels: gebrochene Felswand ohne Raster, keine abstehenden Platten, keine Lücken.
 - Rampe und Felsmassiv: Felsbänke aus Scans an den Stufen; keine Platten in Wegen oder Mauern.
 - Farbe des Felsens passt zum Felsgrund und zu den Mauern.
+
+**Leute im Alltag (10.12.2026)**: Mangel M67, dritte Runde. Rund 45 Burgleute hatten keinen Tagesablauf: Der
+Burgschmied hämmerte um Mitternacht, an den Tischen saß man rund um die Uhr. `werkzeuge/bau/teil_burgleben.py`:
+- Arbeit im Freien (Lager-, Heu- und Ladeplätze, Schmied, Zimmerleute, Steinmetz, Gärtnerin, Markt, Knappen,
+  Pferdeknecht, Fuhrleute, Stallknecht): im Morgengrauen aus der nächsten Haustür an den Platz, zur Stille-Stunde
+  wieder hinein. Jeder Zweite isst mittags im Haus.
+- Die Tische unter den Hoflinden und der Wachtisch sind nur zu den Mahlzeiten besetzt (Mittag, Stille-Stunde).
+- In den Gebäuden (Küche, Zeughaus, Rittersaal, Gesindehäuser) geht man nachts schlafen.
+- Neu: an jedem der vier Hofbrunnen eine Magd, die Eimer um Eimer ins nächste Haus trägt; ein Knecht trägt Scheite
+  vom Hackplatz zur nächsten Tür.
+- Die Wege führen um Häuser, Ausstattung und Treppen herum: Wegsuche auf einem 0,5-m-Raster je Hof, mit Schulterabstand;
+  Torbereiche (die Tore öffnen sich) und enge Gänge nur, wenn es nicht anders geht. Prüfung `tests/_m67_wege.gd`:
+  180 Strecken, keine durch eine Kollision in 1,2 m Höhe. `tests/_m67_zeiten.gd`: tagsüber 37 von 45 da, mittags
+  13 an den Tischen, nachts einer (der Knecht ohne Tür).
+Prüfen auf dem Referenzrechner:
+- Morgengrauen und Stille-Stunde: Leute kommen aus den Türen und gehen hinein, nicht durch Wände oder Wagen.
+- Mittag: Tische unter den Linden besetzt; Wasserträgerinnen mit Eimer am Brunnen.
+- Nacht: die Höfe leer bis auf Wachen.
 
 **Schwebende Felsen und Pflanzen (10.12.2026)**: Messung aller Stücke in Drachenstein (`tests/_schweben_alles.gd`,
 von oben gemessen, ohne die eigenen Kollisionen): 92 Felsen und Klippenstücke schwebten, an Steilküsten bis 5 m.
