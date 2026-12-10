@@ -116,6 +116,7 @@ func _ready() -> void:
 	for kx in nx:
 		for kz in nz:
 			_baue_kachel(bereich.position + Vector2(kx, kz) * kachel * raster)
+	_platten_am_hang()
 	_setze_bewuchs()
 	_setze_brocken()
 	_setze_platten()
@@ -202,6 +203,49 @@ func _brocken_auf(a: Vector3, b: Vector3, c: Vector3, w: float) -> void:
 	var mass := brocken_masse[modell] if modell < brocken_masse.size() else 1.0
 	_brocken.append_array([modell, lage.x, lage.y, lage.z, _zufall_brocken.randf_range(0.0, 360.0),
 		_zufall_brocken.randf_range(-15.0, 25.0), groesse / maxf(mass, 0.01)])
+
+
+## Auch steile Geländehänge im Bereich (außerhalb des Felsgrunds, z. B. neben der Rampe) bekommen Felswand-Platten:
+## Dort zeigte das Gelände eine weich gerundete, unter 45° gestreckte Felstextur (Terrain3D projiziert erst ab 45°
+## seitlich). Die Platten treten wie Felsbänke aus dem Hang, Front talwärts, Fuß eingegraben; nicht auf Wegen, in Höfen
+## und dicht an Mauern.
+func _platten_am_hang() -> void:
+	const L := 7
+	const RASTER := 3.2
+	if platten_modelle.is_empty() or platten_lage.size() < platten_modelle.size() * L:
+		return
+	var zufall := RandomNumberGenerator.new()
+	zufall.seed = 6262
+	for iz in int(bereich.size.y / RASTER):
+		for ix in int(bereich.size.x / RASTER):
+			var x := bereich.position.x + (ix + zufall.randf_range(0.1, 0.9)) * RASTER
+			var z := bereich.position.y + (iz + zufall.randf_range(0.1, 0.9)) * RASTER
+			if _gewicht(x, z) > 0.05 or _mauer_bei(x, z) < 0.2:
+				continue
+			var h: float = _g.hoehe_bei(x, z)
+			var gx: float = (_g.hoehe_bei(x + 1.0, z) - _g.hoehe_bei(x - 1.0, z)) * 0.5
+			var gz: float = (_g.hoehe_bei(x, z + 1.0) - _g.hoehe_bei(x, z - 1.0)) * 0.5
+			var steil := Vector2(gx, gz).length()
+			if steil < 0.6 or steil > 3.0 or zufall.randf() > platten_dichte:
+				continue
+			# Maske: nicht auf Wegen (Rot), in Höfen und auf Pflaster (Blau über 0,6), nicht am Loch
+			var u := (Vector2(x, z) - _m_ursprung) / _m_groesse * Vector2(_maske.get_width(), _maske.get_height())
+			var c := _maske.get_pixel(clampi(int(u.x), 0, _maske.get_width() - 1), clampi(int(u.y), 0, _maske.get_height() - 1))
+			if c.r > 0.08 or c.b > 0.6 or _g.am_loch(x, z, 5.0):
+				continue
+			var feld := Vector2i(floori(x / 3.0), floori(z / 3.0))
+			if _platten_felder.has(feld):
+				continue
+			_platten_felder[feld] = true
+			var tal := -Vector2(gx, gz) / steil              # talwärts
+			var m := zufall.randi() % platten_modelle.size()
+			var lage := platten_lage.slice(m * L, m * L + L)
+			var g := zufall.randf_range(2.2, 4.2) / lage[5]
+			var tangente := Vector2(tal.y, -tal.x)
+			var ort := Vector2(x, z) + tal * (0.3 - lage[4] * g) - tangente * lage[2] * g
+			_platten.append_array([m, ort.x, h - lage[6] * g * 0.45 - lage[3] * g, ort.y,
+				rad_to_deg(atan2(tal.x, tal.y)) + lage[1] + zufall.randf_range(-15.0, 15.0),
+				lage[0] + zufall.randf_range(-6.0, 8.0), g])
 
 
 ## Die Felswand-Platten als felsen.gd-Kind, mit Kollision
