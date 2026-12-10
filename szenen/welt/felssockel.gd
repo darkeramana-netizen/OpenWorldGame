@@ -146,7 +146,8 @@ func _baue_haut(n: int) -> void:
 					break
 				m = zufall.randi() % haut_modelle.size()
 			var lage := haut_lage.slice(m * L, m * L + L)
-			var breite := zufall.randf_range(9.0, 14.0) if lage[5] >= 10.0 else zufall.randf_range(2.6, 6.2)
+			# An der hohen Küste (Maßstab über 1) sind auch die kleinen Platten größer
+			var breite := zufall.randf_range(9.0, 14.0) if lage[5] >= 10.0 else zufall.randf_range(2.6, 6.2) * minf(massstab, 1.8)
 			var groesse := breite / lage[5]
 			_haut_stapel(stuecke, k, bis, weg, zufall, m, lage, groesse)
 			weg += breite * zufall.randf_range(0.4, 0.7)

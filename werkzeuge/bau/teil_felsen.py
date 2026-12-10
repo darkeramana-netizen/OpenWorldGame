@@ -254,7 +254,7 @@ _HAUT = ["res://modelle/felsen/rock_face_01/rock_face_01.gltf", "res://modelle/f
 _hl_werte = [round(v_, 4) for p_ in _HAUT for v_ in _wandlage(p_).values()]
 _haut = (f'haut_modelle = PackedStringArray({", ".join(chr(34) + p_ + chr(34) for p_ in _HAUT)})\n'
          f'haut_lage = PackedFloat32Array({", ".join(str(v_) for v_ in _hl_werte)})\n'
-         'haut_farben = PackedColorArray(1.12, 1.12, 1.1, 1, 1.05, 1.05, 1.04, 1, 1.15, 1.15, 1.13, 1)')
+         'haut_farben = PackedColorArray(1.2, 1.15, 1.04, 1, 1.13, 1.08, 0.98, 1, 1.22, 1.17, 1.06, 1)')
 N("Felssockel", "Node3D", DS, f"""script = ExtResource("31_felssockel")
 saeulen = PackedFloat32Array({", ".join(f"{v:.6g}" for v in _SOCKEL)})
 material = ExtResource("32_felssockel_mat")
@@ -317,7 +317,8 @@ _KUESTE = [v_ for k_ in range(0, len(_KUESTE), 7) if _zahl[_KUESTE[k_ + 6]] > 1 
 N("Kuestenfels", "Node3D", DS, f"""script = ExtResource("31_felssockel")
 saeulen = PackedFloat32Array({", ".join(f"{v:.6g}" for v in _KUESTE)})
 material = ExtResource("32_felssockel_mat")
-massstab = 2.5""")
+massstab = 2.5
+{_haut}""")
 _kpkt = [(_KUESTE[k_], _KUESTE[k_ + 1]) for k_ in range(0, len(_KUESTE), 7)]
 print("Küstenfels vor der Ringmauer:", len(_KUESTE) // 7, "Säulen")
 
@@ -417,12 +418,13 @@ _fm_wege = []
 for _linie in [WL(w_) for w_ in PD.BURGWEGE]:
     for (ax_, az_), (bx_, bz_) in zip(_linie, _linie[1:]):
         _fm_wege += [ax_, az_, bx_, bz_]
+# (Die Fels-Haut gilt auch für den Küstenfels unter der Ringmauer, dort größer.)
 # Felswand-Platten an den steilen Stufen des Felsmassivs (Mängelliste M7, M18): dieselben aufgerichteten Scans wie die
 # Fels-Haut, ohne den großen Wandscan (die Stufen sind 1–4 m hoch)
 _PLATTEN = _HAUT[:2]
 _platten = (f'platten_modelle = PackedStringArray({", ".join(chr(34) + p_ + chr(34) for p_ in _PLATTEN)})\n'
             f'platten_lage = PackedFloat32Array({", ".join(str(round(v_, 4)) for p_ in _PLATTEN for v_ in _wandlage(p_).values())})\n'
-            'platten_farben = PackedColorArray(1.12, 1.12, 1.1, 1, 1.05, 1.05, 1.04, 1)')
+            'platten_farben = PackedColorArray(1.2, 1.15, 1.04, 1, 1.13, 1.08, 0.98, 1)')
 N("Felsmassiv", "Node3D", DS, f"""script = ExtResource("33_felsmassiv")
 mauern = PackedVector2Array({", ".join(f"{v:.2f}" for v in _fm_mauern)})
 wege = PackedVector2Array({", ".join(f"{v:.2f}" for v in _fm_wege)})
