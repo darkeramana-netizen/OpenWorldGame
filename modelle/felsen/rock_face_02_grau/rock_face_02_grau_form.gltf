@@ -1,0 +1,78 @@
+{
+ "asset": {
+  "generator": "Khronos glTF Blender I/O v4.0.44",
+  "version": "2.0"
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "name": "Scene",
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "mesh": 0,
+   "name": "rock_face_02_grau"
+  }
+ ],
+ "meshes": [
+  {
+   "name": "rock_face_section_2_proxy",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0
+     },
+     "indices": 1
+    }
+   ]
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 458,
+   "type": "VEC3",
+   "min": [
+    -2.257464647293091,
+    -0.1383754312992096,
+    -1.188185453414917
+   ],
+   "max": [
+    0.4412935972213745,
+    2.3295657634735107,
+    0.938514769077301
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5125,
+   "count": 1437,
+   "type": "SCALAR"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 5496,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 5496,
+   "byteLength": 5748,
+   "target": 34963
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "rock_face_02_grau_form.bin",
+   "byteLength": 11244
+  }
+ ]
+}

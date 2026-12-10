@@ -244,15 +244,17 @@ for umriss_, hof_h, geschlossen_, mitte_ in [
 from collections import Counter as _Zaehler
 _zahl = _Zaehler(_SOCKEL[k_ + 6] for k_ in range(0, len(_SOCKEL), 7))
 _SOCKEL = [v_ for k_ in range(0, len(_SOCKEL), 7) if _zahl[_SOCKEL[k_ + 6]] > 1 for v_ in _SOCKEL[k_:k_ + 7]]   # einzelne Säulen bilden keine Wand
-# Fels-Haut (Mängelliste M17): aufgerichtete Felswand-Platten aus dem Scan rock_face_01 (entsättigt, 5 × 5 m). Die
+# Fels-Haut (Mängelliste M17): aufgerichtete Felswand-Platten aus drei Scans (entsättigt: rock_face_01 5 × 5 m,
+# rock_face_02 3 × 3 m, namaqualand_cliff_02 20 × 9 m für hohe Wände). Die
 # Scans liegen 45° gekippt; fels_wandlage.py misst die Drehung, die sie aufrichtet (vorher standen sie wie
 # Regalbretter ab und wurden am 26.11.2026 abgeschaltet).
 from fels_wandlage import wandlage as _wandlage
-_HAUT = ["res://modelle/felsen/rock_face_01/rock_face_01.gltf"]
+_HAUT = ["res://modelle/felsen/rock_face_01/rock_face_01.gltf", "res://modelle/felsen/rock_face_02_grau/rock_face_02_grau.gltf",
+         "res://modelle/felsen/namaqualand_cliff_02_grau/namaqualand_cliff_02_grau.gltf"]
 _hl_werte = [round(v_, 4) for p_ in _HAUT for v_ in _wandlage(p_).values()]
 _haut = (f'haut_modelle = PackedStringArray({", ".join(chr(34) + p_ + chr(34) for p_ in _HAUT)})\n'
          f'haut_lage = PackedFloat32Array({", ".join(str(v_) for v_ in _hl_werte)})\n'
-         'haut_farben = PackedColorArray(1.3, 1.3, 1.28, 1)')
+         'haut_farben = PackedColorArray(1.12, 1.12, 1.1, 1, 1.05, 1.05, 1.04, 1, 1.15, 1.15, 1.13, 1)')
 N("Felssockel", "Node3D", DS, f"""script = ExtResource("31_felssockel")
 saeulen = PackedFloat32Array({", ".join(f"{v:.6g}" for v in _SOCKEL)})
 material = ExtResource("32_felssockel_mat")
@@ -415,6 +417,12 @@ _fm_wege = []
 for _linie in [WL(w_) for w_ in PD.BURGWEGE]:
     for (ax_, az_), (bx_, bz_) in zip(_linie, _linie[1:]):
         _fm_wege += [ax_, az_, bx_, bz_]
+# Felswand-Platten an den steilen Stufen des Felsmassivs (Mängelliste M7, M18): dieselben aufgerichteten Scans wie die
+# Fels-Haut, ohne den großen Wandscan (die Stufen sind 1–4 m hoch)
+_PLATTEN = _HAUT[:2]
+_platten = (f'platten_modelle = PackedStringArray({", ".join(chr(34) + p_ + chr(34) for p_ in _PLATTEN)})\n'
+            f'platten_lage = PackedFloat32Array({", ".join(str(round(v_, 4)) for p_ in _PLATTEN for v_ in _wandlage(p_).values())})\n'
+            'platten_farben = PackedColorArray(1.12, 1.12, 1.1, 1, 1.05, 1.05, 1.04, 1)')
 N("Felsmassiv", "Node3D", DS, f"""script = ExtResource("33_felsmassiv")
 mauern = PackedVector2Array({", ".join(f"{v:.2f}" for v in _fm_mauern)})
 wege = PackedVector2Array({", ".join(f"{v:.2f}" for v in _fm_wege)})
@@ -426,7 +434,8 @@ bewuchs_modelle = PackedStringArray({", ".join(f'"{FELSMODELLE[m_][0]}"' for m_ 
 bewuchs_arten = PackedInt32Array({", ".join("0" if GRAS <= m_ < MOOS else ("1" if m_ >= MOOS else "2") for m_ in _BEWUCHS_MASSIV)})
 brocken_modelle = PackedStringArray({", ".join(f'"res://modelle/felsen/{n_}/{n_}.gltf"' for n_, _, _ in BROCKEN_MASSIV)})
 brocken_masse = PackedFloat32Array({", ".join(f"{m_}" for _, m_, _ in BROCKEN_MASSIV)})
-brocken_farben = PackedColorArray({", ".join(f_ for _, _, f_ in BROCKEN_MASSIV)})""")   # gelaende ist ein NodePath (kein Node-Export)
+brocken_farben = PackedColorArray({", ".join(f_ for _, _, f_ in BROCKEN_MASSIV)})
+{_platten}""")   # gelaende ist ein NodePath (kein Node-Export)
 _vorher = len(FELSSTUECKE)
 FELSSTUECKE = [f_ for f_ in FELSSTUECKE if not im_vieleck((f_[1], f_[3]), _ring_flaeche)]
 # Vor dem Küstenfels keine Klippenscans und kein Geröll (Pflanzen bleiben)

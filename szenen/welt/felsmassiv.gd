@@ -29,6 +29,14 @@ extends Node3D
 @export var brocken_farben := PackedColorArray()
 ## Wahrscheinlichkeit für einen Brocken je Rasterfeld (2,6 m) an einer Stufe
 @export var brocken_dichte := 0.55
+## Felswand-Platten aus Fotoscans an den steilen Stufen zwischen den Felsbänken (Mängelliste M7, M18): Sie bilden
+## die Stufenflächen, die sonst als glatte, weich gerundete Netzflächen zu sehen sind. Lage je Modell wie bei der
+## Fels-Haut (felssockel.gd, werkzeuge/bau/fels_wandlage.py: 7 Werte), dazu eine Tönung.
+@export var platten_modelle := PackedStringArray()
+@export var platten_lage := PackedFloat32Array()
+@export var platten_farben := PackedColorArray()
+## Wahrscheinlichkeit für eine Platte je Rasterfeld (3 m) an einer Stufe
+@export var platten_dichte := 0.8
 ## Mauern (Paare von Endpunkten, Welt x/z): Daneben bleibt der Fels ein flacher Sockel, sonst wüchsen seine Blöcke über
 ## niedrige Mauern und in die Wege (Mängelliste M34). Volle Höhe erst ab `mauer_abstand` Metern.
 @export var mauern := PackedVector2Array()
@@ -58,6 +66,9 @@ var _pflanzen := PackedFloat32Array() # für felsen.gd: Modell, x, y, z, Gier, N
 var _brocken := PackedFloat32Array()  # ebenso, für die Felsbrocken
 var _brocken_felder := {}             # belegte Rasterfelder (je Feld höchstens ein Brocken)
 var _zufall_brocken := RandomNumberGenerator.new()   # eigener Zufall: der Bewuchs bleibt, wie er war
+var _platten := PackedFloat32Array()  # ebenso, für die Felswand-Platten
+var _platten_felder := {}
+var _zufall_platten := RandomNumberGenerator.new()
 
 
 func _ready() -> void:
@@ -98,6 +109,7 @@ func _ready() -> void:
 	_flecken.frequency = 0.07
 	_zufall.seed = 8080
 	_zufall_brocken.seed = 4711
+	_zufall_platten.seed = 2311
 	_mauer_raster()
 	var nx := ceili(bereich.size.x / (kachel * raster))
 	var nz := ceili(bereich.size.y / (kachel * raster))
@@ -106,6 +118,7 @@ func _ready() -> void:
 			_baue_kachel(bereich.position + Vector2(kx, kz) * kachel * raster)
 	_setze_bewuchs()
 	_setze_brocken()
+	_setze_platten()
 
 
 ## Abstand zur nächsten Mauer auf einem 2-m-Raster über dem Bereich (nur bis mauer_abstand gerechnet)
@@ -189,6 +202,62 @@ func _brocken_auf(a: Vector3, b: Vector3, c: Vector3, w: float) -> void:
 	var mass := brocken_masse[modell] if modell < brocken_masse.size() else 1.0
 	_brocken.append_array([modell, lage.x, lage.y, lage.z, _zufall_brocken.randf_range(0.0, 360.0),
 		_zufall_brocken.randf_range(-15.0, 25.0), groesse / maxf(mass, 0.01)])
+
+
+## Die Felswand-Platten als felsen.gd-Kind, mit Kollision
+func _setze_platten() -> void:
+	if _platten.is_empty():
+		return
+	var f: Node3D = (load("res://szenen/welt/felsen.gd") as GDScript).new()
+	f.name = "Platten"
+	f.set("farben", platten_farben)
+	f.set("kachel", 96.0)
+	f.set("sichtweite", 450.0)
+	f.set("zellgroesse", 96.0)
+	f.set("zell_laden_ab", 520.0)
+	f.set("modelle", platten_modelle)
+	f.set("stuecke", _platten)
+	add_child(f)
+
+
+## An einer steilen Stufe (Dreieck abc) vielleicht eine aufgerichtete Felswand-Platte: Front talwärts knapp vor der
+## Stufe, so hoch wie die Stufe und etwas mehr, der Fuß im unteren Absatz
+func _platte_auf(a: Vector3, b: Vector3, c: Vector3, w: float) -> void:
+	const L := 7
+	if platten_modelle.is_empty() or platten_lage.size() < platten_modelle.size() * L or w < 0.85:
+		return
+	var n := (b - a).cross(c - a).normalized()
+	if absf(n.y) > 0.75:
+		return
+	var m_ := (a + b + c) / 3.0
+	var feld := Vector2i(floori(m_.x / 3.0), floori(m_.z / 3.0))
+	if _platten_felder.has(feld) or _mauer_bei(m_.x, m_.z) < 0.57:
+		return
+	var waag := Vector2(n.x, n.z)
+	if waag.length() < 0.05:
+		return
+	waag = waag.normalized()
+	# talwärts: zur tieferen Seite der Stufe
+	var vorn := _punkt(m_.x + waag.x * 1.8, m_.z + waag.y * 1.8)
+	var hinten := _punkt(m_.x - waag.x * 1.8, m_.z - waag.y * 1.8)
+	if vorn.y > hinten.y:
+		waag = -waag
+		var tausch := vorn
+		vorn = hinten
+		hinten = tausch
+	var stufe := hinten.y - vorn.y
+	if stufe < 0.7 or _zufall_platten.randf() > platten_dichte:
+		return
+	_platten_felder[feld] = true
+	var m := _zufall_platten.randi() % platten_modelle.size()
+	var lage := platten_lage.slice(m * L, m * L + L)
+	var g := clampf((stufe + _zufall_platten.randf_range(0.3, 0.9)) / lage[6], 1.6 / lage[5], 4.8 / lage[5])
+	var tangente := Vector2(waag.y, -waag.x)
+	var ort := Vector2(m_.x, m_.z) + waag * (0.2 - lage[4] * g) - tangente * lage[2] * g
+	var fuss := vorn.y - _zufall_platten.randf_range(0.2, 0.5)
+	_platten.append_array([m, ort.x, fuss - lage[3] * g, ort.y,
+		rad_to_deg(atan2(waag.x, waag.y)) + lage[1] + _zufall_platten.randf_range(-14.0, 14.0),
+		lage[0] + _zufall_platten.randf_range(-6.0, 10.0), g])
 
 
 ## Die Pflanzen als felsen.gd-Kind (MultiMesh je Modell, ohne Kollision, in Kacheln für die Sichtweite)
@@ -373,6 +442,8 @@ func _baue_kachel(start: Vector2) -> void:
 			_bewuchs_auf(punkte[a], punkte[d], punkte[c], minf(gew[a], minf(gew[d], gew[c])))
 			_brocken_auf(punkte[a], punkte[b], punkte[d], minf(gew[a], minf(gew[b], gew[d])))
 			_brocken_auf(punkte[a], punkte[d], punkte[c], minf(gew[a], minf(gew[d], gew[c])))
+			_platte_auf(punkte[a], punkte[b], punkte[d], minf(gew[a], minf(gew[b], gew[d])))
+			_platte_auf(punkte[a], punkte[d], punkte[c], minf(gew[a], minf(gew[d], gew[c])))
 	if dreiecke == 0:
 		return
 	st.generate_normals()

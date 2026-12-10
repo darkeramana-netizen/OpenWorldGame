@@ -111,8 +111,8 @@ func _baue() -> void:
 	_baue_haut(n)
 
 
-## Die Fels-Haut als felsen.gd-Kind. Je Abschnitt (zwischen Toren und Wegen) entlang der Wand alle 0,6 Plattenbreiten
-## ein Stapel von unten nach oben, je Lage 0,72 Plattenhöhen höher, so dass sich die Platten überdecken. Die Front einer
+## Die Fels-Haut als felsen.gd-Kind. Je Abschnitt (zwischen Toren und Wegen) entlang der Wand alle 0,4–0,7 Plattenbreiten
+## ein Stapel von unten nach oben (versetzt begonnen), je Lage 0,55–0,8 Plattenhöhen höher, so dass sich die Platten überdecken. Die Front einer
 ## Platte steht 0,25 m vor dem glatten Grund; die oberste endet unter der Hofkante, die äußersten bleiben 1 m vor den
 ## Enden des Abschnitts (dort schließt die Kappe).
 func _baue_haut(n: int) -> void:
@@ -134,14 +134,22 @@ func _baue_haut(n: int) -> void:
 			laenge += Vector2(saeulen[q * SCHRITT], saeulen[q * SCHRITT + 1]).distance_to(
 				Vector2(saeulen[(q - 1) * SCHRITT], saeulen[(q - 1) * SCHRITT + 1]))
 			bis.append(laenge)
-		var weg := 1.0
+		var weg := zufall.randf_range(0.5, 1.5)
+		var hoch := 0.0
+		for q in range(k, e):
+			hoch = maxf(hoch, saeulen[q * SCHRITT + 4] - saeulen[q * SCHRITT + 5])
 		while weg < laenge - 1.0:
+			# Große Wandscans (über 10 m breit) nur an hohen Wänden, sonst gleich große Platten wie ein Raster
 			var m := zufall.randi() % haut_modelle.size()
+			for versuch in 4:
+				if haut_lage[m * L + 5] < 10.0 or (hoch > 9.0 and zufall.randf() < 0.5):
+					break
+				m = zufall.randi() % haut_modelle.size()
 			var lage := haut_lage.slice(m * L, m * L + L)
-			var breite := zufall.randf_range(3.2, 4.6)
+			var breite := zufall.randf_range(9.0, 14.0) if lage[5] >= 10.0 else zufall.randf_range(2.6, 6.2)
 			var groesse := breite / lage[5]
 			_haut_stapel(stuecke, k, bis, weg, zufall, m, lage, groesse)
-			weg += breite * zufall.randf_range(0.5, 0.65)
+			weg += breite * zufall.randf_range(0.4, 0.7)
 		k = e
 	if stuecke.is_empty():
 		return
@@ -170,10 +178,10 @@ func _haut_stapel(stuecke: PackedFloat32Array, k: int, bis: PackedFloat32Array, 
 	var normale := Vector2(lerpf(saeulen[i + 2], saeulen[j + 2], f), lerpf(saeulen[i + 3], saeulen[j + 3], f)).normalized()
 	var tangente := Vector2(normale.y, -normale.x)        # lokal +x nach der Gier (Basis um y)
 	var gier := rad_to_deg(atan2(normale.x, normale.y)) + lage[1]
-	var y := unten
+	var y := unten - zufall.randf_range(0.0, 0.45) * lage[6] * groesse   # Stapel versetzt beginnen: keine Zeilen
 	var erste := true
 	while y < oben - 0.6:
-		var g := groesse * zufall.randf_range(0.85, 1.15)
+		var g := groesse * zufall.randf_range(0.75, 1.25)
 		g = minf(g, (oben - 0.1 - y) / lage[6])              # nicht über die Hofkante
 		if g * lage[6] < 0.9 and not erste:
 			break
@@ -181,9 +189,9 @@ func _haut_stapel(stuecke: PackedFloat32Array, k: int, bis: PackedFloat32Array, 
 		var t := clampf((oben - mitte_y) / maxf(oben - unten, 0.01), 0.0, 1.0)
 		var grund := _punkt(i, t).lerp(_punkt(j, t), f)
 		var vor := Vector2(grund.x, grund.z) + normale * (0.25 - lage[4] * g) - tangente * lage[2] * g
-		stuecke.append_array([m, vor.x, y - lage[3] * g, vor.y, gier + zufall.randf_range(-8.0, 8.0),
-			lage[0] + zufall.randf_range(-4.0, 4.0), g])
-		y += lage[6] * g * zufall.randf_range(0.65, 0.78)
+		stuecke.append_array([m, vor.x, y - lage[3] * g, vor.y, gier + zufall.randf_range(-12.0, 12.0),
+			lage[0] + zufall.randf_range(-7.0, 5.0), g])
+		y += lage[6] * g * zufall.randf_range(0.55, 0.8)
 		erste = false
 
 

@@ -13,4 +13,6 @@ Fotoscans von [Poly Haven](https://polyhaven.com), Lizenz CC0. Heruntergeladen m
 | [rock_07](https://polyhaven.com/a/rock_07) | Jenelle van Heerden |
 | [namaqualand_boulder_03](https://polyhaven.com/a/namaqualand_boulder_03) | Jenelle van Heerden, Dario Barresi |
 | [namaqualand_boulder_05](https://polyhaven.com/a/namaqualand_boulder_05) | Jenelle van Heerden, Dario Barresi |
-| [rock_face_01](https://polyhaven.com/a/rock_face_01) | Dario Barresi (noch nicht verwendet) |
+| [rock_face_01](https://polyhaven.com/a/rock_face_01) | Dario Barresi (Farbtextur entsättigt, Fels-Haut am Felssockel) |
+| rock_face_02_grau | Kopie von [rock_face_02](https://polyhaven.com/a/rock_face_02) mit entsättigter Farbtextur (Fels-Haut) |
+| namaqualand_cliff_02_grau | Kopie von [namaqualand_cliff_02](https://polyhaven.com/a/namaqualand_cliff_02) mit entsättigter Farbtextur (Fels-Haut) |
