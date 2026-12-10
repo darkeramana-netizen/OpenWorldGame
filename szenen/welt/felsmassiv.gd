@@ -205,10 +205,10 @@ func _brocken_auf(a: Vector3, b: Vector3, c: Vector3, w: float) -> void:
 		_zufall_brocken.randf_range(-15.0, 25.0), groesse / maxf(mass, 0.01)])
 
 
-## Auch steile Geländehänge im Bereich (außerhalb des Felsgrunds, z. B. neben der Rampe) bekommen Felswand-Platten:
-## Dort zeigte das Gelände eine weich gerundete, unter 45° gestreckte Felstextur (Terrain3D projiziert erst ab 45°
-## seitlich). Die Platten treten wie Felsbänke aus dem Hang, Front talwärts, Fuß eingegraben; nicht auf Wegen, in Höfen
-## und dicht an Mauern.
+## Auch steile Hänge im Bereich bekommen Felswand-Platten: das Gelände außerhalb des Felsgrunds und der flache Fels
+## neben Mauern und Wegen (z. B. die Hänge an der Rampe). Dort zeigten sich weich gerundete Buckel, auf dem Gelände mit
+## einer unter 45° gestreckten Felstextur (Terrain3D projiziert erst ab 45° seitlich). Die Platten treten wie Felsbänke
+## aus dem Hang, Front talwärts, Fuß eingegraben; nicht auf Wegen, in Höfen und dicht an Mauern.
 func _platten_am_hang() -> void:
 	const L := 7
 	const RASTER := 3.2
@@ -220,9 +220,11 @@ func _platten_am_hang() -> void:
 		for ix in int(bereich.size.x / RASTER):
 			var x := bereich.position.x + (ix + zufall.randf_range(0.1, 0.9)) * RASTER
 			var z := bereich.position.y + (iz + zufall.randf_range(0.1, 0.9)) * RASTER
-			if _gewicht(x, z) > 0.05 or _mauer_bei(x, z) < 0.2:
+			# Im Felsgrund nur, wo der Fels neben Mauern und Wegen flach bleibt (dort folgt er dem Hang, ohne Stufen)
+			var nah := _mauer_bei(x, z)
+			if nah < 0.1 or (_gewicht(x, z) > 0.05 and nah >= 0.57):
 				continue
-			var h: float = _g.hoehe_bei(x, z)
+			var h: float = maxf(_g.hoehe_bei(x, z), _punkt(x, z).y)
 			var gx: float = (_g.hoehe_bei(x + 1.0, z) - _g.hoehe_bei(x - 1.0, z)) * 0.5
 			var gz: float = (_g.hoehe_bei(x, z + 1.0) - _g.hoehe_bei(x, z - 1.0)) * 0.5
 			var steil := Vector2(gx, gz).length()
