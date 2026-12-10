@@ -386,13 +386,16 @@ class Gltf:
         self.g["textures"].append({"source": len(self.g["images"]) - 1, "sampler": 0})
         return len(self.g["textures"]) - 1
 
-    def material(self, name, farb_uri=None, farbe=(1, 1, 1, 1), rau=0.8, alpha=None, doppelt=False, normal_uri=None):
+    def material(self, name, farb_uri=None, farbe=(1, 1, 1, 1), rau=0.8, alpha=None, doppelt=False, normal_uri=None,
+                 rau_uri=None):
         m = {"name": name, "pbrMetallicRoughness": {"baseColorFactor": list(farbe), "metallicFactor": 0.0,
                                                     "roughnessFactor": rau}, "doubleSided": doppelt}
         if farb_uri:
             m["pbrMetallicRoughness"]["baseColorTexture"] = {"index": self.textur(farb_uri)}
         if normal_uri:
             m["normalTexture"] = {"index": self.textur(normal_uri)}
+        if rau_uri:      # Rauheit im Grünkanal; der Faktor skaliert sie (glTF)
+            m["pbrMetallicRoughness"]["metallicRoughnessTexture"] = {"index": self.textur(rau_uri)}
         if alpha == "MASK":
             m["alphaMode"] = "MASK"; m["alphaCutoff"] = 0.4
         elif alpha == "BLEND":
@@ -857,27 +860,38 @@ def zeichne_kettengeflecht(farbe_datei, normal_datei):
 
 # ---------- Stoffe (Poly Haven, CC0) ----------
 
-STOFFE = {"kittel": "cotton_jersey", "beinlinge": "poly_wool_herringbone", "leder": "brown_leather"}
+# Stoffe von Poly Haven (CC0): Name → (Bestand, Mindestkontrast der entsättigten Farbe; None: Farbe bleibt)
+STOFFE = {"kittel": ("rough_linen", 14.0), "beinlinge": ("poly_wool_herringbone", 12.0),
+          "umhang": ("caban", 12.0), "leder": ("brown_leather", None)}
 
 
 def lade_stoffe(ordner):
-    """Farb- und Normalkarte (1k) je Stoff; die Farbe wird entsättigt (die Figur färbt mit baseColorFactor)."""
+    """Farb-, Normal- und Rauheitskarte (1k) je Stoff. Die Farbe wird entsättigt (die Figur färbt mit
+    baseColorFactor) und hat dabei einen Mindestkontrast (Standardabweichung in Grauwerten), damit Gewebe und
+    Unregelmäßigkeiten nah sichtbar bleiben; die Rauheit liegt im Grünkanal (glTF metallicRoughness)."""
     import urllib.request
     ordner.mkdir(parents=True, exist_ok=True)
     kopf = {"User-Agent": "sorrowland-werkzeuge/1.0"}
-    for name, ph in STOFFE.items():
-        if (ordner / f"{name}_farbe.jpg").exists():
+    for name, (ph, kontrast) in STOFFE.items():
+        if (ordner / f"{name}_rau.jpg").exists():
             continue
         info = json.loads(urllib.request.urlopen(urllib.request.Request(f"https://api.polyhaven.com/files/{ph}", headers=kopf)).read())
-        for art, ziel in (("Diffuse", "farbe"), ("nor_gl", "normal")):
+        for art, ziel in (("Diffuse", "farbe"), ("nor_gl", "normal"), ("Rough", "rau")):
             url = info[art]["1k"]["jpg"]["url"]
             daten = urllib.request.urlopen(urllib.request.Request(url, headers=kopf)).read()
             (ordner / f"{name}_{ziel}.jpg").write_bytes(daten)
-        if name != "leder":   # Leder behält sein Braun
+        im = Image.open(ordner / f"{name}_rau.jpg").convert("L")
+        r = np.asarray(im, np.float32)
+        rgb = np.stack([np.zeros_like(r), r, np.zeros_like(r)], axis=2)
+        Image.fromarray(rgb.astype(np.uint8)).save(ordner / f"{name}_rau.jpg", quality=92)
+        if kontrast is not None:   # Leder behält sein Braun
             im = Image.open(ordner / f"{name}_farbe.jpg").convert("RGB")
             a = np.asarray(im, np.float32)
             grau = a.mean(axis=2, keepdims=True)
             grau = grau / max(1.0, grau.mean()) * 170.0          # mittleres Grau, Muster bleibt
+            sd = float(grau.std())
+            if sd < kontrast:
+                grau = 170.0 + (grau - 170.0) * (kontrast / max(sd, 0.5))
             Image.fromarray(np.clip(np.repeat(grau, 3, axis=2), 0, 255).astype(np.uint8)).save(ordner / f"{name}_farbe.jpg", quality=90)
 
 
@@ -1015,6 +1029,67 @@ def zerlege_kasten(pos_alle, nor_alle, flaechen, gewichte_je_ecke, kachel):
             ids.append(paare[k])
         tri.extend(dreiecke([ids]))
     return np.array(pos), np.array(nor), np.array(tex), jw, np.array(tri)
+
+
+SAUM_DICKE = {"stoff": 0.004, "leder": 0.003}     # sichtbare Dicke an offenen Kanten (Meter)
+
+
+def saum_rand(pos, nor, tex, jw, tri, farben, dicke):
+    """Stoffdicke: An jeder offenen Kante (Saum, Ärmel, Halsausschnitt, Bahnränder) ein schmaler Streifen von der Kante
+    um dicke nach innen (gegen die Normale). Ohne ihn endet die Fläche messerscharf, und Kleidung wirkt wie auf den
+    Körper gemalt. Ecken an gleicher Stelle (Nähte der Texturkoordinaten) zählen als eine; der echte Stoff (CLOTH)
+    verschweißt den Streifen über die gleichen Orte mit der Kante. Die Streifenecken bekommen die Normale nach außen
+    (weg von der Fläche), damit die Kante im Licht als eigene Fläche erscheint."""
+    schl = np.round(pos / 1e-5).astype(np.int64)
+    _, gleich = np.unique(schl, axis=0, return_inverse=True)
+    gleich = gleich.ravel()
+    kanten = {}
+    for t, (a, b, c) in enumerate(tri):
+        for u, v in ((a, b), (b, c), (c, a)):
+            k = (min(gleich[u], gleich[v]), max(gleich[u], gleich[v]))
+            kanten.setdefault(k, []).append((u, v, t))
+    offen = [e[0] for e in kanten.values() if len(e) == 1]
+    if not offen:
+        return pos, nor, tex, jw, tri, farben
+    P, N, T, J, F, D = [pos], [nor], [tex], list(jw), [farben] if farben is not None else None, []
+    n0 = len(pos)
+    neu_p, neu_n, neu_t, neu_f = [], [], [], []
+    ecke = {}
+
+    def hole(i, aussen, innen):
+        k = (int(gleich[i]), innen)
+        if k in ecke:
+            j = ecke[k]
+            neu_n[j - n0] = neu_n[j - n0] + aussen
+            return j
+        j = n0 + len(neu_p)
+        ecke[k] = j
+        neu_p.append(pos[i] - nor[i] * dicke if innen else pos[i].copy())
+        neu_n.append(aussen.copy())
+        neu_t.append(tex[i])
+        J.append(jw[i])
+        if farben is not None:
+            neu_f.append(farben[i])
+        return j
+    for u, v, t in offen:
+        mitte = pos[tri[t]].mean(0)
+        kante = pos[v] - pos[u]
+        aussen = (pos[u] + pos[v]) * 0.5 - mitte
+        n_k = nor[u] + nor[v]
+        aussen = aussen - n_k * (aussen @ n_k) / max(n_k @ n_k, 1e-12)
+        aussen /= max(np.linalg.norm(aussen), 1e-9)
+        a0, b0 = hole(u, aussen, False), hole(v, aussen, False)
+        a1, b1 = hole(u, aussen, True), hole(v, aussen, True)
+        # Umlauf wie die Fläche (u→v im Dreieck): Streifen zeigt mit seiner Vorderseite nach außen
+        D += [(a0, a1, b0), (b0, a1, b1)] if np.cross(kante, n_k) @ aussen >= 0 else [(a0, b0, a1), (b0, b1, a1)]
+    nn = np.array(neu_n)
+    nn /= np.maximum(np.linalg.norm(nn, axis=1, keepdims=True), 1e-9)
+    pos2 = np.concatenate([pos, np.array(neu_p)])
+    nor2 = np.concatenate([nor, nn])
+    tex2 = np.concatenate([tex, np.array(neu_t)])
+    tri2 = np.concatenate([tri, np.array(D, dtype=tri.dtype)])
+    far2 = np.concatenate([farben, np.array(neu_f)]) if farben is not None else None
+    return pos2, nor2, tex2, J, tri2, far2
 
 
 # ---------- Hauptteil ----------
@@ -1335,7 +1410,11 @@ def main():
         if nor is None:
             nor = normalen(pos, tri)
         farben = verschleiss(pos, nor, abnutzung, zufall_) if abnutzung else None
-        _teil_schreiben(teilname, pos, tex, jw, tri, mat, nor, farben)
+        if abnutzung in ("stoff", "leder"):     # Kleidung: nah mit Stoffdicke an jeder offenen Kante
+            p2, n2, t2, j2, tr2, f2 = saum_rand(pos, nor, tex, jw, tri, farben, SAUM_DICKE[abnutzung])
+            _teil_schreiben(teilname, p2, t2, j2, tr2, mat, n2, f2)
+        else:
+            _teil_schreiben(teilname, pos, tex, jw, tri, mat, nor, farben)
         if fern and mo is not None and len(tri) > 300 and teilname not in ("Augen", "Brauen", "Wimpern"):
             flach = tri.astype(np.uint32).ravel()
             ziel_n = int(len(flach) * FERN_ANTEIL) // 3 * 3
@@ -1386,6 +1465,7 @@ def main():
     koerper_fl = [(e, t) for g_, e, t in flaechen if g_ == "body"]
 
     # Kleidung aus der Hilfsgeometrie: Kittel (Rumpf, Arme, Rock bis zum Knie), Beinlinge, Gürtel, Schuhe
+    haut_bedeckt = []        # Ecken des Grundkörpers, deren Haut unter der Kleidung entfällt (für den Figurenbaukasten)
     if kleidung != "keine":
         from scipy.spatial import cKDTree
         stoffe = REPO / "modelle" / "figuren" / "menschen" / "stoffe"
@@ -1393,10 +1473,10 @@ def main():
         rel = lambda n: f"../stoffe/{n}"
         farbe_kittel = [float(x) for x in opt.get("kittelfarbe", "0.42,0.34,0.24").split(",")] + [1.0]
         farbe_bein = [float(x) for x in opt.get("beinfarbe", "0.2,0.18,0.16").split(",")] + [1.0]
-        m_kittel = gl.material("Kittel", rel("kittel_farbe.jpg"), farbe_kittel, rau=0.95, normal_uri=rel("kittel_normal.jpg"),
+        m_kittel = gl.material("Kittel", rel("kittel_farbe.jpg"), farbe_kittel, rau=0.95, normal_uri=rel("kittel_normal.jpg"), rau_uri=rel("kittel_rau.jpg"),
                                doppelt=True)
-        m_bein = gl.material("Beinlinge", rel("beinlinge_farbe.jpg"), farbe_bein, rau=0.95, normal_uri=rel("beinlinge_normal.jpg"))
-        m_leder = gl.material("Leder", rel("leder_farbe.jpg"), (0.75, 0.62, 0.5, 1.0), rau=0.7, normal_uri=rel("leder_normal.jpg"))
+        m_bein = gl.material("Beinlinge", rel("beinlinge_farbe.jpg"), farbe_bein, rau=0.95, normal_uri=rel("beinlinge_normal.jpg"), rau_uri=rel("beinlinge_rau.jpg"))
+        m_leder = gl.material("Leder", rel("leder_farbe.jpg"), (0.75, 0.62, 0.5, 1.0), rau=0.7, normal_uri=rel("leder_normal.jpg"), rau_uri=rel("leder_rau.jpg"))
         haupt = lambda i: alle[ecken_jw[i][0][0]]                 # Knochen mit dem größten Gewicht
         hand = lambda i: sum(ww for jj, ww in zip(*ecken_jw[i]) if alle[jj].startswith(("hand", "thumb", "index",
                                                                                           "middle", "ring", "pinky")))
@@ -1444,7 +1524,7 @@ def main():
                 t_ = min(max((SCHUH_RAND + 0.01 - V[i][1]) / 0.025, 0.0), 1.0)
                 V[i] -= n_h[i] * 0.012 * t_
         rock_fl = [(e, t) for g_, e, t in flaechen if g_ == "helper-skirt"]
-        def stueck(fl, wahl, abstand, mat, teilname, uv_mal, deckel=None, band=None, fern=True):
+        def stueck(fl, wahl, abstand, mat, teilname, uv_mal, deckel=None, band=None, fern=True, lose=0):
             sel = [(e, t) for e, t in fl if all(wahl(i) for i in e)]
             if deckel is not None:   # Flächen bis knapp über die Kante, die Ecken darüber auf die Kante ziehen (glatter Saum)
                 sel = [(e, t) for e, t in sel if min(V[i][1] for i in e) < deckel]
@@ -1457,14 +1537,51 @@ def main():
             n_g = normalen(V, tri_g)          # glatt über die gemeinsamen Ecken
             verschoben = V.copy()
             verschoben[ecken_ids] += n_g[ecken_ids] * abstand
+            if lose:
+                # loser Stoff: Er spannt sich über Senken (zwischen Brust und Bauch, Rückenrinne, Taille), statt jeder
+                # Form des Körpers zu folgen. Ecken wandern nur nach außen, zum Mittel ihrer Nachbarn hin.
+                nachbarn = {}
+                for e, _ in sel:
+                    for k_, a_ in enumerate(e):
+                        b_ = e[(k_ + 1) % len(e)]
+                        nachbarn.setdefault(a_, set()).add(b_)
+                        nachbarn.setdefault(b_, set()).add(a_)
+                for _ in range(lose):
+                    neu_ = verschoben.copy()
+                    for i_ in ecken_ids:
+                        m_ = verschoben[list(nachbarn[i_])].mean(0)
+                        neu_[i_] = verschoben[i_] + n_g[i_] * max(0.0, float((m_ - verschoben[i_]) @ n_g[i_]))
+                    verschoben = neu_
             if deckel is not None:
-                verschoben[ecken_ids, 1] = np.minimum(verschoben[ecken_ids, 1], deckel)
+                # auf die Kante ziehen; wo die Fläche schräg liegt (Trapezmuskel im Nacken), sänke die Ecke dabei in
+                # den Körper: um die Eindringtiefe (Absenkung mal Steigung) nach außen schieben
+                tief = np.maximum(verschoben[ecken_ids, 1] - deckel, 0.0)
+                verschoben[ecken_ids, 1] -= tief
+                verschoben[ecken_ids] += n_g[ecken_ids] * (tief * np.clip(n_g[ecken_ids, 1], 0, 1))[:, None]
+                # Ausschnitt als ruhige Linie: Die Flächen enden auf verschiedenen Höhen (Zacken im Nacken); die Höhe
+                # jeder Ecke am Rand wird über ihre Nachbarn am Rand (3 cm waagerecht) gemittelt
+                zaehl = {}
+                for e, _ in sel:
+                    for k_, a_ in enumerate(e):
+                        kk = tuple(sorted((a_, e[(k_ + 1) % len(e)])))
+                        zaehl[kk] = zaehl.get(kk, 0) + 1
+                rand = sorted({i_ for kk, z_ in zaehl.items() if z_ == 1 for i_ in kk
+                               if verschoben[i_][1] > deckel - 0.06})
+                if rand:
+                    rp = verschoben[rand]
+                    for _ in range(4):
+                        d_ = np.linalg.norm(rp[:, None, [0, 2]] - rp[None, :, [0, 2]], axis=2)
+                        gew = np.exp(-(d_ / 0.03) ** 2)
+                        rp[:, 1] = (gew @ rp[:, 1]) / gew.sum(1)
+                    verschoben[rand, 1] = rp[:, 1]
             if band is not None:
                 verschoben[ecken_ids, 1] = np.clip(verschoben[ecken_ids, 1], band[0], band[1])
+            if lose:
+                n_g = normalen(verschoben, tri_g)
             pos, nor, tex, jw, tri = zerlege_kasten(verschoben, n_g, [e for e, _ in sel], ecken_jw, uv_mal)
             teil(teilname, pos, tex, jw, tri, mat, nor, "leder" if mat == m_leder else "stoff", fern=fern)
             return set(ecken_ids)
-        oben_ids = stueck(hose_fl, ist_oben_roh, 0.011, m_kittel, "Kittel", 3.0, deckel=hals)
+        oben_ids = stueck(hose_fl, ist_oben_roh, 0.011, m_kittel, "Kittel", 3.0, deckel=hals, lose=12)
         oben_ids = {i for i in oben_ids if V[i][1] < hals}
         def hinter_bahn(i):
             q = V[i]
@@ -1504,7 +1621,7 @@ def main():
         if flicken and panzer == "":
             ton = [c * zufall_.uniform(0.75, 1.25) for c in farbe_kittel[:3]] + [1.0]
             m_flicken = gl.material("Flicken", rel("beinlinge_farbe.jpg"), ton, rau=0.95,
-                                    normal_uri=rel("beinlinge_normal.jpg"), doppelt=True)
+                                    normal_uri=rel("beinlinge_normal.jpg"), rau_uri=rel("beinlinge_rau.jpg"), doppelt=True)
             orte_f = [MHP["lowerarm_l"], MHP["lowerarm_r"]]
             for _ in range(3):
                 wf = zufall_.uniform(-np.pi, np.pi)
@@ -1529,22 +1646,22 @@ def main():
                                             MHP["pelvis"][0])
             n_s = normalen(pos_s, np.array(dreiecke(fl_s)))
             m_schuh = gl.material("Schuhleder", rel("leder_farbe.jpg"), (0.36, 0.26, 0.19, 1.0), rau=0.62,
-                                  normal_uri=rel("leder_normal.jpg"))
+                                  normal_uri=rel("leder_normal.jpg"), rau_uri=rel("leder_rau.jpg"))
             pos, nor, tex, jw, tri = zerlege_kasten(pos_s, n_s, fl_s, jw_s, 4.0)
             teil("Schuhe", pos, tex, jw, tri, m_schuh, nor, "leder")
         # Überkleidung (schwingende Bahnen)
         if bahnen:
             m_schuerze = gl.material("Schuerze", rel("kittel_farbe.jpg"), (0.8, 0.77, 0.68, 1.0), rau=0.95,
-                                     normal_uri=rel("kittel_normal.jpg"), doppelt=True)
+                                     normal_uri=rel("kittel_normal.jpg"), rau_uri=rel("kittel_rau.jpg"), doppelt=True)
             m_wappen = gl.material("Wappen", rel("kittel_farbe.jpg"), (0.55, 0.1, 0.08, 1.0), rau=0.9,
-                                   normal_uri=rel("kittel_normal.jpg"), doppelt=True)
+                                   normal_uri=rel("kittel_normal.jpg"), rau_uri=rel("kittel_rau.jpg"), doppelt=True)
             m_lederbahn = gl.material("Lederbahn", rel("leder_farbe.jpg"), (0.7, 0.58, 0.46, 1.0), rau=0.75,
-                                      normal_uri=rel("leder_normal.jpg"), doppelt=True)
+                                      normal_uri=rel("leder_normal.jpg"), rau_uri=rel("leder_rau.jpg"), doppelt=True)
             m_umhang = None
             if any(pf_ == "umhang" for _, pf_, _, _ in bahnen):
                 umhangfarbe = [float(x) for x in opt.get("umhangfarbe", "0.07,0.08,0.13").split(",")] + [1.0]
-                m_umhang = gl.material("Umhang", rel("beinlinge_farbe.jpg"), tuple(umhangfarbe), rau=0.95,
-                                       normal_uri=rel("beinlinge_normal.jpg"), doppelt=True)
+                m_umhang = gl.material("Umhang", rel("umhang_farbe.jpg"), tuple(umhangfarbe), rau=0.95,
+                                       normal_uri=rel("umhang_normal.jpg"), rau_uri=rel("umhang_rau.jpg"), doppelt=True)
             for teilname, praefix, g, gewichte in bahnen:
                 zeilen, spalten = g.shape[:2]
                 pos = g.reshape(-1, 3)
@@ -1573,6 +1690,7 @@ def main():
             bedeckt |= {i for i in koerper_ids if (haupt(i).startswith(("thigh", "calf")) or haupt(i) == "pelvis")
                         and rock_lang + 0.2 < V[i][1] < MHP["thigh_l"][1] - 0.04}   # Gesäß und Hüfte bleiben (kein Durchblick am Bund)
         koerper_fl = [(e, t) for e, t in koerper_fl if not all(i in bedeckt for i in e)]
+        haut_bedeckt = sorted(int(i) for i in bedeckt)
     pos, tex, jw, tri = zerlege_nach_uv(V, vt, koerper_fl, ecken_jw)
     teil("Koerper", pos, tex, jw, tri, m_haut)
     straehnen_info = {}
@@ -1795,7 +1913,7 @@ def main():
             "gewicht": gewicht, "groesse": groesse, "haut": haut, "haare": haare, "massstab": round(float(s), 4),
             "hoehe_m": round(float((v[koerper_ids, 1].max() - boden) * s), 3), "haut_merkmale": haut_info,
             "kleidung": kleidung, "ueber": ueber, "bart": bart_art, "panzer": opt.get("panzer", ""),
-            "straehnen": straehnen_info}
+            "straehnen": straehnen_info, "haut_bedeckt": haut_bedeckt}
     (ziel / "mensch.json").write_text(json.dumps(info, indent=1))
     print("gebaut:", name, info)
 

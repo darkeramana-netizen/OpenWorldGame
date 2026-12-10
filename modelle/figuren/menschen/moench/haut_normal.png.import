@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://mappp1hhgw4v"
-path.s3tc="res://.godot/imported/haut_normal.png-cc80c4ff21070b20a0059a2590f342d0.s3tc.ctex"
+path.bptc="res://.godot/imported/haut_normal.png-cc80c4ff21070b20a0059a2590f342d0.bptc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -12,12 +12,12 @@ metadata={
 [deps]
 
 source_file="res://modelle/figuren/menschen/moench/haut_normal.png"
-dest_files=["res://.godot/imported/haut_normal.png-cc80c4ff21070b20a0059a2590f342d0.s3tc.ctex"]
+dest_files=["res://.godot/imported/haut_normal.png-cc80c4ff21070b20a0059a2590f342d0.bptc.ctex"]
 
 [params]
 
 compress/mode=2
-compress/high_quality=false
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

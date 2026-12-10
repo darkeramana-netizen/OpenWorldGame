@@ -188,6 +188,10 @@ static func _stoff_quelle(mesh: Mesh, felder: Array) -> void:
 	_stoff_helfer.call("quelle_vorgeben", mesh, felder)
 
 
+## Gewebte Stoffe (Materialname → Stärke des Faserglanzes am Umriss)
+const GEWEBE := {"Kittel": 0.3, "Schuerze": 0.3, "Wappen": 0.3, "Beinlinge": 0.35, "Umhang": 0.4, "Flicken": 0.3}
+
+
 static func kleidungs_material(name_: String) -> Material:
 	var schl := "kleidung:" + name_
 	if not _materialien.has(schl):
@@ -213,6 +217,14 @@ static func kleidungs_material(name_: String) -> Material:
 			m.cull_mode = BaseMaterial3D.CULL_DISABLED
 		if bool(info.get("verschleiss", false)):
 			m.vertex_color_use_as_albedo = true      # Abnutzung und Schmutz (werkzeuge/mensch_bauen.py, verschleiss)
+		if GEWEBE.has(m.resource_name):
+			# Gewebe: Fasern streuen Licht an flachen Winkeln (heller Saum an den Umrissen statt Kunststoffglanz), das
+			# Gewebe ist nah als Relief zu sehen; die Texturen (Poly Haven, je etwa 27 cm) auf ihre wahre Größe
+			m.rim_enabled = true
+			m.rim = GEWEBE[m.resource_name]
+			m.rim_tint = 0.7
+			m.normal_scale = 1.2
+			m.uv1_scale = Vector3.ONE * (3.7 / 3.0)    # Kastenprojektion des Bauskripts: 3 Wiederholungen je Meter
 		_materialien[schl] = m
 	return _materialien[schl]
 
@@ -459,17 +471,39 @@ static func baue(makro_: Dictionary, ziele: Dictionary = {}, haut: Material = nu
 			skelett.set_bone_parent(i, eltern)
 			ruhe = (knochen[eltern]["ruhe"] as Transform3D).affine_inverse() * ruhe
 		skelett.set_bone_rest(i, ruhe)
-	# Kettenknochen (Rock, Schürzen, Umhang) ins Skelett
-	for z: Dictionary in (e.get("zusatz", []) as Array):
-		var i := skelett.add_bone(z["name"])
-		var el := skelett.find_bone(z["eltern"])
-		var ruhe: Transform3D = z["ruhe"]
-		if el >= 0:
-			skelett.set_bone_parent(i, el)
-			ruhe = (ruhe_welt[z["eltern"]] as Transform3D).affine_inverse() * ruhe
-		skelett.set_bone_rest(i, ruhe)
-		ruhe_welt[z["name"]] = z["ruhe"]
+	# Kettenknochen (Rock, Schürzen, Umhang) ins Skelett: erst alle anlegen, dann die Eltern setzen, Eltern vor Kind.
+	# Die Liste kommt je Kleidungsstück und ist nicht immer nach Eltern geordnet (ein Glied kann vor seinem Elternglied
+	# aus einem anderen Stück kommen); in einem Durchgang blieben Glieder ohne Eltern (Federketten mit Fehler „End bone
+	# must be … a child of the root bone“) und der Kern setzte ihre Ruhelage gleich der Bindung. Deshalb hier die
+	# Ruhelage wie im Kern aus dem Elternknochen: ruhe = ruhe_eltern · bind_eltern⁻¹ · bind.
+	var zusatz: Array = e.get("zusatz", [])
+	for z: Dictionary in zusatz:
+		skelett.add_bone(z["name"])
 		bind_welt[z["name"]] = z["bind"]
+	var offen := zusatz.duplicate()
+	while not offen.is_empty():
+		var rest: Array = []
+		for z: Dictionary in offen:
+			var eltern: String = z["eltern"]
+			if skelett.find_bone(eltern) >= 0 and not ruhe_welt.has(eltern):
+				rest.append(z)          # Elternglied noch nicht gesetzt
+				continue
+			var i := skelett.find_bone(z["name"])
+			var bind: Transform3D = z["bind"]
+			var ruhe: Transform3D = z["ruhe"]
+			if ruhe_welt.has(eltern):
+				skelett.set_bone_parent(i, skelett.find_bone(eltern))
+				ruhe = (ruhe_welt[eltern] as Transform3D) * (bind_welt[eltern] as Transform3D).affine_inverse() * bind
+				skelett.set_bone_rest(i, (ruhe_welt[eltern] as Transform3D).affine_inverse() * ruhe)
+			else:
+				skelett.set_bone_rest(i, ruhe)
+			ruhe_welt[z["name"]] = ruhe
+		if rest.size() == offen.size():     # Zyklus (kommt nicht vor): ohne Eltern lassen
+			for z: Dictionary in rest:
+				skelett.set_bone_rest(skelett.find_bone(z["name"]), z["ruhe"])
+				ruhe_welt[z["name"]] = z["ruhe"]
+			break
+		offen = rest
 	skelett.reset_bone_poses()
 	# eine Bindung für alle Meshes der Figur (Nummern aus der gemeinsamen Knochentabelle)
 	var skin := Skin.new()

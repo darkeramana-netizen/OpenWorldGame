@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ckxwkv07g8ai"
-path.bptc="res://.godot/imported/kiesweg_nr.webp-75e8b42db46e51ea638d94903cca659b.bptc.ctex"
+path.s3tc="res://.godot/imported/kiesweg_nr.webp-75e8b42db46e51ea638d94903cca659b.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -12,12 +12,12 @@ metadata={
 [deps]
 
 source_file="res://texturen/gelaende/kiesweg_nr.webp"
-dest_files=["res://.godot/imported/kiesweg_nr.webp-75e8b42db46e51ea638d94903cca659b.bptc.ctex"]
+dest_files=["res://.godot/imported/kiesweg_nr.webp-75e8b42db46e51ea638d94903cca659b.s3tc.ctex"]
 
 [params]
 
 compress/mode=2
-compress/high_quality=true
+compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

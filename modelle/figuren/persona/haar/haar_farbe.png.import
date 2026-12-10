@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bw5h0wa2vmfef"
-path.bptc="res://.godot/imported/haar_farbe.png-1117215727085df6cb3971b2a31d4bfa.bptc.ctex"
+path.s3tc="res://.godot/imported/haar_farbe.png-1117215727085df6cb3971b2a31d4bfa.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -12,12 +12,12 @@ metadata={
 [deps]
 
 source_file="res://modelle/figuren/persona/haar/haar_farbe.png"
-dest_files=["res://.godot/imported/haar_farbe.png-1117215727085df6cb3971b2a31d4bfa.bptc.ctex"]
+dest_files=["res://.godot/imported/haar_farbe.png-1117215727085df6cb3971b2a31d4bfa.s3tc.ctex"]
 
 [params]
 
 compress/mode=2
-compress/high_quality=true
+compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

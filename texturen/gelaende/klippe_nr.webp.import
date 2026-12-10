@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c00bsk3u34dmg"
-path.bptc="res://.godot/imported/klippe_nr.webp-33cfa09cc9ebbfad7962d75ade552f1f.bptc.ctex"
+path.s3tc="res://.godot/imported/klippe_nr.webp-33cfa09cc9ebbfad7962d75ade552f1f.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -12,12 +12,12 @@ metadata={
 [deps]
 
 source_file="res://texturen/gelaende/klippe_nr.webp"
-dest_files=["res://.godot/imported/klippe_nr.webp-33cfa09cc9ebbfad7962d75ade552f1f.bptc.ctex"]
+dest_files=["res://.godot/imported/klippe_nr.webp-33cfa09cc9ebbfad7962d75ade552f1f.s3tc.ctex"]
 
 [params]
 
 compress/mode=2
-compress/high_quality=true
+compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

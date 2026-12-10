@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://brou6ibcg47i2"
-path.bptc="res://.godot/imported/bart_voll_daten.png-74480de1fa14bbf17a10de19eed29afb.bptc.ctex"
+path.s3tc="res://.godot/imported/bart_voll_daten.png-74480de1fa14bbf17a10de19eed29afb.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -12,12 +12,12 @@ metadata={
 [deps]
 
 source_file="res://modelle/figuren/persona/groom/bart_voll_daten.png"
-dest_files=["res://.godot/imported/bart_voll_daten.png-74480de1fa14bbf17a10de19eed29afb.bptc.ctex"]
+dest_files=["res://.godot/imported/bart_voll_daten.png-74480de1fa14bbf17a10de19eed29afb.s3tc.ctex"]
 
 [params]
 
 compress/mode=2
-compress/high_quality=true
+compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c5d7mbnwial26"
-path.bptc="res://.godot/imported/wiese_ah.webp-647f07ab96786d4c5fe7982ae72fd76a.bptc.ctex"
+path.s3tc="res://.godot/imported/wiese_ah.webp-647f07ab96786d4c5fe7982ae72fd76a.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -12,12 +12,12 @@ metadata={
 [deps]
 
 source_file="res://texturen/gelaende/wiese_ah.webp"
-dest_files=["res://.godot/imported/wiese_ah.webp-647f07ab96786d4c5fe7982ae72fd76a.bptc.ctex"]
+dest_files=["res://.godot/imported/wiese_ah.webp-647f07ab96786d4c5fe7982ae72fd76a.s3tc.ctex"]
 
 [params]
 
 compress/mode=2
-compress/high_quality=true
+compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

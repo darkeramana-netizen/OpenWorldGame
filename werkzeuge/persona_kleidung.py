@@ -7,7 +7,7 @@ MakeHuman-Kleidung nach Körpermaßen skaliert wird. Die Knochengewichte bleiben
 Zusatzknochen (Ketten für Rock, Schürzen, Wappenrock, Umhang); deren Lage hängt ebenso am Körper.
 
 Schreibt nach modelle/figuren/persona/:
-  kleidung.bin.gz   Anhänge (Fassung 2: eigene Knochengewichte, Farben je Ecke, Zusatzknochen)
+  kleidung.bin.gz   Anhänge (Fassung 3: eigene Knochengewichte, Farben je Ecke, Zusatzknochen, verdeckte Haut)
   kleidung.json     je Stück: Satz, Material (Name, Farbe, Texturen, Rauheit, Durchsicht, beidseitig)
 
 Aufruf aus dem Projektordner:  python3 werkzeuge/persona_kleidung.py MH_DATA SYSTEM_ASSETS
@@ -119,6 +119,7 @@ def main():
     tri_all = np.array(mb.dreiecke([e for g, e, _ in flaechen if g in gruppen]))
     koerper_ids = sorted({i for g, e, _ in flaechen if g == "body" for i in e})
     stuecke, info = [], {}
+    verdeckt = {}   # Stück → Ecken des Grundkörpers, deren Haut es verdeckt
     probe = []      # Vergleichswerte: Ecken und Kettenknochen auf dem neutralen Körper
     for satz, opt in SAETZE.items():
         name = f"_persona_{satz}"
@@ -168,7 +169,12 @@ def main():
             gewichte = acc(at["WEIGHTS_0"]).astype(np.float64)
             farben = acc(at["COLOR_0"]).astype(np.float64) if "COLOR_0" in at else None
             tri = acc(prim["indices"]).astype(np.int64).reshape(-1, 3)
-            bindung = [flaeche.binde(p) for p in pos]
+            # Ecken an gleicher Stelle (Nähte der Texturkoordinaten, Kastenprojektion) sind eine Ecke des Anhangs:
+            # Der Kern rechnet die Normalen je Ecke des Anhangs; getrennt ergäben die Nähte eckige Schattierungsfelder
+            _, eindeutig, quelle = np.unique(np.round(pos / 1e-6).astype(np.int64), axis=0, return_index=True,
+                                              return_inverse=True)
+            quelle = quelle.ravel()
+            bindung = [flaeche.binde(pos[i]) for i in eindeutig]
             # Knochen dieses Stücks (lokale Tabelle)
             benutzt = sorted({int(j) for jj, ww in zip(joints, gewichte) for j, x in zip(jj, ww) if x > 0})
             tabelle = [gelenk_namen[j] for j in benutzt]
@@ -188,7 +194,7 @@ def main():
                 for z in ketten[:3]:
                     b = np.linalg.inv(ibm[gelenk_namen.index(z[0])])
                     probe.append("Z %s %s %s %.9g %.9g %.9g" % (geschl, schluessel, z[0], *b[:3, 3]))
-            stuecke.append((schluessel, pos, uv, joints, gewichte, farben, tri, bindung, tabelle, lokal, ketten, s, masse))
+            stuecke.append((schluessel, pos, uv, joints, gewichte, farben, tri, bindung, tabelle, lokal, ketten, s, masse, quelle))
             mat = g["materials"][prim["material"]] if "material" in prim else {}
             pbr = mat.get("pbrMetallicRoughness", {})
 
@@ -211,6 +217,19 @@ def main():
                 "alpha": mat.get("alphaMode", "OPAQUE"), "beidseitig": mat.get("doubleSided", False),
                 "fern": teil.endswith("_fern"), "verschleiss": farben is not None,
             }
+        # Haut unter der Kleidung (Fassung 3): die Ecken, die das Bauskript unter dem Stoff weglässt, gehören zum
+        # nächsten Stück des Satzes (ohne ferne Fassungen und Stoffquellen; die bekommen die Liste ihres nahen Stücks)
+        bedeckt = np.array(mensch.get("haut_bedeckt", []), dtype=np.int64)
+        eigene = [st for st in stuecke if st[0].startswith(f"kleidung/{satz}/")]
+        nah = [st for st in eigene if not st[0].endswith(("_fern", "_voll"))]
+        if len(bedeckt) and nah:
+            abstaende = np.stack([cKDTree(st[1]).query(Vm[bedeckt])[0] for st in nah])
+            wahl = abstaende.argmin(0)
+            for k, st in enumerate(nah):
+                verdeckt[st[0]] = bedeckt[wahl == k]
+            for st in eigene:
+                if st[0] not in verdeckt:
+                    verdeckt[st[0]] = verdeckt.get(st[0].removesuffix("_fern").removesuffix("_voll"), np.zeros(0, np.int64))
         shutil.rmtree(ordner)
         print(satz, "ok", len([k for k in info if info[k]["satz"] == satz]), "Stücke,", len(zusatz), "Zusatzknochen")
 
@@ -219,18 +238,18 @@ def main():
 
     with open(ZIEL / "kleidung.bin", "wb") as f:
         f.write(b"PRSA")
-        f.write(struct.pack("<II", 2, len(stuecke)))
-        for schl, pos, uv, joints, gewichte, farben, tri, bindung, tabelle, lokal, ketten, s, masse in stuecke:
+        f.write(struct.pack("<II", 3, len(stuecke)))
+        for schl, pos, uv, joints, gewichte, farben, tri, bindung, tabelle, lokal, ketten, s, masse, quelle in stuecke:
             schreibe_text(f, schl)
-            f.write(struct.pack("<I", len(pos)))
+            f.write(struct.pack("<I", len(bindung)))
             for idx, w, off in bindung:
                 schreibe_bindung(f, idx, w, off / s)
             for k in ("x", "y", "z"):
                 a, b, _ = MASSE[k]
                 f.write(struct.pack("<IIf", a, b, float(masse[k])))
-            # Render-Ecken = Ecken (glTF ist schon nach UV getrennt)
+            # Render-Ecken (glTF, nach Texturkoordinaten getrennt) → Ecken des Anhangs
             f.write(struct.pack("<I", len(pos)))
-            f.write(np.arange(len(pos), dtype="<u4").tobytes())
+            f.write(quelle.astype("<u4").tobytes())
             f.write(np.column_stack([uv[:, 0], 1.0 - uv[:, 1]]).astype("<f4").tobytes())   # wie OBJ (v nach oben)
             f.write(struct.pack("<I", len(tri)))
             f.write(tri.astype("<u4").tobytes())                                              # Umlauf wie OBJ
@@ -250,6 +269,10 @@ def main():
                 schreibe_text(f, e)
                 f.write(np.asarray(rot, "<f4").tobytes())
                 schreibe_bindung(f, idx, w, off_mh)
+            # Fassung 3: Ecken des Grundkörpers, deren Haut dieses Stück verdeckt
+            v_ = np.asarray(verdeckt.get(schl, []), dtype="<u4")
+            f.write(struct.pack("<I", len(v_)))
+            f.write(v_.tobytes())
     roh = (ZIEL / "kleidung.bin").read_bytes()
     (ZIEL / "kleidung.bin.gz").write_bytes(gzip.compress(roh, 9))
     (ZIEL / "kleidung.bin").unlink()

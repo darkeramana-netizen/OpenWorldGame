@@ -18,6 +18,10 @@ stehen in `bewegungen.json` (die Figur spielt Gehen, Joggen und Rennen mit Tempo
 | Walk (Gehen) | CMU | Proband 35, Versuch 3 („walk“) | 1,20 m/s |
 | Jog_Fwd (Joggen) | CMU | Proband 35, Versuch 25 („run/jog“) | 3,22 m/s |
 | Sprint (Rennen) | CMU | Proband 16, Versuch 46 („run/jog“) | 4,09 m/s |
+| Sitting_Idle (Sitzen, Stufe 2) | CMU | Proband 13, Versuch 4 („sit on stepstool, chin in hand“), Bilder 4122–4542, Becken auf Bankhöhe angehoben | – |
+| Sitting_Talking (Sitzen und Reden) | CMU | Proband 18, Versuch 12 („friends meet, hang out; A sits“), Bilder 30–810, Becken angehoben | – |
+| Crouch_Idle (Knien) | CMU | Proband 23, Versuch 3 („B kneels, comforts A“), Bilder 258–438 | – |
+| PickUp_Table (Aufheben, einmalig) | CMU | Proband 26, Versuch 9 („bend, pick up“), Bilder 72–479 | – |
 
 ### 100STYLE
 

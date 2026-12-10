@@ -455,7 +455,29 @@ static func _material(farbe: Color, stoff: String) -> StandardMaterial3D:
 		m.emission_enabled = true
 		m.emission = Color(1.0, 0.55, 0.2)
 		m.emission_energy_multiplier = 3.0
-	if stoff in ["tracht", "hose", "hut"]:
+	# Kopfbedeckungen als Drehkörper (_drehkoerper: Texturkoordinaten in Einheiten von 12 cm): Strohgeflecht, Filz,
+	# Leinen der Kittel; die Farbe kommt weiter aus farbe (Stroh, Tracht, Leinen)
+	if stoff in ["stroh", "hut", "leinen", "kopftuch"]:
+		var tex: String = {"stroh": "res://modelle/figuren/menschen/stoffe/geflecht_", "hut": "res://modelle/figuren/menschen/stoffe/filz_"}.get(stoff,
+			"res://modelle/figuren/menschen/stoffe/kittel_")
+		var hell := {"stroh": 1.6, "hut": 1.25, "leinen": 1.15, "kopftuch": 1.1}[stoff] as float
+		m.albedo_texture = load(tex + "farbe.jpg")
+		m.albedo_color = Color(clampf(farbe.r * hell, 0, 1), clampf(farbe.g * hell, 0, 1), clampf(farbe.b * hell, 0, 1))
+		if stoff == "stroh":
+			m.albedo_color = Color(1.0, 0.95, 0.82)      # das Geflecht hat seine Strohfarbe selbst
+		m.normal_enabled = true
+		m.normal_texture = load(tex + "normal.jpg")
+		m.normal_scale = 1.0
+		m.roughness_texture = load(tex + "rau.jpg")
+		m.roughness = 1.0
+		m.uv1_scale = Vector3.ONE * (0.6 if stoff == "stroh" else 0.45)
+		m.rim_enabled = stoff != "stroh"
+		m.rim = 0.3
+		m.rim_tint = 0.7
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_materialien[schluessel] = m
+		return m
+	if stoff in ["tracht", "hose"]:
 		# Gewebestruktur nur als Normalenkarte, die Farbe kommt aus der Tracht
 		m.normal_enabled = true
 		m.normal_texture = load("res://texturen/stoff_normal.jpg")
@@ -699,8 +721,9 @@ func _baue_mensch_fertig(w: bool, pfad: String, modell: Node3D, persona: bool) -
 	if frisur == 3 and beruf in ["", "haendler"]:
 		_hut(skelett)
 	_zubehoer(skelett, w)
-	# unter dem Eisenhut trägt man eine Polsterhaube: keine Haare, die durch die Glocke stechen
-	if _kopfbedeckung(w) == "eisenhut":
+	# unter dem Eisenhut trägt man eine Polsterhaube, unter Kopftuch und Haube ist das Haar hochgebunden: keine Haare,
+	# die durch Glocke oder Tuch stechen
+	if _kopfbedeckung(w) in ["eisenhut", "kopftuch", "haube", "muetze"]:
 		for k in skelett.get_children():
 			if k is MeshInstance3D and String(k.name).begins_with("Haar"):
 				k.visible = false
@@ -1650,13 +1673,25 @@ func _anhaengen(skelett: Skeleton3D, knochen: String, mesh: Mesh, stoff: String,
 	var m := MeshInstance3D.new()
 	m.mesh = mesh
 	m.set_meta("stoff", stoff)
-	m.transform = skelett.get_bone_global_rest(i).affine_inverse() * Transform3D(dreh, ort)
+	m.transform = _knochen_bindung(skelett, knochen).affine_inverse() * Transform3D(dreh, ort)
 	halter.add_child(m)
 
 
 func _knochen_ort(skelett: Skeleton3D, knochen: String) -> Vector3:
+	return _knochen_bindung(skelett, knochen).origin if skelett.find_bone(knochen) >= 0 else Vector3.ZERO
+
+
+## Lage eines Knochens, in der die Haut gebunden ist (Raum des Skeletts). Beim Figurenbaukasten weicht sie von der
+## Ruhelage ab (der Kopfknochen liegt etwa 9 cm anders); Zubehör, das nach der Ruhelage saß, schwebte deshalb neben
+## dem Körper. Ohne Haut mit Bindung (alte Modelle) die Ruhelage.
+func _knochen_bindung(skelett: Skeleton3D, knochen: String) -> Transform3D:
+	var koerper := skelett.get_node_or_null("Koerper") as MeshInstance3D
+	if koerper != null and koerper.skin != null:
+		for b in koerper.skin.get_bind_count():
+			if koerper.skin.get_bind_name(b) == StringName(knochen):
+				return koerper.skin.get_bind_pose(b).affine_inverse()
 	var i := skelett.find_bone(knochen)
-	return skelett.get_bone_global_rest(i).origin if i >= 0 else Vector3.ZERO
+	return skelett.get_bone_global_rest(i) if i >= 0 else Transform3D()
 
 
 ## Kleidung und Zubehör nach Beruf: Schürzen, Kopftuch, Helm, Hüte, Wappenrock, Talar, Gürteltasche
@@ -1697,29 +1732,34 @@ func _zubehoer(skelett: Skeleton3D, w: bool) -> void:
 	# Gürteltasche bei manchen anderen auch
 	if beruf in ["", "knecht", "fischer"] and h % 3 == 0:
 		_anhaengen(skelett, "pelvis", kasten.call(Vector3(0.12, 0.14, 0.06)), "leder", Vector3(-0.2, becken.y - 0.05, 0.05))
-	var oben := _kopf_oben(skelett)
+	# Kopfbedeckungen nach der gemessenen Kopfform (Mitte des Schädels auf Stirnhöhe, Breite und Tiefe)
+	var kf := _kopf_form(skelett)
+	var oben: float = kf["oben"]
+	var mitte: Vector3 = kf["mitte"]
+	var vor := func(y: float, z: float) -> Vector3:      # Ort über der Kopfmitte (z nach vorn)
+		return Vector3(mitte.x, y, mitte.z + z)
 	match _kopfbedeckung(w):
 		"kopftuch":
-			# eine Halbkugel, die Scheitel und Hinterkopf umschließt (vorher eine Kugel um den Scheitel: Sie schwebte halb
-			# über dem Kopf, Rückmeldung 27.11.2026), dazu der Zipfel im Nacken
-			var tuch := SphereMesh.new()
-			tuch.radius = 0.104
-			tuch.height = 0.104
-			tuch.is_hemisphere = true
-			tuch.radial_segments = 24
-			tuch.rings = 8
-			_anhaengen(skelett, "Head", tuch, "kopftuch", Vector3(0, oben - 0.1, -0.02),
-				Basis(Vector3.RIGHT, deg_to_rad(-30)).scaled(Vector3(0.98, 1.2, 1.12)))
-			_anhaengen(skelett, "Head", kasten.call(Vector3(0.16, 0.2, 0.02)), "kopftuch", Vector3(0, oben - 0.17, -0.1))
+			# Leinentuch eng um den Schädel (aus der Haut gemessen): vorn am Haaransatz, über den Ohren, hinten bis
+			# in den Nacken, dort geknotet; das Haar ist darunter hochgebunden (Haarhülle aus). Vorher ein Drehkörper
+			# mit Zipfel: Er stand wie ein Fes auf dem Kopf.
+			var tuch := _kopfhuelle(skelett, mitte, 0.006, 86.0, 114.0, 160.0)
+			if tuch != null:
+				_huelle_anhaengen(skelett, tuch, "kopftuch")
+				var knoten := SphereMesh.new()
+				knoten.radius = 0.02
+				knoten.height = 0.026
+				knoten.radial_segments = 12
+				knoten.rings = 6
+				_huelle_anhaengen(skelett, tuch, "kopftuch", knoten, _huelle_punkt(tuch, 180.0, 150.0, 0.004), 180.0, 150.0)
+			else:
+				_anhaengen(skelett, "Head", _drehkoerper(_hutprofil("tuch"), kf["rx"], kf["rz"]), "kopftuch",
+					vor.call(oben - KOPF_STIRN - 0.008, -0.01), Basis(Vector3.RIGHT, deg_to_rad(-34)))
 		"muetze":
-			var m := CylinderMesh.new()
-			m.top_radius = 0.12
-			m.bottom_radius = 0.105
-			m.height = 0.16
-			_anhaengen(skelett, "Head", m, "leinen", Vector3(0, oben + 0.0, -0.01))
+			_anhaengen(skelett, "Head", _drehkoerper(_hutprofil("muetze"), kf["rx"], kf["rz"]), "leinen", mitte)
 		"eisenhut":
-			# etwas länger als breit (wie ein Kopf) und nach hinten gesetzt, sonst sticht der Hinterkopf durch
-			_anhaengen(skelett, "Head", _eisenhut(), "eisen", Vector3(0, oben - 0.072, -0.028),
+			# etwas länger als breit (wie ein Kopf) und etwas nach hinten gesetzt, sonst sticht der Hinterkopf durch
+			_anhaengen(skelett, "Head", _eisenhut(), "eisen", vor.call(oben - 0.072, -0.012),
 				Basis().scaled(Vector3(1.04, 1.0, 1.1)))
 			# Polsterhaube aus Leinen darunter: bedeckt Scheitel, Hinterkopf und Ohren, das Gesicht bleibt frei
 			var haube := SphereMesh.new()
@@ -1728,28 +1768,18 @@ func _zubehoer(skelett: Skeleton3D, w: bool) -> void:
 			haube.is_hemisphere = true
 			haube.radial_segments = 24
 			haube.rings = 8
-			_anhaengen(skelett, "Head", haube, "leinen", Vector3(0, oben - 0.112, -0.025),
+			_anhaengen(skelett, "Head", haube, "leinen", vor.call(oben - 0.112, -0.012),
 				Basis(Vector3.RIGHT, deg_to_rad(-38)).scaled(Vector3(0.95, 1.25, 1.12)))
 		"strohhut":
-			var krempe2 := CylinderMesh.new()
-			krempe2.top_radius = 0.26
-			krempe2.bottom_radius = 0.28
-			krempe2.height = 0.025
-			_anhaengen(skelett, "Head", krempe2, "stroh", Vector3(0, oben - 0.02, -0.01))
-			var kegel := CylinderMesh.new()
-			kegel.top_radius = 0.05
-			kegel.bottom_radius = 0.12
-			kegel.height = 0.12
-			_anhaengen(skelett, "Head", kegel, "stroh", Vector3(0, oben + 0.05, -0.01))
+			_anhaengen(skelett, "Head", _drehkoerper(_hutprofil("strohhut"), kf["rx"], kf["rz"]), "stroh", mitte)
 		"haube":
-			var haube := SphereMesh.new()
-			haube.radius = 0.106
-			haube.height = 0.106
-			haube.is_hemisphere = true
-			haube.radial_segments = 24
-			haube.rings = 8
-			_anhaengen(skelett, "Head", haube, "leinen", Vector3(0, oben - 0.1, -0.02),
-				Basis(Vector3.RIGHT, deg_to_rad(-25)).scaled(Vector3(1.0, 1.15, 1.12)))
+			# Leinenhaube der Händlerin: wie das Kopftuch eng um den Schädel, aber über die Ohren und ohne Knoten
+			var haube_tuch := _kopfhuelle(skelett, mitte, 0.007, 84.0, 126.0, 148.0)
+			if haube_tuch != null:
+				_huelle_anhaengen(skelett, haube_tuch, "leinen")
+			else:
+				_anhaengen(skelett, "Head", _drehkoerper(_hutprofil("tuch"), kf["rx"], kf["rz"]), "leinen",
+					vor.call(oben - KOPF_STIRN - 0.02, -0.005), Basis(Vector3.RIGHT, deg_to_rad(-16)))
 
 
 ## Oberkante des Kopfes im Raum des Skeletts: bei realistischen Menschen der Scheitel des Körpers (ohne Haare), sonst
@@ -1759,6 +1789,310 @@ func _kopf_oben(skelett: Skeleton3D) -> float:
 	if koerper != null and koerper.mesh != null:
 		return koerper.mesh.get_aabb().end.y
 	return _knochen_ort(skelett, "Head").y + 0.12
+
+
+## Form des Kopfes für Kopfbedeckungen (Raum des Skeletts): oben (Scheitel), mitte (Mitte des Schädels auf Stirnhöhe)
+## und die Halbachsen rx (Breite), rz (Tiefe) dort, mit etwas Platz für das Haar. Bei realistischen Menschen aus der
+## Haut gemessen: Die Köpfe des Figurenbaukastens sitzen anders über dem Kopfknochen als die alten, ein fester Versatz
+## setzte Hüte und Hauben zu weit nach hinten.
+const KOPF_STIRN := 0.075        # Stirnband einer Kopfbedeckung unter dem Scheitel
+func _kopf_form(skelett: Skeleton3D) -> Dictionary:
+	var oben := _kopf_oben(skelett)
+	var kopf := _knochen_ort(skelett, "Head")
+	var form := {"oben": oben, "mitte": Vector3(kopf.x, oben - KOPF_STIRN, kopf.z), "rx": 0.08, "rz": 0.1}
+	var koerper := skelett.get_node_or_null("Koerper") as MeshInstance3D
+	if koerper == null or koerper.mesh == null:
+		return form
+	var lo := Vector3(INF, 0, INF)
+	var hi := Vector3(-INF, 0, -INF)
+	var y0 := oben - KOPF_STIRN
+	for p: Vector3 in koerper.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+		if absf(p.y - y0) < 0.008 and absf(p.x - kopf.x) < 0.14 and absf(p.z - kopf.z) < 0.2:
+			lo = lo.min(p)
+			hi = hi.max(p)
+	if lo.x < hi.x:
+		form["mitte"] = Vector3((lo.x + hi.x) * 0.5, y0, (lo.z + hi.z) * 0.5)
+		form["rx"] = (hi.x - lo.x) * 0.5 + 0.007
+		form["rz"] = (hi.z - lo.z) * 0.5 + 0.007
+	return form
+
+
+## Eng anliegende Hülle aus Tuch um den Schädel (Kopftuch, Haube), aus der Haut des Körpers gemessen: Um die Mitte
+## (Stirnhöhe) wird in Kugelkoordinaten je Zelle der größte Hautabstand gesammelt, Lücken aufgefüllt und geglättet,
+## dazu ein Abstand für Haar und Stoff. Die Hülle reicht von oben bis zum Polarwinkel (Grad, 0 = Scheitel, 90 = Höhe
+## der Mitte) vorn, seitlich und hinten, dazwischen weich übergeblendet; am Rand ein schmaler Umschlag nach innen.
+## Ursprung in der Mitte, Raum des Skeletts. null ohne vermessbaren Körper.
+const HUELLE_AZ := 48
+const HUELLE_POL := 30
+const HUELLE_MAX := 165.0
+func _kopfhuelle(skelett: Skeleton3D, mitte: Vector3, abstand: float, vorn: float, seite: float, hinten: float) -> ArrayMesh:
+	var koerper := skelett.get_node_or_null("Koerper") as MeshInstance3D
+	if koerper == null or koerper.mesh == null:
+		return null
+	var haut := koerper.mesh.surface_get_arrays(0)
+	var r := PackedFloat32Array()
+	r.resize(HUELLE_AZ * (HUELLE_POL + 1))
+	var qi := PackedInt32Array()          # je Zelle die Hautecke, deren Knochengewichte die Hülle übernimmt
+	qi.resize(r.size())
+	qi.fill(-1)
+	var hv: PackedVector3Array = haut[Mesh.ARRAY_VERTEX]
+	for e in hv.size():
+		var d := hv[e] - mitte
+		var l := d.length()
+		if l > 0.17 or l < 0.03:
+			continue
+		var th := rad_to_deg(acos(clampf(d.y / l, -1.0, 1.0)))
+		if th > HUELLE_MAX + 6.0:
+			continue
+		var j := clampi(roundi(th / HUELLE_MAX * HUELLE_POL), 0, HUELLE_POL)
+		var i := posmod(roundi(atan2(d.x, d.z) / TAU * HUELLE_AZ), HUELLE_AZ)
+		if l > r[j * HUELLE_AZ + i]:
+			r[j * HUELLE_AZ + i] = l
+			qi[j * HUELLE_AZ + i] = e
+	# Lücken füllen: von den Nachbarn, die schon einen Wert haben
+	for _runde in 12:
+		var neu := r.duplicate()
+		var fehlt := 0
+		for j in HUELLE_POL + 1:
+			for i in HUELLE_AZ:
+				if r[j * HUELLE_AZ + i] > 0.0:
+					continue
+				var summe := 0.0
+				var n := 0
+				for dj: int in [-1, 0, 1]:
+					for di: int in [-1, 0, 1]:
+						var jj := j + dj
+						if jj < 0 or jj > HUELLE_POL:
+							continue
+						var v := r[jj * HUELLE_AZ + posmod(i + di, HUELLE_AZ)]
+						if v > 0.0:
+							summe += v
+							n += 1
+				if n > 0:
+					neu[j * HUELLE_AZ + i] = summe / n
+					for di: int in [-1, 1, 0]:
+						for dj: int in [-1, 1, 0]:
+							var z := clampi(j + dj, 0, HUELLE_POL) * HUELLE_AZ + posmod(i + di, HUELLE_AZ)
+							if r[z] > 0.0 and qi[z] >= 0:
+								qi[j * HUELLE_AZ + i] = qi[z]
+				else:
+					fehlt += 1
+		r = neu
+		if fehlt == 0:
+			break
+	# Glätten, ohne unter die Haut zu fallen (Tuch spannt über Mulden)
+	var roh := r.duplicate()
+	for _runde in 4:
+		var neu := r.duplicate()
+		for j in HUELLE_POL + 1:
+			for i in HUELLE_AZ:
+				var summe := 0.0
+				var n := 0
+				for dj: int in [-1, 0, 1]:
+					var jj := clampi(j + dj, 0, HUELLE_POL)
+					for di: int in [-1, 0, 1]:
+						summe += r[jj * HUELLE_AZ + posmod(i + di, HUELLE_AZ)]
+						n += 1
+				neu[j * HUELLE_AZ + i] = maxf(summe / n, roh[j * HUELLE_AZ + i])
+		r = neu
+	# unterhalb der Ohren fällt Tuch gerade herab statt sich über Nacken und Schultern zu weiten
+	for j in range(1, HUELLE_POL + 1):
+		if float(j) * HUELLE_MAX / HUELLE_POL > 110.0:
+			for i in HUELLE_AZ:
+				r[j * HUELLE_AZ + i] = minf(r[j * HUELLE_AZ + i], r[(j - 1) * HUELLE_AZ + i] + 0.004)
+	var mesh_r := func(az: float, pol: float) -> float:     # bilinear in den Zellen, Grad
+		var fj := clampf(pol / HUELLE_MAX * HUELLE_POL, 0.0, float(HUELLE_POL))
+		var fi := posmod(az / 360.0 * HUELLE_AZ, float(HUELLE_AZ))
+		var j0 := mini(int(fj), HUELLE_POL - 1)
+		var i0 := int(fi) % HUELLE_AZ
+		var tj := fj - j0
+		var ti := fi - int(fi)
+		var a := lerpf(r[j0 * HUELLE_AZ + i0], r[j0 * HUELLE_AZ + (i0 + 1) % HUELLE_AZ], ti)
+		var b := lerpf(r[(j0 + 1) * HUELLE_AZ + i0], r[(j0 + 1) * HUELLE_AZ + (i0 + 1) % HUELLE_AZ], ti)
+		return lerpf(a, b, tj)
+	var richtung := func(az: float, pol: float) -> Vector3:
+		var t := deg_to_rad(pol)
+		var w := deg_to_rad(az)
+		return Vector3(sin(t) * sin(w), cos(t), sin(t) * cos(w))
+	var seg := HUELLE_AZ
+	var ringe := 16
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var hb: PackedInt32Array = haut[Mesh.ARRAY_BONES] if haut[Mesh.ARRAY_BONES] != null else PackedInt32Array()
+	var hg: PackedFloat32Array = haut[Mesh.ARRAY_WEIGHTS] if haut[Mesh.ARRAY_WEIGHTS] != null else PackedFloat32Array()
+	var je := hb.size() / maxi(1, hv.size())
+	var gebunden := je in [4, 8] and koerper.skin != null
+	if je == 8:
+		st.set_skin_weight_count(SurfaceTool.SKIN_8_WEIGHTS)
+	var gewicht := func(az: float, pol: float) -> void:     # Knochengewichte der nächsten gemessenen Hautecke
+		var z := clampi(roundi(pol / HUELLE_MAX * HUELLE_POL), 0, HUELLE_POL) * HUELLE_AZ + posmod(roundi(az / 360.0 * HUELLE_AZ), HUELLE_AZ)
+		var e := maxi(qi[z], 0)
+		st.set_bones(hb.slice(e * je, e * je + je))
+		st.set_weights(hg.slice(e * je, e * je + je))
+	var zeilen := ringe + 2           # Ringe von oben bis zum Rand, dazu der Umschlag nach innen
+	for i in seg + 1:
+		var az := 360.0 * float(i) / float(seg)
+		var vh := 0.5 - 0.5 * cos(deg_to_rad(az))        # 0 vorn, 1 hinten
+		var grenze := lerpf(vorn, seite, minf(vh * 2.0, 1.0)) if vh < 0.5 else lerpf(seite, hinten, vh * 2.0 - 1.0)
+		var bogen := 0.0
+		var vorher := Vector3.ZERO
+		for k in zeilen:
+			var pol := grenze * minf(float(k), float(ringe)) / float(ringe)
+			var p: Vector3 = richtung.call(az, pol) * (float(mesh_r.call(az, pol)) + abstand)
+			if k == ringe + 1:            # Umschlag: 1 cm nach oben zurück und 3 mm nach innen
+				var oberhalb: Vector3 = richtung.call(az, pol - 6.0) * (float(mesh_r.call(az, pol - 6.0)) + abstand)
+				p = p.lerp(oberhalb, 0.6) - p.normalized() * 0.003
+			if k > 0:
+				bogen += p.distance_to(vorher)
+			vorher = p
+			st.set_uv(Vector2(az / 360.0 * 0.6 / 0.12, bogen / 0.12))
+			if gebunden:
+				gewicht.call(az, pol)
+				st.add_vertex(p + mitte)
+			else:
+				st.add_vertex(p)
+	for i in seg:
+		for k in zeilen - 1:
+			var a := i * zeilen + k
+			var b := (i + 1) * zeilen + k
+			for j: int in [a, b, a + 1, a + 1, b, b + 1]:
+				st.add_index(j)
+	st.generate_normals()
+	var m := st.commit()
+	m.set_meta("grenze", [vorn, seite, hinten])
+	m.set_meta("radien", r)
+	m.set_meta("abstand", abstand)
+	m.set_meta("gebunden", gebunden)
+	m.set_meta("mitte", mitte)
+	if gebunden:          # für angehängte Teile (Knoten): Gewichte an einer Stelle der Hülle
+		m.set_meta("gewicht", func(az: float, pol: float) -> Array:
+			var z := clampi(roundi(pol / HUELLE_MAX * HUELLE_POL), 0, HUELLE_POL) * HUELLE_AZ + posmod(roundi(az / 360.0 * HUELLE_AZ), HUELLE_AZ)
+			var e := maxi(qi[z], 0)
+			return [hb.slice(e * je, e * je + je), hg.slice(e * je, e * je + je), je])
+	return m
+
+
+## Eine Kopfhülle (oder ein Teil daran: teil mit Ort relativ zur Mitte, Gewichte an az/pol) wie die Haut an das
+## Skelett binden, damit sie Nicken und Neigen des Halses mitmacht; ein starr am Kopfknochen hängendes Tuch tauchte
+## hinten in den Hals. Ohne Hautgewichte starr am Kopf.
+func _huelle_anhaengen(skelett: Skeleton3D, huelle: ArrayMesh, stoff: String, teil: Mesh = null, ort := Vector3.ZERO,
+		az := 0.0, pol := 0.0) -> void:
+	var mitte: Vector3 = huelle.get_meta("mitte")
+	if not huelle.get_meta("gebunden"):
+		_anhaengen(skelett, "Head", huelle if teil == null else teil, stoff, mitte + ort)
+		return
+	var mesh: Mesh = huelle
+	if teil != null:
+		var g: Array = (huelle.get_meta("gewicht") as Callable).call(az, pol)
+		var st := SurfaceTool.new()
+		st.create_from(teil, 0)
+		var arr := st.commit_to_arrays()
+		var n := (arr[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+		var ecken: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		var knochen := PackedInt32Array()
+		var gewichte := PackedFloat32Array()
+		for k in n:
+			ecken[k] += mitte + ort
+			knochen.append_array(g[0])
+			gewichte.append_array(g[1])
+		arr[Mesh.ARRAY_VERTEX] = ecken
+		arr[Mesh.ARRAY_BONES] = knochen
+		arr[Mesh.ARRAY_WEIGHTS] = gewichte
+		var am := ArrayMesh.new()
+		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {},
+			Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS if int(g[2]) == 8 else 0)
+		mesh = am
+	var koerper := skelett.get_node("Koerper") as MeshInstance3D
+	var m := MeshInstance3D.new()
+	m.name = "Huelle_" + stoff
+	m.mesh = mesh
+	m.set_meta("stoff", stoff)
+	skelett.add_child(m)
+	m.skin = koerper.skin
+	m.skeleton = NodePath("..")
+
+
+## Punkt auf einer Kopfhülle (Grad wie dort) mit zusätzlichem Abstand nach außen, relativ zur Mitte
+static func _huelle_punkt(huelle: ArrayMesh, az: float, pol: float, extra: float) -> Vector3:
+	var r: PackedFloat32Array = huelle.get_meta("radien")
+	var fj := clampi(roundi(pol / HUELLE_MAX * HUELLE_POL), 0, HUELLE_POL)
+	var fi := posmod(roundi(az / 360.0 * HUELLE_AZ), HUELLE_AZ)
+	var t := deg_to_rad(pol)
+	var w := deg_to_rad(az)
+	return Vector3(sin(t) * sin(w), cos(t), sin(t) * cos(w)) * (r[fj * HUELLE_AZ + fi] + float(huelle.get_meta("abstand")) + extra)
+
+
+## Drehkörper um einen ovalen Kopf: profil aus Punkten (k, y, a), Radius je Richtung k · Oval + a (k = 1 liegt auf
+## dem Oval rx, rz, a ist ein fester Abstand in Metern, etwa für eine runde Krempe). Das Profil ist geschlossen
+## (außen, Rand, innen), damit man auch von unten keine Lücke sieht. Glatte Normalen, Texturkoordinaten nach Umfang
+## und Profillänge in Metern.
+static func _drehkoerper(profil: Array, rx: float, rz: float, seg := 48) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var laenge := [0.0]
+	for k in range(1, profil.size()):
+		var a: Vector3 = profil[k - 1]
+		var b: Vector3 = profil[k]
+		laenge.append(float(laenge[k - 1]) + Vector2(b.x * rx + b.z - a.x * rx - a.z, b.y - a.y).length())
+	var ort := func(i: int, k: int) -> Vector3:
+		var w := TAU * float(i) / float(seg)
+		var c := cos(w)
+		var s := sin(w)
+		var oval := 1.0 / sqrt(c * c / (rx * rx) + s * s / (rz * rz))
+		var q: Vector3 = profil[k]
+		var r := q.x * oval + q.z
+		return Vector3(c * r, q.y, s * r)
+	for i in seg + 1:
+		for k in profil.size():
+			st.set_uv(Vector2(float(i) / float(seg) * TAU * 0.1 / 0.12, float(laenge[k]) / 0.12))
+			st.add_vertex(ort.call(i % seg, k))
+	var n := profil.size()
+	for i in seg:
+		for k in n - 1:
+			var a := i * n + k
+			var b := (i + 1) * n + k
+			for j: int in [a, a + 1, b, b, a + 1, b + 1]:
+				st.add_index(j)
+	st.generate_normals()
+	return st.commit()
+
+
+## Profile der Kopfbedeckungen (k, y über dem Stirnband, a) von der Spitze außen über den Rand bis zur Spitze innen
+static func _hutprofil(art: String) -> Array:
+	var aussen: Array = []
+	var innen: Array = []
+	var rand: Array = []
+	match art:
+		"strohhut":     # flache, runde Glocke, breite, leicht hängende Krempe (Feldarbeit)
+			for q: Vector2 in [Vector2(0.0, 0.104), Vector2(0.45, 0.1), Vector2(0.72, 0.091), Vector2(0.9, 0.075), Vector2(1.0, 0.05), Vector2(1.04, 0.0)]:
+				aussen.append(Vector3(q.x, q.y, 0.006))
+			rand = [Vector3(1.0, -0.004, 0.04), Vector3(1.0, -0.012, 0.09), Vector3(1.0, -0.022, 0.125),
+				Vector3(1.0, -0.027, 0.128), Vector3(1.0, -0.019, 0.09), Vector3(1.0, -0.01, 0.04), Vector3(1.0, -0.006, 0.0)]
+			for q: Vector2 in [Vector2(1.0, 0.0), Vector2(1.0, 0.05), Vector2(0.9, 0.072), Vector2(0.72, 0.088), Vector2(0.45, 0.097), Vector2(0.0, 0.1)]:
+				innen.append(Vector3(q.x, q.y, 0.0))
+		"filzhut":      # höhere Glocke, schmalere Krempe, am Rand leicht aufgebogen
+			for q: Vector2 in [Vector2(0.0, 0.122), Vector2(0.6, 0.12), Vector2(0.9, 0.112), Vector2(1.0, 0.08), Vector2(1.03, 0.0)]:
+				aussen.append(Vector3(q.x, q.y, 0.005))
+			rand = [Vector3(1.0, -0.003, 0.035), Vector3(1.0, -0.004, 0.06), Vector3(1.0, 0.004, 0.08),
+				Vector3(1.0, -0.002, 0.081), Vector3(1.0, -0.01, 0.06), Vector3(1.0, -0.008, 0.03), Vector3(1.0, -0.005, 0.0)]
+			for q: Vector2 in [Vector2(1.0, 0.0), Vector2(1.0, 0.078), Vector2(0.9, 0.108), Vector2(0.6, 0.116), Vector2(0.0, 0.118)]:
+				innen.append(Vector3(q.x, q.y, 0.0))
+		"muetze":       # weiche Leinenmütze, oben gebauscht, unten ein Umschlag
+			for q: Vector3 in [Vector3(0.0, 0.118, 0.004), Vector3(0.6, 0.112, 0.004), Vector3(0.95, 0.09, 0.006),
+					Vector3(1.04, 0.05, 0.008), Vector3(1.0, 0.022, 0.009), Vector3(1.0, 0.018, 0.012), Vector3(1.0, -0.005, 0.012)]:
+				aussen.append(q)
+			rand = [Vector3(1.0, -0.012, 0.007)]
+			for q: Vector2 in [Vector2(1.0, -0.006), Vector2(1.0, 0.02), Vector2(1.02, 0.05), Vector2(0.94, 0.086), Vector2(0.6, 0.108), Vector2(0.0, 0.114)]:
+				innen.append(Vector3(q.x, q.y, 0.0))
+		"tuch":         # dünnes Tuch, eng um den Schädel
+			for q: Vector3 in [Vector3(0.0, 0.1, 0.004), Vector3(0.6, 0.093, 0.004), Vector3(0.92, 0.07, 0.004),
+					Vector3(1.06, 0.032, 0.004), Vector3(1.08, 0.0, 0.004)]:
+				aussen.append(q)
+			rand = [Vector3(1.08, -0.004, 0.002)]
+			for q: Vector3 in [Vector3(1.08, 0.0, 0.0), Vector3(1.06, 0.032, 0.0), Vector3(0.92, 0.068, 0.0),
+					Vector3(0.6, 0.089, 0.0), Vector3(0.0, 0.096, 0.0)]:
+				innen.append(q)
+	return aussen + rand + innen
 
 
 ## Eisenhut (Kesselhut, 13.–15. Jh.): gewölbte Glocke mit leichtem Grat, Verstärkungsband mit Nieten, abfallende
@@ -1847,9 +2181,8 @@ func schaue_auf(punkt: Vector3, staerke: float, delta: float) -> void:
 func _hut(skelett: Skeleton3D) -> void:
 	# realistische Menschen: auf den Scheitel des Körpers (wie die anderen Kopfbedeckungen)
 	if skelett.get_node_or_null("Koerper") != null:
-		var oben := _kopf_oben(skelett)
-		_anhaengen(skelett, "Head", _zylinder(0.2, 0.2, 0.02), "hut", Vector3(0, oben - 0.045, -0.01))
-		_anhaengen(skelett, "Head", _zylinder(0.1, 0.115, 0.11), "hut", Vector3(0, oben + 0.005, -0.01))
+		var kf := _kopf_form(skelett)
+		_anhaengen(skelett, "Head", _drehkoerper(_hutprofil("filzhut"), kf["rx"], kf["rz"]), "hut", kf["mitte"])
 		return
 	var halter := BoneAttachment3D.new()
 	halter.bone_name = "Head"
@@ -1909,7 +2242,7 @@ func _faerbe_modell() -> void:
 				ton = klar.call(HOSEN[(absi(hash(_name_text)) / 3) % HOSEN.size()], 1.4)
 			elif mat_name == "Leder" and kordel_farbe.a > 0.0 and "Guertel" in name_:
 				ton = klar.call(kordel_farbe, 1.6)
-			elif mat_name in ["Haut", "Augen", "Brauen", "Wimpern", "Leder", "Schuhleder", "Haare", "Lederbahn", "Bart", "Kettenhemd", "Flicken", "Haarkarten", "Bartkarten", "Haarunterlage", "Bartschatten"]:
+			elif mat_name in ["Haut", "Augen", "Brauen", "Wimpern", "Leder", "Schuhleder", "Haare", "Lederbahn", "Bart", "Kettenhemd", "Flicken", "Umhang", "Haarkarten", "Bartkarten", "Haarunterlage", "Bartschatten"]:
 				continue
 			elif "Eye" in mat_name:
 				continue

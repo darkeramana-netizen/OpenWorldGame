@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dle6adorfeubd"
-path.bptc="res://.godot/imported/schnee_ah.webp-236855aabc3881341e7670ef99d3d73f.bptc.ctex"
+path.s3tc="res://.godot/imported/schnee_ah.webp-236855aabc3881341e7670ef99d3d73f.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -12,12 +12,12 @@ metadata={
 [deps]
 
 source_file="res://texturen/gelaende/schnee_ah.webp"
-dest_files=["res://.godot/imported/schnee_ah.webp-236855aabc3881341e7670ef99d3d73f.bptc.ctex"]
+dest_files=["res://.godot/imported/schnee_ah.webp-236855aabc3881341e7670ef99d3d73f.s3tc.ctex"]
 
 [params]
 
 compress/mode=2
-compress/high_quality=true
+compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

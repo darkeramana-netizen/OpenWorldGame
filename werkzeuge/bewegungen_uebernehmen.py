@@ -55,14 +55,23 @@ STYLE_ZIP = "https://zenodo.org/records/8127870/files/100STYLE.zip"
 
 CMU = "http://mocap.cs.cmu.edu/subjects/"
 
-# Name in Godot, Quelle („100style:<Datei in der Zip>“ oder „cmu:<Versuch>“), Art („gang“: ein Doppelschritt auf der
-# Stelle; „ruhe“: ein Fenster von … bis … Sekunden)
+# Name in Godot, Quelle („100style:<Datei in der Zip>“ oder „cmu:<Versuch>“, dahinter wahlweise „@<von>-<bis>“ in
+# Sekunden: nur dieser Teil der Aufnahme), Art („gang“: ein Doppelschritt auf der Stelle; „ruhe“: eine Schleife mit
+# einem Fenster von … bis … Sekunden; „einmal“: der ganze Teil einmal, ohne Schleife, auf der Stelle)
 BEWEGUNGEN = [
     ("Idle", "100style:Neutral/Neutral_ID.bvh", "ruhe", (6.0, 9.0)),
     ("Idle_Talking", "cmu:18_08", "ruhe", (6.0, 10.0)),
     ("Walk", "cmu:35_03", "gang", None),
     ("Jog_Fwd", "cmu:35_25", "gang", None),
     ("Sprint", "cmu:16_46", "gang", None),
+    # Stufe 2 (10.12.2026): Sitzen auf einem Schemel (Hände im Schoß), Sitzen mit Gesten, Knien, vom Boden Aufheben.
+    # Nicht übernommen: Schwerthieb (CMU 02_07 ist ein langsamer beidhändiger Hieb mit 0,75 s Ausholen, das Spiel
+    # trifft beim Säbel nach 0,25 s, beim Gegner nach 0,8 s; die Quaternius-Bewegung ist darauf abgestimmt), Treffer
+    # und Tod (keine freie Aufnahme; Bandai Namco und Mixamo sind nicht frei).
+    ("Sitting_Idle", "cmu:13_04@32.6-38.4", "ruhe", (3.5, 5.6)),
+    ("Sitting_Talking", "cmu:18_12", "ruhe", (6.0, 10.0)),
+    ("Crouch_Idle", "cmu:23_03@1.9-4.1", "ruhe", (1.5, 2.2)),
+    ("PickUp_Table", "cmu:26_09@0.6-4.0", "einmal", None),
 ]
 
 # Zielknochen → Quellgelenk, je Quelle. Ein Gelenk dreht den Abschnitt zu seinem Kind.
@@ -189,6 +198,10 @@ def schnitte():
 def lade(quelle):
     """Aufnahme und gültiger Bildbereich zu „100style:…“ oder „cmu:…“."""
     art, name = quelle.split(":", 1)
+    teil = None
+    if "@" in name:
+        name, t = name.split("@")
+        teil = tuple(float(x) for x in t.split("-"))
     if art == "100style":
         a = Bvh(hole_100style(name))
         stil, kurz = name.split("/")[0], name.rsplit("_", 1)[1][:-4]
@@ -198,6 +211,8 @@ def lade(quelle):
         a = AsfAmc(hole_cmu("%s/%s.asf" % (person, person)), hole_cmu("%s/%s.amc" % (person, name)))
         von, bis = 0, a.bilder
     a.art = art
+    if teil is not None:
+        von, bis = max(von, von + int(round(teil[0] / a.dt))), min(bis, von + int(round(teil[1] / a.dt)))
     return a, von, bis
 
 
@@ -599,7 +614,7 @@ def pruefe_zyklus(auf, lage, a, e):
 
 # ---------- Übertragen ----------
 
-def uebertrage(ziel, auf, dreh, lage, a, e, art):
+def uebertrage(ziel, auf, dreh, lage, a, e, art, sitz=False):
     """Lokale Drehungen aller Gelenke und Beckenlage je Bild (Bilder a..e des Ausschnitts, auf BILDRATE)."""
     zuo = ZUORDNUNG[auf.art]
     schritt = max(1, int(round(1.0 / (BILDRATE * auf.dt))))
@@ -658,8 +673,49 @@ def uebertrage(ziel, auf, dreh, lage, a, e, art):
     becken[:, 1] += mitte_z[1] - k * float(np.median(s_huefte[:, 1]))
     becken[:, 1] += bodenausgleich(ziel, welt, becken)
     wr, wt = ziel.r_welt[wurzel], ziel.t_welt[wurzel]
+    if sitz:
+        # Sitzhöhe wie beim Quaternius-Sitzen (Bänke und Schemel im Spiel sind darauf gebaut): Becken anheben, die
+        # Füße bleiben, wo sie waren (Knie über zwei Glieder nachgeführt)
+        alt = next(x for x in ziel.g["animations"] if x["name"] == "Sitting_Idle_Loop")
+        for ch in alt["channels"]:
+            if ch["target"]["node"] == pelvis and ch["target"]["path"] == "translation":
+                t_alt = accessor(ziel.g, ziel.bin, alt["samplers"][ch["sampler"]]["output"]).reshape(-1, 3)
+                h_alt = float(np.median(t_alt @ wr.T + wt, axis=0)[1])
+        d = h_alt - float(np.median(becken[:, 1]))
+        print("  Sitzhöhe: Becken %+.3f m" % d)
+        if d > 0.0:
+            beine_nachfuehren(ziel, welt, lokal, becken, d)
+            becken[:, 1] += d
     becken_lokal = (becken - wt) @ wr
     return zeiten, lokal, becken_lokal, tempo * k, k
+
+
+def beine_nachfuehren(ziel, welt, lokal, becken, d):
+    """Becken um d anheben, Fußgelenke an Ort und Stelle: Oberschenkel und Unterschenkel je Bild in ihrer
+    Beugeebene neu legen (Knie wie vorher zur Seite der Beugung), Fuß behält seine Weltdrehung."""
+    pelvis = ziel.knoten["pelvis"]
+    oben = np.array([0.0, d, 0.0])
+    for s in ("l", "r"):
+        th, ca, fu = (ziel.knoten[n % s] for n in ("thigh_%s", "calf_%s", "foot_%s"))
+        h0 = becken + np.einsum("fij,j->fi", welt[pelvis], ziel.t_lokal[th])
+        k0 = h0 + np.einsum("fij,j->fi", welt[th], ziel.t_lokal[ca])
+        a0 = k0 + np.einsum("fij,j->fi", welt[ca], ziel.t_lokal[fu])
+        l1, l2 = np.linalg.norm(ziel.t_lokal[ca]), np.linalg.norm(ziel.t_lokal[fu])
+        h1 = h0 + oben
+        for f in range(len(becken)):
+            ha = a0[f] - h1[f]
+            dist = min(np.linalg.norm(ha), l1 + l2 - 1e-4)
+            u = ha / np.linalg.norm(ha)
+            b = (k0[f] - h1[f]) - u * ((k0[f] - h1[f]) @ u)
+            b /= np.linalg.norm(b)
+            x = (l1 * l1 - l2 * l2 + dist * dist) / (2.0 * dist)
+            k1 = h1[f] + u * x + b * np.sqrt(max(l1 * l1 - x * x, 0.0))
+            ra = kleinste_drehung(k0[f] - h0[f], k1 - h1[f])
+            welt[th][f] = ra @ welt[th][f]
+            rb = kleinste_drehung(a0[f] - k0[f], a0[f] - k1)
+            welt[ca][f] = rb @ welt[ca][f]
+        for j in (th, ca, fu):
+            lokal[j] = np.einsum("fji,fjk->fik", welt[ziel.eltern[j]], welt[j])
 
 
 def bodenausgleich(ziel, welt, becken):
@@ -798,12 +854,16 @@ def main():
             a, e, n = suche_doppelschritt(auf, dreh, lage)
             pruefe_zyklus(auf, lage, a, e)
             print("  %d passende gerade Doppelschritte, gewählt Bild %d–%d" % (n, von + a, von + e))
+        elif art == "einmal":
+            a, e = 0, len(lage) - 1
+            print("  einmal Bild %d–%d" % (von + a, von + e))
         else:
             a, e = suche_ruhefenster(auf, dreh, lage, opt)
             print("  Ruhefenster Bild %d–%d" % (von + a, von + e))
-        zeiten, lokal, becken, tempo, k = uebertrage(ziel, auf, dreh, lage, a, e, art)
-        schliessen(lokal, becken)
-        ergebnisse[name] = (zeiten, lokal, becken, True)
+        zeiten, lokal, becken, tempo, k = uebertrage(ziel, auf, dreh, lage, a, e, art, sitz=name.startswith("Sitting"))
+        if art != "einmal":
+            schliessen(lokal, becken)
+        ergebnisse[name] = (zeiten, lokal, becken, art != "einmal")
         info[name] = {"quelle": quelle, "bilder": [von + a, von + e], "dauer": round(float(zeiten[-1]), 4),
                       "tempo": round(tempo, 4)}
         print("  Dauer %.2f s, Tempo %.2f m/s (Maßstab %.3f)" % (zeiten[-1], tempo, k))

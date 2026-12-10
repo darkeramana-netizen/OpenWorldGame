@@ -674,6 +674,57 @@ Prüfen auf dem Referenzrechner:
 - Schritte hörbar bei jedem Aufsetzen, nicht doppelt.
 - Reden im Stehen: Gesten, Figuren drehen sich nicht weg.
 
+**Kleidung nah (10.12.2026)**: Rückmeldung zu N1: Haut sticht durch die Kleider, Hüte schweben, die Kleidung sieht
+nah aus wie übereinandergelegte Texturen. Ursachen und Abhilfe:
+- *Haut durch den Stoff*: Der Figurenbaukasten zeichnete den ganzen Körper unter der Kleidung (das alte Bauskript ließ
+  die verdeckte Haut weg). Jetzt bringt jedes Kleidungsstück die Ecken mit, die es verdeckt (`kleidung.bin` Fassung 3,
+  aus der Regel von `mensch_bauen.py`), und der Kern (PERSONA, `custodum-engine`) lässt diese Dreiecke weg: rund
+  26 800 → 15 300 Dreiecke je Körper.
+- *Eckige Schattierungsfelder und Zacken*: Der Kern rechnet die Normalen je Ecke eines Anhangs; die Kleidung kam mit
+  an jeder Naht der Kastenprojektion doppelten Ecken an, also knickte die Schattierung dort. `persona_kleidung.py`
+  fasst Ecken an gleicher Stelle zusammen (Render-Ecken bleiben getrennt).
+- *Wie aufgemalt*: messerscharfe Kanten ohne Dicke (jetzt ein 4 mm starker Rand an jeder offenen Kante,
+  `saum_rand`), der Kittel lag wie Haut an (jetzt spannt er sich über Senken, `lose`), die Leinentextur hatte kaum
+  Kontrast (cotton_jersey, Abweichung 3,6 Grauwerte). Neu: rough_linen, caban (Umhang), mit Rauheitskarten, Mindest-
+  kontrast, Faserglanz am Umriss, Texturen in wahrer Größe.
+- *Weißer Umhang der Wachen*: `_faerbe_modell` kannte das Material nicht und färbte ihn weiß; jetzt Waidblau.
+- *Hüte*: Der Strohhut lag wie ein Teller auf dem Scheitel (Krempe 2 cm unter dem Scheitel), alle Kopfbedeckungen
+  saßen 5–10 cm zu weit hinten (fester Versatz der alten Köpfe). Jetzt wird die Kopfform je Figur gemessen
+  (`_kopf_form`), Strohhut, Filzhut und Kochmütze sind Drehkörper mit Glocke um den Kopf (`_drehkoerper`), mit
+  Geflecht- und Filztextur (ambientCG, CC0).
+- *Zubehör 9 cm neben dem Kopf*: `_anhaengen` setzte Hüte, Taschen und Werkzeug nach der Ruhelage des Knochens; die
+  Haut des Figurenbaukastens ist aber in einer anderen Lage gebunden (Kopfknochen rund 9 cm versetzt). Jetzt nach der
+  Bindung der Haut (`_knochen_bindung`).
+- *Kopftuch wie ein Fes, Haube*: Beide sind jetzt eine eng anliegende Hülle aus der gemessenen Kopfhaut
+  (`_kopfhuelle`: größter Hautabstand je Richtung, geglättet, Tuch fällt unter den Ohren gerade), vorn am Haaransatz,
+  hinten bis in den Nacken, mit Umschlag; das Kopftuch hat einen Knoten im Nacken. Die Hülle trägt die Knochen-
+  gewichte der Haut darunter: starr am Kopfknochen tauchte sie beim Nicken hinten in den Hals. Unter Mütze, Kopftuch,
+  Haube und Eisenhut bleibt das Haar aus.
+- *Ausschnitt hinten zackig*: Die Halsöffnung wurde nur nach unten geklemmt und stach dabei in den schrägen
+  Nacken; jetzt zusätzlich um die Eindringtiefe nach außen und am Rand in der Höhe geglättet. Leichte Zacken bleiben
+  an manchen Körpern sichtbar (offen).
+Prüfen auf dem Referenzrechner:
+- Nah an Knecht, Magd, Wache, Schmied, Koch: keine Haut im Stoff beim Gehen, keine Löcher an Hals, Hüfte, Knöchel.
+- Hüte sitzen auf der Stirn, nichts schwebt; Kopftuch und Haube umschließen den Hinterkopf.
+- Stoff nah: Leinengewebe sichtbar, Säume mit Dicke, keine eckigen Felder.
+- *Rock steif an manchen Leuten*: Zwei Federketten des Rocks (`rock_5`, `rock_6`) hatten Glieder ohne Elternknochen
+  („End bone must be … a child of the root bone“), weil die Kettenknochen je Kleidungsstück kommen und ein Glied vor
+  seinem Elternglied stand. `persona_bau.gd` legt sie jetzt erst alle an und setzt dann Eltern und Ruhelage (wie im
+  Kern aus Bindung und Elternknochen).
+
+**N1 Stufe 2 (10.12.2026)**: Sitzen (Hände im Schoß; mit Gesten), Knien auf einem Knie und Aufheben vom Boden aus
+der CMU-Datenbank (`modelle/figuren/QUELLEN.md`). Das Werkzeug kann jetzt Ausschnitte einer Aufnahme (`@von-bis`),
+einmalige Bewegungen ohne Schleife und hebt beim Sitzen das Becken auf die Sitzhöhe der Bänke (die auf das
+Quaternius-Sitzen gebaut sind; die Knie werden über zwei Glieder nachgeführt, die Füße bleiben stehen).
+`tests/test_bewegungen.gd` prüft Höhe, Füße und Schleifen auch dieser Bewegungen.
+Nicht übernommen: der Schwerthieb (die freie Aufnahme ist ein langsamer beidhändiger Hieb mit 0,75 s Ausholen; das
+Spiel trifft beim Säbel nach 0,25 s), Treffer und Tod (keine freie Aufnahme gefunden; Bandai Namco und Mixamo sind
+nicht frei). Arbeiten bleibt vorerst Quaternius (die CMU-Aufnahmen sind Fegen und Fensterputzen, passen nicht zu
+Schmied oder Knecht).
+Prüfen auf dem Referenzrechner:
+- Sitzende Leute auf Bänken: sitzen auf der Bank, nicht darin oder darüber; Füße am Boden.
+- Knien: ein Knie am Boden, nicht im Boden.
+
 ## Nächste Schritte
 
 1. Neuer Rundgang (Hoch und Episch) zur Bestätigung von M1–M3, M9, M11, M22, M25–M29.

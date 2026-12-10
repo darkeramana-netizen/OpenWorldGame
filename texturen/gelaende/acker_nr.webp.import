@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://t6foep2h7t87"
-path.bptc="res://.godot/imported/acker_nr.webp-6c31c389a30e52799945a822b20032a3.bptc.ctex"
+path.s3tc="res://.godot/imported/acker_nr.webp-6c31c389a30e52799945a822b20032a3.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -12,12 +12,12 @@ metadata={
 [deps]
 
 source_file="res://texturen/gelaende/acker_nr.webp"
-dest_files=["res://.godot/imported/acker_nr.webp-6c31c389a30e52799945a822b20032a3.bptc.ctex"]
+dest_files=["res://.godot/imported/acker_nr.webp-6c31c389a30e52799945a822b20032a3.s3tc.ctex"]
 
 [params]
 
 compress/mode=2
-compress/high_quality=true
+compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

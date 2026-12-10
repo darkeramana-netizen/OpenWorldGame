@@ -1,10 +1,15 @@
 extends SceneTree
 ## Bewegungen aus Motion Capture (N1): bewegungen.glb ersetzt die gleichnamigen Quaternius-Animationen, die Gangarten
 ## laufen auf der Stelle mit geschlossener Schleife, die Füße berühren den Boden und dringen nicht ein, das Eigentempo
-## aus bewegungen.json bestimmt die Abspielgeschwindigkeit; Herkunft belegt.
+## aus bewegungen.json bestimmt die Abspielgeschwindigkeit; Herkunft belegt. Stufe 2: Sitzen (Sitzhöhe wie das
+## Quaternius-Sitzen, auf dem die Bänke beruhen), Knien und Aufheben (einmalig, ohne Schleife).
 ## Aufruf: godot --headless --path . --script res://tests/test_bewegungen.gd
 
-const NEU := ["Idle", "Idle_Talking", "Walk", "Jog_Fwd", "Sprint"]
+const NEU := ["Idle", "Idle_Talking", "Walk", "Jog_Fwd", "Sprint", "Sitting_Idle", "Sitting_Talking", "Crouch_Idle"]
+const EINMAL := ["PickUp_Table"]
+## Beckenhöhe (Knochen pelvis, m) je Bewegung, sonst stehend 0,6–1,1
+const BECKEN := {"Sitting_Idle": [0.5, 0.58], "Sitting_Talking": [0.5, 0.58], "Crouch_Idle": [0.35, 0.75],
+	"PickUp_Table": [0.35, 1.1]}
 const GANG := {"Walk": [1.0, 1.5], "Jog_Fwd": [2.8, 3.8], "Sprint": [3.6, 7.5]}
 
 var _ok := 0
@@ -27,7 +32,8 @@ func _initialize() -> void:
 func _lauf() -> void:
 	await process_frame
 	var info: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://modelle/figuren/bewegungen.json"))
-	pruefe(info is Dictionary and (info as Dictionary).size() == NEU.size(), "bewegungen.json beschreibt alle Bewegungen")
+	pruefe(info is Dictionary and (info as Dictionary).size() == NEU.size() + EINMAL.size(),
+		"bewegungen.json beschreibt alle Bewegungen")
 	var szene: Node = (load("res://modelle/figuren/bewegungen.glb") as PackedScene).instantiate()
 	root.add_child(szene)
 	var ap: AnimationPlayer = szene.get_node("AnimationPlayer")
@@ -40,12 +46,17 @@ func _lauf() -> void:
 		pruefe(an != null and an.loop_mode == Animation.LOOP_LINEAR, "%s läuft als Schleife" % n)
 		_pruefe_schleife(ap.get_animation(n), n)
 		await _pruefe_haltung(ap, sk, n)
+	for n: String in EINMAL:
+		var an := bib.get_animation(n) if bib.has_animation(n) else null
+		pruefe(an != null and absf(an.length - float(info[n]["dauer"])) < 0.02 and an.loop_mode == Animation.LOOP_NONE,
+			"%s: die Figur nutzt die neue Bewegung einmalig (%.2f s)" % [n, an.length if an != null else 0.0])
+		await _pruefe_haltung(ap, sk, n)
 	for n: String in GANG:
 		var v := float(Figur._eigentempo.get(n, 0.0))
 		pruefe(v >= GANG[n][0] and v <= GANG[n][1] and is_equal_approx(v, float(info[n]["tempo"])),
 			"%s: Eigentempo %.2f m/s aus bewegungen.json" % [n, v])
-	pruefe(bib.has_animation("Sword_Attack") and bib.has_animation("Sitting_Idle"),
-		"die übrigen Quaternius-Animationen bleiben (Kampf, Sitzen)")
+	pruefe(bib.has_animation("Hit_Chest") and bib.has_animation("Death01") and bib.has_animation("Sword_Attack"),
+		"die übrigen Quaternius-Animationen bleiben (Treffer, Tod, Schwerthieb)")
 	szene.free()
 	await _pruefe_figur()
 	var quellen := FileAccess.get_file_as_string("res://modelle/figuren/QUELLEN.md")
@@ -90,7 +101,8 @@ func _pruefe_haltung(ap: AnimationPlayer, sk: Skeleton3D, n: String) -> void:
 	pruefe(tiefst_mittel < 0.08, "%s: ein Fuß steht (im Mittel %.3f m)" % [n, tiefst_mittel])
 	var weg := maxf(becken_max.x - becken_min.x, becken_max.z - becken_min.z)
 	pruefe(weg < 0.3, "%s: das Becken bleibt auf der Stelle (%.2f m)" % [n, weg])
-	pruefe(becken_min.y > 0.6 and becken_max.y < 1.1, "%s: Beckenhöhe %.2f–%.2f m" % [n, becken_min.y, becken_max.y])
+	var hoehe: Array = BECKEN.get(n, [0.6, 1.1])
+	pruefe(becken_min.y > hoehe[0] and becken_max.y < hoehe[1], "%s: Beckenhöhe %.2f–%.2f m" % [n, becken_min.y, becken_max.y])
 	if n in GANG:
 		var z := _aufsetzer(ap, sk, an)
 		var gut := z.size() >= 4

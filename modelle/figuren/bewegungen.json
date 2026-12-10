@@ -43,5 +43,41 @@
   ],
   "dauer": 0.675,
   "tempo": 4.0911
+ },
+ "Sitting_Idle": {
+  "quelle": "cmu:13_04@32.6-38.4",
+  "bilder": [
+   4122,
+   4542
+  ],
+  "dauer": 3.5,
+  "tempo": 0.0
+ },
+ "Sitting_Talking": {
+  "quelle": "cmu:18_12",
+  "bilder": [
+   30,
+   810
+  ],
+  "dauer": 6.5,
+  "tempo": 0.0
+ },
+ "Crouch_Idle": {
+  "quelle": "cmu:23_03@1.9-4.1",
+  "bilder": [
+   258,
+   438
+  ],
+  "dauer": 1.5,
+  "tempo": 0.0
+ },
+ "PickUp_Table": {
+  "quelle": "cmu:26_09@0.6-4.0",
+  "bilder": [
+   72,
+   479
+  ],
+  "dauer": 3.3917,
+  "tempo": 0.0
  }
 }
