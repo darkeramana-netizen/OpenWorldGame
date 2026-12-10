@@ -6,6 +6,10 @@ Stilvorgabe an (docs/stil-vorgabe.md, Abschnitt 4):
 - <name>_ah.webp: Farbe (RGB) und Höhe (Alpha, auf 0..1 gestreckt, verlustfrei)
 - <name>_nr.webp: Normale im OpenGL-Format (RGB) und Rauheit (Alpha)
 
+Übermalen (Stilvorgabe: gemalt statt nur fotografiert, Witcher-3-Richtung): Lagen aus Steinen (Pflaster) bekommen
+Stein für Stein eigene Helligkeit und Wärme, aufgehellte Kanten, abgedunkelte Vertiefungen und Erde in den Fugen
+(werkzeuge/stein_merkmale.py findet die Steine in der Höhenkarte). Die Werte stehen in UEBERMALEN.
+
 Angleichen: Das Albedo-Mittel (sRGB-Helligkeit) wird in den Bereich der Materialart geschoben, die mittlere Rauheit
 ebenso. Die Werte stehen bei jeder Lage unten. Ergebnis nach texturen/gelaende/, die Liste mit Kachelgröße und
 Einstellungen nach daten/gelaende_lagen.json (gelesen von szenen/welt/gelaende_terrain3d.gd), die Quellen nach
@@ -16,6 +20,8 @@ Aufruf:  python3 werkzeuge/gelaende_lagen.py [--roh <ordner>] [--alle] [name ...
 """
 import io, json, sys, urllib.request, zipfile
 from pathlib import Path
+
+import numpy as np
 
 from PIL import Image, ImageOps, ImageStat
 
@@ -33,7 +39,9 @@ LAGEN = [
     ("erde", "ph:forest_ground_04", "offene Stellen, Ränder", (60, 105), (0.8, 1.0), (0.3, 0.2)),
     ("feldweg", "ph:brown_mud_02", "Wege: festgetretene Erde", (65, 110), (0.8, 0.95), (0.25, 0.2)),
     ("kiesweg", "ph:gravel_ground_01", "befestigte Wege, Straßen", (85, 125), (0.8, 0.95), (0.3, 0.2)),
-    ("pflaster", "ph:cobblestone_floor_01", "Höfe, Gassen", (90, 140), (0.7, 0.9), (0.0, 0.0)),
+    # Feldsteinpflaster mit dunklen Schmutzfugen (vorher cobblestone_floor_01: kleine, gleichmäßige Würfel, die über
+    # große Höfe zu einem hellen Teppich wurden)
+    ("pflaster", "ph:cobblestone_floor_07", "Höfe, Gassen", (75, 115), (0.7, 0.9), (0.0, 0.0)),
     ("felsgrund", "ph:rocks_ground_01", "Höfe auf dem Burgfels, Pfade über Fels", (95, 145), (0.75, 0.9), (0.2, 0.2)),
     ("fels", "ph:lichen_rock", "Hänge ab etwa 35 Grad", (90, 150), (0.75, 0.95), (0.3, 0.2)),
     ("klippe", "ph:rock_face_03", "Steilwände", (85, 100), (0.75, 0.95), (0.2, 0.2)),
@@ -49,6 +57,9 @@ ACG_METER = {"Grass004": 2.0}
 # Entsättigen (so viel Farbe bleibt): Der Scan der Steilwände ist orangebraun und stand neben den grauen Felsscans der
 # Küste (modelle/felsen, mit --grau geladen) wie Erde; so passt er zum Burgfels und zu den Brocken davor.
 GRAU = {"klippe": 0.4}
+# Übermalen: Steinkontrast (Helligkeit von Stein zu Stein), Ton (warm/kühl), Kanten (hell) und Höhlungen (dunkel),
+# Erde in den Fugen
+UEBERMALEN = {"pflaster": {"stein": 0.5, "ton": 0.14, "kanten": 0.45, "fugen_erde": 0.55}}
 
 
 def hole(url):
@@ -94,10 +105,46 @@ def in_bereich(wert, bereich):
     return min(max(wert, bereich[0]), bereich[1])
 
 
+def _glatt(x, a, b):
+    t = np.clip((x - a) / (b - a), 0.0, 1.0)
+    return t * t * (3.0 - 2.0 * t)
+
+
+def uebermale(farbe, hoehe, stein, ton, kanten, fugen_erde):
+    """Malt einen Steinscan über (siehe oben). farbe: RGB-Bild, hoehe: L-Bild gleicher Größe"""
+    import stein_merkmale
+    klein = np.asarray(hoehe.resize((1024, 1024), Image.LANCZOS), dtype=np.float32) / 255.0
+    r, g, b, _ = stein_merkmale.berechne(klein)
+    groesse = farbe.size
+    def gross(kanal):
+        return np.asarray(Image.fromarray((kanal * 255.0).astype(np.uint8)).resize(groesse, Image.BILINEAR),
+                          dtype=np.float32) / 255.0
+    r, g, b = gross(r), gross(g), gross(b)
+    h = np.asarray(hoehe, dtype=np.float32) / 255.0
+    alb = np.asarray(farbe, dtype=np.float32) / 255.0
+    auf_stein = _glatt(h, 0.2, 0.55)[..., None]
+    alb = alb * (1.0 + ((r - 0.5) * 2.0 * stein * 0.5)[..., None] * auf_stein)
+    w = ((g - 0.5) * 2.0)[..., None]
+    alb = alb * np.concatenate([1.0 + w * ton * 0.5, np.ones_like(w), 1.0 - w * ton * 0.6], axis=-1)
+    k = ((b - 0.5) * 2.0)[..., None]
+    grau = (alb @ np.array([0.3, 0.59, 0.11], dtype=np.float32))[..., None]
+    hell = (alb * 0.65 + grau * 0.35) * (1.0 + 0.6 * kanten)
+    alb = alb + (hell - alb) * np.clip(k, 0.0, 1.0) * kanten
+    alb = alb + (alb * np.array([0.55, 0.5, 0.45]) - alb) * np.clip(-k, 0.0, 1.0) * kanten
+    # Erde in den Fugen: dunkel, warm, etwas gesättigt
+    fuge = (1.0 - _glatt(h, 0.12, 0.42))[..., None] * fugen_erde
+    erde = np.array([0.24, 0.19, 0.13], dtype=np.float32) * (0.75 + 0.5 * grau)
+    alb = alb + (erde - alb) * fuge
+    return Image.fromarray(np.clip(alb * 255.0 + 0.5, 0, 255).astype(np.uint8), "RGB")
+
+
 def packe(name, karten, albedo_bereich, rau_bereich):
     farbe = karten["farbe"].convert("RGB").resize((GROESSE, GROESSE), Image.LANCZOS)
     if name in GRAU:
         farbe = Image.blend(farbe.convert("L").convert("RGB"), farbe, GRAU[name])
+    if name in UEBERMALEN:
+        h_roh = ImageOps.autocontrast(karten["hoehe"].convert("L").resize((GROESSE, GROESSE), Image.LANCZOS), cutoff=1)
+        farbe = uebermale(farbe, h_roh, **UEBERMALEN[name])
     # Albedo-Mittel in den Bereich der Stilvorgabe (Faktor auf alle Kanäle, Farbton bleibt)
     ist = helligkeit(farbe)
     soll = in_bereich(ist, albedo_bereich)

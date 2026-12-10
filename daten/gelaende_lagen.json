@@ -95,16 +95,16 @@
    "id": 6,
    "name": "pflaster",
    "zweck": "Höfe, Gassen",
-   "meter": 1.0,
-   "quelle": "https://polyhaven.com/a/cobblestone_floor_01",
+   "meter": 2.0,
+   "quelle": "https://polyhaven.com/a/cobblestone_floor_07",
    "lizenz": "CC0",
    "autoren": "Rob Tuytel",
    "entkachelung_drehung": 0.0,
    "entkachelung_verschiebung": 0.0,
-   "albedo_mittel": 131.6,
-   "albedo_vorher": 131.6,
-   "rauheit_mittel": 0.731,
-   "rauheit_vorher": 0.731
+   "albedo_mittel": 90.2,
+   "albedo_vorher": 90.2,
+   "rauheit_mittel": 0.703,
+   "rauheit_vorher": 0.703
   },
   {
    "id": 7,

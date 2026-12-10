@@ -1,10 +1,11 @@
-[gd_resource type="ShaderMaterial" load_steps=6 format=3]
+[gd_resource type="ShaderMaterial" load_steps=7 format=3]
 
 [ext_resource type="Shader" path="res://szenen/welt/stein.gdshader" id="1_shader"]
 [ext_resource type="Texture2D" path="res://texturen/platten_farbe.jpg" id="2_farbe"]
 [ext_resource type="Texture2D" path="res://texturen/platten_normal.jpg" id="3_normal"]
 [ext_resource type="Texture2D" path="res://texturen/platten_rau.jpg" id="4_rau"]
 [ext_resource type="Texture2D" path="res://texturen/platten_hoehe.jpg" id="5_hoehe"]
+[ext_resource type="Texture2D" path="res://texturen/platten_merkmale.png" id="9_merkmale"]
 
 [resource]
 shader = ExtResource("1_shader")
@@ -17,3 +18,5 @@ shader_parameter/schwankung = 0.15
 shader_parameter/moos = 0.15
 shader_parameter/hoehe = ExtResource("5_hoehe")
 shader_parameter/tiefe = 0.03
+shader_parameter/mit_merkmalen = true
+shader_parameter/merkmale = ExtResource("9_merkmale")

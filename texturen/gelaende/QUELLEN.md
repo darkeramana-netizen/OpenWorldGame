@@ -10,7 +10,7 @@ Erzeugt von `werkzeuge/gelaende_lagen.py`: Fotoscans, gepackt für Terrain3D (Fa
 | erde | https://polyhaven.com/a/forest_ground_04 | Rob Tuytel, Rico Cilliers | CC0 | 3.15 m |
 | feldweg | https://polyhaven.com/a/brown_mud_02 | Rob Tuytel | CC0 | 1.3 m |
 | kiesweg | https://polyhaven.com/a/gravel_ground_01 | Rob Tuytel | CC0 | 3.0 m |
-| pflaster | https://polyhaven.com/a/cobblestone_floor_01 | Rob Tuytel | CC0 | 1.0 m |
+| pflaster | https://polyhaven.com/a/cobblestone_floor_07 | Rob Tuytel | CC0 | 2.0 m |
 | felsgrund | https://polyhaven.com/a/rocks_ground_01 | Rob Tuytel | CC0 | 2.0 m |
 | fels | https://polyhaven.com/a/lichen_rock | Rico Cilliers | CC0 | 2.0 m |
 | klippe | https://polyhaven.com/a/rock_face_03 | Dario Barresi, Rico Cilliers | CC0 | 2.7 m |

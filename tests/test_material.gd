@@ -101,6 +101,32 @@ func _initialize() -> void:
 			grenze.append("%s: %.0f" % [rel, h])
 	pruefe(grenze.is_empty(), "Keine Textur im Mittel unter 25 oder über 235" + ("" if grenze.is_empty() else ": " + ", ".join(grenze)))
 
+	# Übermalung (Stilvorgabe 1a): Mauern und Böden aus Stein mit Merkmalskarte; die Karte unterscheidet Steine
+	# (viele verschiedene Werte im Rotkanal) und hat Kanten und Höhlungen (Blaukanal streut um 0,5)
+	var ohne_merkmale: Array[String] = []
+	for name_: String in ["mauer", "bruchstein", "pflaster", "boden"]:
+		var sm := load("res://material/%s.tres" % name_) as ShaderMaterial
+		var karte: Texture2D = sm.get_shader_parameter("merkmale") if sm != null else null
+		if sm == null or not sm.get_shader_parameter("mit_merkmalen") or karte == null:
+			ohne_merkmale.append(name_)
+			continue
+		var bild := karte.get_image()
+		if bild.is_compressed():
+			bild.decompress()
+		var werte := {}
+		var blau := 0.0
+		var proben := 0
+		for y in range(0, bild.get_height(), 16):
+			for x in range(0, bild.get_width(), 16):
+				var c := bild.get_pixel(x, y)
+				werte[int(c.r * 255.0)] = true
+				blau += absf(c.b - 0.5)
+				proben += 1
+		if werte.size() < 40 or blau / proben < 0.02:
+			ohne_merkmale.append("%s (%d Steinwerte, Kanten %.3f)" % [name_, werte.size(), blau / proben])
+	pruefe(ohne_merkmale.is_empty(), "Mauern und Steinböden übermalt (Merkmalskarte je Stein)"
+		+ ("" if ohne_merkmale.is_empty() else ": " + ", ".join(ohne_merkmale)))
+
 	print("ERGEBNIS: %d OK, %d Fehler" % [ok, fehler])
 	quit(1 if fehler > 0 else 0)
 

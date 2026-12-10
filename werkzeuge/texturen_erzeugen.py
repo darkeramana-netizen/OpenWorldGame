@@ -403,14 +403,19 @@ def schreibe_materialien():
                 deckel_par = (f"shader_parameter/mit_deckel = true\nshader_parameter/deckel_meter = {dm}\n"
                               + "".join(f'shader_parameter/deckel_{p} = ExtResource("{6 + i}_deckel")\n'
                                         for i, p in enumerate(("farbe", "normalen", "rauheit", "hoehe"))))
-            (MATERIAL_ORDNER / f"{name}.tres").write_text(f'''[gd_resource type="ShaderMaterial" load_steps={6 + (4 if deckel_res else 0)} format=3]
+            # Übermalung (Stilvorgabe 1a): Merkmalskarte aus werkzeuge/stein_merkmale.py, wenn vorhanden
+            merk_res = merk_par = ""
+            if (ZIEL / f"{tex}_merkmale.png").exists():
+                merk_res = f'[ext_resource type="Texture2D" path="res://texturen/{tex}_merkmale.png" id="9_merkmale"]\n'
+                merk_par = 'shader_parameter/mit_merkmalen = true\nshader_parameter/merkmale = ExtResource("9_merkmale")\n'
+            (MATERIAL_ORDNER / f"{name}.tres").write_text(f'''[gd_resource type="ShaderMaterial" load_steps={6 + (4 if deckel_res else 0) + (1 if merk_res else 0)} format=3]
 
 [ext_resource type="Shader" path="res://szenen/welt/stein.gdshader" id="1_shader"]
 [ext_resource type="Texture2D" path="res://texturen/{tex}_farbe.jpg" id="2_farbe"]
 [ext_resource type="Texture2D" path="res://texturen/{tex}_normal.jpg" id="3_normal"]
 [ext_resource type="Texture2D" path="res://texturen/{tex}_rau.jpg" id="4_rau"]
 [ext_resource type="Texture2D" path="res://texturen/{tex}_hoehe.jpg" id="5_hoehe"]
-{deckel_res}
+{deckel_res}{merk_res}
 [resource]
 shader = ExtResource("1_shader")
 shader_parameter/farbe = ExtResource("2_farbe")
@@ -422,7 +427,7 @@ shader_parameter/schwankung = {schwankung}
 shader_parameter/moos = {moos}
 shader_parameter/hoehe = ExtResource("5_hoehe")
 shader_parameter/tiefe = {STEIN_TIEFE.get(name, 0.04)}
-{deckel_par}''', encoding="utf-8")
+{deckel_par}{merk_par}''', encoding="utf-8")
             continue
         (MATERIAL_ORDNER / f"{name}.tres").write_text(f'''[gd_resource type="StandardMaterial3D" load_steps=4 format=3]
 

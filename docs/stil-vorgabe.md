@@ -29,6 +29,27 @@ Realistische Formen und Materialien, aber gezeigt wie von einem Maler, der weiß
 - **Eine Hand.** Nichts darf so aussehen, als käme es aus einem anderen Spiel. Fremde Assets gehen immer durch unsere
   Werkzeuge (Farbe, Rauheit, Maßstab, Detail angleichen), nie roh ins Spiel.
 
+### 1a. Übermalt statt fotografiert (Präzisierung vom 10.12.2026)
+
+Rückmeldung des Entwicklers: Die Farbe ist nur ein kleiner Teil. Das Bild wirkt zu fotorealistisch und zugleich leer:
+Texturen ohne Ausdruck, Flächen ohne Details, Menschen und Tiere glatt. Ziel ist der künstlerische Witcher-3-Look
+(Bezug: Novigrader Markt, Velener Landschaft, Toussaint), nicht mehr Fotorealismus. Daraus:
+
+- **Jeder Stein eigen.** Mauern und Pflaster bekommen Stein für Stein eigene Helligkeit und Wärme, aufgehellte Kanten,
+  dunkle, erdige Fugen und Vertiefungen – wie einzeln angelegt. Werkzeug: `werkzeuge/stein_merkmale.py` findet die Steine
+  in der Höhenkarte (Merkmalskarte `texturen/<name>_merkmale.png`, im `stein.gdshader` mit `mit_merkmalen`); die
+  Geländelagen werden beim Packen übermalt (`werkzeuge/gelaende_lagen.py`, `UEBERMALEN`).
+- **Große, lesbare Formen.** Steine eher groß als klein (Mauerquader um 20–40 cm, Feldsteinpflaster), das feine
+  Fotokorn gedämpft (`glaettung`), damit nicht Rauschen, sondern Form das Bild trägt.
+- **Benutzt und verschmutzt.** Höfe und Gassen sind nie überall sauber: Erde und Mist in Flecken zwischen den Steinen,
+  Schmutz und Schutt am Mauerfuß, Laufwege. Wände mit Feuchte am Fuß, Laufspuren, Moos auf Kronen.
+- **Dicht ausgestattet.** Kleinkram, wo gearbeitet und gelebt wird (Stroh, Säcke, Werkzeug, Töpfe, Unkraut in Fugen).
+- **Charakter statt glatt.** Figuren in Lagen mit Gebrauchsspuren, Gesichter mit Alter und Wetter; Tiere mit Fellzeichnung
+  und Unterschieden.
+
+Vorgehen: zuerst eine **Musterecke** (Oberburg-Hof Drachenstein) so weit wie möglich auf dieses Niveau, dann auf
+Drachenstein, die Welt und die anderen Burgen übertragen. Reihenfolge: Mauern und Flächen, Ausstattung, Menschen, Tiere.
+
 ## 2. Licht und Atmosphäre
 
 | Thema | Regel |

@@ -11,6 +11,12 @@ shader_type spatial;
 //  - Feuchte und Schmutz am Fuß jeder Wand über dem Gelände (globale Höhenkarte, gesetzt von gelaende.gd):
 //    dunkler, grünlich, glatter; darüber ein ausfransender Rand.
 //  - Moos und Flechten auf nach oben weisenden Flächen (Zinnen, Gesimse, Mauerkronen).
+//
+// Übermalung (Stilvorgabe, Witcher-3-Richtung: gemalt statt nur fotografiert), mit der Merkmalskarte
+// texturen/<name>_merkmale.png aus werkzeuge/stein_merkmale.py:
+//  - jeder Stein für sich heller oder dunkler, wärmer oder kühler (wie einzeln angelegt),
+//  - erhabene Kanten aufgehellt (abgegriffen, ausgeblichen), Vertiefungen abgedunkelt (Schmutz),
+//  - feines Fotorauschen gedämpft (glaettung): die großen Formen tragen, nicht das Korn.
 
 uniform sampler2D farbe : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D normalen : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -42,6 +48,13 @@ uniform sampler2D deckel_normalen : hint_normal, filter_linear_mipmap_anisotropi
 uniform sampler2D deckel_rauheit : hint_roughness_r, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D deckel_hoehe : hint_default_white, filter_linear_mipmap, repeat_enable;
 uniform float deckel_meter = 2.5;
+// Übermalung (siehe oben); ohne Merkmalskarte bleibt alles wie bisher
+uniform bool mit_merkmalen = false;
+uniform sampler2D merkmale : hint_default_white, filter_linear_mipmap, repeat_enable;
+uniform float stein_kontrast = 0.45;     // Helligkeitsunterschied von Stein zu Stein
+uniform float stein_ton = 0.16;          // warm/kühl von Stein zu Stein
+uniform float kanten = 0.55;             // Kanten heller, Vertiefungen dunkler
+uniform float glaettung = 0.8;           // Mip-Versatz der Farbe: dämpft das Fotokorn
 
 // Geländehöhe der Region (gelaende.gd): R = Höhe in Metern; rahmen = Ursprung x, z und Größe x, z
 global uniform sampler2D gelaende_hoehe : filter_linear;
@@ -77,6 +90,14 @@ vec2 drehe(vec2 p) {
 	const float c = 0.7986;   // cos 37°
 	const float s = 0.6018;
 	return vec2(c * p.x - s * p.y, s * p.x + c * p.y);
+}
+
+vec3 farbe_t(vec2 a) {
+	return mit_merkmalen ? texture(farbe, a, glaettung).rgb : texture(farbe, a).rgb;
+}
+
+vec3 merk_t(vec2 a) {
+	return mit_merkmalen ? texture(merkmale, a).rgb : vec3(0.5);
 }
 
 float rau_t(vec2 a) {
@@ -165,6 +186,7 @@ void fragment() {
 	vec3 nk = vec3(0.0);
 	float rau = 0.0;
 	float hh = 0.0;
+	vec3 mk = vec3(0.0);
 	for (int i = 0; i < 2; i++) {
 		float g = i == 0 ? g_wand : gewicht.y;
 		if (g < 0.01) continue;
@@ -180,6 +202,7 @@ void fragment() {
 			nk += texture(deckel_normalen, a).rgb * g;
 			rau += texture(deckel_rauheit, a).r * g;
 			hh += texture(deckel_hoehe, a).r * g;
+			mk += vec3(0.5) * g;
 			continue;
 		}
 		vec2 a = e / meter;
@@ -190,7 +213,7 @@ void fragment() {
 			float wx = pow(abs(ng.x), 4.0);
 			float wz = pow(abs(ng.z), 4.0);
 			wx /= max(wx + wz, 0.0001);
-			vec3 alb_r = texture(farbe, gx).rgb * wx + texture(farbe, gz).rgb * (1.0 - wx);
+			vec3 alb_r = farbe_t(gx) * wx + farbe_t(gz) * (1.0 - wx);
 			vec3 nk_r = texture(normalen, gx).rgb * wx + texture(normalen, gz).rgb * (1.0 - wx);
 			float rau_r = rau_t(gx) * wx + rau_t(gz) * (1.0 - wx);
 			float hh_r = hoehe_t(gx) * wx + hoehe_t(gz) * (1.0 - wx);
@@ -199,29 +222,50 @@ void fragment() {
 				nk += nk_r * g;
 				rau += rau_r * g;
 				hh += hh_r * g;
+				mk += (merk_t(gx) * wx + merk_t(gz) * (1.0 - wx)) * g;
 				continue;
 			}
 			vec2 b0 = a * 0.55 + 0.31;
-			alb += mix(mix(texture(farbe, a).rgb, texture(farbe, b0).rgb, mischung * 0.6), alb_r, rund) * g;
+			alb += mix(mix(farbe_t(a), farbe_t(b0), mischung * 0.6), alb_r, rund) * g;
 			nk += mix(mix(texture(normalen, a).rgb, texture(normalen, b0).rgb, mischung * 0.6), nk_r, rund) * g;
 			rau += mix(mix(rau_t(a), rau_t(b0), mischung * 0.6), rau_r, rund) * g;
 			hh += mix(hoehe_t(a), hh_r, rund) * g;
+			mk += mix(merk_t(a), merk_t(gx) * wx + merk_t(gz) * (1.0 - wx), rund) * g;
 			continue;
 		}
 		// Waagrechte Steinlagen müssen waagrecht bleiben: gedreht wird nur auf Oberseiten
 		vec2 b = (i == 1 ? drehe(a) : a) * 0.55 + 0.31;
-		alb += mix(texture(farbe, a).rgb, texture(farbe, b).rgb, mischung * 0.6) * g;
+		alb += mix(farbe_t(a), farbe_t(b), mischung * 0.6) * g;
 		nk += mix(texture(normalen, a).rgb, texture(normalen, b).rgb, mischung * 0.6) * g;
 		rau += mix(rau_t(a), rau_t(b), mischung * 0.6) * g;
 		hh += hoehe_t(a) * g;
+		mk += merk_t(a) * g;
 	}
 	// Großflächige Farbschwankung: hellere und dunklere, wärmere und kühlere Partien
 	float gross = rauschen3(welt_pos * 0.11);
 	alb *= mix(vec3(1.0 - schwankung), vec3(1.0 + schwankung * 0.6, 1.0 + schwankung * 0.5, 1.0 + schwankung * 0.3), gross);
 	alb *= ton;
+	// Übermalung: Stein für Stein, Kanten und Vertiefungen (die zweite, versetzte Abtastung oben bleibt ohne eigene
+	// Merkmale: sie mischt nur Farbe ein, die Steingrenzen kommen von der ersten)
+	if (mit_merkmalen) {
+		float s_hell = (mk.r - 0.5) * 2.0;
+		float s_warm = (mk.g - 0.5) * 2.0;
+		float auf_stein = smoothstep(0.2, 0.55, hh);
+		alb *= 1.0 + s_hell * stein_kontrast * 0.5 * auf_stein;
+		alb *= vec3(1.0 + s_warm * stein_ton * 0.5, 1.0, 1.0 - s_warm * stein_ton * 0.6);
+		float k = (mk.b - 0.5) * 2.0;
+		// Kanten: heller und etwas entsättigt (Staub, Abrieb); Vertiefungen: dunkler und wärmer (Erde)
+		vec3 grau = vec3(dot(alb, vec3(0.3, 0.59, 0.11)));
+		alb = mix(alb, mix(alb, grau, 0.35) * (1.0 + 0.6 * kanten), clamp(k, 0.0, 1.0) * kanten);
+		alb = mix(alb, alb * vec3(0.55, 0.5, 0.45), clamp(-k, 0.0, 1.0) * kanten);
+	}
 	// Fugenschatten
 	float fuge = mix(1.0 - fugen, 1.0, smoothstep(0.05, 0.6, hh));
+	// übermalt: Fugen zusätzlich erdig abgedunkelt, damit jeder Stein für sich steht
 	alb *= mix(1.0, fuge, 0.7);
+	if (mit_merkmalen) {
+		alb *= mix(vec3(0.85, 0.81, 0.76), vec3(1.0), smoothstep(0.15, 0.5, hh));
+	}
 
 	float senkrecht = 1.0 - smoothstep(0.35, 0.7, abs(n.y));
 	// Regenspuren: in der Waagrechten fein, in der Senkrechten lang gezogen, nach unten auslaufend

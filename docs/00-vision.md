@@ -17,7 +17,10 @@ Siedlungen, Burgen, Infrastruktur, NPCs und Gameplay funktionieren nachvollziehb
 Orientierung für visuelle Qualität, Weltgestaltung und Immersion: u. a. Kingdom Come: Deliverance 2. **Bildsprache**
 (Licht, Farbe, Atmosphäre, Behandlung der Materialien) nach *The Witcher 3* (Entscheidung des Entwicklers vom 5.12.2026,
 ausgeführt in `stil-vorgabe.md`): malerischer Realismus – Formen und Inhalte realistisch und historisch plausibel,
-gezeigt mit kräftigem, gerichtetem Licht und regionaler Farbstimmung. Anspruch an Größe,
+gezeigt mit kräftigem, gerichtetem Licht und regionaler Farbstimmung. Präzisiert am 10.12.2026: **glaubwürdig in Form
+und Funktion, künstlerisch in der Darstellung** – nicht fotorealistisch. Fotoscans sind Rohmaterial, das übermalt wird
+(jeder Stein eigen, Kanten und Schmutz betont, Flächen benutzt und dicht ausgestattet), Figuren und Tiere mit Charakter
+statt glatt. Kingdom Come 2 bleibt Maßstab für Glaubwürdigkeit, nicht für das Aussehen. Anspruch an Größe,
 Dichte, Detailverliebtheit und Komplexität zusätzlich an großen Open-World-Spielen wie GTA 6 – ohne das unrealistische
 Ziel, deren AAA-Produktionsleistung als Soloentwickler nachzubilden. Eigene Identität in Welt, Architektur, Atmosphäre
 und Systemen.
