@@ -734,7 +734,7 @@ kleinen Platten an steile Stufen und auf steile Hänge im Burgbezirk (Rampe), 58
 (entsättigt), graue Kopien von rock_face_02 und namaqualand_cliff_02 (`modelle/felsen/QUELLEN.md`). Kosten in den
 Prüfbildern: aus der Luft +0,4 % Dreiecke, nah am Felsmassiv etwa +12 %.
 Offen: flache Kuppen am Rand der Rampe bleiben glatte Felsflächen; das Gelände projiziert die Textur erst ab 45°
-seitlich (Terrain3D), darunter ist sie leicht gestreckt.
+seitlich (Terrain3D), darunter ist sie leicht gestreckt. Bild: `docs/bilder/burgfels-2026-12-10/vorher_nachher.jpg`
 Prüfen auf dem Referenzrechner:
 - Unter den Hofmauern und am Küstenfels: gebrochene Felswand ohne Raster, keine abstehenden Platten, keine Lücken.
 - Rampe und Felsmassiv: Felsbänke aus Scans an den Stufen; keine Platten in Wegen oder Mauern.
