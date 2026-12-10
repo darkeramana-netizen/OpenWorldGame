@@ -53,9 +53,9 @@ erst Fehler, dann Welt und Fernsicht, dann Modelle und Materialien.
 
 | Nr. | Foto | Befund | Ursache | Stand |
 |---|---|---|---|---|
-| M7 | 01–05 | Fels zwischen den Burgmauern wirkt wie grauer Kies | Felsmassiv: 1-m-Netz aus kantigen Felsbänken | in Arbeit: 2400 Brocken aus Fotoscans vor den Stufen (siehe M18), bis 450 m sichtbar |
-| M17 | 14, 15 | glatte, graue Felsflächen am Sockel unter den Hofmauern | Felssockel: erzeugte Wand mit großen flachen Dreiecken | offen: Die Fels-Haut aus Felswand-Scans (rock_face_02) ist abgeschaltet (26.11.2026). Sie lag hinter den Blöcken der Wand, nur Kanten ragten als helle, waagrechte Bretter heraus („Pilze“ am Hang, auch auf dem Foto vom 21.11.); weiter vorn gesetzt standen die Stücke wie Regalbretter ab. Neuer Ansatz nötig |
-| M18 | 14_fuss_der_rampe | Felsen grob facettiert, flächig | Felsmassiv: Stufen zwischen den Felsbänken als große Dreiecke | in Arbeit: Brocken aus Fotoscans (boulder_01, rock_07, zwei Namaqualand-Findlinge; entsättigt) halb eingegraben vor den Stufen, kleinere auf den Absätzen |
+| M7 | 01–05 | Fels zwischen den Burgmauern wirkt wie grauer Kies | Felsmassiv: 1-m-Netz aus kantigen Felsbänken | behoben (10.12.2026): Brocken aus Fotoscans vor den Stufen, dazu aufgerichtete Felswand-Platten an den steilen Stufen und Hängen (siehe M18); aus der Luft Felsbänke statt Kies |
+| M17 | 14, 15 | glatte, graue Felsflächen am Sockel unter den Hofmauern | Felssockel: erzeugte Wand mit großen flachen Dreiecken | behoben (10.12.2026): Fels-Haut neu aus drei aufgerichteten Felswand-Scans (die Scans liegen 30–45° gekippt; `werkzeuge/bau/fels_wandlage.py` misst die Drehung, deshalb standen sie früher wie Regalbretter ab). Die erzeugte Wand ist nur noch der glatte Grund dahinter; auch am Küstenfels |
+| M18 | 14_fuss_der_rampe | Felsen grob facettiert, flächig | Felsmassiv: Stufen zwischen den Felsbänken als große Dreiecke | behoben (10.12.2026): Felswand-Platten (`felsmassiv.gd`) an steilen Stufen und auf steilen Hängen neben Rampe und Wegen; flache Kuppen bleiben glatt |
 | M19 | 14_fuss_der_rampe | Stützmauer: Textur gestreckt und verwaschen | `stein.gdshader` projizierte entlang der Weltachsen: Auf schräg stehenden Mauern wurde der Stein gestreckt und doppelt überblendet | behoben: Wände werden entlang der Wand projiziert (waagrecht die Wandrichtung, senkrecht die Höhe), für alle Mauern der Burg |
 | M20 | 15, 20 | Laubbäume als Low-Poly-Klumpen | einfache Baummodelle (Kegel und verbeulte Kugeln aus bewuchs.gd) | behoben: Bäume aus Fotoscans von Poly Haven (Tanne, junge Tanne, drei Laubbäume; `modelle/baeume/`), aufbereitet mit `werkzeuge/baum_laden.py`: Holz vereinfacht, Laub als Karten mit einem Atlas aus den echten Blättern; nah 3700–5500 Dreiecke, ab 160 m eine leichte Fassung (ein Material); Büsche aus der Krone eines Laubbaums. Wind: `szenen/welt/baum.gdshader` (der Baum wiegt sich mit der Höhe, das Laub flattert, gegen die Sonne scheint es durch). Bilder: `docs/bilder/baeume-2026-11-20/` |
 | M21 | 16, 17, 18 | Höfe groß und leer | Belebung fehlt; alle Werkplätze standen am Hofrand, die Mitten waren leer | behoben (erste Runde): neun neue Stücke (`ausstattung.gd` 40–48: Werkbank, Sägebock mit Stamm, Zielscheibe, Gemüsebeet, Bank, Tisch mit Bänken, Hackklotz, Steinmetzplatz, Rüstungsständer). Vorburg: Hackplatz; Mittelburg: Zimmerplatz in der Hofmitte; Oberburg: Küchengarten, Steinmetz, zwei Marktstände in der Mitte; Palas: Übungsplatz der Knappen in der Mitte; in jedem Hof eine Bank und unter der Hoflinde ein Tisch. Dazu 15 Leute: Holzhacker, Zimmermann mit Lehrling, Gärtnerin, Steinmetz, Händlerin mit Kundin, zwei Knappen, sechs Leute bei der Rast (`teil_burgleben.py`). `werkplatz()` sucht jetzt auch frei im Hof (`mitte=True`: zuerst dort). Zweite Runde: Leiterwagen (Art 49) mit Zugpferd, Ladung und halb zurückgeschlagener Plane mitten in Vorburg, Mittelburg und Oberburg, je ein Fuhrmann dabei und Knechte, die vom Wagen zur nächsten Haustür tragen; Hühner picken am Wagen; im Palashof zwei Reitpferde am Anbindebalken mit Pferdeknecht und ein Wachtisch mit zwei würfelnden Wachen. Gruppen „frei im Hof“ suchen zuerst nahe der Hofmitte; die Blickpunkte des Foto-Rundgangs bleiben 8 × 8 m frei |
@@ -724,6 +724,21 @@ Schmied oder Knecht).
 Prüfen auf dem Referenzrechner:
 - Sitzende Leute auf Bänken: sitzen auf der Bank, nicht darin oder darüber; Füße am Boden.
 - Knien: ein Knie am Boden, nicht im Boden.
+
+**Burgfelsen (10.12.2026)**: Mängel M7, M17, M18. Die Felswand-Scans (Poly Haven, CC0) liegen nicht aufrecht: Ihre
+Front zeigt 30–45° nach oben. Die Fels-Haut setzte sie aufrecht, ihr Fuß ragte als Brett heraus (abgeschaltet am
+26.11.). `werkzeuge/bau/fels_wandlage.py` misst jetzt die Drehung, die einen Scan aufrichtet, dazu Breite, Höhe und
+Front. `felssockel.gd` stellt daraus überlappende Platten vor den glatten Grund der Wand (versetzte Stapel, 2,6–6 m,
+an hohen Wänden der große Wandscan mit 9–14 m), unter den Hofmauern und am Küstenfels. `felsmassiv.gd` setzt die
+kleinen Platten an steile Stufen und auf steile Hänge im Burgbezirk (Rampe), 581 Stück. Scans: rock_face_01
+(entsättigt), graue Kopien von rock_face_02 und namaqualand_cliff_02 (`modelle/felsen/QUELLEN.md`). Kosten in den
+Prüfbildern: aus der Luft +0,4 % Dreiecke, nah am Felsmassiv etwa +12 %.
+Offen: flache Kuppen am Rand der Rampe bleiben glatte Felsflächen; das Gelände projiziert die Textur erst ab 45°
+seitlich (Terrain3D), darunter ist sie leicht gestreckt.
+Prüfen auf dem Referenzrechner:
+- Unter den Hofmauern und am Küstenfels: gebrochene Felswand ohne Raster, keine abstehenden Platten, keine Lücken.
+- Rampe und Felsmassiv: Felsbänke aus Scans an den Stufen; keine Platten in Wegen oder Mauern.
+- Farbe des Felsens passt zum Felsgrund und zu den Mauern.
 
 **Schwebende Felsen und Pflanzen (10.12.2026)**: Messung aller Stücke in Drachenstein (`tests/_schweben_alles.gd`,
 von oben gemessen, ohne die eigenen Kollisionen): 92 Felsen und Klippenstücke schwebten, an Steilküsten bis 5 m.
