@@ -85,7 +85,7 @@ func _initialize() -> void:
 	# Lagen plausibel
 	var lagen := Terrain3DBau.lagen_kennungen()
 	pruefe(lagen.size() >= 17, "%d Lagen in daten/gelaende_lagen.json" % lagen.size())
-	var zaehler := {"steil": 0, "steil_fels": 0, "ufer": 0, "ufer_sand": 0, "hof": 0, "hof_pflaster": 0}
+	var zaehler := {"steil": 0, "steil_fels": 0, "ufer": 0, "ufer_sand": 0, "hof": 0, "hof_pflaster": 0, "hof_rein": 0}
 	var maske: Image = Terrain3DBau._bild((g.material as ShaderMaterial).get_shader_parameter("maske"))
 	var mu: Vector2 = (g.material as ShaderMaterial).get_shader_parameter("welt_ursprung")
 	var mg: Vector2 = (g.material as ShaderMaterial).get_shader_parameter("welt_groesse")
@@ -107,7 +107,11 @@ func _initialize() -> void:
 			zaehler["ufer_sand"] += 1 if lage in ["sand", "strandkies"] else 0
 		elif m.b > 0.95 and hang < 25.0:
 			zaehler["hof"] += 1
-			zaehler["hof_pflaster"] += 1 if lage == "pflaster" else 0
+			# gepflastert: Pflaster als Grundlage oder unter Erde (Stilvorgabe 1a: benutzte Höfe mit Erde in Flecken
+			# und am Mauerfuß); reines Pflaster soll aber überwiegen
+			var u_hof: Dictionary = g.untergrund_bei(x, z)
+			zaehler["hof_pflaster"] += 1 if lage == "pflaster" or u_hof["auflage"] == "pflaster" else 0
+			zaehler["hof_rein"] += 1 if lage == "pflaster" else 0
 	print("       Stichprobe: ", zaehler)
 	# Mauerfuß (F1): dicht vor den Mauern Erde oder Geröll, deutlich öfter als 8 m davor
 	var fuss := {"nah": 0, "nah_erde": 0, "nah_geroell": 0, "fern": 0, "fern_erde": 0, "fern_geroell": 0}
@@ -139,7 +143,10 @@ func _initialize() -> void:
 		% [anteil_nah * 100, anteil_fern * 100, geroell_nah * 100, geroell_fern * 100])
 	pruefe(zaehler["steil"] > 20 and zaehler["steil_fels"] >= zaehler["steil"] * 0.95, "Steilwände (über 65°) sind Fels oder Klippe")
 	pruefe(zaehler["ufer"] > 20 and zaehler["ufer_sand"] >= zaehler["ufer"] * 0.9, "Flaches Ufer ist Sand oder Strandkies")
-	pruefe(zaehler["hof"] > 20 and zaehler["hof_pflaster"] >= zaehler["hof"] * 0.95, "Burghöfe sind gepflastert")
+	pruefe(zaehler["hof"] > 20 and zaehler["hof_pflaster"] >= zaehler["hof"] * 0.95
+		and zaehler["hof_rein"] >= zaehler["hof"] * 0.6,
+		"Burghöfe sind gepflastert (%.0f %% Pflaster als Grundlage, der Rest mit Erde darüber)"
+		% (100.0 * zaehler["hof_rein"] / maxf(zaehler["hof"], 1.0)))
 
 	# Lagen als Texturen
 	var assets: Resource = t.get("assets")

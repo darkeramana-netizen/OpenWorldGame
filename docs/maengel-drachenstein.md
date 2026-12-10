@@ -782,6 +782,30 @@ schweben höchstens 0,5 m talseitig an steilen Hängen. Andere Regionen haben ke
 Prüfen auf dem Referenzrechner:
 - Steilküste und Klippen um Drachenstein: keine Felsen mit Luft darunter, keine Farne in der Luft.
 
+**Musterecke Oberburg-Hof: übermalt statt fotografiert (10.12.2026)**: Rückmeldung des Entwicklers: Die Grafik wirkt
+wie Kingdom Come 2, nicht wie Witcher 3; die Farbe ist nur ein kleiner Teil, das Bild ist zu fotorealistisch und leer
+(Texturen ohne Ausdruck, kaum Details, Menschen und Tiere glatt). Vision und Stilvorgabe präzisiert (`00-vision.md`,
+`stil-vorgabe.md` Abschnitt 1a): glaubwürdig in Form und Funktion, künstlerisch in der Darstellung. Erste Stufe an der
+Musterecke (Oberburg-Hof), Mauern und Flächen:
+- Hofboden: Feldsteinpflaster (Poly Haven `cobblestone_floor_07`, CC0) statt kleiner, gleichmäßiger Würfel; 2-m-Kachel
+  statt 1 m; beim Packen übermalt (`werkzeuge/gelaende_lagen.py`, `UEBERMALEN`): jeder Stein eigene Helligkeit und
+  Wärme, Kanten heller, dunkle, erdige Fugen; Albedo-Mittel 90 statt 132 (Bereich 75–115).
+- Höfe und Gassen nicht mehr überall sauber: Erde in Flecken zwischen den Steinen. Die Mauerfuß-Regeln (Erde, Schutt;
+  Stufe F1) standen vor den Pflasterregeln und wurden in Höfen und Gassen ganz zugedeckt; jetzt danach
+  (`daten/gelaende_regeln.json`).
+- Mauern und Steinböden (`mauer`, `bruchstein`, `pflaster`, `boden`): Merkmalskarte je Textur
+  (`werkzeuge/stein_merkmale.py`, `texturen/<name>_merkmale.png`), im `stein.gdshader` (`mit_merkmalen`): Stein für
+  Stein heller/dunkler und wärmer/kühler, Kanten aufgehellt, Vertiefungen dunkel, Fotokorn gedämpft (`glaettung`).
+  Hofmauer: Steine größer (Kachel 4,2 statt 2,5 m), Ton 0,98 statt 1,18 (war fast weiß).
+- Prüfung: `tests/test_material.gd` (Merkmalskarte vorhanden, unterscheidet Steine, hat Kanten).
+- Bild: `docs/bilder/musterecke-2026-12-10/oberburg_hof.jpg` (Kompatibilitätsrenderer, nicht repräsentativ für Licht).
+Offen in der Musterecke: Stroh, Unkraut in Fugen und am Mauerfuß, mehr Kleinkram an Arbeitsplätzen; dann Menschen
+(Kleidung in Lagen, Gesichter mit Charakter) und Tiere (Fellzeichnung).
+Prüfen auf dem Referenzrechner:
+- Oberburg-Hof bei Sonne: Pflaster wirkt wie Novigrad (einzelne Steine, dunkle Fugen), nicht wie ein heller Teppich;
+  Erdflecken nicht zu gleichmäßig; Mauerfuß an Häusern und Mauern dunkler.
+- Hofmauern: Steine lesbar, kein Rauschen, nicht zu dunkel; Stadtgassen mit dem neuen Pflaster.
+
 ## Nächste Schritte
 
 1. Neuer Rundgang (Hoch und Episch) zur Bestätigung von M1–M3, M9, M11, M22, M25–M29.

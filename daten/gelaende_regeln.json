@@ -48,6 +48,11 @@
 		{ "lage": "feldweg", "deckung": 0.95, "wenn": [
 			{ "groesse": "kanal", "maske": "weg", "kanal": 0, "von": 0.55, "rand": 0.2, "rauschen": [1.8, 0.1] } ] },
 
+		{ "lage": "erde", "deckung": 0.85, "_zweck": "Mauerfuß: Tropfkante und Trampelpfad an Wänden (F1)", "wenn": [
+			{ "groesse": "kanal", "maske": "mauerfuss", "kanal": 0, "von": 0.3, "rand": 0.25, "rauschen": [3.0, 0.3] } ] },
+		{ "lage": "geroell", "deckung": 0.6, "_zweck": "Mauerfuß: Bauschutt und abgewitterte Steine dicht an der Wand", "wenn": [
+			{ "groesse": "kanal", "maske": "mauerfuss", "kanal": 0, "von": 0.75, "rand": 0.15 },
+			{ "groesse": "rauschen", "rauschen": [5.0, 1.0], "von": 0.55, "rand": 0.1 } ] },
 		{ "lage": "erde", "deckung": 0.9, "wenn": [
 			{ "groesse": "kanal", "maske": "stadt", "kanal": 0, "von": 0.5, "rand": 0.3 },
 			{ "groesse": "rauschen", "rauschen": [16.0, 1.0], "bis": 0.66, "rand": 0.08 } ] },
@@ -67,17 +72,14 @@
 			{ "groesse": "kanal", "maske": "hof", "kanal": 2, "von": 0.35, "bis": 0.7, "rand": 0.15 } ] },
 		{ "lage": "pflaster", "deckung": 1.0, "wenn": [
 			{ "groesse": "kanal", "maske": "hof", "kanal": 2, "von": 0.85, "rand": 0.12 } ] },
-		{ "lage": "erde", "deckung": 0.5, "_zweck": "Höfe: Erde und Mist zwischen den Steinen in Flecken, wo nicht gefegt wird (Stilvorgabe: benutzte Flächen; vorher war das Pflaster überall sauber)", "wenn": [
+		{ "lage": "erde", "deckung": 0.42, "_zweck": "Höfe: Erde und Mist zwischen den Steinen in Flecken, wo nicht gefegt wird (Stilvorgabe: benutzte Flächen; vorher war das Pflaster überall sauber)", "wenn": [
 			{ "groesse": "kanal", "maske": "hof", "kanal": 2, "von": 0.85, "rand": 0.12 },
 			{ "groesse": "rauschen", "rauschen": [6.0, 1.0], "von": 0.6, "rand": 0.14 } ] },
-		{ "lage": "erde", "deckung": 0.5, "_zweck": "dasselbe in den Gassen der Stadt", "wenn": [
+		{ "lage": "erde", "deckung": 0.42, "_zweck": "dasselbe in den Gassen der Stadt", "wenn": [
 			{ "groesse": "kanal", "maske": "stadt", "kanal": 0, "von": 0.5, "rand": 0.3 },
 			{ "groesse": "rauschen", "rauschen": [6.0, 1.0], "von": 0.6, "rand": 0.14 } ] },
-		{ "lage": "erde", "deckung": 0.85, "_zweck": "Mauerfuß: Tropfkante und Trampelpfad an Wänden (F1); steht nach den Pflasterregeln, sonst deckte das Pflaster der Höfe und Gassen den Mauerfuß ganz zu", "wenn": [
-			{ "groesse": "kanal", "maske": "mauerfuss", "kanal": 0, "von": 0.3, "rand": 0.25, "rauschen": [3.0, 0.3] } ] },
-		{ "lage": "geroell", "deckung": 0.6, "_zweck": "Mauerfuß: Bauschutt und abgewitterte Steine dicht an der Wand", "wenn": [
-			{ "groesse": "kanal", "maske": "mauerfuss", "kanal": 0, "von": 0.75, "rand": 0.15 },
-			{ "groesse": "rauschen", "rauschen": [5.0, 1.0], "von": 0.55, "rand": 0.1 } ] },
+		{ "lage": "erde", "deckung": 0.45, "_zweck": "Schmutzsaum dicht an Mauern und Häusern auch auf Pflaster (Tropfkante, Kehricht); leicht, die Steine bleiben sichtbar", "wenn": [
+			{ "groesse": "kanal", "maske": "mauerfuss", "kanal": 0, "von": 0.6, "rand": 0.2, "rauschen": [2.5, 0.25] } ] },
 
 		{ "lage": "geroell", "deckung": 0.75, "wenn": [
 			{ "groesse": "hang", "von": 26.0, "bis": 40.0, "rand": 5.0, "rauschen": [8.0, 4.0] },

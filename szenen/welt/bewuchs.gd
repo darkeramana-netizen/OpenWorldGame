@@ -203,6 +203,9 @@ const LAGEN_PFLANZEN := ["wiese", "wiese_trocken", "waldboden", "erde", "geroell
 
 func _boden_traegt(u: Dictionary, raum: float) -> bool:
 	var erlaubt: Array = LAGEN_PFLANZEN if raum > 0.0 else LAGEN_GRAS
+	# Gepflasterte Höfe und Gassen tragen nichts, auch wo Erde in Flecken oder am Mauerfuß darüber liegt
+	if u["lage"] == "pflaster" or (u["auflage"] == "pflaster" and float(u["mischung"]) > 0.0):
+		return false
 	if u["lage"] in erlaubt:
 		return true
 	return u["auflage"] in erlaubt and float(u["mischung"]) > 0.35
