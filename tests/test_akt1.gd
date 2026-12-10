@@ -175,7 +175,7 @@ func _initialize() -> void:
 	pruefe(not S.hat_flag("zustimmung_wachfuehrer"), "Ivo: falsche Antwort")
 	rede("IvoGrend", [2, 0])
 	pruefe(S.hat_flag("zustimmung_wachfuehrer"), "Ivo stimmt zu")
-	zeit(21); await gehe_zu(hp(-27, 12.3, -27))
+	zeit(21); await gehe_zu(hp(-32, 14.3, -32))
 	pruefe(hof().get_node("Posten/Turmwache")._aktiv, "Turmwache beginnt")
 	await bis_morgengrauen()
 	pruefe(S.hat_flag("turmwache_erledigt"), "Turmwache allein gehalten")

@@ -134,7 +134,7 @@
 			"weiter": "waechter_weg_2"
 		},
 		"waechter_weg_2": {
-			"text": "Der Wachturm steht in der Nordwestecke. Über die Rampe zum Wehrgang an der Südmauer und dann die Westmauer entlang kommst du hinauf. Geh nach der Stille-Stunde, und bleib bis zum Morgengrauen.",
+			"text": "Der Wachturm steht in der Nordwestecke. Über die Rampe zum Wehrgang an der Südmauer, die Westmauer entlang durch die Tür in den Turm und innen an der Wand hinauf auf die Plattform. Geh nach der Stille-Stunde, und bleib bis zum Morgengrauen.",
 			"setze": ["aufgabe_turmwache"],
 			"ziel": "Halte nachts allein Wache auf dem Wachturm bis zum Morgengrauen. Hol dir die Zustimmung von Wachführer Ivo Grend."
 		},

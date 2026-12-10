@@ -129,9 +129,36 @@ func _initialize() -> void:
 	spieler().get_node("KameraDrehpunkt").rotation.y = deg_to_rad(hof_blick(180.0))
 	await laufe(1.0)
 	pruefe(im_hof().z > 30.0 and im_hof().y > 7.6, "Von der Rampe auf den Wehrgang getreten (%s)" % im_hof().snapped(Vector3.ONE * 0.1))
-	await setze(hp(-31, 8.3, 0), hof_blick(0.0))
-	await laufe(6.0)
-	pruefe(im_hof().y > 11.5, "Rampe auf den Wachturm hinaufgelaufen (y=%.1f)" % im_hof().y)
+	# Wachturm in der Nordwestecke: hohler Rundturm (burgbau.gd). Den Westwehrgang entlang durch die Tür in die Kammer,
+	# an der Wand die Holzrampe hinauf und durch die Luke auf die Plattform.
+	var wt: Node3D = current_scene.get_node("BurgHof/Mauern/WachturmBau")
+	var wtu: PackedFloat32Array = wt.tuerme
+	var wc := Vector2(wtu[0], wtu[1])
+	var wz: Dictionary = wt._turm_zugang(wc, wtu[4], wtu[3])
+	var wstart: float = wt._plattform_rampe(wtu[4], wtu[3], int(wtu[5]), wz) if not wz.is_empty() else NAN
+	pruefe(not wz.is_empty() and wz["tueren"].size() == 2 and not is_nan(wstart),
+		"Wachturm hohl: zwei Türen zu den Wehrgängen, Rampe auf die Plattform")
+	if not is_nan(wstart):
+		var west := 0
+		for j in wz["wege"].size():
+			if absf((wz["wege"][j][0] as Vector2).x - (-31.0)) < 0.6:
+				west = j
+		var hw_ := func(q: Vector2) -> Vector2:
+			var v: Vector3 = wt.to_global(Vector3(q.x, 0, q.y))
+			return Vector2(v.x, v.z)
+		var rm: float = wtu[4] - wt._turm_wand(wtu[4]) - 0.57
+		# durch die Tür bis gut in die Kammer (sonst streift man im Türgewände), dann an die Rampe
+		var tw: float = wz["tueren"][west]
+		var weg_w: Array = [hw_.call(Vector2(-31, -20)), hw_.call(wz["wege"][west][0]), hw_.call(wz["wege"][west][1]),
+			hw_.call(wc + Vector2(cos(tw), sin(tw)) * 2.2)]
+		var n_ := int(ceil(wt.PLATTFORM_SPANNE / 0.25))
+		for j in n_ + 1:
+			var w_: float = wstart + 0.05 + (wt.PLATTFORM_SPANNE - 0.1) * j / n_
+			weg_w.append(hw_.call(wc + Vector2(cos(w_), sin(w_)) * rm))
+		weg_w.append(hw_.call(wc))
+		await setze(hp(-31, 8.3, -12), hof_blick(0.0))
+		var ok_ := await gehe_ueber(weg_w, 10.0, 0.6)
+		pruefe(ok_ and im_hof().y > wtu[3] - 0.5, "Wehrgang entlang in den Wachturm und innen die Rampe hinauf auf die Plattform (y=%.1f)" % im_hof().y)
 
 	# Orte
 	# Die Stadtleute gehen dieselben Wege; damit keiner dem Testläufer im Weg steht, sind sie hier durchlässig
@@ -224,8 +251,12 @@ func _initialize() -> void:
 				turm_alle += 1
 				var w0: Array = z["wege"][0]
 				var w1: Array = z["wege"][1]
-				await setze(Vector3(w0[0].x, float(z["stufen"][0]) + 0.5, w0[0].y))
-				if await gehe_ueber([w0[1], c, w1[1], w1[0]], 12.0, 0.6):
+				var bw := func(q: Vector2) -> Vector2:     # Bau-lokal → Welt (der Vorwerkshof ist gedreht)
+					var v: Vector3 = (bau as Node3D).to_global(Vector3(q.x, 0, q.y))
+					return Vector2(v.x, v.z)
+				var s0: Vector2 = bw.call(w0[0])
+				await setze(Vector3(s0.x, (bau as Node3D).to_global(Vector3(0, float(z["stufen"][0]), 0)).y + 0.5, s0.y))
+				if await gehe_ueber([bw.call(w0[1]), bw.call(c), bw.call(w1[1]), bw.call(w1[0])], 12.0, 0.6):
 					turm_ok += 1
 				else:
 					print("       Turm nicht durchquert: %s bei %s (stehe bei %s)" % [bau.name, c, spieler().global_position.snapped(Vector3.ONE * 0.1)])

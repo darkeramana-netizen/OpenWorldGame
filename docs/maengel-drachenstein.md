@@ -267,7 +267,7 @@ Dächer. Geändert:
   zum Turm hat Handläufe und Pfosten (sie stand ohne Geländer wie ein loser Balken über der Brustwehr).
 - **Mauerfarbe**: weniger aufgehellt (Ton 1,24 statt 1,38), stärkere großflächige Schwankung und Regenspuren.
 
-Offen: Die Rampe des Vorwerks ragt weiter über die Brustwehr (besser: Eingang auf Wehrganghöhe, Treppe im Turm);
+Offen: ~~Die Rampe des Vorwerks ragt weiter über die Brustwehr~~ (behoben 10.12.2026, siehe unten);
 der Felssockel unter den Hofmauern (Maßstab 1) ist aus der Ferne noch recht senkrecht.
 
 ## EDEN Stufe 1 (28.11.2026)
@@ -739,6 +739,19 @@ Prüfen auf dem Referenzrechner:
 - Unter den Hofmauern und am Küstenfels: gebrochene Felswand ohne Raster, keine abstehenden Platten, keine Lücken.
 - Rampe und Felsmassiv: Felsbänke aus Scans an den Stufen; keine Platten in Wegen oder Mauern.
 - Farbe des Felsens passt zum Felsgrund und zu den Mauern.
+
+**Wachturm des Vorwerks (10.12.2026)**: Die Holzrampe vom Westwehrgang auf den eckigen, massiven Wachturm ragte über
+die Brustwehr wie ein loser Steg. Jetzt steht in der Nordwestecke des Ordensvorwerks ein hohler Rundturm aus dem
+Baukasten der Burg (`burgbau.gd`, Radius 5 m, Plattform auf 14 m): Beide Wehrgänge enden an einer Tür in die
+Wachstube, innen führt eine Holzrampe an der Wand entlang durch eine Luke auf die Zinnenplattform. Die Rampe über die
+Brustwehr, der Vollturm und seine unsichtbare Kollision sind entfernt; Turmwache (Akt I) und Schild sitzen auf der
+neuen Plattform, Maren Sell beschreibt den Weg neu. `burgbau.gd`: die Lage der Plattformrampe ist eine eigene Funktion
+(`_plattform_rampe`), damit die Tests sie ablaufen können. `tests/test_region.gd` geht den Westwehrgang entlang durch die
+Tür und die Rampe hinauf auf die Plattform; der Durchgangstest der hohlen Rundtürme rechnet jetzt in Weltkoordinaten
+(der Vorwerkshof ist gedreht).
+Prüfen auf dem Referenzrechner:
+- Vorwerk von außen und vom Hof: runder Eckturm mit Zinnen, keine Rampe über der Brustwehr.
+- Vom Westwehrgang durch die Tür, die Rampe hinauf, durch die Luke auf die Plattform; Turmwache dort beginnen.
 
 **Leute im Alltag (10.12.2026)**: Mangel M67, dritte Runde. Rund 45 Burgleute hatten keinen Tagesablauf: Der
 Burgschmied hämmerte um Mitternacht, an den Tischen saß man rund um die Uhr. `werkzeuge/bau/teil_burgleben.py`:

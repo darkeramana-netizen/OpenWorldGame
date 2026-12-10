@@ -21,7 +21,7 @@ roughness = 0.8
 size = Vector3(2, 3, 2)
 
 [sub_resource type="BoxShape3D" id="Form_posten_turm"]
-size = Vector3(8, 3, 8)
+size = Vector3(7, 3, 7)
 
 [node name="BurgHof" type="Node3D"]
 
@@ -95,13 +95,6 @@ use_collision = true
 size = Vector3(6, 3, 2)
 material = ExtResource("m_mauer")
 
-[node name="Wachturm" type="CSGBox3D" parent="Mauern"]
-visible = false
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -27, 6, -27)
-use_collision = true
-size = Vector3(8, 12, 8)
-material = ExtResource("m_basalt")
-
 [node name="RampeWehrgang" type="CSGBox3D" parent="Mauern"]
 transform = Transform3D(0.8683, 0.4961, 0, -0.4961, 0.8683, 0, 0, 0, 1, -15.7, 3.03, 28.5)
 use_collision = true
@@ -114,104 +107,8 @@ use_collision = true
 size = Vector3(6, 0.4, 3)
 material = ExtResource("m_holz")
 
-[node name="RampeTurm" type="CSGBox3D" parent="Mauern"]
-transform = Transform3D(1, 0, 0, 0, 0.96623, -0.25766, 0, 0.25766, 0.96623, -31, 9.535, -14.53)
-use_collision = true
-size = Vector3(2, 0.4, 17.52)
-material = ExtResource("m_holz")
-
-[node name="HandlaufLinks" type="CSGBox3D" parent="Mauern/RampeTurm"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.92, 0.95, 0)
-size = Vector3(0.09, 0.09, 17.4)
-material = ExtResource("m_holz")
-
-[node name="PfostenLinks0" type="CSGBox3D" parent="Mauern/RampeTurm"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.92, 0.5, -8.40)
-size = Vector3(0.1, 0.9, 0.1)
-material = ExtResource("m_holz")
-
-[node name="PfostenLinks1" type="CSGBox3D" parent="Mauern/RampeTurm"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.92, 0.5, -6.00)
-size = Vector3(0.1, 0.9, 0.1)
-material = ExtResource("m_holz")
-
-[node name="PfostenLinks2" type="CSGBox3D" parent="Mauern/RampeTurm"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.92, 0.5, -3.60)
-size = Vector3(0.1, 0.9, 0.1)
-material = ExtResource("m_holz")
-
-[node name="PfostenLinks3" type="CSGBox3D" parent="Mauern/RampeTurm"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.92, 0.5, -1.20)
-size = Vector3(0.1, 0.9, 0.1)
-material = ExtResource("m_holz")
-
-[node name="PfostenLinks4" type="CSGBox3D" parent="Mauern/RampeTurm"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.92, 0.5, 1.20)
-size = Vector3(0.1, 0.9, 0.1)
-material = ExtResource("m_holz")
-
-[node name="PfostenLinks5" type="CSGBox3D" parent="Mauern/RampeTurm"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.92, 0.5, 3.60)
-size = Vector3(0.1, 0.9, 0.1)
-material = ExtResource("m_holz")
-
-[node name="PfostenLinks6" type="CSGBox3D" parent="Mauern/RampeTurm"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.92, 0.5, 6.00)
-size = Vector3(0.1, 0.9, 0.1)
-material = ExtResource("m_holz")
-
-[node name="PfostenLinks7" type="CSGBox3D" parent="Mauern/RampeTurm"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.92, 0.5, 8.40)
-size = Vector3(0.1, 0.9, 0.1)
-material = ExtResource("m_holz")
-
-[node name="HandlaufRechts" type="CSGBox3D" parent="Mauern/RampeTurm"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.92, 0.95, 0)
-size = Vector3(0.09, 0.09, 17.4)
-material = ExtResource("m_holz")
-
-[node name="PfostenRechts0" type="CSGBox3D" parent="Mauern/RampeTurm"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.92, 0.5, -8.40)
-size = Vector3(0.1, 0.9, 0.1)
-material = ExtResource("m_holz")
-
-[node name="PfostenRechts1" type="CSGBox3D" parent="Mauern/RampeTurm"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.92, 0.5, -6.00)
-size = Vector3(0.1, 0.9, 0.1)
-material = ExtResource("m_holz")
-
-[node name="PfostenRechts2" type="CSGBox3D" parent="Mauern/RampeTurm"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.92, 0.5, -3.60)
-size = Vector3(0.1, 0.9, 0.1)
-material = ExtResource("m_holz")
-
-[node name="PfostenRechts3" type="CSGBox3D" parent="Mauern/RampeTurm"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.92, 0.5, -1.20)
-size = Vector3(0.1, 0.9, 0.1)
-material = ExtResource("m_holz")
-
-[node name="PfostenRechts4" type="CSGBox3D" parent="Mauern/RampeTurm"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.92, 0.5, 1.20)
-size = Vector3(0.1, 0.9, 0.1)
-material = ExtResource("m_holz")
-
-[node name="PfostenRechts5" type="CSGBox3D" parent="Mauern/RampeTurm"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.92, 0.5, 3.60)
-size = Vector3(0.1, 0.9, 0.1)
-material = ExtResource("m_holz")
-
-[node name="PfostenRechts6" type="CSGBox3D" parent="Mauern/RampeTurm"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.92, 0.5, 6.00)
-size = Vector3(0.1, 0.9, 0.1)
-material = ExtResource("m_holz")
-
-[node name="PfostenRechts7" type="CSGBox3D" parent="Mauern/RampeTurm"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.92, 0.5, 8.40)
-size = Vector3(0.1, 0.9, 0.1)
-material = ExtResource("m_holz")
-
 [node name="SchildTurm" type="Label3D" parent="Mauern"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -27, 14.5, -27)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -32, 16.5, -32)
 billboard = 1
 pixel_size = 0.01
 text = "Wachturm"
@@ -366,7 +263,7 @@ height = 0.06
 material = SubResource("Material_posten")
 
 [node name="Turmwache" type="Area3D" parent="Posten"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -27, 12, -27)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -32, 14, -32)
 script = ExtResource("9_posten")
 bedingung = "aufgabe_turmwache,abschnitt=nacht"
 erledigt_flag = "turmwache_erledigt"
@@ -458,8 +355,7 @@ kollision = false
 
 [node name="WachturmBau" type="Node3D" parent="Mauern"]
 script = ExtResource("10_burgbau")
-torbauten = PackedFloat32Array(-27, -27, 1, 0, -1, 12, 8, 8, -1, 0)
-kollision = false
+tuerme = PackedFloat32Array(-32, -32, -1.5, 14, 5, 0, 0)
 
 [node name="Hofbauten" type="Node3D" parent="Gebaeude"]
 script = ExtResource("10_burgbau")

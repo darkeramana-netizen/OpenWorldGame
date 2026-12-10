@@ -1868,6 +1868,34 @@ func _unter_rampe(r: float, ri: float, fu: float, fb: float, unter: Dictionary, 
 	return beste
 
 
+const PLATTFORM_SPANNE := deg_to_rad(330.0)
+
+
+## Holzrampe eines hohlen Zinnenturms auf die Plattform: Anfangswinkel an der Innenwand (sie läuft PLATTFORM_SPANNE
+## hinauf, Mitte bei ri - 0,57) oder NAN, wenn der Turm keine hat. Sie beginnt gleich hinter einer Tür; an keiner anderen
+## Tür darf sie tiefer als 2,9 m über dem Boden vorbeiführen. Zinnentürme mit mindestens 5,4 m hoher Kammer.
+func _plattform_rampe(r: float, oben: float, dach: int, zugang: Dictionary) -> float:
+	var fb: float = float(zugang["boden"]) + 0.06
+	var steig := oben + 0.05 - fb
+	if dach != 0 or steig < 5.4:
+		return NAN
+	var th := 2.5                       # Türhöhe (über einem höheren Wehrgang bleiben 2,5 m)
+	for st_: float in zugang["stufen"]:
+		th = maxf(th, st_ + 0.06 - fb + 2.5)
+	var hw := 0.75 / r
+	var tueren: Array = zugang["tueren"]
+	for t: float in tueren:
+		var s_ := t + hw + 0.06
+		var frei := true
+		for t2: float in tueren:
+			var dw := fposmod(t2 - s_, TAU)
+			if dw < PLATTFORM_SPANNE + hw and steig * dw / PLATTFORM_SPANNE < th + 0.4:
+				frei = false
+		if frei:
+			return s_
+	return NAN
+
+
 ## Hohler Rundturm: unten massiv bis auf die Höhe des Wehrgangs, darüber eine Kammer mit Türen zu den Wehrgängen und
 ## echten Scharten durch die Wand (außen ein schmaler Schlitz, innen eine breite Nische mit schrägen Laibungen). Eine
 ## hohe Kammer schließt 4,5 m über dem Boden eine Balkendecke. Zinnentürme mit mindestens 5,4 m hoher Kammer haben eine
@@ -1888,21 +1916,8 @@ func _rundturm_hohl(c: Vector2, unten: float, oben: float, r: float, dach: int, 
 	for st_: float in stufen_:
 		th = maxf(th, st_ + 0.06 - fb + 2.5)
 	var hw := 0.75 / r                  # halbe Türbreite (Winkel)
-	# Rampe: beginnt gleich hinter einer Tür und läuft 330° an der Wand hinauf; an keiner anderen Tür darf sie tiefer
-	# als 2,9 m über dem Boden vorbeiführen
-	var spanne := deg_to_rad(330.0)
-	var start := NAN
-	if dach == 0 and steig >= 5.4:
-		for t: float in tueren:
-			var s_ := t + hw + 0.06
-			var frei := true
-			for t2: float in tueren:
-				var dw := fposmod(t2 - s_, TAU)
-				if dw < spanne + hw and steig * dw / spanne < th + 0.4:
-					frei = false
-			if frei:
-				start = s_
-				break
+	var spanne := PLATTFORM_SPANNE
+	var start := _plattform_rampe(r, oben, dach, zugang)
 	var rampe := not is_nan(start)
 	var decke := oben if (rampe or steig <= 7.0) else fb + 4.5
 	# Unterteil massiv (bis an den Boden der Kammer oder eines Untergeschosses)
