@@ -326,7 +326,7 @@ def verschleiss(pos, nor, art, zufall):
     flecken = np.clip(wellen(9.0) * 2.2 - 1.0, 0, 1) * zufall.uniform(0.3, 0.8)
     knie = np.clip(1.0 - np.abs(y - 0.5) / 0.08, 0, 1) * (nor[:, 2] > 0.3)
     sonne = np.clip(nor[:, 1], 0, 1) * np.clip((y - 1.2) / 0.2, 0, 1)        # Schultern und Rücken oben
-    fleckig = 1.0 + 0.06 * wellen(4.0)                                           # ungleichmäßig gefärbt
+    fleckig = 1.0 + 0.09 * wellen(4.0) + 0.04 * wellen(11.0)                     # ungleichmäßig gefärbt
     # (den eigentlichen Dreck malt der Kleidungsshader aus dem Alpha; hier nur ein leichtes Nachdunkeln)
     dunkel = (1.0 - 0.15 * saum * zufall.uniform(0.6, 1.0)) * (1.0 - 0.22 * flecken) * (1.0 - 0.15 * knie)
     r_ = dunkel * fleckig * (1.0 + 0.12 * sonne)
@@ -1545,10 +1545,20 @@ def main():
                 t_ = min(max((SCHUH_RAND + 0.01 - V[i][1]) / 0.025, 0.0), 1.0)
                 V[i] -= n_h[i] * 0.012 * t_
         rock_fl = [(e, t) for g_, e, t in flaechen if g_ == "helper-skirt"]
-        def stueck(fl, wahl, abstand, mat, teilname, uv_mal, deckel=None, band=None, fern=True, lose=0, unterkante=None):
+        def stueck(fl, wahl, abstand, mat, teilname, uv_mal, deckel=None, band=None, fern=True, lose=0, unterkante=None,
+                   weit=0, abstand_von=None, schnitte=()):
             sel = [(e, t) for e, t in fl if all(wahl(i) for i in e)]
             if unterkante is not None:   # Flächen bis knapp unter die Kante, die Ecken darunter auf die Kante ziehen
                 sel = [(e, t) for e, t in fl if all(wahl(i) for i in e) and max(V[i][1] - unterkante(V[i]) for i in e) > 0]
+            # Schnitte (Ärmelsaum): Ebene (Punkt, Richtung) je Knochengruppe; Flächen, die ganz jenseits liegen, fallen
+            # weg, Ecken jenseits kommen auf die Ebene: ein gerader Saum statt der Zacken der Körperflächen
+            def jenseits(i):
+                for praefixe, p_, d_ in schnitte:
+                    if haupt(i).startswith(praefixe) and float((V[i] - p_) @ d_) > 0:
+                        return float((V[i] - p_) @ d_), d_
+                return 0.0, None
+            if schnitte:
+                sel = [(e, t) for e, t in sel if min(jenseits(i)[0] for i in e) <= 0]
             if deckel is not None:   # Flächen bis knapp über die Kante, die Ecken darüber auf die Kante ziehen (glatter Saum)
                 sel = [(e, t) for e, t in sel if min(V[i][1] for i in e) < deckel]
             if band is not None:     # Ring: alle Flächen, die das Band schneiden, in der Höhe auf das Band drücken
@@ -1605,12 +1615,68 @@ def main():
                 verschoben[ecken_ids] += n_g[ecken_ids] * (hoch * np.clip(-n_g[ecken_ids, 1], 0, 1))[:, None]
             if band is not None:
                 verschoben[ecken_ids, 1] = np.clip(verschoben[ecken_ids, 1], band[0], band[1])
-            if lose:
+            gezogen = set()
+            if schnitte:
+                for i_ in ecken_ids:
+                    tiefe_, d_ = jenseits(i_)
+                    if d_ is not None:
+                        verschoben[i_] -= d_ * tiefe_
+                        gezogen.add(i_)
+            if weit:
+                # weit geschnittener Stoff (11.12.2026, Rückmeldung: Kleidung sieht nicht nach Kleidung aus): Er glättet
+                # sich über den Körper (Mittel der Nachbarn, in alle Richtungen), bleibt aber überall mindestens um den
+                # Abstand außen. So spannt er von Brust und Schulterblättern herab, statt Muskeln und Brust nachzuzeichnen.
+                nachbarn = {}
+                for e, _ in sel:
+                    for k_, a_ in enumerate(e):
+                        b_ = e[(k_ + 1) % len(e)]
+                        nachbarn.setdefault(a_, set()).add(b_)
+                        nachbarn.setdefault(b_, set()).add(a_)
+                # der Rand (Ausschnitt, Säume) bleibt, wo er ist; geglättet wird die Fläche dazwischen
+                kanten_z = {}
+                for e, _ in sel:
+                    for k_, a_ in enumerate(e):
+                        kk = tuple(sorted((a_, e[(k_ + 1) % len(e)])))
+                        kanten_z[kk] = kanten_z.get(kk, 0) + 1
+                rand_ = {i_ for kk, z_ in kanten_z.items() if z_ == 1 for i_ in kk}
+                frei_ = [i_ for i_ in ecken_ids if i_ not in gezogen and i_ not in rand_]
+                nb_ = [list(nachbarn[i_]) for i_ in frei_]
+                mindest = np.array([abstand_von(i_) if abstand_von else abstand for i_ in frei_])
+                basis_ = V[frei_]
+                nf_ = n_g[frei_]
+                for _ in range(weit):
+                    mittel_ = np.array([verschoben[nb].mean(0) for nb in nb_])
+                    neu_ = verschoben[frei_] * 0.5 + mittel_ * 0.5
+                    aussen = np.einsum("ij,ij->i", neu_ - basis_, nf_)
+                    neu_ += nf_ * np.maximum(mindest - aussen, 0.0)[:, None]
+                    verschoben[frei_] = neu_
+                # der Rand bekommt das Spiel ebenfalls (sonst läge der Saum enger als der Stoff darüber)
+                for i_ in rand_ - gezogen:
+                    mind_ = abstand_von(i_) if abstand_von else abstand
+                    aussen_ = float((verschoben[i_] - V[i_]) @ n_g[i_])
+                    if aussen_ < mind_:
+                        verschoben[i_] += n_g[i_] * (mind_ - aussen_)
+            if lose or weit:
                 n_g = normalen(verschoben, tri_g)
             pos, nor, tex, jw, tri = zerlege_kasten(verschoben, n_g, [e for e, _ in sel], ecken_jw, uv_mal)
             teil(teilname, pos, tex, jw, tri, mat, nor, "leder" if mat == m_leder else "stoff", fern=fern)
-            return set(ecken_ids)
-        oben_ids = stueck(hose_fl, ist_oben_roh, 0.011, m_kittel, "Kittel", 3.0, deckel=hals, lose=12)
+            return set(ecken_ids) - gezogen
+        # Ärmelsaum gerade, gut 4 cm vor dem Handgelenk (vorher folgte er den Zacken der Körperflächen)
+        aermel_schnitte = []
+        for seite_ in ("l", "r"):
+            d_arm = MHP["hand_" + seite_] - MHP["lowerarm_" + seite_]
+            d_arm = d_arm / np.linalg.norm(d_arm)
+            aermel_schnitte.append((("lowerarm_" + seite_, "hand_" + seite_), MHP["hand_" + seite_] - d_arm * 0.045, d_arm))
+        # weit: am Rumpf 1,8 cm Spiel über dem Körper, an den Armen 1,4 cm; unten eine gerade Kante knapp unter dem Gürtel
+        # (tiefer stach der Rockstoff, den die Beinkapseln an der Hüfte nach außen schieben, zackig hindurch)
+        rumpf_k = ("spine", "pelvis", "thigh", "neck", "clavicle")
+        # (auch die Hüfte über der Kante, wo die Oberschenkel das größte Gewicht haben: sonst endet der Kittel seitlich
+        # höher als vorn, und unter dem Gürtel bleibt ein gezackter Lappen)
+        def kittel_wahl(i):
+            return ist_oben_roh(i) or (haupt(i).startswith("thigh") and V[i][1] > taille - 0.16 and hand(i) < 0.25)
+        oben_ids = stueck(hose_fl, kittel_wahl, 0.011, m_kittel, "Kittel", 3.0, deckel=hals, weit=40,
+                          abstand_von=lambda i: 0.018 if haupt(i).startswith(rumpf_k) else 0.014,
+                          schnitte=aermel_schnitte, unterkante=lambda q: taille - 0.06)
         oben_ids = {i for i in oben_ids if V[i][1] < hals}
         # Gugel (gugel=1): Schulterkragen aus Wolle über dem Kittel, mit dem Halsteil der zurückgeschlagenen Kapuze;
         # vorn und hinten in einem flachen Zipfel länger, über den Armen bis knapp unter die Schulter. Das Alltagsstück
@@ -1623,8 +1689,8 @@ def main():
             y_kante = (MHP["spine_03"][1] + MHP["neck_01"][1]) / 2 - 0.075
             def gugel_kante(q):
                 return y_kante - 0.07 * max(0.0, 1.0 - abs(q[0] - mitte_x) / 0.17) ** 1.5
-            stueck(hose_fl, ist_oben_roh, 0.026, m_gugel, "Gugel", 3.0, deckel=hals + 0.05, lose=30,
-                   unterkante=gugel_kante)
+            stueck(hose_fl, ist_oben_roh, 0.026, m_gugel, "Gugel", 3.0, deckel=hals + 0.05, weit=40,
+                   abstand_von=lambda i: 0.034, unterkante=gugel_kante)
         def hinter_bahn(i):
             q = V[i]
             for seite_, unten, oben, b_oben, b_unten in verdecker:

@@ -124,6 +124,17 @@ func _pruefe_esel(esel: Node3D) -> void:
 		"Esel: Gehen ohne Wurzelbewegung, Eigentempo %.2f m/s (Animation läuft mit dem echten Tempo)" % tempo)
 
 
+## Fellfarbe einer Fläche: Tönung des Fellshaders (tier_fell.gdshader), sonst die Farbe des Standardmaterials.
+func _fellfarbe(mi: MeshInstance3D) -> Vector3:
+	var mat := mi.get_surface_override_material(0)
+	if mat is ShaderMaterial:
+		return (mat as ShaderMaterial).get_shader_parameter("farbe")
+	if mat is BaseMaterial3D:
+		var c := (mat as BaseMaterial3D).albedo_color
+		return Vector3(c.r, c.g, c.b)
+	return Vector3.ONE
+
+
 func _pruefe_felle() -> void:
 	var farben := {}
 	for i in 12:
@@ -133,8 +144,7 @@ func _pruefe_felle() -> void:
 		root.add_child(p)
 		var m := _modell(p)
 		for mi: MeshInstance3D in m.find_children("*", "MeshInstance3D", true, false):
-			var mat := mi.get_surface_override_material(0) as BaseMaterial3D
-			farben[(mat.albedo_color if mat else Color.WHITE).to_html()] = true
+			farben[str(_fellfarbe(mi))] = true
 			break
 	pruefe(farben.size() >= 3, "Pferde je nach Platz verschieden gefärbt (%d Felle bei 12 Pferden)" % farben.size())
 	var kuh: Node3D = TIER.new()
@@ -142,8 +152,8 @@ func _pruefe_felle() -> void:
 	root.add_child(kuh)
 	var getoent := false
 	for mi: MeshInstance3D in _modell(kuh).find_children("*", "MeshInstance3D", true, false):
-		var mat := mi.get_surface_override_material(0) as BaseMaterial3D
-		getoent = getoent or (mat != null and mat.albedo_color.b < 0.6)
+		var f := _fellfarbe(mi)
+		getoent = getoent or (f.z < 0.6 and f.x > f.z + 0.1)
 	pruefe(getoent, "Kuh rotbraun getönt (keine schwarzbunte Holsteinerin im Mittelalter)")
 
 

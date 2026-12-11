@@ -871,3 +871,15 @@ Noch offen: Haar und Bart aus gebackenen Karten (Stufe 3), Haut (Stufe 4), Kleid
   Kamera weg gezeichnet (liegt so immer unter den Karten). Bart: schmale, zur Spitze auslaufende Karten; Bartschatten
   mit eigenem Shader (zur Kamera versetzt), weich zum Rand.
 - **Test**: `tests/test_persona.gd` (21).
+
+## CLOTH: Stoff relativ zum Körper gedämpft, Lagen in Wellen (11.12.2026)
+
+- `Tuch`: Die Geschwindigkeit eines Punktes wird nur im Unterschied zur Bewegung seines Platzes gedämpft (vorher
+  gegen die Welt: Stoff hing beim Gehen hinterher und schlug am Spielraum an). Spielraum weich (`RAUM_FREI` 0,5,
+  Feder `RAUM_FEDER`, harte Grenze `RAUM_HART` 2,5). Kapseln zwischen den Teilschritten mitgeführt (`kapseln_vorher_`).
+- Lagen: weich (`lage_nachgeben`, Vorgabe 0,03) mit tiefer harter Grenze (`LAGE_HART`); die Unterlage wird mit ihrem
+  aktuellen Stand gelesen (`Lagenbild::aktuell`, `Stoff::unterlage_auffrischen`).
+- `StoffTakt::takt` rechnet in Wellen: Stoffe, deren Unterlage noch nicht gerechnet ist, warten auf die nächste Welle;
+  jede Welle läuft parallel im WorkerThreadPool. Ringe werden erkannt und aufgelöst.
+- Haar (`HaarStraenge`): Dämpfung relativ zur Kopfbewegung.
+- Spiel: Fellshader der Tiere (`tier_fell.gdshader`) mit Instanzwerten (Raum des Tiers, Höhe, Saat, Fesseln).

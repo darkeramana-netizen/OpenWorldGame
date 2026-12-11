@@ -930,15 +930,19 @@ const UMHANG_KAPSELN := [["pelvis", "spine_03", 0.19], ["spine_03", "neck_01", 0
 ## Wind am Stoff (EDEN, Stoffart aus STOFF_TEILE): Der Körper schirmt Rock und Schürzen ab, daher nur ein Teil des
 ## Luftdrucks einer frei hängenden Bahn
 const STOFF_WINDSCHATTEN := 0.6
-## Teil → mögliche Unterlagen (die erste vorhandene zählt)
+## Teil → mögliche Partner (der erste vorhandene zählt): Das Teil hält Abstand zum Partner auf der Seite, auf der es in
+## Ruhe liegt. Der Rock unter der Schürze ist von ihr verdeckt: Er weicht hart hinter die Schürze aus (STOFF_LAGE_HART),
+## und die Schürze hängt frei. Umgekehrt stieß der schwingende Rock die Schürze bei jedem Schritt an (Rückmeldung
+## 11.12.2026: flattert zu oft hin und her), und weich nachgebend stach er hindurch.
 const STOFF_LAGEN := {
-	"Schuerze": ["Kittelrock"],
-	"Lederschuerze": ["Kittelrock"],
+	"Kittelrock": ["Schuerze", "Lederschuerze"],
 	"Wappenrock": ["Kettenhemd_rock", "Kittelrock"],
 	"Wappenrock_hinten": ["Kettenhemd_rock", "Kittelrock"],
 	"Kettenhemd_rock": ["Kittelrock"],
 	"Umhang": ["Wappenrock_hinten", "Kettenhemd_rock", "Kittelrock"],
 }
+## verdeckte Teile, die hart ausweichen (sonst weich: je Teilschritt ein kleiner Teil, damit nichts zittert)
+const STOFF_LAGE_HART := ["Kittelrock"]
 ## Unter Bahnen hat der Rock eine Aussparung (werkzeuge/mensch_bauen.py, hinter_bahn), unter dem Kettenhemd ist er nur
 ## ein schmaler Streifen: dann bleibt er nah an seinem Platz.
 const STOFF_RAUM_RUHIG := 0.07
@@ -1026,6 +1030,8 @@ static func stoff_echt_einrichten(skelett: Skeleton3D) -> Array:
 		for unten: String in STOFF_LAGEN[oben]:
 			if nach_teil.has(oben) and nach_teil.has(unten):
 				nach_teil[oben].call("unterlage_setzen", nach_teil[unten])
+				if oben in STOFF_LAGE_HART:
+					nach_teil[oben].set("lage_nachgeben", 1.0)
 				break
 	return stoffe
 
@@ -1228,9 +1234,11 @@ static func haar_karten_einrichten(skelett: Skeleton3D) -> Node:
 	var haar: Node = ClassDB.instantiate("HaarStraenge")
 	haar.name = "Kartenphysik"
 	skelett.add_child(haar)
-	# langes Haar hält seine Form an der Wurzel und weht zur Spitze, kurzes bewegt sich nur wenig
-	var werte := {"form_wurzel": 0.6, "form_spitze": 0.12, "biegung": 0.4} if not lang else \
-		{"form_wurzel": 0.4, "form_spitze": 0.04, "biegung": 0.2}
+	# langes Haar hält seine Form an der Wurzel und weht zur Spitze, kurzes bewegt sich nur wenig. Gedämpft wird die
+	# Bewegung gegenüber dem Kopf (11.12.2026, vorher 0,04: Die Spitzen schwangen beim Gehen mit 6 bis 13 Hz nach;
+	# Messung tests/_stoff_unruhe.gd)
+	var werte := {"form_wurzel": 0.6, "form_spitze": 0.12, "biegung": 0.4, "daempfung": 0.35} if not lang else \
+		{"form_wurzel": 0.4, "form_spitze": 0.04, "biegung": 0.2, "daempfung": 0.2}
 	if not haar.aufbauen(skelett, "Head", punkte, KARTEN_PUNKTE, werte):
 		haar.free()
 		return null

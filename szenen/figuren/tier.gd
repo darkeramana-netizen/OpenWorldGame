@@ -35,8 +35,22 @@ const DATEIEN := ["pferd", "kuh", "schaf", "schwein", "hund", "katze", "wolf", "
 ## Pferde um 1,45 m Widerrist, Kühe um 1,15 m, Schweine hochbeinig und borstig.
 const HOEHEN := [1.95, 1.45, 1.0, 0.85, 0.72, 0.3, 0.95, 1.4]
 ## Tönung, wenn keine Farbe angegeben ist (Vervielfachung der Modellfarbe): die schwarzbunte Kuh (eine Rasse des
-## 19. Jahrhunderts) wird rotbraun-bunt, das rosige Hausschwein rotbraun wie die alten Landschweine.
-const TOENUNG := {1: Color(0.82, 0.58, 0.4), 3: Color(0.62, 0.47, 0.4)}
+## 19. Jahrhunderts) wird rotbraun-bunt, das rosige Hausschwein dunkel graubraun wie die alten Landschweine, das
+## Schaf wollweiß statt schneeweiß, der Wolf grauer (ohne die metallische Vorlage wirkte er weiß).
+const TOENUNG := {1: Color(0.72, 0.5, 0.4), 2: Color(0.93, 0.89, 0.8), 3: Color(0.55, 0.42, 0.36), 6: Color(0.72, 0.69, 0.64)}
+## Fell je Art (tier_fell.gdshader, Musterecke Stufe 4): wie bunt, Rücken dunkler, Bauch heller, Beine dunkler,
+## Dreck, Relief des Haarstrichs, Schimmer am Umriss. Vieh im Hof ist schmutziger als Hund und Katze.
+const FELL := [
+	{"saettigung": 0.8, "rueck_dunkel": 0.12, "bauch_hell": 0.08, "beine_dunkel": 0.35, "dreck": 0.6, "relief": 1.0, "schimmer": 0.3},
+	{"saettigung": 0.7, "rueck_dunkel": 0.1, "bauch_hell": 0.1, "beine_dunkel": 0.1, "dreck": 0.8, "relief": 1.0, "schimmer": 0.3},
+	{"saettigung": 0.6, "rueck_dunkel": 0.0, "bauch_hell": -0.15, "beine_dunkel": 0.0, "dreck": 0.7, "relief": 1.4, "schimmer": 0.45},
+	{"saettigung": 0.7, "rueck_dunkel": 0.15, "bauch_hell": 0.0, "beine_dunkel": 0.15, "dreck": 0.9, "relief": 1.3, "schimmer": 0.35},
+	{"saettigung": 0.8, "rueck_dunkel": 0.12, "bauch_hell": 0.12, "beine_dunkel": 0.0, "dreck": 0.4, "relief": 1.0, "schimmer": 0.35},
+	{"saettigung": 0.85, "rueck_dunkel": 0.1, "bauch_hell": 0.12, "beine_dunkel": 0.0, "dreck": 0.15, "relief": 1.0, "schimmer": 0.35},
+	{"saettigung": 0.85, "rueck_dunkel": 0.15, "bauch_hell": 0.15, "beine_dunkel": 0.0, "dreck": 0.3, "relief": 1.0, "schimmer": 0.35},
+	{"saettigung": 0.8, "rueck_dunkel": 0.08, "bauch_hell": 0.15, "beine_dunkel": 0.25, "dreck": 0.7, "relief": 1.0, "schimmer": 0.3},
+]
+const FELL_SHADER := preload("res://szenen/figuren/tier_fell.gdshader")
 ## Pferdefelle als Tönung des gescheckten Modells: Brauner, Fuchs, Rappe, Falbe, Dunkelbrauner, ungetönt (Schecke)
 ## (Mängelliste M30: nicht alle gleich)
 const PFERDEFELLE := [Color(0.55, 0.36, 0.22), Color(0.74, 0.42, 0.2), Color(0.2, 0.17, 0.16), Color(0.8, 0.67, 0.46),
@@ -336,26 +350,57 @@ func _pulse_bibliothek(sk: Skeleton3D, einheit: float) -> AnimationLibrary:
 
 ## Fell tönen: Vervielfachung der Grundfarbe aller Flächen (Augen und Hufe werden mitgetönt, fällt bei der Größe nicht auf)
 func _toene(m: Node3D) -> void:
-	var farbe: Color = fell if fell.a > 0.0 else TOENUNG.get(art, Color(0, 0, 0, 0))
+	var farbe: Color = fell if fell.a > 0.0 else TOENUNG.get(art, Color(1, 1, 1))
 	if fell.a <= 0.0 and art == 0:
-		var platz := Vector2i(roundi(global_position.x * 2.0), roundi(global_position.z * 2.0)) if is_inside_tree() else Vector2i.ZERO
-		farbe = PFERDEFELLE[absi(hash(platz)) % PFERDEFELLE.size()]
-	if farbe.a <= 0.0 or farbe == Color(1, 1, 1):
-		return
+		farbe = PFERDEFELLE[absi(hash(_platz())) % PFERDEFELLE.size()]
+	if farbe.a <= 0.0:
+		farbe = Color(1, 1, 1)
+	var werte: Dictionary = FELL[art]
+	# je Tier: Saat, weiße Fesseln (Pferde: meist keine, sonst eine bis vier)
+	var z := RandomNumberGenerator.new()
+	z.seed = hash(_platz()) ^ 0x5f3759df
+	var saat := z.randf()
+	var socken := Vector4.ZERO
+	if art == 0 and z.randf() < 0.45:
+		for b in 4:
+			socken[b] = 1.0 if z.randf() < 0.45 else 0.0
+	var tier_inv := global_transform.affine_inverse() if is_inside_tree() else Transform3D()
 	for mi: MeshInstance3D in m.find_children("*", "MeshInstance3D", true, false):
 		for f in mi.mesh.get_surface_count():
 			var basis := mi.mesh.surface_get_material(f) as BaseMaterial3D
-			if basis == null:
+			if basis == null or basis.albedo_texture == null or basis.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
 				continue
-			var schluessel := "%d|%s" % [basis.get_instance_id(), farbe.to_html()]
+			# Pferde: helle Flecken des Schecken werden zur Fellfarbe (×1,4), dunkle dunkler
+			var k := 1.4 if art == 0 else 1.0
+			var ton := Vector3(minf(farbe.r * k, 1.0), minf(farbe.g * k, 1.0), minf(farbe.b * k, 1.0))
+			var schluessel := "%d|%s" % [basis.get_instance_id(), ton]
 			if not _mats.has(schluessel):
-				var neu: BaseMaterial3D = basis.duplicate()
-				# Pferde: helle Flecken des Schecken werden zur Fellfarbe (×1,4), dunkle dunkler
-				var k := 1.4 if art == 0 else 1.0
-				neu.albedo_color = Color(basis.albedo_color.r * minf(farbe.r * k, 1.0), basis.albedo_color.g * minf(farbe.g * k, 1.0),
-					basis.albedo_color.b * minf(farbe.b * k, 1.0), basis.albedo_color.a)
+				var neu := ShaderMaterial.new()
+				neu.shader = FELL_SHADER
+				neu.set_shader_parameter("albedo_tex", basis.albedo_texture)
+				neu.set_shader_parameter("farbe", ton * Vector3(basis.albedo_color.r, basis.albedo_color.g, basis.albedo_color.b))
+				if basis.normal_enabled and basis.normal_texture != null:
+					neu.set_shader_parameter("normal_tex", basis.normal_texture)
+					neu.set_shader_parameter("mit_normal", true)
+				if basis.roughness_texture != null:
+					neu.set_shader_parameter("rau_tex", basis.roughness_texture)
+					neu.set_shader_parameter("mit_rau", true)
+				for w: String in werte:
+					neu.set_shader_parameter(w, werte[w])
 				_mats[schluessel] = neu
 			mi.set_surface_override_material(f, _mats[schluessel])
+		# Raum des Tiers je Netz (fest: das Netz hängt unbewegt unter dem Tier), Höhe und Abweichungen je Tier
+		var r := tier_inv * mi.global_transform if is_inside_tree() else mi.transform
+		mi.set_instance_shader_parameter("raum_x", Vector4(r.basis.x.x, r.basis.y.x, r.basis.z.x, r.origin.x))
+		mi.set_instance_shader_parameter("raum_y", Vector4(r.basis.x.y, r.basis.y.y, r.basis.z.y, r.origin.y))
+		mi.set_instance_shader_parameter("raum_z", Vector4(r.basis.x.z, r.basis.y.z, r.basis.z.z, r.origin.z))
+		mi.set_instance_shader_parameter("hoehe", HOEHEN[art])
+		mi.set_instance_shader_parameter("saat", saat)
+		mi.set_instance_shader_parameter("socken", socken)
+
+
+func _platz() -> Vector2i:
+	return Vector2i(roundi(global_position.x * 2.0), roundi(global_position.z * 2.0)) if is_inside_tree() else Vector2i.ZERO
 
 
 func _process(delta: float) -> void:

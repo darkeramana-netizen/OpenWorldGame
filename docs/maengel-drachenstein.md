@@ -878,6 +878,38 @@ Prüfen auf dem Referenzrechner:
 - Knechte mit Gugel beim Gehen und Arbeiten: kein Durchstechen an Schultern und Hals, Kragen folgt den Armen.
 - Wachen: Kettenhemd an Armen und Rock sichtbar.
 
+**Stoff und Haar ruhig, Kleidung weiter geschnitten (11.12.2026)**: Rückmeldung des Entwicklers: Kleidung und Haare
+flattern unnatürlich oft hin und her, die Kleidung sieht nicht nach Kleidung aus.
+- Ursachen gemessen (`tests/_stoff_unruhe.gd`, vier gehende Figuren): Die Dämpfung bremste gegen die Welt statt gegen
+  den Körper, also hing der Stoff beim Gehen etwa 8 cm hinter seinem Platz und schlug am harten Spielraum an (10–30
+  Richtungswechsel je Sekunde). Lagen stießen gegen ein veraltetes Bild der Unterlage hart weg (Schürze, Umhang).
+- Behoben im Kern (`custodum-engine`, `tuch.cpp`): Dämpfung relativ zur Körperbewegung, weicher Spielraum (Feder ab
+  der Hälfte, hart erst beim 2,5fachen), Beinkapseln zwischen den Teilschritten mitgeführt, Lagen weich mit tiefer
+  harter Grenze (`lage_nachgeben`). `StoffTakt` rechnet in Wellen: Ein Stoff wartet, bis seine Unterlage fertig ist.
+  Lagen umgedreht: Der Kittelrock wird hinter Schürze und Wappenrock geschoben (nicht umgekehrt). Haar
+  (`haar.cpp`) ebenso relativ zum Kopf gedämpft, Dämpfung der Karten 0,35 (kurz) und 0,2 (lang).
+- Ergebnis (Richtungswechsel je Sekunde beim Gehen, vorher → nachher): Kittelrock 11,6 → 6,1, Schürze 28,6 → 13,
+  Wappenrock hinten 30 → 7,7, Umhang 18 → 5–8, Haar Ruck 8,5–15 → 3,3 m/s².
+- Kleidung weiter (`mensch_bauen.py`): Kittel und Gugel nicht mehr knapp um die Haut gezogen, sondern geglättet und
+  mit Mindestabstand (Kittel 1,8 cm am Rumpf, 1,4 cm an den Armen, Gugel 3,4 cm); Ärmel enden 4,5 cm vor dem
+  Handgelenk gerade; der Kittel endet 6 cm unter der Taille und bauscht über dem Gürtel. Färbung und Flecken aus den
+  Eckfarben statt UV-Rauschen (keine hellen Vierecke mehr an den Nähten der Kastenprojektion).
+- Prüfung: Kern `tests/cloth` (neu: „Am schwingenden Körper“), `tests/haar`; Spiel `test_cloth`, `test_haar`,
+  `test_persona`.
+Offen: Die Brust zeichnet sich durch den Kittel noch ab; die Ränder der Gugel sind etwas zackig.
+
+Vierte Stufe der Musterecke (11.12.2026): Tiere mit Fellzeichnung.
+- Eigener Fellshader `szenen/figuren/tier_fell.gdshader` statt getönter Standardmaterialien (die Vorlagen waren zum
+  Teil metallisch und wirkten wie Plastik): Tönung der Art, dann gedeckter; jedes Tier etwas heller oder dunkler;
+  Rücken dunkler, Bauch heller (Wolle umgekehrt); dunkle Beine bei Pferd und Esel; weiße Fesseln bei manchen Pferden
+  (je Bein); Relief des Haarstrichs aus der Textur (in 3–12 m ausgeblendet); Schlamm an Hufen und Klauen, Spritzer,
+  Staub auf dem Rücken (Vieh schmutziger als Hund und Katze); nie glänzend (Rauheit ≥ 0,62), Schimmer am Umriss.
+- Werte je Art in `tier.gd` (`FELL`), Raum des Tiers und Abweichungen als Instanzwerte je Netz.
+- Farben: Kuh gedeckt rotbraun-bunt, Schwein rotbraun ohne Glanz, Schaf wollweiß, Wolf grau.
+- Prüfung: `tests/test_tiere.gd` (liest die Tönung jetzt aus dem Fellshader).
+Prüfen auf dem Referenzrechner: Fell nicht speckig im Gegenlicht; Schlamm an den Beinen glaubhaft, nicht wie Socken;
+kein Flimmern des Reliefs in mittlerer Entfernung.
+
 ## Nächste Schritte
 
 1. Neuer Rundgang (Hoch und Episch) zur Bestätigung von M1–M3, M9, M11, M22, M25–M29.

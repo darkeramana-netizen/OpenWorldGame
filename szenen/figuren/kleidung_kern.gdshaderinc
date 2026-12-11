@@ -4,8 +4,7 @@
 //   - Saum: Straßendreck und Spritzer unten am Rock, an Beinlingen und Schuhen; Stärke aus dem Alpha der Eckfarbe
 //     (werkzeuge/mensch_bauen.py verschleiss: 1 am Boden, 0 ab Kniehöhe). So stimmt es auch am Stoff, den CLOTH in
 //     Weltkoordinaten rechnet (die Eckfarben reisen mit, die Lage im Modell nicht).
-//   - Flecken: Fett, Wasser, Asche in großen weichen Flecken
-//   - ungleich gefärbt: Pflanzenfarbe nimmt nie gleichmäßig an
+//   - Flecken und ungleiche Färbung: aus der Eckfarbe (Stärke je Figur: flecken)
 //   - ausgeblichen: wo die Sonne hinkommt (Flächen, die nach oben zeigen), heller und weniger bunt
 //   - Leder: abgescheuerte, hellere Stellen
 // Rauschen im UV (Kastenprojektion des Bauskripts, 3 Wiederholungen je Meter), damit es mit dem Stoff mitgeht.
@@ -68,20 +67,20 @@ void fragment() {
 	vec3 a = texture(albedo_tex, uv).rgb * farbe.rgb;
 	float saum = 0.0;
 	if (eckfarbe) {
-		a *= COLOR.rgb;
+		// Flecken und Färbung aus der Eckfarbe, je Figur stärker oder schwächer
+		a *= mix(vec3(1.0), COLOR.rgb, 0.6 + 0.8 * flecken);
 		saum = clamp(COLOR.a, 0.0, 1.0);
 	}
-	// Meter im Stoff (das UV hat 3 Wiederholungen je Meter), je Figur verschoben
+	// Meter im Stoff (das UV hat 3 Wiederholungen je Meter), je Figur verschoben. Das UV springt an den Nähten der
+	// Kastenprojektion: Große Flecken und ungleiche Färbung kommen daher aus der Eckfarbe (mensch_bauen.py
+	// verschleiss, Rauschen im Raum); hier nur, was so klein ist, dass eine Naht nicht auffällt (11.12.2026: helle
+	// Vierecke auf den Ärmeln).
 	vec2 m = UV / 3.0 + vec2(saat * 7.31, saat * 3.17);
-	// ungleich gefärbt
-	a *= 0.93 + 0.14 * _fbm(m * 2.2);
 	// ausgeblichen, wo die Sonne hinkommt
 	float hell = dot(a, vec3(0.3, 0.59, 0.11));
 	float oben = smoothstep(0.1, 0.8, n_modell.y);
 	a = mix(a, mix(vec3(hell), a, 0.55) * 1.18, oben * verblichen * (1.0 - leder) * 0.8);
-	// Flecken: große weiche Ränder, innen dunkler und bräunlich
-	float f = smoothstep(0.6, 0.72, _fbm(m * 3.3 + 5.0)) * flecken;
-	a = mix(a, a * vec3(0.72, 0.66, 0.58), f * 0.8);
+	float f = 0.0;
 	// Leder: abgescheuert (heller, matter)
 	float scheuer = smoothstep(0.55, 0.8, _fbm(m * 9.0 + 2.0)) * leder;
 	a = mix(a, a * 1.35 + vec3(0.02, 0.015, 0.01), scheuer * 0.6);
