@@ -641,13 +641,13 @@ func _mesh(art: int) -> ArrayMesh:
 		29:  # verstreutes Stroh: Halme in drei Lagen übereinander (Halmtextur mit Alpha, werkzeuge/stroh_halme.py),
 			# außen locker auslaufend, innen dicht; die oberen Lagen etwas höher, damit sie Schatten auf die unteren
 			# werfen. Vorher neun flache Klötze, die wie gelbe Matten wirkten (Musterecke, 11.12.2026).
-			_fleck("stroh_locker", Vector3(0, 0.012, 0), 1.3, 0.3)
+			_fleck_weich("stroh_locker", Vector3(0, 0.012, 0), 1.3, 0.3)
 			for i in 4:
 				var w := i * 2.39 + 0.6
 				var m := Vector3(cos(w) * 0.45, 0.022, sin(w) * 0.36)
-				_fleck("stroh_dicht", m, 0.5 + (i % 2) * 0.18, i * 1.9)
-			_fleck("stroh_oben", Vector3(0.08, 0.034, -0.04), 0.55, 2.2)
-			_fleck("stroh_oben", Vector3(-0.5, 0.04, 0.3), 0.3, 4.1)
+				_fleck_weich("stroh_dicht", m, 0.5 + (i % 2) * 0.18, i * 1.9)
+			_fleck_weich("stroh_oben", Vector3(0.08, 0.034, -0.04), 0.55, 2.2)
+			_fleck_weich("stroh_oben", Vector3(-0.5, 0.04, 0.3), 0.3, 4.1)
 		30:  # Pfütze: unregelmäßige Wasserflecken mit feuchtem Rand im Pflaster, halb durchsichtig (Mängelliste M16:
 			# die harte, fast schwarze Scheibe wirkte wie ein Loch)
 			for i in 3:
@@ -1743,6 +1743,28 @@ func _fleck(mat: String, mitte: Vector3, r: float, phase: float) -> void:
 		st.add_vertex(mitte + Vector3(cos(w1) * r1, 0, sin(w1) * r1 * 0.8))
 
 
+## Wie _fleck, aber mit Eckenfarbe: Mitte voll, zum Rand hin Alpha 0,4. Mit der Halmtextur (jeder Halm eigener
+## Alphawert) fallen die Halme zum Rand hin einzeln aus; der Fleck hat keine harte Kante.
+func _fleck_weich(mat: String, mitte: Vector3, r: float, phase: float) -> void:
+	var st := _st(mat)
+	var innen := Color(1, 1, 1, 1)
+	var rand := Color(1, 1, 1, 0.4)
+	var teile := 20
+	for k in teile:
+		var w0 := TAU * k / teile
+		var w1 := TAU * (k + 1) / teile
+		var r0 := r * (1.0 + 0.22 * sin(w0 * 3.0 + phase) + 0.1 * sin(w0 * 5.0 + phase * 2.0))
+		var r1 := r * (1.0 + 0.22 * sin(w1 * 3.0 + phase) + 0.1 * sin(w1 * 5.0 + phase * 2.0))
+		var a := mitte + Vector3(cos(w0) * r0, 0, sin(w0) * r0 * 0.8)
+		var b := mitte + Vector3(cos(w1) * r1, 0, sin(w1) * r1 * 0.8)
+		# zwei Ringe: innen bis zur halben Weite voll, dann zum Rand abfallend
+		for tri in [[mitte, innen, mitte.lerp(a, 0.5), innen, mitte.lerp(b, 0.5), innen],
+				[mitte.lerp(a, 0.5), innen, a, rand, b, rand], [mitte.lerp(a, 0.5), innen, b, rand, mitte.lerp(b, 0.5), innen]]:
+			for j in 3:
+				st.set_color(tri[j * 2 + 1])
+				st.add_vertex(tri[j * 2])
+
+
 ## Seil oder Stange als dünner Zylinder von a nach b.
 func _seil(mat: String, a: Vector3, b: Vector3, r: float) -> void:
 	var y := (b - a).normalized()
@@ -2086,6 +2108,7 @@ func _material(name_: String) -> Material:
 			var sh := StandardMaterial3D.new()
 			sh.albedo_texture = load("res://texturen/stroh_halme_%s.png" % ("locker" if name_ == "stroh_locker" else "dicht"))
 			sh.albedo_color = Color(0.92, 0.9, 0.86)
+			sh.vertex_color_use_as_albedo = true
 			sh.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
 			sh.alpha_scissor_threshold = 0.45
 			sh.alpha_antialiasing_mode = BaseMaterial3D.ALPHA_ANTIALIASING_ALPHA_TO_COVERAGE

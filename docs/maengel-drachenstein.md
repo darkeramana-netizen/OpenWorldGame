@@ -804,12 +804,31 @@ Musterecke (Oberburg-Hof), Mauern und Flächen:
   leichter Schmutzsaum an Wänden. Auf Pflaster wächst nichts, auch unter Erde (`bewuchs.gd`).
 - Prüfen (Absturz): Im zweiten vollen Testlauf stürzte `test_landwege` einmal beim Einhängen von Terrain3D ab
   (Signal 11 in `gelaende_terrain3d.gd`, `add_child`); zwei Wiederholungen fehlerfrei, Ursache im Addon vermutet.
-Offen in der Musterecke: Stroh, Unkraut in Fugen und am Mauerfuß, mehr Kleinkram an Arbeitsplätzen; dann Menschen
-(Kleidung in Lagen, Gesichter mit Charakter) und Tiere (Fellzeichnung).
+Zweite Stufe der Musterecke (11.12.2026): Leben auf dem Boden.
+- Unkraut in den Burghöfen (`teil_natur.py`, Abschnitt „Unkraut in den Burghöfen“): am Fuß der Hofmauern (innere
+  Mauerflucht aus `MAUERSTUECKE`) und an den Wänden der Hofhäuser Grasbüschel (Poly Haven `grass_medium_01`), Moospolster
+  dicht an der Wand und Brennnesseln, gehäuft in Flecken (Rauschen), dazu einzelne kleine Büschel in den Fugen abseits
+  der Wege. Frei bleiben Wege, Tore, Treppen, Türen, Vorplätze und Stücke. Rund 1 300 am Mauerfuß, 1 300 an
+  Hauswänden, 350 in Fugen. `bewuchs.gd` (Grasfelder) bleibt auf Pflaster gesperrt; das hier sind einzeln gesetzte
+  Büschel.
+- Stroh (Art 29) neu: statt neun flacher Klötze (gelbe Matten) Halme in mehreren Lagen, Textur selbst erzeugt
+  (`werkzeuge/stroh_halme.py`, `texturen/stroh_halme_dicht.png`, `_locker.png`; 1 m je Kachel, jeder Halm mit eigenem
+  Alphawert). Die Flecken fransen zum Rand aus (Eckenfarbe, `_fleck_weich` in `ausstattung.gd`), Alpha-Schwelle mit
+  MSAA-Glättung, die oberen Lagen werfen Schatten auf die unteren.
+- An den Arbeitsplätzen (`teil_hofdetails.py`): Stroh bei Heuplatz, Reitpferden, Fuhrwerk, Unterstand, Tränke, Ladeplatz
+  und Holzplatz (18 Flecken, ohne Sperrfläche: man geht darüber), Kleinkram, der dort gebraucht wird (Eimer an Tränke und
+  Heuplatz, Säcke und Kiste am Unterstand, Fass und Kiste an Schmiede und Markt, Kräuterkübel am Garten; 14 Stücke).
+  Am Fuhrwerk kein Kleinkram: dort picken die Hühner (sonst fiel eine Schar weg).
+- Fotowerkzeug (`tests/_foto.gd`): baut nach jedem Kamerasprung die nahen Zellen sofort (mit `ORBIT_GDSCRIPT=1`);
+  vorher fehlten auf den Bildern Hofdetails und Natur, weil die Zellen erst nach und nach laden.
+Offen in der Musterecke: Menschen (Kleidung in Lagen, Gesichter mit Charakter) und Tiere (Fellzeichnung).
 Prüfen auf dem Referenzrechner:
 - Oberburg-Hof bei Sonne: Pflaster wirkt wie Novigrad (einzelne Steine, dunkle Fugen), nicht wie ein heller Teppich;
   Erdflecken nicht zu gleichmäßig; Mauerfuß an Häusern und Mauern dunkler.
 - Hofmauern: Steine lesbar, kein Rauschen, nicht zu dunkel; Stadtgassen mit dem neuen Pflaster.
+- Stroh bei den Reitpferden des Palas und am Heuplatz: liest sich als lose Halme, nicht als gelbe Fläche; in 15–20 m
+  Entfernung noch sichtbar (Alpha-Schwelle, Mipmaps); kein Flimmern.
+- Unkraut am Mauerfuß: nicht zu gleichmäßig, keine Büschel auf Wegen oder vor Türen; Brennnesseln nicht zu groß.
 
 ## Nächste Schritte
 

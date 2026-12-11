@@ -165,16 +165,16 @@ def _hb_setze(q, boden, wand_gier, art):
     wurf = _hb_z.random()
     if art == "Fugen":
         _setze(_hb_z.choice(GRAS_N), q[0], boden - 0.03, q[1], _hb_z.uniform(0, 360), 0, _hb_z.uniform(0.3, 0.5))
-    elif wurf < 0.3:
-        _setze(_hb_z.choice(MOOS_N), q[0], boden - 0.01, q[1], _hb_z.uniform(0, 360), 0, _hb_z.uniform(14, 24))
-    elif wurf < 0.85:
-        _setze(_hb_z.choice(GRAS_N), q[0], boden - 0.04, q[1], _hb_z.uniform(0, 360), 0, _hb_z.uniform(0.5, 0.95))
+    elif wurf < 0.28:
+        _setze(_hb_z.choice(MOOS_N), q[0], boden - 0.01, q[1], _hb_z.uniform(0, 360), 0, _hb_z.uniform(18, 30))
+    elif wurf < 0.78:
+        _setze(_hb_z.choice(GRAS_N), q[0], boden - 0.04, q[1], _hb_z.uniform(0, 360), 0, _hb_z.uniform(0.8, 1.4))
     else:
         _setze(_hb_z.choice(NESSEL), q[0], boden - 0.03, q[1], wand_gier + _hb_z.uniform(-40, 40), 0, _hb_z.uniform(0.7, 1.1))
     _hb_zahl[art] += 1
 
 
-def _hb_rand(a_, b_, innen_, boden_, art, schritt=0.45, schwelle=0.5):
+def _hb_rand(a_, b_, innen_, boden_, art, schritt=0.35, schwelle=0.4):
     """Entlang der Kante a→b, innen_ = Einheitsvektor von der Wand weg."""
     l_ = math.dist(a_, b_)
     if l_ < 0.5:
@@ -185,7 +185,7 @@ def _hb_rand(a_, b_, innen_, boden_, art, schritt=0.45, schwelle=0.5):
     while t_ < l_:
         px_, pz_ = a_[0] + ux_ * t_, a_[1] + uz_ * t_
         t_ += schritt * _hb_z.uniform(0.6, 1.4)
-        if _rauschen(px_, pz_, 0.22, 31) < schwelle or _hb_z.random() < 0.25:
+        if _rauschen(px_, pz_, 0.22, 31) < schwelle or _hb_z.random() < 0.1:
             continue
         # dicht an der Wand: Moos und Gras in der Kehle, wenige Büschel weiter draußen
         d_ = 0.12 + _hb_z.random() ** 2 * 0.55
@@ -220,8 +220,8 @@ for haus_ in HOFHAEUSER:
             # vor der Tür nichts: nur die äußeren 0,8 m der Front
             lk_ = math.dist(a_, b_)
             u_ = ((b_[0] - a_[0]) / lk_, (b_[1] - a_[1]) / lk_)
-            _hb_rand(a_, (a_[0] + u_[0] * 0.8, a_[1] + u_[1] * 0.8), innen_, hy_, "Hauswand", schwelle=0.35)
-            _hb_rand((b_[0] - u_[0] * 0.8, b_[1] - u_[1] * 0.8), b_, innen_, hy_, "Hauswand", schwelle=0.35)
+            _hb_rand(a_, (a_[0] + u_[0] * 0.8, a_[1] + u_[1] * 0.8), innen_, hy_, "Hauswand", schwelle=0.3)
+            _hb_rand((b_[0] - u_[0] * 0.8, b_[1] - u_[1] * 0.8), b_, innen_, hy_, "Hauswand", schwelle=0.3)
         else:
             _hb_rand(a_, b_, innen_, hy_, "Hauswand")
 # Zwischen den Pflastersteinen: einzelne kleine Büschel, wo selten jemand geht

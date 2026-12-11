@@ -63,6 +63,9 @@ def kachel(anzahl, saat):
             x += math.cos(w) * laenge / schritte
             y += math.sin(w) * laenge / schritte
         knoten = z.random() < 0.5
+        # eigener Wert je Halm im Alpha: Mit der Eckenfarbe der Strohflecken (zum Rand hin schwächer) fallen die Halme
+        # zum Rand einzeln aus, statt an einer harten Kante zu enden
+        wert = z.uniform(0.5, 1.0)
         # in alle neun Lagen zeichnen, damit die Kachel nahtlos ist
         for ox in (-n, 0, n):
             for oy in (-n, 0, n):
@@ -72,9 +75,9 @@ def kachel(anzahl, saat):
                 # Schatten unter dem Halm (etwas versetzt, dunkel), dann der Halm, dann das Glanzlicht in der Mitte
                 df.line([(a + 1.5 * UEBER, b + 1.5 * UEBER) for a, b in p], fill=tuple(int(c * 0.45) for c in f),
                         width=int(breite + 2 * UEBER))
-                da.line([(a + 1.5 * UEBER, b + 1.5 * UEBER) for a, b in p], fill=150, width=int(breite + 2 * UEBER))
+                da.line([(a + 1.5 * UEBER, b + 1.5 * UEBER) for a, b in p], fill=int(150 * wert), width=int(breite + 2 * UEBER))
                 df.line(p, fill=f, width=int(breite))
-                da.line(p, fill=255, width=int(breite))
+                da.line(p, fill=int(255 * wert), width=int(breite))
                 hell = tuple(int(min(255, c * 1.18 + 12)) for c in f)
                 df.line(p, fill=hell, width=max(1, int(breite * 0.3)))
                 if knoten:
