@@ -56,7 +56,7 @@ SAETZE = {
                                      ("schuerze_m", "leinen", "ddd5c0", "Schuerze")),
     "magd": "geschlecht=0 " + mhkleid(("schuhe_w", "leder", "4a3426", "Schuhleder"), HEMD,
                                      ("rock", "wolle", "8a7a64", "Beinlinge"), ("mieder", "wolle", "9a8462", "Kittel"),
-                                     ("schuerze_w", "leinen", "ddd5c0", "Schuerze"), ("haube", "leinen", "eeeae0", "Haube")),
+                                     ("schuerze_w", "leinen", "ddd5c0", "Schuerze")),   # Kopftuch: figur.gd
     "wache": "geschlecht=1 ueber=wappenrock panzer=kettenhemd umhang=1 kittelfarbe=0.3,0.28,0.25",
     "wache_frau": "geschlecht=0 ueber=wappenrock panzer=kettenhemd umhang=1 kittelfarbe=0.3,0.28,0.25",
     # Hose unter der Kutte: die Kutte ist seitlich geschlitzt
@@ -186,6 +186,20 @@ def main():
             b = np.linalg.inv(ibm[gelenk_namen.index(n)])
             idx, w, off = flaeche.binde(b[:3, 3])
             zusatz_daten.append((n, eltern.get(n, "pelvis"), b[:3, :3], idx, w, off / s))
+
+        def knochen_tabelle(joints, gewichte):
+            """Knochen eines Stücks (lokale Tabelle) und seine Ketten samt Eltern (bis zu den Hauptknochen)."""
+            benutzt = sorted({int(j) for jj, ww in zip(joints, gewichte) for j, x in zip(jj, ww) if x > 0})
+            tabelle = [gelenk_namen[j] for j in benutzt]
+            lokal = {j: i for i, j in enumerate(benutzt)}
+            ketten = [z for z in zusatz_daten if z[0] in tabelle]
+            namen_k = {z[0] for z in ketten}
+            for z in zusatz_daten:
+                if z[0] not in namen_k and any(k[1] == z[0] for k in ketten):
+                    ketten.append(z)
+                    namen_k.add(z[0])
+            ketten.sort(key=lambda z: zusatz.index(z[0]))
+            return tabelle, lokal, ketten
         for mi, m in enumerate(g["meshes"]):
             teil = m["name"]
             if satz.startswith("bart"):
@@ -209,18 +223,7 @@ def main():
                                               return_inverse=True)
             quelle = quelle.ravel()
             bindung = [flaeche.binde(pos[i]) for i in eindeutig]
-            # Knochen dieses Stücks (lokale Tabelle)
-            benutzt = sorted({int(j) for jj, ww in zip(joints, gewichte) for j, x in zip(jj, ww) if x > 0})
-            tabelle = [gelenk_namen[j] for j in benutzt]
-            lokal = {j: i for i, j in enumerate(benutzt)}
-            ketten = [z for z in zusatz_daten if z[0] in tabelle]
-            # Ketten brauchen ihre Eltern (bis zu den Hauptknochen)
-            namen_k = {z[0] for z in ketten}
-            for z in zusatz_daten:
-                if z[0] not in namen_k and any(k[1] == z[0] for k in ketten):
-                    ketten.append(z)
-                    namen_k.add(z[0])
-            ketten.sort(key=lambda z: zusatz.index(z[0]))
+            tabelle, lokal, ketten = knochen_tabelle(joints, gewichte)
             schluessel = f"kleidung/{satz}/{teil}"
             if teil in ("Kittel", "Kittelrock", "Wappenrock", "Umhang", "Schuerze"):
                 for i in (0, len(pos) // 3, len(pos) - 1):
@@ -253,6 +256,70 @@ def main():
                 "fern": teil.endswith("_fern"), "verschleiss": farben is not None,
                 "gebacken": bool(mat.get("extras", {}).get("gebacken", False)),
             }
+        # Lagen gemeinsam binden: Eine Ecke eines inneren Stücks, neben der bis 2 cm entfernt ein äußeres Stück liegt,
+        # hängt an denselben Hautpunkten wie die nächste Ecke des äußeren Stücks (mit ihrem Abstand zu ihr). Sonst hängt
+        # z. B. der Kragen des Hemds am Hals, die Weste darüber an der Schulter, und auf einem anderen Körper (dickerer
+        # Hals, andere Schultern) verschieben sie sich gegeneinander: das Hemd stach in Fetzen durch (11.12.2026).
+        if "mhkleid=" in opt:
+            # Schürzen hängen lose (ihre Träger lägen sonst als Bindung im Hemd und zerrissen es), Schuhe sind keine Lage
+            ordnung = [Path(x.split("|")[0]).stem.lower() for x in opt.split("mhkleid=")[1].split()[0].split(",")
+                       if x.split("|")[-1] not in ("Schuerze", "Lederbahn", "Schuhleder")]
+            nach_name = {st[0]: k for k, st in enumerate(stuecke) if st[0].startswith(f"kleidung/{satz}/")}
+
+            def eckpunkte(k):
+                st = stuecke[k]
+                vertreter = np.zeros(len(st[7]), np.int64)
+                vertreter[st[13]] = np.arange(len(st[1]))
+                return st[1][vertreter]
+
+            def angleichen(ki, andere):
+                """Ecken von Stück ki übernehmen Bindung und Gewichte der nächsten Ecke der Stücke andere."""
+                q = np.concatenate([eckpunkte(k) for k in andere])
+                herkunft = [(k, u) for k in andere for u in range(len(stuecke[k][7]))]
+                p_i = eckpunkte(ki)
+                d, nr = cKDTree(q).query(p_i, distance_upper_bound=0.04)
+                st = stuecke[ki]
+                bindung_i = st[7]
+                vertreter = np.zeros(len(st[7]), np.int64)
+                vertreter[st[13]] = np.arange(len(st[1]))
+                haupt = [gelenk_namen[int(st[3][e][int(np.argmax(st[4][e]))])] for e in vertreter]
+                joints_i, gew_i = st[3].copy(), st[4].copy()
+                for u in np.flatnonzero(np.isfinite(d)):
+                    # nicht an den Armen: Ärmel neben dem Armloch der Weste bleiben am Arm
+                    if haupt[u].startswith(("upperarm", "lowerarm", "hand", "foot", "ball")):
+                        continue
+                    k, uo = herkunft[nr[u]]
+                    if d[u] < 0.02:
+                        idx_o, w_o, off_o = stuecke[k][7][uo]
+                        bindung_i[u] = (idx_o, w_o, off_o + (p_i[u] - q[nr[u]]))
+                    # auch die Gewichte (bis 1.5 cm ganz, bis 4 cm abnehmend gemischt; ein harter Wechsel zerriss das
+                    # Hemd neben den Trägern der Schürze): sonst laufen Hemd und Weste an Schulter und Hals
+                    # auseinander, sobald die Arme sinken. Nur Hauptknochen, keine Ketten von Rock und Umhang
+                    so = stuecke[k]
+                    e_o = int(np.flatnonzero(so[13] == uo)[0])
+                    if not all(gelenk_namen[int(j)] in qnamen for j, x in zip(so[3][e_o], so[4][e_o]) if x > 0):
+                        continue
+                    f = float(np.clip((0.04 - d[u]) / 0.025, 0.0, 1.0))
+                    f = f * f * (3 - 2 * f)
+                    for e in np.flatnonzero(st[13] == u):
+                        mix = {}
+                        for j, x in zip(joints_i[e], gew_i[e]):
+                            if x > 0:
+                                mix[int(j)] = mix.get(int(j), 0.0) + (1 - f) * float(x)
+                        for j, x in zip(so[3][e_o], so[4][e_o]):
+                            if x > 0:
+                                mix[int(j)] = mix.get(int(j), 0.0) + f * float(x)
+                        beste = sorted(mix.items(), key=lambda kv: -kv[1])[:4]
+                        summe = sum(x for _, x in beste) or 1.0
+                        joints_i[e] = [j for j, _ in beste] + [0] * (4 - len(beste))
+                        gew_i[e] = [x / summe for _, x in beste] + [0.0] * (4 - len(beste))
+                tabelle_i, lokal_i, ketten_i = knochen_tabelle(joints_i, gew_i)
+                stuecke[ki] = st[:3] + (joints_i, gew_i) + st[5:8] + (tabelle_i, lokal_i, ketten_i) + st[11:]
+
+            for fassung in ("", "_fern"):
+                folge = [nach_name[n] for n in (f"kleidung/{satz}/Kleid_{x}{fassung}" for x in ordnung) if n in nach_name]
+                for a, ki in enumerate(folge[:-1]):
+                    angleichen(ki, folge[a + 1:])
         # Haut unter der Kleidung (Fassung 3): die Ecken, die das Bauskript unter dem Stoff weglässt, gehören zum
         # nächsten Stück des Satzes (ohne ferne Fassungen und Stoffquellen; die bekommen die Liste ihres nahen Stücks)
         bedeckt = np.array(mensch.get("haut_bedeckt", []) if satz not in NUR else [], dtype=np.int64)

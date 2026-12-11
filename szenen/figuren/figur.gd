@@ -760,8 +760,11 @@ func _baue_mensch_fertig(w: bool, pfad: String, modell: Node3D, persona: bool) -
 ## Statur, Größe, einige Gesichtsregler, Frisur, Brauen, Wimpern, Augenfarbe, Bart; die Kleidung nach dem Beruf.
 const PERSONA_SAETZE := {"schmied": "schmied", "zeugwart": "schmied", "koch": "koch", "magd": "magd", "wache": "wache",
 	"ritter": "wache", "geistlich": "moench"}
-const PERSONA_FRISUREN_M := ["haare/short01", "haare/short02", "haare/short03", "haare/short04"]
-const PERSONA_FRISUREN_W := ["haare/bob01", "haare/bob02", "haare/braid01", "haare/long01", "haare/ponytail01"]
+## Frisuren um 1750 (Rückmeldung 11.12.2026: "die Haare passen bei vielen nicht"): Männer kurz oder lang mit Zopf im
+## Nacken; Frauen mit zurückgebundenem Haar, meist unter Haube oder Tuch (_kopfbedeckung). Bob, offenes langes Haar
+## und Pony über dem Auge sind Schnitte unserer Zeit; short02 wirkte als Topfschnitt.
+const PERSONA_FRISUREN_M := ["haare/short01", "haare/short03", "haare/short04", "haare/ponytail01"]
+const PERSONA_FRISUREN_W := ["haare/ponytail01"]
 const PERSONA_AUGEN := ["brownlight", "brownlight", "brown", "blue", "lightblue", "grey", "green", "bluegreen"]
 ## Gesichtsregler, die je Person leicht streuen (Gruppen aus regler.json)
 const PERSONA_GESICHT := ["nose", "chin", "cheek", "mouth", "eyes", "ears", "forehead", "eyebrows", "head"]
@@ -802,8 +805,9 @@ func persona_werte(w: bool) -> Dictionary:
 			regler[r["name"]] = clampf(z.randfn(0.0, 0.3), -0.7, 0.7) if r["zweiseitig"] else z.randf_range(0.0, 0.35)
 	var anhaenge := ["augen/augen", "brauen/eyebrow%03d" % (z.randi() % 12 + 1),
 		"wimpern/eyelashes%02d" % ((z.randi() % 3 + 2) if w else (z.randi() % 2 + 1))]
-	# unter der Kapuze der Kutte kein Haar (es stieß durch den Stoff)
-	if (frisur != 4 or beruf == "kind") and _persona_satz(w) != "moench":   # keine kahlen Kinder
+	# kahl nur ältere Männer; unter der Kapuze der Kutte kein Haar (es stieß durch den Stoff)
+	var kahl := frisur == 4 and not w and beruf != "kind" and float(makro["alter"]) > 45.0
+	if not kahl and _persona_satz(w) != "moench":
 		# alte Frisuren (Strähnenkarten über der Haarform, Stufe 3) und Groom-Frisuren (docs/persona-groom.md, K7)
 		var liste: Array = (PERSONA_FRISUREN_W if w else PERSONA_FRISUREN_M) + PersonaBau.groom_frisuren("w" if w else "m")
 		var f: String = liste[z.randi() % liste.size()]
@@ -1664,6 +1668,10 @@ func _kopfbedeckung(w: bool) -> String:
 			return "strohhut"
 		"haendler":
 			return "haube" if w else ""
+	# Frauen um 1750 tragen das Haar fast immer bedeckt: meist Leinenhaube, sonst Kopftuch, einige zurückgebunden ohne
+	if w and beruf != "kind" and realistisch:
+		var r := absi(hash(_name_text + "kopf")) % 100
+		return "haube" if r < 60 else ("kopftuch" if r < 80 else "")
 	return ""
 
 

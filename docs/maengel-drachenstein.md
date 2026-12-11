@@ -942,7 +942,25 @@ beim Knien zerknüllt, Beine kommen durch; Umhang steht ab), Haare passen bei vi
   diesen Sätzen. Sitzen sauber, Knien ohne durchstoßende Beine.
 - Gugel abgeschaltet (Spätmittelalter, saß kastig über den neuen Schnitten); unter der Kapuze kein Haar.
 Offen: Beim Knien bauscht sich der Rock am Boden. Wache und Ritter noch mit Wappenrock, Kettenhemd und Umhang
-(Umhang steht ab); Körperbau und Haare (Rückmeldung) noch nicht angegangen. Die Haube der Magd wirkt von hinten groß.
+(Umhang steht ab).
+
+**Körperbau, Lagen und Haare (X3, 11.12.2026)**:
+- Körperbau: Der Körper unter der Kleidung war schlank; massig wirkten die Ballonärmel des Leinenhemds (bei Männern
+  und Frauen dasselbe Stück). `lege_lagen` staucht den Abstand über Arm- und Schulterhaut über 1.2 cm auf ein
+  Drittel, zum Rumpf hin weich auslaufend.
+- Lagen nach Hautnormalen statt nach nächster Hautecke (die Hose lag sonst stellenweise unter der Haut, Haut an der
+  Taille); jede Lage mindestens 6 mm plus 5 mm je Lage darunter über der Haut, auf der ganzen Fläche abgetastet.
+- Lagen gemeinsam gebunden (`persona_kleidung.py`): eine innere Ecke bis 2 cm unter einem äußeren Stück hängt an
+  denselben Hautpunkten wie dieses und übernimmt weich dessen Knochengewichte. Hemd und Weste liefen sonst auf
+  anderen Körpern und mit gesenkten Armen auseinander, das Hemd stach in Fetzen durch.
+- Das Hemd steckt im Rock (unterhalb des Rockbunds entfällt es); unter der Schürze liegt der Rock hinter deren
+  innersten Faltentälern (der Rock war zwischen den Rüschen zu sehen); Rockgewichte räumlich geglättet.
+- Lose Schürzen schieben das Hemd darunter, lassen aber nichts weg (neben den Trägern fehlte sonst Stoff am Hals).
+- Haare um 1750: Männer kurz oder mit Zopf, Glatze nur bei älteren Männern; Frauen mit zurückgebundenem Haar, meist
+  unter Leinenhaube (60 %) oder Kopftuch (20 %). Bob, offenes langes Haar und Pony entfallen; die Magd trägt die
+  Haube aus `figur.gd` statt des Bestandsstücks.
+Offen: Die Haube wirkt wie eine enge Kappe (zu glatt, zu wenig Volumen). Gesichter Älterer wirken rau und zu orange.
+Am Westensaum blitzen kleine Hemdflecken.
 
 ## Nächste Schritte
 

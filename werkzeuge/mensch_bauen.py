@@ -169,18 +169,44 @@ def backe_stoff(obj, massstab, normal_mh, stoff_stamm, ziel, stamm, kachel_m=0.2
     return farb_name, normal_name
 
 
-def lege_lagen(stuecke, haut, meter):
-    """Kleidungsstücke in Lagen: die Reihenfolge ist von innen nach außen. Wo eine Ecke eines inneren Stücks nicht
-    mindestens 9 mm unter einem äußeren Stück liegt (Hemd unter Weste, Mieder und Rock), wird sie zur Haut hin
-    darunter geschoben. Abstände zur Haut als Maß für innen und außen; nur wo das äußere Stück über derselben Haut
-    liegt (Fußpunkte bis 2.5 cm auseinander), damit Ärmel jenseits des Armlochs einer Weste bleiben, wie sie sind. meter: MakeHuman-Einheiten je Meter.
-    Ecken, die sicher bedeckt sind (Fußpunkt höchstens 1 cm neben dem eines äußeren Stücks), werden gemeldet:
-    Flächen nur aus solchen Ecken lässt das Bauskript weg (sie sind nie zu sehen und stießen beim Bewegen durch).
+def lege_lagen(stuecke, haut, meter, haut_tri=None, arm_haut=None, hals_haut=None, schulter_haut=None, lose=None):
+    """Kleidungsstücke in Lagen: die Reihenfolge ist von innen nach außen (Hemd, Hose, Weste).
+    Abstände zur Haut werden entlang der Hautnormalen gemessen (der Abstand zur nächsten Hautecke ist bei Ecken im
+    Abstand von 1-2 cm zu groß, die Hose lag dann unter der Haut; 11.12.2026). Jedes Stück hält über jeder Hautstelle
+    mindestens 6 mm plus 5 mm je Lage darunter Abstand, auf seiner ganzen Fläche (dicht abgetastet, nicht nur an den
+    Ecken: grobe Stücke wie die Wollhose hängen zwischen den Ecken durch). Dann wird von außen nach innen jedes
+    innere Stück, wo es nicht 5 mm unter einem äußeren liegt, zur Haut hin darunter geschoben, nur wo das äußere Stück
+    über derselben Haut liegt (Fußpunkte bis 2.5 cm auseinander; Ärmel jenseits des Armlochs einer Weste bleiben).
+    Unter die Haut geht dabei nichts mehr.
+    Ecken, die sicher bedeckt sind (alle Abtastpunkte ihrer Dreiecke höchstens 5 mm neben einem Fußpunkt eines
+    äußeren Stücks), werden gemeldet: Flächen nur aus solchen Ecken lässt das Bauskript weg (sie sind nie zu sehen
+    und stießen beim Bewegen durch). meter: MakeHuman-Einheiten je Meter; haut_tri: Dreiecke der Haut (Normalen);
+    arm_haut: Maske der Hautecken an den Armen (dort keine Prüfung gegen die äußere Fläche, siehe unten);
+    hals_haut: Maske der Hautecken an Hals und Kopf: bis 6 cm davon verliert ein Stück unter einem anderen die Flächen,
+    die vor oder knapp hinter dem äußeren liegen (der Stehkragen des Hemds stand sonst durch den Ausschnitt der Weste).
+    schulter_haut: Maske der Hautecken an Armen und Schlüsselbein: dort liegen weite Ärmel enger an (siehe unten).
+    lose: je Stück, ob es lose hängt (Schürze): darunter wird geschoben, aber nichts weggelassen (die Träger schwingen
+    und verrutschen gegen das Hemd; neben ihnen fehlte sonst Stoff, man sah Haut).
     stuecke: Ergebnisse von passe_proxy; gibt die Ecken je Stück und je Stück die Maske der bedeckten Ecken zurück."""
     baum_haut = cKDTree(haut)
+    if haut_tri is not None and len(haut_tri):
+        n_haut = normalen(np.asarray(haut, np.float64), np.asarray(haut_tri, np.int64))
+    else:
+        n_haut = None
+
+    def abstand(x):
+        """Abstand über der Haut (entlang der Normalen der nächsten Hautecke) und deren Nummer."""
+        d, h = baum_haut.query(x)
+        if n_haut is None:
+            return d, h
+        return np.einsum("ij,ij->i", x - haut[h], n_haut[h]), h
+
+    def nach_aussen(x, h):
+        if n_haut is not None:
+            return n_haut[h]
+        r = x - haut[h]
+        return r / np.maximum(np.linalg.norm(r, axis=1), 1e-9)[:, None]
     ecken = [np.array(st[0], np.float64) for st in stuecke]
-    # Flächen der Stücke als Dreiecke; das äußere Stück wird auf den Dreiecken dicht abgetastet (grobe Stücke wie
-    # die Wollhose haben Ecken im Abstand mehrerer Zentimeter, zwischen ihnen liegt die Fläche näher an der Haut)
     dreiecke_je = [np.array(dreiecke([e for _, e, _ in st[3]]), np.int64) for st in stuecke]
     gitter = np.array([(a, b, 6 - a - b) for a in range(7) for b in range(7 - a)], np.float64) / 6.0
 
@@ -188,32 +214,170 @@ def lege_lagen(stuecke, haut, meter):
         if len(tri) == 0:
             return q
         return np.einsum("ck,tkd->tcd", gitter, q[tri]).reshape(-1, 3)
-    luft, reich, sicher = 0.009 * meter, 0.025 * meter, 0.01 * meter
+    lage, reich, sicher, mindest = 0.005 * meter, 0.025 * meter, 0.005 * meter, 0.006 * meter
+    n = len(ecken)
+    # Ärmel anliegender: das Leinenhemd des Bestands hat Ballonärmel, Männer und Frauen wirkten darin massig und
+    # breitschultrig (Rückmeldung 11.12.2026 "Körperbau passt überhaupt nicht"; der Körper darunter ist schlank).
+    # Abstand über der Haut von Arm und Schulter (schulter_haut) über 1.2 cm wird auf ein Drittel gestaucht; zum Rumpf
+    # hin (Anteil dieser Haut unter den nächsten Hautecken) weich auslaufend, damit keine Stufe entsteht.
+    if schulter_haut is not None:
+        frei, stauch = 0.012 * meter, 0.35
+        for k in range(n):
+            if not len(ecken[k]):
+                continue
+            d_, h_ = abstand(ecken[k])
+            _, nachbarn = baum_haut.query(ecken[k], k=12)
+            anteil = schulter_haut[nachbarn].mean(axis=1)
+            neu_d = np.where(d_ > frei, frei + (d_ - frei) * stauch, d_)
+            ecken[k] = ecken[k] - nach_aussen(ecken[k], h_) * ((d_ - neu_d) * anteil)[:, None]
+    # Fußpunkte der Abtastpunkte je Stück (in der Ausgangslage; geschoben wird zur Haut hin, die Fußpunkte bleiben)
+    fuss = [baum_haut.query(abgetastet(ecken[k], dreiecke_je[k]))[1] if len(ecken[k]) else np.zeros(0, np.int64)
+            for k in range(n)]
+
+    def heben(k, soll_je_probe):
+        """Dreiecke des Stücks k, deren Abtastpunkte unter ihrem Sollabstand liegen, als Ganzes nach außen heben."""
+        tri = dreiecke_je[k]
+        p = ecken[k]
+        if len(tri) == 0:
+            return
+        soll = soll_je_probe.reshape(len(tri), -1)
+        for _ in range(4):
+            d_s, _ = abstand(abgetastet(p, tri))
+            fehl = np.maximum(soll - d_s.reshape(len(tri), -1), 0.0).max(axis=1)
+            if not (fehl > 1e-4 * meter).any():
+                break
+            hub = np.zeros(len(p))
+            np.maximum.at(hub, tri.ravel(), np.repeat(fehl, 3))
+            _, h_e = abstand(p)
+            p += nach_aussen(p, h_e) * hub[:, None]
+
+    # Lagen darunter je Abtastpunkt zählen und jedes Stück auf seinen Mindestabstand heben
+    unter_je = []
+    for k in range(n):
+        zahl = np.zeros(len(fuss[k]))
+        for i in range(k):
+            if len(fuss[i]) and len(fuss[k]):
+                nah, _ = cKDTree(haut[fuss[i]]).query(haut[fuss[k]], distance_upper_bound=reich)
+                zahl += np.isfinite(nah)
+        unter_je.append(zahl)
+        heben(k, mindest + lage * zahl)
     bedeckt = [np.zeros(len(e), bool) for e in ecken]
     # von außen nach innen: ein Stück wird erst geschoben, wenn alle Stücke darüber ihre endgültige Lage haben
-    for i in range(len(ecken) - 2, -1, -1):
+    for i in range(n - 2, -1, -1):
         p = ecken[i]
-        for j in range(i + 1, len(ecken)):
+        vorher = p.copy()
+        tri = dreiecke_je[i]
+        probe_bedeckt = np.zeros(len(fuss[i]), bool)
+        for j in range(i + 1, n):
             q = abgetastet(ecken[j], dreiecke_je[j])
             if len(q) == 0 or len(p) == 0:
                 continue
-            # Bedeckt ist, was an derselben Stelle der Haut liegt: Fußpunkte auf der Haut vergleichen (ein weites
-            # Hemd hängt über dem Oberschenkel weit von der engen Hose ab, liegt aber über derselben Haut)
-            d_q, h_q = baum_haut.query(q)
-            d_alle, h_alle = baum_haut.query(p)
-            nah, k = cKDTree(haut[h_q]).query(haut[h_alle], distance_upper_bound=reich)
+            d_q, _ = abstand(q)
+            h_q = fuss[j]
+            d_p, h_p = abstand(p)
+            baum_q = cKDTree(haut[h_q])
+            nah, k = baum_q.query(haut[h_p], distance_upper_bound=reich)
+            deckt = lose is None or not lose[j]
+            if deckt:
+                bedeckt[i] |= nah < sicher
+            if len(fuss[i]) and deckt:
+                probe_bedeckt |= baum_q.query(haut[fuss[i]], distance_upper_bound=sicher)[0] < sicher
             treffer = np.isfinite(nah)
-            bedeckt[i] |= nah < sicher
             if not treffer.any():
                 continue
-            d_p, h = d_alle[treffer], h_alle[treffer]
-            # liegt das äußere Stück eng an (Hose), geht das innere unter die Haut: dort ist es ohnehin verdeckt
-            soll = d_q[k[treffer]] - luft
-            zu_weit = d_p > soll
+            soll = np.maximum(d_q[k[treffer]] - lage, mindest)
+            zu_weit = d_p[treffer] > soll
             idx = np.flatnonzero(treffer)[zu_weit]
-            b = haut[h[zu_weit]]
-            richtung = (p[idx] - b) / np.maximum(d_p[zu_weit], 1e-9)[:, None]
-            p[idx] = b + richtung * soll[zu_weit][:, None]
+            p[idx] -= nach_aussen(p[idx], h_p[idx]) * (d_p[idx] - soll[zu_weit])[:, None]
+            # dazu unmittelbar gegen die Fläche des äußeren Stücks: wo eine Ecke vor ihr liegt (bis 5 cm entfernt,
+            # über einem Abtastpunkt, höchstens 2.5 cm seitlich daneben), geht sie 5 mm hinter sie; nicht an den
+            # Armen, dort zöge es die Ärmel am Armloch der Weste ein. Am Hals stimmen die Fußpunkte nicht
+            # überein (der Stehkragen des Hemds steht über dem Hals, die Weste liegt auf der Schulter)
+            if n_haut is not None and len(dreiecke_je[j]):
+                n_q = abgetastet(normalen(ecken[j], dreiecke_je[j]), dreiecke_je[j])
+                n_q /= np.maximum(np.linalg.norm(n_q, axis=1), 1e-9)[:, None]
+                n_q *= np.sign(np.einsum("ij,ij->i", n_q, n_haut[h_q]) + 1e-9)[:, None]
+                abst3, kk = cKDTree(q).query(p, distance_upper_bound=0.05 * meter)
+                ok = np.flatnonzero(np.isfinite(abst3))
+                if len(ok):
+                    v_ = p[ok] - q[kk[ok]]
+                    nn = n_q[kk[ok]]
+                    s_ = np.einsum("ij,ij->i", v_, nn)
+                    seitlich = np.linalg.norm(v_ - nn * s_[:, None], axis=1)
+                    m_ = (s_ > -lage) & (seitlich < 0.025 * meter)
+                    if arm_haut is not None:
+                        m_ &= ~arm_haut[h_p[ok]]
+                    p[ok[m_]] -= nn[m_] * (s_[m_] + lage)[:, None]
+        # Verschiebung ausbreiten: Ecken neben geschobenen Ecken gehen mit, nach außen abnehmend. Sonst stehen am
+        # Rand eines äußeren Stücks einzelne Ecken über und das innere stößt ausgefranst hindurch (Hemd am Hals-
+        # und Armausschnitt der Weste)
+        if len(tri):
+            d = p - vorher
+            nachbar_summe = np.zeros_like(d)
+            nachbar_zahl = np.zeros(len(d))
+            for _ in range(6):
+                nachbar_summe[:] = 0
+                nachbar_zahl[:] = 0
+                for a, b2 in ((0, 1), (1, 2), (2, 0), (1, 0), (2, 1), (0, 2)):
+                    np.add.at(nachbar_summe, tri[:, a], d[tri[:, b2]])
+                    np.add.at(nachbar_zahl, tri[:, a], 1)
+                glatt = nachbar_summe / np.maximum(nachbar_zahl, 1)[:, None]
+                d = np.where((np.linalg.norm(glatt, axis=1) > np.linalg.norm(d, axis=1))[:, None], glatt, d)
+            p[:] = vorher + d
+            # nichts unter den Mindestabstand (auch zwischen den Ecken)
+            heben(i, mindest + lage * unter_je[i])
+            # weggeschnitten wird nur ein Dreieck, das ganz bedeckt ist (die groben Dreiecke der Wollhose reichen
+            # sonst mit allen drei Ecken unter der Weste noch Zentimeter unter deren Saum)
+            if len(fuss[i]):
+                teilweise = ~probe_bedeckt.reshape(len(tri), -1).all(axis=1)
+                bedeckt[i][tri[teilweise].ravel()] = False
+    # Rand der verdeckten Fläche drei Ringe nach innen ziehen: dort wird nur untergeschoben, nicht weggeschnitten,
+    # sonst bleiben am Kragen ausgefranste Reste stehen (11.12.2026)
+    for i in range(n):
+        tri = dreiecke_je[i]
+        if len(tri) == 0 or not bedeckt[i].any():
+            continue
+        for _ in range(3):
+            frei = ~bedeckt[i][tri].all(axis=1)
+            weg = np.zeros(len(ecken[i]), bool)
+            weg[tri[frei].ravel()] = True
+            bedeckt[i] &= ~weg
+    # was danach noch vor der Fläche eines äußeren Stücks liegt (über ihr, höchstens 8 mm seitlich, bis 4 cm weit;
+    # nur am Hals), fällt weg: dahinter ist das äußere Stück, die Reste stachen sonst als Fetzen hindurch
+    # (Stehkragen des Hemds an den Schultern der Weste)
+    if n_haut is not None and hals_haut is not None and hals_haut.any():
+        am_hals = cKDTree(haut[hals_haut]).query(haut, distance_upper_bound=0.06 * meter)[0] < 0.06 * meter
+        for i in range(n - 1):
+            p = ecken[i]
+            if len(p) == 0:
+                continue
+            _, h_p = abstand(p)
+            for j in range(i + 1, n):
+                if len(dreiecke_je[j]) == 0 or (lose is not None and lose[j]):
+                    continue
+                q = abgetastet(ecken[j], dreiecke_je[j])
+                n_q = abgetastet(normalen(ecken[j], dreiecke_je[j]), dreiecke_je[j])
+                n_q /= np.maximum(np.linalg.norm(n_q, axis=1), 1e-9)[:, None]
+                n_q *= np.sign(np.einsum("ij,ij->i", n_q, n_haut[fuss[j]]) + 1e-9)[:, None]
+                abst3, kk = cKDTree(q).query(p, distance_upper_bound=0.04 * meter)
+                ok = np.flatnonzero(np.isfinite(abst3))
+                if len(ok) == 0:
+                    continue
+                v_ = p[ok] - q[kk[ok]]
+                nn = n_q[kk[ok]]
+                s_ = np.einsum("ij,ij->i", v_, nn)
+                seitlich = np.linalg.norm(v_ - nn * s_[:, None], axis=1)
+                # nur um den Hals (bis 6 cm von dessen Haut): an Armen und Achseln liegt der Ärmel neben dem Armloch
+                # der Weste, nicht über ihr
+                # (auch knapp dahinter, bis 1 cm: in anderer Haltung und auf anderem Körper kämen sie hervor)
+                vorn = (s_ > -2 * lage) & (seitlich < 0.008 * meter) & am_hals[h_p[ok]]
+                # mit den Dreiecken darum (die Fetzen bestehen aus Dreiecken mit Ecken vor und hinter der Weste)
+                weg = np.zeros(len(p), bool)
+                weg[ok[vorn]] = True
+                tri = dreiecke_je[i]
+                if len(tri):
+                    weg[tri[weg[tri].any(axis=1)].ravel()] = True
+                bedeckt[i] |= weg
     return ecken, bedeckt
 
 
@@ -1379,7 +1543,6 @@ def main():
     bahnen = []        # (Teilname, Materialschlüssel, Gitter, Gewichte je Ecke)
     verdecker = []     # (Seite, unten, oben, halbe Breite oben, unten): dahinter fällt der Rock weg
     if ueber and kleidung != "keine" and rock_ids:
-        from scipy.spatial import cKDTree
         tights_ids = sorted({e for g_, ecken, _ in flaechen if g_ == "helper-tights" for e in ecken})
         oberflaeche = np.vstack([V[[i for i in tights_ids if V[i][1] > taille_ - 0.05]], V[rock_ids]])
         ober_ids = [i for i in tights_ids if V[i][1] > taille_ - 0.05] + list(rock_ids)
@@ -1443,7 +1606,6 @@ def main():
     # liegt sie auf Schultern und Rücken (folgt dem Körper), darunter hängt sie lotrecht und schwingt an eigenen Ketten
     # (umhang_<Kette>_<Glied>, Wurzel spine_03); nah rechnet ihn das Engine-Modul CLOTH als echten Stoff (figur.gd).
     if opt.get("umhang", "0") == "1":
-        from scipy.spatial import cKDTree
         tights_u = sorted({e for g_, ecken, _ in flaechen if g_ == "helper-tights" for e in ecken})
         quellen_u = list(koerper_ids) + tights_u + list(rock_ids)
         teile_u = [V[quellen_u]] + [g_.reshape(-1, 3) for _, pf_, g_, _ in bahnen if pf_ == "whinten"]
@@ -1612,7 +1774,6 @@ def main():
     # Kleidung aus der Hilfsgeometrie: Kittel (Rumpf, Arme, Rock bis zum Knie), Beinlinge, Gürtel, Schuhe
     haut_bedeckt = []        # Ecken des Grundkörpers, deren Haut unter der Kleidung entfällt (für den Figurenbaukasten)
     if kleidung != "keine":
-        from scipy.spatial import cKDTree
         stoffe = REPO / "modelle" / "figuren" / "menschen" / "stoffe"
         lade_stoffe(stoffe)
         rel = lambda n: f"../stoffe/{n}"
@@ -1938,7 +2099,6 @@ def main():
     kopf_ids_ = [i for i in koerper_ids if V[i][1] > MHP["Head"][1] + 0.02]
     kopf_mitte = V[kopf_ids_].mean(0) if kopf_ids_ else MHP["Head"] + np.array([0.0, 0.09, 0.0])
     def karten_gewichte(punkte, quell_pts, quell_jw):
-        from scipy.spatial import cKDTree
         _, j = cKDTree(quell_pts).query(punkte)
         return [quell_jw[k] for k in j]
 
@@ -2132,6 +2292,25 @@ def main():
             p = sorted(d.items(), key=lambda kv: -kv[1])[:4]
             sm = sum(x for _, x in p) or 1.0
             pjw.append(([k for k, _ in p] + [0] * (4 - len(p)), [x / sm for _, x in p] + [0.0] * (4 - len(p))))
+        if rock and len(pjw):
+            # Gewichte räumlich glätten (3 cm): Rüschen und Falten sind übereinanderliegende Lappen, die ihre Gewichte
+            # von verschiedenen Hautstellen erben; in anderer Beinstellung klafften sie auseinander, man sah den Rock
+            # durch den Schürzensaum (Magd, 11.12.2026)
+            P_ = um(pe)
+            dicht = np.zeros((len(pjw), len(qnamen)))
+            for e_, (js_, ws_) in enumerate(pjw):
+                for j_, w_ in zip(js_, ws_):
+                    dicht[e_, j_] += w_
+            paare_ = cKDTree(P_).query_pairs(0.03, output_type="ndarray")
+            g_ = np.clip(1.0 - np.linalg.norm(P_[paare_[:, 0]] - P_[paare_[:, 1]], axis=1) / 0.03, 0.0, 1.0)
+            glatt = dicht.copy()
+            np.add.at(glatt, paare_[:, 0], g_[:, None] * dicht[paare_[:, 1]])
+            np.add.at(glatt, paare_[:, 1], g_[:, None] * dicht[paare_[:, 0]])
+            pjw = []
+            for zeile_ in glatt:
+                beste_ = np.argsort(-zeile_)[:4]
+                w4 = np.where(zeile_[beste_] > 0, zeile_[beste_], 0.0)
+                pjw.append(([int(j) if w > 0 else 0 for j, w in zip(beste_, w4)], list(w4 / (w4.sum() or 1.0))))
         pos, tex, jw, tri = zerlege_nach_uv(um(pe), pvt, [(e, t) for _, e, t in pf], pjw)
         # Kleidung aus dem MakeHuman-Bestand: Saumdreck und Flecken wie die gebauten Stücke (Eckfarben), die Schnitte
         # haben ihre Stoffdicke schon selbst
@@ -2188,8 +2367,82 @@ def main():
     # die Bilder des Stücks (die meisten Community-Stücke tragen moderne Drucke, die nicht zu 1750 passen).
     STOFFE = {"leinen": "kittel", "wolle": "beinlinge", "tuch": "umhang", "filz": "filz", "leder": "leder"}
     eintraege = [x for x in opt.get("mhkleid", "").split(",") if x]
+    k_nr = {e: n_ for n_, e in enumerate(koerper_ids)}
+    haut_tri = [tuple(k_nr[e] for e in d_) for d_ in dreiecke([ecken for g, ecken, _ in flaechen if g == "body"])]
+    # Haut der Arme: dort keine Prüfung gegen die äußere Fläche (Ärmel jenseits des Armlochs einer Weste)
+    haupt_knochen = [qnamen[ecken_jw[e][0][int(np.argmax(ecken_jw[e][1]))]] for e in koerper_ids]
+    arm_haut = np.array([k_.startswith(("upperarm", "lowerarm", "hand")) for k_ in haupt_knochen], bool)
+    hals_haut = np.array([k_.startswith(("neck", "head")) for k_ in haupt_knochen], bool)
+    schulter_haut = arm_haut | np.array([k_.startswith("clavicle") for k_ in haupt_knochen], bool)
     lagen, lagen_bedeckt = lege_lagen([passe_proxy(Path(x.split("|")[0]), v) for x in eintraege], v[koerper_ids],
-                                      1.0 / s)
+                                      1.0 / s, haut_tri, arm_haut, hals_haut, schulter_haut,
+                                      [x.split("|")[-1] in ("Schuerze", "Lederbahn") for x in eintraege])
+    # Das Hemd steckt im Rock: unter einem Rock (oder Kleid) entfällt, was unterhalb seines Bunds liegt. Hemdsaum und
+    # Rock stehen dort beide lose ab (weiter als die Lagenregel reicht), der Saum stach sonst durch den Rock
+    # (Magd, 11.12.2026). Nicht für Beinkleider (reichen unter das Knie), die unter der geschlitzten Kutte zu sehen sind.
+    fuss_y, kopf_y = v[koerper_ids, 1].min(), v[koerper_ids, 1].max()
+    for j_, eintrag_j in enumerate(eintraege):
+        if not any(w in Path(eintrag_j.split("|")[0]).stem.lower() for w in ("skirt", "dress")) or not len(lagen[j_]):
+            continue
+        bund = lagen[j_][:, 1].max() - 0.03 / s
+        for k_ in range(j_):
+            if not len(lagen[k_]) or lagen[k_][:, 1].min() < fuss_y + 0.36 * (kopf_y - fuss_y):
+                continue
+            lagen_bedeckt[k_] = np.asarray(lagen_bedeckt[k_], bool) | (lagen[k_][:, 1] < bund)
+        # Unter einer Schürze liegt der Rock hinter deren innersten Faltentälern: die Rüsche am Saum ist tief gefaltet,
+        # der Rock lief durch die Täler und war zwischen den Falten zu sehen (Magd, 11.12.2026). Gemessen radial um
+        # die Mitte des Rocks, in Fächern von 4° und Schichten von 1 cm; unterhalb des Saums läuft es über 6 cm aus,
+        # unter die Haut geht es nie.
+        for a_, eintrag_a in enumerate(eintraege):
+            if a_ <= j_ or "apron" not in Path(eintrag_a.split("|")[0]).stem.lower() or not len(lagen[a_]):
+                continue
+            R_, A_ = lagen[j_], lagen[a_]
+            mitte = R_[:, [0, 2]].mean(0)
+
+            def polar(P_):
+                q_ = P_[:, [0, 2]] - mitte
+                return np.arctan2(q_[:, 0], q_[:, 1]), np.linalg.norm(q_, axis=1)
+            fach, schicht = np.radians(4.0), 0.01 / s
+            def zelle(w_, y_):
+                return (np.floor((w_ + np.pi) / fach).astype(np.int64), np.floor(y_ / schicht).astype(np.int64))
+            w_a, r_a = polar(A_)
+            fa, sa = zelle(w_a, A_[:, 1])
+            innen = {}
+            for f_, s_, r_ in zip(fa, sa, r_a):
+                innen[(f_, s_)] = min(innen.get((f_, s_), np.inf), r_)
+            H_ = v[koerper_ids]
+            w_h, r_h = polar(H_)
+            fh, sh = zelle(w_h, H_[:, 1])
+            haut_r = {}
+            for f_, s_, r_ in zip(fh, sh, r_h):
+                haut_r[(f_, s_)] = max(haut_r.get((f_, s_), 0.0), r_)
+            saum_s = {}     # unterste Schicht der Schürze je Fach
+            for f_, s_ in zip(fa, sa):
+                saum_s[f_] = min(saum_s.get(f_, s_), s_)
+            w_r, r_r = polar(R_)
+            fr, sr = zelle(w_r, R_[:, 1])
+            auslauf = int(round(0.06 / s / schicht))
+            neu_r = r_r.copy()
+            for e_ in range(len(R_)):
+                f_, s_ = int(fr[e_]), int(sr[e_])
+                if f_ not in saum_s:
+                    continue
+                t_ = 1.0
+                if s_ < saum_s[f_]:     # unterhalb des Saums: auslaufen
+                    t_ = 1.0 - (saum_s[f_] - s_) / auslauf
+                    s_ = saum_s[f_]
+                grenze = min((innen.get((ff, ss), np.inf) for ff in (f_ - 1, f_, f_ + 1) for ss in (s_ - 1, s_, s_ + 1)),
+                             default=np.inf)
+                if t_ <= 0 or not np.isfinite(grenze):
+                    continue
+                ziel_r = max(grenze - 0.008 / s, haut_r.get((f_, int(sr[e_])), 0.0) + 0.006 / s)
+                if ziel_r < r_r[e_]:
+                    neu_r[e_] = r_r[e_] + (ziel_r - r_r[e_]) * t_
+            faktor = neu_r / np.maximum(r_r, 1e-9)
+            R_ = R_.copy()
+            R_[:, 0] = mitte[0] + (R_[:, 0] - mitte[0]) * faktor
+            R_[:, 2] = mitte[1] + (R_[:, 2] - mitte[1]) * faktor
+            lagen[j_] = R_
     for eintrag, ecken_lage, bedeckt_lage in zip(eintraege, lagen, lagen_bedeckt):
         mh_pfad, *rest = eintrag.split("|")
         stoff = rest[0] if rest else ""

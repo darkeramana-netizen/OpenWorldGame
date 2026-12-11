@@ -923,48 +923,6 @@
   "verschleiss": true,
   "gebacken": true
  },
- "kleidung/magd/Kleid_dutchbonnet1": {
-  "satz": "magd",
-  "teil": "Kleid_dutchbonnet1",
-  "material": "Haube",
-  "farbe": [
-   0.8591735696585323,
-   0.8277257944550337,
-   0.7518950805830509,
-   1.0
-  ],
-  "rauheit": 0.95,
-  "metall": 0.0,
-  "textur": "res://modelle/figuren/persona/kleidung/dutchbonnet1_stoff_farbe.jpg",
-  "normal": "res://modelle/figuren/persona/kleidung/dutchbonnet1_stoff_normal.jpg",
-  "rau_textur": "",
-  "alpha": "OPAQUE",
-  "beidseitig": true,
-  "fern": false,
-  "verschleiss": true,
-  "gebacken": true
- },
- "kleidung/magd/Kleid_dutchbonnet1_fern": {
-  "satz": "magd",
-  "teil": "Kleid_dutchbonnet1_fern",
-  "material": "Haube",
-  "farbe": [
-   0.8591735696585323,
-   0.8277257944550337,
-   0.7518950805830509,
-   1.0
-  ],
-  "rauheit": 0.95,
-  "metall": 0.0,
-  "textur": "res://modelle/figuren/persona/kleidung/dutchbonnet1_stoff_farbe.jpg",
-  "normal": "res://modelle/figuren/persona/kleidung/dutchbonnet1_stoff_normal.jpg",
-  "rau_textur": "",
-  "alpha": "OPAQUE",
-  "beidseitig": true,
-  "fern": true,
-  "verschleiss": true,
-  "gebacken": true
- },
  "kleidung/wache/Kittel": {
   "satz": "wache",
   "teil": "Kittel",
