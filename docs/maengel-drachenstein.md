@@ -907,6 +907,7 @@ Vierte Stufe der Musterecke (11.12.2026): Tiere mit Fellzeichnung.
 - Werte je Art in `tier.gd` (`FELL`), Raum des Tiers und Abweichungen als Instanzwerte je Netz.
 - Farben: Kuh gedeckt rotbraun-bunt, Schwein rotbraun ohne Glanz, Schaf wollweiß, Wolf grau.
 - Prüfung: `tests/test_tiere.gd` (liest die Tönung jetzt aus dem Fellshader).
+- Bild: `docs/bilder/musterecke-2026-12-11/tiere_vorher_nachher.jpg` (links vorher, rechts nachher).
 Prüfen auf dem Referenzrechner: Fell nicht speckig im Gegenlicht; Schlamm an den Beinen glaubhaft, nicht wie Socken;
 kein Flimmern des Reliefs in mittlerer Entfernung.
 
