@@ -831,14 +831,19 @@ func persona_werte(w: bool) -> Dictionary:
 	var grau := clampf((float(makro["alter"]) - 45.0) / 25.0, 0.0, 0.75) * z.randf_range(0.6, 1.0)
 	var haarfarbe := haar.lerp(Color(0.62, 0.6, 0.57), grau)
 	return {"makro": makro, "regler": PersonaBau.ziele_aus_reglern(regler), "anhaenge": anhaenge,
-		"augenfarbe": PERSONA_AUGEN[z.randi() % PERSONA_AUGEN.size()], "haarfarbe": haarfarbe}
+		"augenfarbe": PERSONA_AUGEN[z.randi() % PERSONA_AUGEN.size()], "haarfarbe": haarfarbe,
+		"wetter": PersonaBau.wetter_fuer(float(makro["alter"]), beruf, z)}
 
 
 func _persona_modell(w: bool) -> Node3D:
 	var werte := persona_werte(w)
 	var teile: Array = werte["anhaenge"]
-	teile += PersonaBau.kleidung(_persona_satz(w))
-	return PersonaBau.baue(werte["makro"], werte["regler"], null, teile, werte["augenfarbe"], werte["haarfarbe"])
+	var satz := _persona_satz(w)
+	teile += PersonaBau.kleidung(satz)
+	if traegt_gugel(w, satz):
+		teile += PersonaBau.kleidung("gugel")
+	return PersonaBau.baue(werte["makro"], werte["regler"], null, teile, werte["augenfarbe"], werte["haarfarbe"],
+		werte["wetter"])
 
 
 ## Stoff, der schwingt (realistische Menschen): Der Rock hängt an Knochenketten rock_<Kette>_<Glied>
@@ -2217,6 +2222,11 @@ func _faerbe_modell() -> void:
 			if basis == null:
 				continue
 			var mat_name := basis.resource_name
+			if basis.has_meta("persona_kleidung"):
+				# Kleidung aus dem Figurenbaukasten: Ton der Figur und Gebrauchsspuren (kleidung.gdshader)
+				m.set_surface_override_material(i, PersonaBau.kleidung_gebraucht(basis, _persona_ton(basis, name_),
+					_gebrauch()))
+				continue
 			var ton := Color.WHITE
 			if "Hair" in mat_name or "Hair" in name_ or "Eyebrows" in name_:
 				ton = klar.call(haar, 2.4)
@@ -2252,6 +2262,52 @@ func _faerbe_modell() -> void:
 				neu.albedo_color = ton
 				_modell_mats[schluessel] = neu
 			m.set_surface_override_material(i, _modell_mats[schluessel])
+
+
+## Zweite Lage über dem Kittel (Musterecke Menschen): Gugel (Schulterkragen mit Kapuze) bei etwa jedem zweiten Mann,
+## der draußen arbeitet; fest je Name
+func traegt_gugel(w: bool, satz: String) -> bool:
+	return not w and satz == "kittel" and beruf in ["", "knecht", "bauer", "stallknecht", "pferdeknecht", "fuhrmann",
+		"fischer", "hirte", "holzfaeller"] and absi(hash(_name_text + "gugel")) % 100 < 55
+
+
+## Wollfarben der Gugel: braun, graubraun, verblasstes Krapprot, Waldgrün, Ocker
+const GUGEL_FARBEN := [Color(0.36, 0.27, 0.19), Color(0.4, 0.37, 0.32), Color(0.5, 0.24, 0.17), Color(0.24, 0.3, 0.21),
+	Color(0.55, 0.44, 0.25)]
+
+
+## Ton eines Kleidungsstücks aus dem Figurenbaukasten: Kittel in der Tracht, Schürze Leinen, Beinlinge und Gürtel
+## je Person; Leder, Umhang und Kettenhemd behalten die Farbe des Bauskripts. Wappenrock in gedecktem Krapprot
+## (Stilvorgabe 7: gedeckte Farben, Wappenfarben als Akzent, aber gefärbt, nicht leuchtend).
+func _persona_ton(basis: StandardMaterial3D, name_: String) -> Color:
+	var klar := func(c: Color, k: float) -> Color:
+		return Color(clampf(c.r * k, 0.0, 1.6), clampf(c.g * k, 0.0, 1.6), clampf(c.b * k, 0.0, 1.6))
+	match basis.resource_name:
+		"Kittel":
+			return klar.call(tracht, 1.7)
+		"Schuerze":
+			return Color(0.8, 0.77, 0.69)
+		"Wappen":
+			return Color(0.56, 0.17, 0.12)
+		"Gugel":
+			return GUGEL_FARBEN[absi(hash(_name_text + "gugelfarbe")) % GUGEL_FARBEN.size()]
+		"Beinlinge":
+			return klar.call(HOSEN[(absi(hash(_name_text)) / 3) % HOSEN.size()], 1.4)
+		"Leder":
+			if kordel_farbe.a > 0.0 and "Guertel" in name_:
+				return klar.call(kordel_farbe, 1.6)
+	return basis.albedo_color
+
+
+## Gebrauchsspuren der Kleidung (PersonaBau.gebrauch_fuer), fest je Name
+var _gebrauch_werte := {}
+func _gebrauch() -> Dictionary:
+	if _gebrauch_werte.get("_fuer", "") != _name_text + "|" + beruf:
+		var z := RandomNumberGenerator.new()
+		z.seed = hash(_name_text + "gebrauch")
+		_gebrauch_werte = PersonaBau.gebrauch_fuer(beruf, z)
+		_gebrauch_werte["_fuer"] = _name_text + "|" + beruf
+	return _gebrauch_werte
 
 
 func hat_modell() -> bool:

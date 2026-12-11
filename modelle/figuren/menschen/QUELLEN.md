@@ -27,7 +27,7 @@ Umhang der Wachen (`umhang=1`, seit 29.11.2026): Wollbahn aus dem Bauskript, Sto
 [caban](https://polyhaven.com/a/caban) (CC0) in Waidblau.
 
 Hüte (seit 10.12.2026, `figur.gd`, Drehkörper um den gemessenen Kopf): `stoffe/geflecht_*.jpg` Strohgeflecht aus
-[Wicker013](https://ambientcg.com/view?id=Wicker013), `stoffe/filz_*.jpg` Filz aus
+[Wicker013](https://ambientcg.com/view?id=Wicker013) (Farbe am 11.12.2026 auf ausgeblichenes Stroh umgefärbt: Helligkeitsmuster des Geflechts, mittlerer Ton 158/143/112 statt 176/125/63), `stoffe/filz_*.jpg` Filz aus
 [Fabric034](https://ambientcg.com/view?id=Fabric034) (Farbe entsättigt), beide ambientCG (Lennart Demes), CC0;
 Rauheit im Grünkanal von `*_rau.jpg`.
 

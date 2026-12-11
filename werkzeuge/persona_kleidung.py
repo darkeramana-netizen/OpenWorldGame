@@ -35,10 +35,14 @@ SAETZE = {
     "wache": "geschlecht=1 ueber=wappenrock panzer=kettenhemd umhang=1 kittelfarbe=0.3,0.28,0.25",
     "wache_frau": "geschlecht=0 ueber=wappenrock panzer=kettenhemd umhang=1 kittelfarbe=0.3,0.28,0.25",
     "moench": "geschlecht=1 kleidung=kleid kittelfarbe=0.3,0.22,0.14",
+    # Zweite Lage (Musterecke Menschen): Gugel über dem Kittel; aus dem Bau nur das Stück "Gugel" (NUR), die Figur
+    # trägt es zusätzlich zu ihrem Satz
+    "gugel": "geschlecht=1 kleidung=kittel gugel=1 kittelfarbe=0.42,0.34,0.24 gugelfarbe=0.3,0.24,0.17",
     # Bärte (bis zu den Bärten aus Strähnen, Figurenbaukasten Schritt 3): die bisherigen Bartschichten
     "bart_voll": "geschlecht=1 kleidung=keine bart_art=voll",
     "bart_kurz": "geschlecht=1 kleidung=keine bart_art=kurz",
 }
+NUR = {"gugel": ("Gugel",)}     # Sätze, aus deren Bau nur diese Stücke übernommen werden (ohne verdeckte Haut)
 KOERPERTEILE = ("Koerper", "Augen", "Brauen", "Wimpern", "Haare", "Bart", "Haarkarten", "Bartkarten")
 # Bezugsmaße wie MakeHuman-Kleidung (Breite, Höhe, Tiefe des Körpers)
 MASSE = {"x": (5399, 11998, 0), "y": (791, 881, 1), "z": (962, 5320, 2)}
@@ -161,6 +165,8 @@ def main():
                     continue
             elif teil.startswith(KOERPERTEILE):
                 continue
+            if satz in NUR and teil.removesuffix("_fern") not in NUR[satz]:
+                continue
             prim = m["primitives"][0]
             at = prim["attributes"]
             pos = acc(at["POSITION"]).astype(np.float64)
@@ -219,7 +225,7 @@ def main():
             }
         # Haut unter der Kleidung (Fassung 3): die Ecken, die das Bauskript unter dem Stoff weglässt, gehören zum
         # nächsten Stück des Satzes (ohne ferne Fassungen und Stoffquellen; die bekommen die Liste ihres nahen Stücks)
-        bedeckt = np.array(mensch.get("haut_bedeckt", []), dtype=np.int64)
+        bedeckt = np.array(mensch.get("haut_bedeckt", []) if satz not in NUR else [], dtype=np.int64)
         eigene = [st for st in stuecke if st[0].startswith(f"kleidung/{satz}/")]
         nah = [st for st in eigene if not st[0].endswith(("_fern", "_voll"))]
         if len(bedeckt) and nah:

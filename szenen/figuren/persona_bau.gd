@@ -20,6 +20,8 @@ const UNTERLAGE_SHADER := preload("res://szenen/figuren/haar_unterlage.gdshader"
 const BRAUEN_SHADER := preload("res://szenen/figuren/haar_brauen.gdshader")
 const BARTSCHATTEN_SHADER := preload("res://szenen/figuren/haar_bartschatten.gdshader")
 const HAUT_GROOM_SHADER := preload("res://szenen/figuren/haut_groom.gdshader")
+const KLEIDUNG_SHADER := preload("res://szenen/figuren/kleidung.gdshader")
+const KLEIDUNG_BEIDSEITIG_SHADER := preload("res://szenen/figuren/kleidung_beidseitig.gdshader")
 
 
 static func bereit() -> bool:
@@ -111,18 +113,23 @@ static func haut_material(name_: String) -> Material:
 	return _materialien[schl]
 
 
-## Haut mit Kopfhaut und Bart aus dem Groom (K5, B2): eigener Hautshader (haut_groom.gdshader), der das Hautmaterial
-## genau nachbildet und zwei Masken im UV der Haut einmischt: die Kopfhaut der Groom-Frisur in der Haarfarbe
-## (× kopfhaut_ton: Wurzeln dunkler als das Haar) und Stoppeln oder Kurzbart in der Haarfarbe (× bart_ton). Keine
-## eigene Schicht über der Haut. frisur: "haarkarten/kurz_natur" oder ""; bart: "groombart/bart_stoppeln" oder "".
-## Ohne beides (oder bei einem fremden Hautmaterial) bleibt die Haut, wie sie ist.
-static func haut_mit_groom(basis: Material, frisur: String, bart: String, haarfarbe: Color) -> Material:
+## Haut mit Wetter, Alter und Arbeit (Musterecke Menschen) und mit Kopfhaut und Bart aus dem Groom (K5, B2): eigener
+## Hautshader (haut_groom.gdshader), der das Hautmaterial nachbildet, die Zonen der Haut (haut_zonen.png,
+## werkzeuge/persona_haut.py) nach den Werten der Figur färbt und zwei Masken im UV der Haut einmischt: die Kopfhaut
+## der Groom-Frisur in der Haarfarbe (× kopfhaut_ton: Wurzeln dunkler als das Haar) und Stoppeln oder Kurzbart in der
+## Haarfarbe (× bart_ton). frisur: "haarkarten/kurz_natur" oder ""; bart: "groombart/bart_stoppeln" oder "".
+## wetter: {"braeune", "roete", "schmutz", "falten"} je 0–1 (falten bis 2); fehlende Werte aus dem Alter. Die Werte
+## werden auf Zehntel gerundet, damit sich Figuren mit ähnlichen Werten ein Material teilen.
+static func haut_mit_groom(basis: Material, frisur: String, bart: String, haarfarbe: Color, wetter: Dictionary = {}) -> Material:
 	var g: Dictionary = _haar.get("haarkarten/" + frisur.get_file(), {}) if frisur != "" else {}
 	var b: Dictionary = _haar.get(bart, {}) if bart != "" else {}
-	if not (basis is StandardMaterial3D) or not (g.has("kopfhaut_maske") or b.has("bart_maske")):
+	if not (basis is StandardMaterial3D):
 		return basis
-	var schl := "groomhaut:%d:%s:%s:%s" % [basis.get_instance_id(), frisur.get_file(), bart.get_file(),
-		haarfarbe.to_html(false)]
+	var w := {}
+	for k: String in ["braeune", "roete", "schmutz", "falten"]:
+		w[k] = snappedf(clampf(float(wetter.get(k, 0.5 if k == "falten" else 0.0)), 0.0, 2.0), 0.1)
+	var schl := "groomhaut:%d:%s:%s:%s:%s" % [basis.get_instance_id(), frisur.get_file(), bart.get_file(),
+		haarfarbe.to_html(false), str(w.values())]
 	if not _materialien.has(schl):
 		var sm := basis as StandardMaterial3D
 		var m := ShaderMaterial.new()
@@ -131,6 +138,10 @@ static func haut_mit_groom(basis: Material, frisur: String, bart: String, haarfa
 		m.set_shader_parameter("albedo_tex", sm.albedo_texture)
 		m.set_shader_parameter("rauheit", sm.roughness)
 		m.set_shader_parameter("sss_staerke", sm.subsurf_scatter_strength)
+		if ResourceLoader.exists(DATEN + "haut_zonen.png"):
+			m.set_shader_parameter("zonen_tex", load(DATEN + "haut_zonen.png"))
+		for k: String in w:
+			m.set_shader_parameter(k, w[k])
 		if g.has("kopfhaut_maske"):
 			var ton := haarfarbe * float((g.get("darstellung", {}) as Dictionary).get("kopfhaut_ton", 0.6))
 			m.set_shader_parameter("kopfhaut_maske", load(DATEN + String(g["kopfhaut_maske"])))
@@ -141,6 +152,29 @@ static func haut_mit_groom(basis: Material, frisur: String, bart: String, haarfa
 			m.set_shader_parameter("bart_farbe", Color(ton.r, ton.g, ton.b))
 		_materialien[schl] = m
 	return _materialien[schl]
+
+
+## Wetter, Alter und Arbeit in der Haut aus Alter und Beruf (Werte für haut_mit_groom); fest je Name (z).
+## Draußen Arbeitende sind braun und rot im Gesicht, Schmied und Koch rot vom Feuer, Hände schmutzig nach Arbeit.
+const DRAUSSEN := ["", "bauer", "knecht", "wache", "pferdeknecht", "stallknecht", "fuhrmann", "zimmermann",
+	"steinmetz", "gaertner", "fischer", "jaeger", "holzfaeller", "hirte", "soldat", "ritter", "knappe"]
+static func wetter_fuer(alter: float, beruf: String, z: RandomNumberGenerator) -> Dictionary:
+	var draussen := beruf in DRAUSSEN
+	var feuer := beruf in ["schmied", "koch", "baecker"]
+	var w := {
+		"braeune": z.randf_range(0.45, 0.85) if draussen else z.randf_range(0.1, 0.4),
+		"roete": z.randf_range(0.3, 0.7) if (draussen or feuer) else z.randf_range(0.1, 0.4),
+		"schmutz": z.randf_range(0.4, 0.8) if beruf in ["schmied", "bauer", "knecht", "stallknecht", "pferdeknecht",
+			"zimmermann", "steinmetz", "gaertner", "holzfaeller"] else z.randf_range(0.0, 0.3),
+		# Falten: jung kaum, ab 40 deutlich, Alte stark; Wetter macht die Haut älter
+		"falten": clampf(0.35 + (alter - 25.0) / 30.0 + (0.2 if draussen else 0.0), 0.3, 1.8),
+	}
+	if feuer:
+		w["roete"] = maxf(float(w["roete"]), 0.55)
+	if beruf == "kind":
+		w["falten"] = 0.2
+		w["schmutz"] = z.randf_range(0.2, 0.6)
+	return w
 
 
 ## Groom-Bärte: "groombart/bart_stoppeln" … (Stoppeln und Kurzbart nur als Maske im Hautmaterial, B2) und
@@ -217,6 +251,7 @@ static func kleidungs_material(name_: String) -> Material:
 			m.cull_mode = BaseMaterial3D.CULL_DISABLED
 		if bool(info.get("verschleiss", false)):
 			m.vertex_color_use_as_albedo = true      # Abnutzung und Schmutz (werkzeuge/mensch_bauen.py, verschleiss)
+		m.set_meta("persona_kleidung", true)
 		if GEWEBE.has(m.resource_name):
 			# Gewebe: Fasern streuen Licht an flachen Winkeln (heller Saum an den Umrissen statt Kunststoffglanz), das
 			# Gewebe ist nah als Relief zu sehen; die Texturen (Poly Haven, je etwa 27 cm) auf ihre wahre Größe
@@ -227,6 +262,61 @@ static func kleidungs_material(name_: String) -> Material:
 			m.uv1_scale = Vector3.ONE * (3.7 / 3.0)    # Kastenprojektion des Bauskripts: 3 Wiederholungen je Meter
 		_materialien[schl] = m
 	return _materialien[schl]
+
+
+## Kleidung mit Gebrauchsspuren (Musterecke Menschen): aus dem Kleidungsmaterial (kleidungs_material) und dem Ton der
+## Figur ein Material mit kleidung.gdshader (Saumdreck, Flecken, ungleich gefärbt, ausgeblichen, Leder abgescheuert).
+## gebrauch: {"dreck", "flecken", "verblichen", "saat"} (gebrauch_fuer); Werte auf Zehntel gerundet, damit Figuren
+## mit ähnlichen Werten ein Material teilen. Kettengeflecht (Durchsicht) bleibt, wie es ist.
+const LEDER := ["Leder", "Schuhleder", "Lederbahn"]
+static func kleidung_gebraucht(basis: StandardMaterial3D, ton: Color, gebrauch: Dictionary) -> Material:
+	if basis.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED or basis.metallic > 0.5:
+		return basis
+	var w := {}
+	for k: String in ["dreck", "flecken", "verblichen", "saat"]:
+		w[k] = snappedf(clampf(float(gebrauch.get(k, 0.3)), 0.0, 1.0), 0.1)
+	var schl := "gebraucht:%d:%s:%s" % [basis.get_instance_id(), ton.to_html(), str(w.values())]
+	if not _materialien.has(schl):
+		var m := ShaderMaterial.new()
+		m.resource_name = basis.resource_name
+		m.shader = KLEIDUNG_BEIDSEITIG_SHADER if basis.cull_mode == BaseMaterial3D.CULL_DISABLED else KLEIDUNG_SHADER
+		m.set_shader_parameter("albedo_tex", basis.albedo_texture)
+		m.set_shader_parameter("farbe", ton)
+		m.set_shader_parameter("eckfarbe", basis.vertex_color_use_as_albedo)
+		if basis.normal_enabled and basis.normal_texture != null:
+			m.set_shader_parameter("mit_normal", true)
+			m.set_shader_parameter("normal_tex", basis.normal_texture)
+			m.set_shader_parameter("normal_staerke", basis.normal_scale)
+		if basis.roughness_texture != null:
+			m.set_shader_parameter("mit_rau", true)
+			m.set_shader_parameter("rau_tex", basis.roughness_texture)
+		m.set_shader_parameter("rauheit", basis.roughness)
+		m.set_shader_parameter("metall", basis.metallic)
+		m.set_shader_parameter("uv_skala", Vector2(basis.uv1_scale.x, basis.uv1_scale.y))
+		if basis.rim_enabled:
+			m.set_shader_parameter("faserglanz", basis.rim)
+			m.set_shader_parameter("faserglanz_ton", basis.rim_tint)
+		m.set_shader_parameter("leder", 1.0 if basis.resource_name in LEDER else 0.0)
+		for k: String in w:
+			m.set_shader_parameter(k, w[k])
+		_materialien[schl] = m
+	return _materialien[schl]
+
+
+## Gebrauch der Kleidung aus dem Beruf; fest je Name (z). Wer auf Hof und Feld arbeitet, hat Dreck am Saum und
+## ausgeblichene Schultern; Koch und Schmied Flecken; Wachen und Geistliche halten ihre Kleidung sauberer.
+static func gebrauch_fuer(beruf: String, z: RandomNumberGenerator) -> Dictionary:
+	var draussen := beruf in DRAUSSEN
+	var g := {"dreck": z.randf_range(0.6, 1.0) if draussen else z.randf_range(0.35, 0.7),
+		"flecken": z.randf_range(0.15, 0.5), "verblichen": z.randf_range(0.45, 0.85) if draussen else z.randf_range(0.15, 0.4),
+		"saat": z.randf()}
+	match beruf:
+		"koch", "schmied", "magd":
+			g["flecken"] = z.randf_range(0.5, 0.9)
+		"wache", "ritter", "geistlich":
+			g["dreck"] = z.randf_range(0.25, 0.5)
+			g["flecken"] = z.randf_range(0.05, 0.25)
+	return g
 
 
 ## Bartschatten: dunkle, durchsichtige Schicht über der Haut der Bartfläche (Deckung aus der Bartmaske, Ton aus
@@ -433,7 +523,7 @@ static func ziele_aus_reglern(werte: Dictionary) -> Dictionary:
 ## anhaenge_: Namen der Anhänge (Augen, Brauen, Wimpern, Frisur), sie folgen der Form des Körpers; augenfarbe: aus
 ## augenfarben().
 static func baue(makro_: Dictionary, ziele: Dictionary = {}, haut: Material = null, anhaenge_: Array = [],
-		augenfarbe := "brownlight", haarfarbe := Color(0.24, 0.16, 0.1)) -> Node3D:
+		augenfarbe := "brownlight", haarfarbe := Color(0.24, 0.16, 0.1), wetter: Dictionary = {}) -> Node3D:
 	if not bereit():
 		return null
 	# Groom-Bärte sind keine Flächen, sondern Masken im Hautmaterial (B2)
@@ -519,7 +609,7 @@ static func baue(makro_: Dictionary, ziele: Dictionary = {}, haut: Material = nu
 	for n: String in anhaenge_:
 		if n.begins_with("haarkarten/") and ist_groom(n):
 			groomfrisur = n
-	haut_mat = haut_mit_groom(haut_mat, groomfrisur, groombart, haarfarbe)
+	haut_mat = haut_mit_groom(haut_mat, groomfrisur, groombart, haarfarbe, wetter)
 	(koerper.mesh as ArrayMesh).surface_set_material(0, haut_mat)
 	skelett.add_child(koerper)
 	koerper.skeleton = NodePath("..")

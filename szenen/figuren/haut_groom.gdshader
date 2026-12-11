@@ -1,7 +1,13 @@
-// Haut mit Kopfhaut und Bart aus dem Groom (PERSONA Haar K5, Bart B2; docs/persona-groom.md).
-// Bildet das Hautmaterial (persona_bau.gd haut_material: Albedo, Rauheit 0,65, Subsurface Scattering im Hautmodus
-// 0,35) genau nach und mischt zwei Masken im UV der Haut ein, je in ihrer Farbe (wie das Detail von
-// StandardMaterial3D im Modus MIX, das nur eine Maske kennt):
+// Haut der Menschen aus dem Figurenbaukasten (PERSONA): Hautfarbe der MakeHuman-Haut, dazu je Figur Wetter, Alter
+// und Arbeit (Musterecke Menschen, 11.12.2026) und Kopfhaut und Bart aus dem Groom (K5, B2; docs/persona-groom.md).
+//   zonen_tex       Zonen im UV des Körpers (werkzeuge/persona_haut.py): R Sonne (Gesicht, Hals, Hände, Unterarme),
+//                   G Röte (Nase, Wangen, Ohren), B Glanz (Stirn, Nase, Lippen), A Hände
+//   braeune         Wetter: Gesicht, Hals und Hände dunkler und wärmer, fleckig wie echte Bräune
+//   roete           Röte an Nase, Wangen und Ohren (Wind, Kälte, Feuer, Wein)
+//   schmutz         Erde und Ruß an den Händen, dort auch rauer
+//   falten          Relief aus der Haut selbst: die Hochpassanteile der Farbtextur (Falten, Poren der Vorlage) als
+//                   Höhen, über Bildschirmableitungen auf die Normale gelegt (keine Tangenten, keine eigene Karte);
+//                   bei Alten stärker
 //   kopfhaut_maske  Wurzeln und Flaum der Groom-Frisur (K5), Farbe = Haarfarbe × kopfhaut_ton
 //   bart_maske      Stoppeln und Kurzbart (B2): Schäfte auf der Haut und unter ihr, Farbe = Bartfarbe
 // Keine Schicht über der Haut, keine Versätze.
@@ -15,15 +21,61 @@ uniform sampler2D kopfhaut_maske : hint_default_black, filter_linear_mipmap;
 uniform vec3 kopfhaut_farbe : source_color = vec3(0.0);
 uniform sampler2D bart_maske : hint_default_black, filter_linear_mipmap;
 uniform vec3 bart_farbe : source_color = vec3(0.0);
+uniform sampler2D zonen_tex : hint_default_black, filter_linear_mipmap;
+uniform float braeune : hint_range(0.0, 1.0) = 0.0;
+uniform float roete : hint_range(0.0, 1.0) = 0.0;
+uniform float schmutz : hint_range(0.0, 1.0) = 0.0;
+uniform float falten : hint_range(0.0, 2.0) = 0.0;
+
+float _hash(vec2 p) {
+	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+}
+
+// weiches Rauschen im UV (Bräune und Schmutz sind nie gleichmäßig)
+float _rauschen(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(_hash(i), _hash(i + vec2(1.0, 0.0)), f.x), mix(_hash(i + vec2(0.0, 1.0)), _hash(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+
+float _hell(vec3 c) {
+	return dot(c, vec3(0.3, 0.59, 0.11));
+}
 
 void fragment() {
 	vec3 a = texture(albedo_tex, UV).rgb;
+	vec4 z = texture(zonen_tex, UV);
+	float fleck = _rauschen(UV * 38.0) * 0.6 + _rauschen(UV * 110.0) * 0.4;
+	// Wetter: gebräunt (dunkler, wärmer), fleckig
+	float sonne = z.r * braeune * (0.7 + 0.6 * fleck);
+	a = mix(a, a * vec3(0.84, 0.71, 0.58), clamp(sonne, 0.0, 1.0));
+	// Röte (die Maske ist an Wangen und Nase schwach, darum verstärkt)
+	float rot = clamp(z.g * 2.2, 0.0, 1.0) * roete * (0.8 + 0.4 * fleck);
+	a = mix(a, a * vec3(1.06, 0.74, 0.7), rot);
+	// Hände: Erde und Ruß in Flecken, in Falten mehr (dunkle Stellen der Vorlage)
+	float dreck = z.a * schmutz * smoothstep(0.25, 0.75, _rauschen(UV * 70.0) + (0.5 - _hell(a) * 1.5) * 0.4);
+	a = mix(a, vec3(0.05, 0.04, 0.03), dreck * 0.55);
 	float kh = texture(kopfhaut_maske, UV).r;
 	float bm = texture(bart_maske, UV).r;
 	a = mix(a, kopfhaut_farbe, kh);
 	a = mix(a, bart_farbe, bm);
 	ALBEDO = a;
-	ROUGHNESS = rauheit;
+	ROUGHNESS = clamp(rauheit - 0.16 * z.b + 0.15 * dreck, 0.3, 1.0);
+	// Relief aus dem Hochpass der Farbe (Falten dunkel = tiefer), Ableitung nach Mikkelsen (Bump ohne Tangenten)
+	if (falten > 0.0) {
+		// Höhe in Metern: ein Helligkeitsunterschied von 0,1 sind etwa 0,4 mm
+		float h = (_hell(texture(albedo_tex, UV).rgb) - _hell(textureLod(albedo_tex, UV, 3.0).rgb)) * 0.004 * falten;
+		vec3 dpdx = dFdx(VERTEX);
+		vec3 dpdy = dFdy(VERTEX);
+		vec3 r1 = cross(dpdy, NORMAL);
+		vec3 r2 = cross(NORMAL, dpdx);
+		float det = dot(dpdx, r1);
+		vec3 grad = sign(det) * (dFdx(h) * r1 + dFdy(h) * r2);
+		// in der Ferne (ein Bildpunkt deckt viele Texel) ausblenden, sonst flimmert es
+		float nah = 1.0 - smoothstep(2.0, 7.0, -VERTEX.z);
+		NORMAL = normalize(abs(det) * NORMAL - grad * nah);
+	}
 	// Haar streut das Licht nicht wie Haut: Wo die Masken Haar zeigen, weniger Subsurface Scattering (sonst verwischt
 	// die Streuung im Bild das Licht der Haut über die feinen Haare, und der Bart wirkt hautfarben)
 	SSS_STRENGTH = sss_staerke * (1.0 - kh) * (1.0 - bm);

@@ -132,7 +132,36 @@ func _lauf() -> void:
 	pruefe(vorher.distance_to(nachher) > 0.05, "Gehen bewegt das Skelett (Hand %.2f m)" % vorher.distance_to(nachher))
 	for n in [frau, kind, breit]:
 		n.free()
+	_pruefe_wetterhaut()
+	_pruefe_gebrauch()
 	_ende()
+
+
+## Haut mit Wetter, Alter und Arbeit (Musterecke Menschen): Zonen im Hautshader, Werte aus Alter und Beruf
+func _pruefe_wetterhaut() -> void:
+	var z := RandomNumberGenerator.new()
+	z.seed = 7
+	var knecht := PersonaBau.wetter_fuer(55.0, "knecht", z)
+	var magd := PersonaBau.wetter_fuer(20.0, "magd", z)
+	var schmied := PersonaBau.wetter_fuer(40.0, "schmied", z)
+	pruefe(float(knecht["braeune"]) > float(magd["braeune"]) and float(knecht["falten"]) > float(magd["falten"])
+		and float(schmied["roete"]) >= 0.55 and float(knecht["schmutz"]) > 0.3,
+		"Wetterwerte: alter Knecht brauner und faltiger als junge Magd, Schmied rot vom Feuer, Knecht schmutzige Hände")
+	var k := PersonaBau.baue({"geschlecht": 1.0, "alter": 55}, {}, null, [], "brownlight", Color(0.3, 0.2, 0.1), knecht)
+	var haut := (k.get_node("Armature/Skeleton3D/Koerper") as MeshInstance3D).mesh.surface_get_material(0) as ShaderMaterial
+	var zonen: Variant = haut.get_shader_parameter("zonen_tex") if haut != null else null
+	pruefe(haut != null and zonen is Texture2D and absf(float(haut.get_shader_parameter("braeune"))
+		- snappedf(float(knecht["braeune"]), 0.1)) < 0.001 and float(haut.get_shader_parameter("falten")) > 0.5,
+		"Haut des Knechts: Zonenkarte und seine Werte im Hautshader")
+	if zonen is Texture2D:
+		var bild := (zonen as Texture2D).get_image()
+		bild.decompress()
+		var sonne := 0
+		for i in 2000:
+			if bild.get_pixel(i * 37 % bild.get_width(), i * 53 % bild.get_height()).r > 0.5:
+				sonne += 1
+		pruefe(sonne > 100 and sonne < 900, "Zonenkarte: Sonnenzone %d von 2000 Proben (Gesicht, Hals, Hände)" % sonne)
+	k.free()
 
 
 ## Leithaar und Stelle je Ecke kommen in voller Genauigkeit an (CUSTOM0, Float): Eckfarben haben nur 8 Bit, damit
@@ -214,10 +243,11 @@ func _pruefe_groom() -> void:
 		and sk.get_node_or_null("Kopfhaut_kurz_natur") == null and sk.get_node_or_null("Haarform_kurz_natur") == null,
 		"Kopfhaut im Hautshader (Maske, Albedo, Rauheit, SSS wie die Haut), keine Schicht und keine Haarform")
 	var alt := PersonaBau.baue({"geschlecht": 1.0}, {}, null, PersonaBau.frisur_teile("haare/short02"), "brownlight", farbe)
-	var alt_haut := (alt.get_node("Armature/Skeleton3D/Koerper") as MeshInstance3D).mesh.surface_get_material(0) as StandardMaterial3D
+	var alt_haut := (alt.get_node("Armature/Skeleton3D/Koerper") as MeshInstance3D).mesh.surface_get_material(0) as ShaderMaterial
 	var alt_mat := (alt.get_node("Armature/Skeleton3D/Haarkarten_short02") as MeshInstance3D).mesh.surface_get_material(0) as ShaderMaterial
-	pruefe(not alt_haut.detail_enabled and alt_mat.get_shader_parameter("mip_ausgleich") in [null, 0.0]
-		and alt_mat.get_shader_parameter("normale_fest") in [null, false], "Alte Frisur unverändert (Haut ohne Detail, Haarshader wie bisher)")
+	pruefe(alt_haut != null and alt_haut.get_shader_parameter("kopfhaut_maske") == null
+		and alt_mat.get_shader_parameter("mip_ausgleich") in [null, 0.0]
+		and alt_mat.get_shader_parameter("normale_fest") in [null, false], "Alte Frisur unverändert (Haut ohne Kopfhaut, Haarshader wie bisher)")
 	alt.free()
 	var bewegt := Figur.haar_karten_einrichten(sk)
 	pruefe(bewegt != null, "Groom-Karten bewegen sich mit (Leithaare aus den Büscheln)")
@@ -288,8 +318,9 @@ func _pruefe_groom_bart() -> void:
 		and vh.get_shader_parameter("kopfhaut_maske") is Texture2D, "Vollbart: Wurzeln und Kopfhaut im Hautshader")
 	voll.free()
 	var ohne := PersonaBau.baue({"geschlecht": 1.0}, {}, null, ["augen/augen"], "brownlight", farbe)
-	pruefe((ohne.get_node("Armature/Skeleton3D/Koerper") as MeshInstance3D).mesh.surface_get_material(0) is StandardMaterial3D,
-		"ohne Groom bleibt die Haut StandardMaterial3D")
+	var oh := (ohne.get_node("Armature/Skeleton3D/Koerper") as MeshInstance3D).mesh.surface_get_material(0) as ShaderMaterial
+	pruefe(oh != null and oh.get_shader_parameter("bart_maske") == null and oh.get_shader_parameter("kopfhaut_maske") == null,
+		"ohne Groom: Hautshader (Wetter) ohne Bart- und Kopfhautmaske")
 	ohne.free()
 	# Verteilung im Spiel (Figur.persona_werte): Männer mit Stoppeln und Kurzbart, Frauen ohne
 	var zahl := {"groombart/bart_stoppeln": 0, "groombart/bart_kurz": 0, "bartkarten/bart_voll": 0, "frau": 0}
@@ -527,3 +558,57 @@ func _pruefe_atlas(sk: Skeleton3D) -> void:
 func _ende() -> void:
 	print("ERGEBNIS: %d OK, %d Fehler" % [_ok, _fehler])
 	quit(1 if _fehler > 0 else 0)
+
+
+## Kleidung mit Gebrauchsspuren und zweite Lage (Musterecke Menschen): Saumhöhe im Alpha der Eckfarben (unten 1,
+## oben 0), Kleidungsshader mit den Werten der Figur, Gugel als eigener Satz
+func _pruefe_gebrauch() -> void:
+	var k := PersonaBau.baue({"geschlecht": 1.0, "alter": 30}, {}, null, PersonaBau.kleidung("kittel") + PersonaBau.kleidung("gugel"))
+	var sk := k.get_node("Armature/Skeleton3D")
+	var bein := sk.get_node_or_null("Beinlinge") as MeshInstance3D
+	var gugel := sk.get_node_or_null("Gugel") as MeshInstance3D
+	pruefe(bein != null and gugel != null, "Kittel mit Gugel gebaut (zweite Lage)")
+	if bein != null:
+		var arr := bein.mesh.surface_get_arrays(0)
+		var pos: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		var farben: PackedColorArray = arr[Mesh.ARRAY_COLOR]
+		var unten := 0.0
+		var oben := 0.0
+		var nu := 0
+		var no := 0
+		for i in pos.size():
+			if pos[i].y < 0.2:
+				unten += farben[i].a
+				nu += 1
+			elif pos[i].y > 0.7:
+				oben += farben[i].a
+				no += 1
+		pruefe(nu > 0 and no > 0 and unten / nu > 0.6 and oben / no < 0.05,
+			"Saumhöhe im Alpha der Eckfarben: unten %.2f, über dem Knie %.2f" % [unten / maxi(nu, 1), oben / maxi(no, 1)])
+	if gugel != null:
+		var hoehe := gugel.get_aabb()
+		pruefe(hoehe.position.y > 1.0 and hoehe.end.y < 1.7, "Gugel liegt auf Schultern und Hals (%.2f–%.2f m)" % [hoehe.position.y, hoehe.end.y])
+		var basis := gugel.mesh.surface_get_material(0) as StandardMaterial3D
+		var z := RandomNumberGenerator.new()
+		z.seed = 3
+		var g := PersonaBau.gebrauch_fuer("knecht", z)
+		var m := PersonaBau.kleidung_gebraucht(basis, Color(0.4, 0.3, 0.2), g) as ShaderMaterial
+		pruefe(m != null and m.shader == PersonaBau.KLEIDUNG_BEIDSEITIG_SHADER and bool(m.get_shader_parameter("eckfarbe"))
+			and float(m.get_shader_parameter("dreck")) >= 0.6 and m.get_shader_parameter("albedo_tex") is Texture2D,
+			"Gugel im Kleidungsshader (beidseitig, Eckfarben, Dreck des Knechts)")
+		pruefe(PersonaBau.kleidung_gebraucht(basis, Color(0.4, 0.3, 0.2), g) == m, "gleiche Werte teilen ein Material")
+	# Kettengeflecht ist durchbrochen (Alpha-Schwelle): die Saumhöhe darf nicht in sein Alpha, sonst fehlt es über dem Knie
+	var wk := PersonaBau.baue({"geschlecht": 1.0, "alter": 30}, {}, null, PersonaBau.kleidung("wache"))
+	var kette := wk.get_node_or_null("Armature/Skeleton3D/Kettenhemd") as MeshInstance3D
+	var min_a := 0.0
+	if kette != null:
+		min_a = 1.0
+		for c: Color in kette.mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]:
+			min_a = minf(min_a, c.a)
+	pruefe(kette != null and min_a > 0.99, "Kettenhemd: Alpha der Eckfarben bleibt 1 (kleinstes %.2f)" % min_a)
+	wk.free()
+	var w := RandomNumberGenerator.new()
+	w.seed = 3
+	var wache := PersonaBau.gebrauch_fuer("wache", w)
+	pruefe(float(wache["dreck"]) <= 0.5, "Wachen halten ihre Kleidung sauberer")
+	k.free()

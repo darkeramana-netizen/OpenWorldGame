@@ -303,7 +303,10 @@ def rock_ketten(V, rock_ids, mitte, oben, unten, ketten=12, glieder=4):
 
 def verschleiss(pos, nor, art, zufall):
     """Gebrauchsspuren als Eckfarbe (multipliziert die Stofffarbe): Schmutz am Saum und an den Knien, fleckige
-    Stellen, an Schultern ausgeblichen; Leder: hellere Scheuerstellen. art: "stoff", "leder"."""
+    Stellen, an Schultern ausgeblichen; Leder: hellere Scheuerstellen. art: "stoff", "leder".
+    Alpha: Nähe zum Boden (1 am Boden, 0 ab Kniehöhe; bei Leder ab 15 cm) für den Saumdreck im Kleidungsshader
+    (szenen/figuren/kleidung_kern.gdshaderinc); die Eckfarbe reist mit dem Stoff, auch wenn CLOTH ihn in
+    Weltkoordinaten rechnet."""
     rng = np.random.default_rng(zufall.randint(0, 1 << 30))
     def wellen(freq, n=6):
         w = np.zeros(len(pos))
@@ -317,16 +320,19 @@ def verschleiss(pos, nor, art, zufall):
         hell *= 1.0 + 0.18 * np.clip(wellen(14.0) * 2.0 - 0.6, 0, 1)        # abgescheuert
         hell *= 1.0 + 0.12 * np.clip((0.06 - y) / 0.06, 0, 1)                  # Staub an den Sohlen
         farbe = np.stack([hell, hell * 0.97, hell * 0.93], axis=1)
-        return np.clip(np.column_stack([farbe, np.ones(len(pos))]), 0, 2)
+        boden = np.clip((0.15 - y) / 0.15, 0, 1)
+        return np.clip(np.column_stack([farbe, boden]), 0, 2)
     saum = np.clip((0.4 - y) / 0.35, 0, 1) ** 1.5                              # Straßenstaub und Dreck unten
     flecken = np.clip(wellen(9.0) * 2.2 - 1.0, 0, 1) * zufall.uniform(0.3, 0.8)
     knie = np.clip(1.0 - np.abs(y - 0.5) / 0.08, 0, 1) * (nor[:, 2] > 0.3)
     sonne = np.clip(nor[:, 1], 0, 1) * np.clip((y - 1.2) / 0.2, 0, 1)        # Schultern und Rücken oben
     fleckig = 1.0 + 0.06 * wellen(4.0)                                           # ungleichmäßig gefärbt
-    dunkel = (1.0 - 0.38 * saum * zufall.uniform(0.6, 1.0)) * (1.0 - 0.22 * flecken) * (1.0 - 0.15 * knie)
+    # (den eigentlichen Dreck malt der Kleidungsshader aus dem Alpha; hier nur ein leichtes Nachdunkeln)
+    dunkel = (1.0 - 0.15 * saum * zufall.uniform(0.6, 1.0)) * (1.0 - 0.22 * flecken) * (1.0 - 0.15 * knie)
     r_ = dunkel * fleckig * (1.0 + 0.12 * sonne)
     farbe = np.stack([r_ * (1.0 - 0.03 * saum), r_ * (1.0 - 0.06 * saum), r_ * (1.0 - 0.1 * saum)], axis=1)
-    return np.clip(np.column_stack([farbe, np.ones(len(pos))]), 0, 2)
+    boden = np.clip((0.5 - y) / 0.45, 0, 1) ** 1.2
+    return np.clip(np.column_stack([farbe, boden]), 0, 2)
 
 
 def bahn_flaeche(oberflaeche, mitte_z, seite, y_oben, y_unten, b_oben, b_unten, haengt_ab, spalten, zeilen,
@@ -463,14 +469,11 @@ def uv_maske(groesse, flaechen, vt, wert_je_ecke, unschaerfe):
     return np.asarray(im.resize((groesse, groesse), Image.BILINEAR), np.float32) / 255.0
 
 
-def bearbeite_haut(farbe_bild, ziel, flaechen, vt, V, kopf, maenner, zufall, opt):
-    """Aus der MakeHuman-Haut eine eigene je Figur: Bräune an Gesicht, Hals und Händen, Röte an Nase, Wangen und
-    Ohren, Bartschatten, Sommersprossen oder Flecken, Schmutz an den Händen; dazu Normalkarte (Poren, Falten aus der
-    Farbe und feinem Rauschen) und Rauheit (Stirn, Nase, Lippen glänzen). Schreibt haut.jpg, haut_normal.png,
-    haut_rau.png."""
-    from PIL import ImageFilter
-    g = 1024
-    a = np.asarray(Image.open(farbe_bild).convert("RGB").resize((g, g), Image.LANCZOS), np.float32) / 255.0
+def haut_zonen(flaechen, vt, V, kopf, g=1024):
+    """Zonen der Haut als Masken im UV des MakeHuman-Körpers (V in Metern, A-Haltung, kopf: Kopfgelenk): Sonne
+    (Gesicht, Hals, Hände, halb die Unterarme), Röte (Nase, Wangen, Ohren), Bart, Hände, Glanz (Nase, Stirn, Lippen),
+    Lippen, Gesicht, Hals (Kinn bis Halsansatz) und der untere Teil des Gesichts. Gibt ein Wörterbuch der Masken
+    [g, g] und die Bartwerte je Ecke. Genutzt von bearbeite_haut und werkzeuge/persona_haut.py."""
     hx, hy, hz = kopf
     n = len(V)
     vorn = np.clip((V[:, 2] - hz - 0.02) / 0.06, 0, 1)                       # Gesichtsseite des Kopfes
@@ -517,6 +520,22 @@ def bearbeite_haut(farbe_bild, ziel, flaechen, vt, V, kopf, maenner, zufall, opt
     M_glanz = m(np.maximum.reduce([nase, stirn, lippen]), 4)
     M_lippen = m(lippen, 2)
     M_gesicht = m(gesicht, 4)
+    M_g = m(gesicht * np.clip((kinn_y + 0.06 - V[:, 1]) / 0.03, 0, 1), 4)       # unterer Teil des Gesichts
+    return {"sonne": M_sonne, "rot": M_rot, "bart": M_bart, "haende": M_haende, "glanz": M_glanz,
+            "lippen": M_lippen, "gesicht": M_gesicht, "hals": M_hals, "unten": M_g}, bart
+
+
+def bearbeite_haut(farbe_bild, ziel, flaechen, vt, V, kopf, maenner, zufall, opt):
+    """Aus der MakeHuman-Haut eine eigene je Figur: Bräune an Gesicht, Hals und Händen, Röte an Nase, Wangen und
+    Ohren, Bartschatten, Sommersprossen oder Flecken, Schmutz an den Händen; dazu Normalkarte (Poren, Falten aus der
+    Farbe und feinem Rauschen) und Rauheit (Stirn, Nase, Lippen glänzen). Schreibt haut.jpg, haut_normal.png,
+    haut_rau.png."""
+    from PIL import ImageFilter
+    g = 1024
+    a = np.asarray(Image.open(farbe_bild).convert("RGB").resize((g, g), Image.LANCZOS), np.float32) / 255.0
+    z, bart = haut_zonen(flaechen, vt, V, kopf, g)
+    M_hals, M_sonne, M_rot, M_bart, M_haende = z["hals"], z["sonne"], z["rot"], z["bart"], z["haende"]
+    M_glanz, M_lippen, M_gesicht = z["glanz"], z["lippen"], z["gesicht"]
 
     braeune = float(opt.get("braeune", zufall.uniform(0.1, 0.6)))
     roete = float(opt.get("roete", zufall.uniform(0.1, 0.55)))
@@ -535,7 +554,7 @@ def bearbeite_haut(farbe_bild, ziel, flaechen, vt, V, kopf, maenner, zufall, opt
         return np.asarray(im, np.float32) / 255.0
     fleckig = rauschen(24, 6)                                           # ungleichmäßige Bräune
     a = a * ton
-    M_g = m(gesicht * np.clip((kinn_y + 0.06 - V[:, 1]) / 0.03, 0, 1), 4)       # unterer Teil des Gesichts
+    M_g = z["unten"]
     if (M_g > 0.5).any() and ((M_hals > 0.5) & (M_g < 0.05)).any():
         verh = a[M_g > 0.5].mean(0) / np.maximum(a[(M_hals > 0.5) & (M_g < 0.05)].mean(0), 1e-3)
         verh = np.clip(verh, 0.6, 1.05)
@@ -1410,6 +1429,8 @@ def main():
         if nor is None:
             nor = normalen(pos, tri)
         farben = verschleiss(pos, nor, abnutzung, zufall_) if abnutzung else None
+        if farben is not None and gl.g["materials"][mat].get("alphaMode") == "MASK":
+            farben[:, 3] = 1.0      # durchbrochenes Material (Kettengeflecht): das Alpha der Eckfarbe schnitte es weg
         if abnutzung in ("stoff", "leder"):     # Kleidung: nah mit Stoffdicke an jeder offenen Kante
             p2, n2, t2, j2, tr2, f2 = saum_rand(pos, nor, tex, jw, tri, farben, SAUM_DICKE[abnutzung])
             _teil_schreiben(teilname, p2, t2, j2, tr2, mat, n2, f2)
@@ -1524,8 +1545,10 @@ def main():
                 t_ = min(max((SCHUH_RAND + 0.01 - V[i][1]) / 0.025, 0.0), 1.0)
                 V[i] -= n_h[i] * 0.012 * t_
         rock_fl = [(e, t) for g_, e, t in flaechen if g_ == "helper-skirt"]
-        def stueck(fl, wahl, abstand, mat, teilname, uv_mal, deckel=None, band=None, fern=True, lose=0):
+        def stueck(fl, wahl, abstand, mat, teilname, uv_mal, deckel=None, band=None, fern=True, lose=0, unterkante=None):
             sel = [(e, t) for e, t in fl if all(wahl(i) for i in e)]
+            if unterkante is not None:   # Flächen bis knapp unter die Kante, die Ecken darunter auf die Kante ziehen
+                sel = [(e, t) for e, t in fl if all(wahl(i) for i in e) and max(V[i][1] - unterkante(V[i]) for i in e) > 0]
             if deckel is not None:   # Flächen bis knapp über die Kante, die Ecken darüber auf die Kante ziehen (glatter Saum)
                 sel = [(e, t) for e, t in sel if min(V[i][1] for i in e) < deckel]
             if band is not None:     # Ring: alle Flächen, die das Band schneiden, in der Höhe auf das Band drücken
@@ -1574,6 +1597,12 @@ def main():
                         gew = np.exp(-(d_ / 0.03) ** 2)
                         rp[:, 1] = (gew @ rp[:, 1]) / gew.sum(1)
                     verschoben[rand, 1] = rp[:, 1]
+            if unterkante is not None:
+                # auf die Kante heben (wie der Deckel, nur von unten); die Kante selbst über ihre Nachbarn geglättet
+                linie = np.array([unterkante(V[i]) for i in ecken_ids])
+                hoch = np.maximum(linie - verschoben[ecken_ids, 1], 0.0)
+                verschoben[ecken_ids, 1] += hoch
+                verschoben[ecken_ids] += n_g[ecken_ids] * (hoch * np.clip(-n_g[ecken_ids, 1], 0, 1))[:, None]
             if band is not None:
                 verschoben[ecken_ids, 1] = np.clip(verschoben[ecken_ids, 1], band[0], band[1])
             if lose:
@@ -1583,6 +1612,19 @@ def main():
             return set(ecken_ids)
         oben_ids = stueck(hose_fl, ist_oben_roh, 0.011, m_kittel, "Kittel", 3.0, deckel=hals, lose=12)
         oben_ids = {i for i in oben_ids if V[i][1] < hals}
+        # Gugel (gugel=1): Schulterkragen aus Wolle über dem Kittel, mit dem Halsteil der zurückgeschlagenen Kapuze;
+        # vorn und hinten in einem flachen Zipfel länger, über den Armen bis knapp unter die Schulter. Das Alltagsstück
+        # der Bauern und Knechte im 13./14. Jahrhundert (zweite Lage über dem Kittel, Musterecke Menschen).
+        if opt.get("gugel", "0") == "1":
+            gugelfarbe = [float(x) for x in opt.get("gugelfarbe", "0.3,0.24,0.17").split(",")] + [1.0]
+            m_gugel = gl.material("Gugel", rel("umhang_farbe.jpg"), tuple(gugelfarbe), rau=0.95,
+                                  normal_uri=rel("umhang_normal.jpg"), rau_uri=rel("umhang_rau.jpg"), doppelt=True)
+            mitte_x = MHP["pelvis"][0]
+            y_kante = (MHP["spine_03"][1] + MHP["neck_01"][1]) / 2 - 0.075
+            def gugel_kante(q):
+                return y_kante - 0.07 * max(0.0, 1.0 - abs(q[0] - mitte_x) / 0.17) ** 1.5
+            stueck(hose_fl, ist_oben_roh, 0.026, m_gugel, "Gugel", 3.0, deckel=hals + 0.05, lose=30,
+                   unterkante=gugel_kante)
         def hinter_bahn(i):
             q = V[i]
             for seite_, unten, oben, b_oben, b_unten in verdecker:

@@ -1759,6 +1759,46 @@
   "fern": true,
   "verschleiss": true
  },
+ "kleidung/gugel/Gugel": {
+  "satz": "gugel",
+  "teil": "Gugel",
+  "material": "Gugel",
+  "farbe": [
+   0.3,
+   0.24,
+   0.17,
+   1.0
+  ],
+  "rauheit": 0.95,
+  "metall": 0.0,
+  "textur": "res://modelle/figuren/menschen/stoffe/umhang_farbe.jpg",
+  "normal": "res://modelle/figuren/menschen/stoffe/umhang_normal.jpg",
+  "rau_textur": "res://modelle/figuren/menschen/stoffe/umhang_rau.jpg",
+  "alpha": "OPAQUE",
+  "beidseitig": true,
+  "fern": false,
+  "verschleiss": true
+ },
+ "kleidung/gugel/Gugel_fern": {
+  "satz": "gugel",
+  "teil": "Gugel_fern",
+  "material": "Gugel",
+  "farbe": [
+   0.3,
+   0.24,
+   0.17,
+   1.0
+  ],
+  "rauheit": 0.95,
+  "metall": 0.0,
+  "textur": "res://modelle/figuren/menschen/stoffe/umhang_farbe.jpg",
+  "normal": "res://modelle/figuren/menschen/stoffe/umhang_normal.jpg",
+  "rau_textur": "res://modelle/figuren/menschen/stoffe/umhang_rau.jpg",
+  "alpha": "OPAQUE",
+  "beidseitig": true,
+  "fern": true,
+  "verschleiss": true
+ },
  "kleidung/bart_voll/Bart0": {
   "satz": "bart_voll",
   "teil": "Bart0",

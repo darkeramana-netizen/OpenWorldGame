@@ -825,8 +825,7 @@ Zweite Stufe der Musterecke (11.12.2026): Leben auf dem Boden.
   vorher fehlten auf den Bildern Hofdetails und Natur, weil die Zellen erst nach und nach laden.
 - Bilder: `docs/bilder/musterecke-2026-12-11/` (Stroh bei den Reitpferden, Mauerfuß der Oberburg, Hof gesamt;
   Kompatibilitätsrenderer).
-Offen in der Musterecke: Menschen (Kleidung in Lagen, Gesichter mit Charakter) und Tiere (Fellzeichnung). Das
-Unkraut wirkt noch licht (der Grasscan hat wenige, dünne Halme); ein dichteres freies Unkrautmodell (Löwenzahn,
+Offen in der Musterecke: Tiere (Fellzeichnung). Das Unkraut wirkt noch licht (der Grasscan hat wenige, dünne Halme); ein dichteres freies Unkrautmodell (Löwenzahn,
 Wegerich, Gänsefingerkraut) wäre der nächste Schritt, wenn es auf dem Referenzrechner zu karg aussieht.
 Prüfen auf dem Referenzrechner:
 - Oberburg-Hof bei Sonne: Pflaster wirkt wie Novigrad (einzelne Steine, dunkle Fugen), nicht wie ein heller Teppich;
@@ -835,6 +834,49 @@ Prüfen auf dem Referenzrechner:
 - Stroh bei den Reitpferden des Palas und am Heuplatz: liest sich als lose Halme, nicht als gelbe Fläche; in 15–20 m
   Entfernung noch sichtbar (Alpha-Schwelle, Mipmaps); kein Flimmern.
 - Unkraut am Mauerfuß: nicht zu gleichmäßig, keine Büschel auf Wegen oder vor Türen; Brennnesseln nicht zu groß.
+
+Dritte Stufe der Musterecke (11.12.2026): Menschen mit Gebrauchsspuren, Wetter im Gesicht, zweite Lage.
+Vorher (Probe mit sechs Burgleuten): saubere, einfarbige Kleidung, ein leuchtend roter Wappenrock, glatte, blasse
+Gesichter, alle nur Kittel und Gürtel (Schürze bei Magd und Koch).
+- Kleidung (`szenen/figuren/kleidung_kern.gdshaderinc`, `kleidung.gdshader`, `kleidung_beidseitig.gdshader`): Die Stoffe
+  des Figurenbaukastens bekommen ein eigenes Material, das das bisherige nachbildet (Textur, Normal-, Rauheitskarte,
+  Faserglanz, Eckfarben) und darüber legt: Staubschleier und runde Schlammspritzer vom Saum hinauf, ganz unten ein
+  Rand aus Erde; große weiche Flecken; ungleich angenommene Farbe; ausgeblichen, wo die Sonne hinkommt; Leder
+  abgescheuert. Wie stark, folgt aus dem Beruf (`PersonaBau.gebrauch_fuer`: Knechte, Bauern, Fuhrleute viel Dreck;
+  Koch, Schmied, Magd Flecken; Wachen und Geistliche sauberer), fest je Name; Werte auf Zehntel gerundet, damit
+  ähnliche Figuren ein Material teilen (`kleidung_gebraucht`).
+- Saumhöhe im Alpha der Eckfarben (`mensch_bauen.py`, `verschleiss`; `kleidung.bin` neu): Das Stoffmodul CLOTH rechnet
+  Rock, Schürze, Wappenrock und Umhang nah in Weltkoordinaten; die Lage im Modell taugt dort nicht, die Eckfarben reisen
+  aber mit. Beim Kettengeflecht (Alpha-Schwelle) bleibt das Alpha 1: Im ersten Versuch schnitt die Saumhöhe das
+  Kettenhemd über dem Knie weg (`tests/test_persona.gd` prüft es jetzt).
+- Gesichter (`haut_groom.gdshader`, jetzt die Haut aller Menschen aus dem Baukasten): Zonenkarte im UV des Körpers
+  (`werkzeuge/persona_haut.py` → `modelle/figuren/persona/haut_zonen.png`: Sonne an Gesicht, Hals, Händen und
+  Unterarmen; Röte an Nase, Wangen, Ohren; Glanz an Stirn, Nase, Lippen; Hände), die Masken stammen aus der alten
+  Hautbearbeitung (`mensch_bauen.py`, jetzt `haut_zonen`). Je Figur Bräune, Röte, Schmutz an den Händen und Falten
+  (`PersonaBau.wetter_fuer`: aus Alter und Beruf; wer draußen arbeitet, ist braun und wettergegerbt, Schmied und Koch
+  rot vom Feuer). Falten als Relief aus dem Hochpass der Hauttextur über Bildschirmableitungen (keine Tangenten, keine
+  weitere Karte), bei Alten stärker, in der Ferne ausgeblendet.
+- Zweite Lage: Gugel (Schulterkragen aus Wolle mit dem Halsteil der zurückgeschlagenen Kapuze, vorn und hinten in
+  einem flachen Zipfel länger) über dem Kittel, bei etwa jedem zweiten Mann, der draußen arbeitet (`figur.gd`,
+  `traegt_gugel`), in Braun, Graubraun, verblasstem Krapprot, Waldgrün oder Ocker. Gebaut wie der Kittel aus der
+  Hilfsgeometrie (`mensch_bauen.py`, `gugel=1`, neue glatte Unterkante `unterkante`), im Baukasten der Satz `gugel`.
+- Farben gedeckter: Wappenrock Krapprot (0,56/0,17/0,12) statt Leuchtrot; Strohhut aus ausgeblichenem Stroh statt
+  Orange (Geflechttextur umgefärbt, `modelle/figuren/menschen/QUELLEN.md`).
+- Prüfung: `tests/test_persona.gd` (Wetterwerte, Zonenkarte und Werte im Hautshader, Saumhöhe im Alpha, Gugel auf den
+  Schultern, Kleidungsshader mit den Werten, Kettenhemd ganz).
+- Bilder: `docs/bilder/musterecke-2026-12-11/menschen_vorher_nachher.jpg`, `menschen_koepfe.jpg`,
+  `menschen_saum.jpg` (Kompatibilitätsrenderer: Das Haar erscheint dort weiß, weil der Haarshader
+  `textureQueryLod` braucht; im Spiel mit Forward+ nicht).
+Offen: weitere Lagen (Weste, Wickelgamaschen, Gürteltaschen und Messer aus Stoff und Leder statt Kästchen), Flicken je
+Figur (die Flicken des Bauskripts sind im Baukasten noch aus), Frauen ohne zweite Lage (Umschlagtuch wäre das
+Gegenstück zur Gugel).
+Prüfen auf dem Referenzrechner:
+- Burgleute nah (Gespräch): Gesichter wettergegerbt, aber keine Schminke; Falten nicht körnig; Hände der Knechte
+  schmutzig.
+- Kleidung: Dreck am Saum als Spritzer und Rand, nicht als Muster; kein Flimmern der Tupfen in 5–15 m; Flecken nicht
+  zu groß; Wappenrock gedeckt rot.
+- Knechte mit Gugel beim Gehen und Arbeiten: kein Durchstechen an Schultern und Hals, Kragen folgt den Armen.
+- Wachen: Kettenhemd an Armen und Rock sichtbar.
 
 ## Nächste Schritte
 

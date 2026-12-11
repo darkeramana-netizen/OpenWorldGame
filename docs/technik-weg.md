@@ -826,6 +826,9 @@ freigegeben; im Spiel nur mit `HAAR_AN=1`.
   Kettenknochen (Rock, Schürzen, Wappenrock, Umhang) ist am Körper befestigt und folgt jeder Form. Knochengewichte,
   Verschleißfarben und Materialnamen bleiben (die Tracht färbt wie bisher). Auf dem neutralen Körper wie gebaut
   (0,3 mm).
+  Seit der Musterecke Menschen (11.12.2026) dazu die Gugel als zweite Lage (eigener Satz `gugel`, nur dieses
+  Stück, ohne verdeckte Haut), die Saumhöhe im Alpha der Eckfarben (für den Saumdreck im Kleidungsshader, außer bei
+  durchbrochenem Kettengeflecht) und die Hautzonen (`werkzeuge/persona_haut.py`, `haut_zonen.png`).
 - **Leute im Spiel** (`figur.gd`): jede Person bekommt aus ihrem Namen feste Regler (Alter, Statur, Größe, etwa zehn
   Gesichtsregler, Frisur, Brauen, Wimpern, Augenfarbe, Bart) und die Kleidung nach dem Beruf. Vergleich mit den festen
   Körpern: `PERSONA_AUS=1`.
