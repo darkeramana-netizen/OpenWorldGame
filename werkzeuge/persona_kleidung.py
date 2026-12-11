@@ -26,15 +26,43 @@ REPO = Path(__file__).resolve().parent.parent
 ZIEL = REPO / "modelle" / "figuren" / "persona"
 MENSCHEN = REPO / "modelle" / "figuren" / "menschen"
 NEUTRAL = "alter=25 muskeln=0.5 gewicht=0.5 groesse=0.5 haare=keine flicken=0 straehnen=0"
+MHK = REPO / "werkzeuge" / "mhkleidung"
+
+
+def mhkleid(*stuecke):
+    """Option mhkleid für mensch_bauen.py: je Stück (Ordner in werkzeuge/mhkleidung, Stoff, Farbe, Rolle), von innen
+    nach außen (Lagen, mensch_bauen.lege_lagen)."""
+    teile = []
+    for ordner, stoff, farbe, rolle in stuecke:
+        mhclo = next((MHK / ordner).glob("*.mhclo"))
+        teile.append(f"{mhclo}|{stoff}|{farbe}|{rolle}")
+    return "kleidung=keine mhkleid=" + ",".join(teile)
+
+
+# Kleidung um 1750 (Rückmeldung 11.12.2026: "Die Kleidung sieht immer noch nicht aus wie Kleidung"): modellierte
+# Schnitte aus dem MakeHuman-Bestand (werkzeuge/mhkleidung/QUELLEN.md) mit eigenem Leinen, Wolle und Leder. Hemd,
+# Weste und Kniehose beim Mann, Hemd, Mieder, weiter Rock, Schürze und Haube bei der Frau, Kutte beim Mönch.
+HEMD = ("hemd", "leinen", "c4b9a2", "Hemd")     # ungebleichtes Leinen
 SAETZE = {
-    "kittel": "geschlecht=1 kleidung=kittel kittelfarbe=0.42,0.34,0.24",
-    "kleid": "geschlecht=0 kleidung=kleid kittelfarbe=0.35,0.16,0.12",
-    "schmied": "geschlecht=1 ueber=lederschuerze kittelfarbe=0.3,0.3,0.32",
-    "koch": "geschlecht=1 ueber=schuerze kittelfarbe=0.4,0.38,0.32",
-    "magd": "geschlecht=0 kleidung=kleid ueber=schuerze kittelfarbe=0.22,0.28,0.38",
+    "kittel": "geschlecht=1 " + mhkleid(("schuhe_m", "leder", "4a3426", "Schuhleder"), HEMD,
+                                       ("hose", "wolle", "8a7a64", "Beinlinge"), ("weste", "wolle", "9a8462", "Kittel")),
+    "kleid": "geschlecht=0 " + mhkleid(("schuhe_w", "leder", "4a3426", "Schuhleder"), HEMD,
+                                      ("rock", "wolle", "8a7a64", "Beinlinge"), ("mieder", "wolle", "9a8462", "Kittel")),
+    "schmied": "geschlecht=1 " + mhkleid(("schuhe_m", "leder", "4a3426", "Schuhleder"), HEMD,
+                                        ("hose", "wolle", "8a7a64", "Beinlinge"),
+                                        ("schuerze_m", "leder", "7a5a3c", "Lederbahn")),
+    "koch": "geschlecht=1 " + mhkleid(("schuhe_m", "leder", "4a3426", "Schuhleder"), HEMD,
+                                     ("hose", "wolle", "8a7a64", "Beinlinge"), ("weste", "wolle", "9a8462", "Kittel"),
+                                     ("schuerze_m", "leinen", "ddd5c0", "Schuerze")),
+    "magd": "geschlecht=0 " + mhkleid(("schuhe_w", "leder", "4a3426", "Schuhleder"), HEMD,
+                                     ("rock", "wolle", "8a7a64", "Beinlinge"), ("mieder", "wolle", "9a8462", "Kittel"),
+                                     ("schuerze_w", "leinen", "ddd5c0", "Schuerze"), ("haube", "leinen", "eeeae0", "Haube")),
     "wache": "geschlecht=1 ueber=wappenrock panzer=kettenhemd umhang=1 kittelfarbe=0.3,0.28,0.25",
     "wache_frau": "geschlecht=0 ueber=wappenrock panzer=kettenhemd umhang=1 kittelfarbe=0.3,0.28,0.25",
-    "moench": "geschlecht=1 kleidung=kleid kittelfarbe=0.3,0.22,0.14",
+    # Hose unter der Kutte: die Kutte ist seitlich geschlitzt
+    "moench": "geschlecht=1 " + mhkleid(("schuhe_m", "leder", "4a3426", "Schuhleder"),
+                                       ("hose", "wolle", "5a4634", "Kutte"),
+                                       ("kutte", "wolle", "5a4634", "Kutte"), ("kapuze", "wolle", "5a4634", "Kutte")),
     # Zweite Lage (Musterecke Menschen): Gugel über dem Kittel; aus dem Bau nur das Stück "Gugel" (NUR), die Figur
     # trägt es zusätzlich zu ihrem Satz
     "gugel": "geschlecht=1 kleidung=kittel gugel=1 kittelfarbe=0.42,0.34,0.24 gugelfarbe=0.3,0.24,0.17",
@@ -210,7 +238,8 @@ def main():
                 uri = g["images"][g["textures"][eintrag["index"]]["source"]]["uri"]
                 ziel_p = (ordner / uri).resolve()
                 if ziel_p.parent == ordner.resolve():          # Textur nur dieses Bauten: mitnehmen
-                    neu = ZIEL / "kleidung" / f"{satz}_{ziel_p.name}"
+                    # gebackener Stoff (MakeHuman-Stücke) hängt nur am Stück, nicht am Satz: einmal für alle Sätze
+                    neu = ZIEL / "kleidung" / (ziel_p.name if "_stoff_" in ziel_p.name else f"{satz}_{ziel_p.name}")
                     neu.parent.mkdir(exist_ok=True)
                     shutil.copy(ziel_p, neu)
                     return "res://" + str(neu.relative_to(REPO))
@@ -222,6 +251,7 @@ def main():
                 "normal": tex(mat.get("normalTexture")), "rau_textur": tex(pbr.get("metallicRoughnessTexture")),
                 "alpha": mat.get("alphaMode", "OPAQUE"), "beidseitig": mat.get("doubleSided", False),
                 "fern": teil.endswith("_fern"), "verschleiss": farben is not None,
+                "gebacken": bool(mat.get("extras", {}).get("gebacken", False)),
             }
         # Haut unter der Kleidung (Fassung 3): die Ecken, die das Bauskript unter dem Stoff weglässt, gehören zum
         # nächsten Stück des Satzes (ohne ferne Fassungen und Stoffquellen; die bekommen die Liste ihres nahen Stücks)

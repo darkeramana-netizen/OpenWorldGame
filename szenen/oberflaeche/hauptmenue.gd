@@ -66,6 +66,7 @@ func _zeige_mitwirkende() -> void:
 	for zeile: String in [
 			"Modelle und Texturen: Poly Haven, ambientCG (CC0)",
 			"Menschen: MakeHuman (CC0), Figuren und Tiere: Quaternius (CC0)",
+			"Kleidung: MakeHuman-Community (CC0), Schürzen von Elvaerwyn (CC-BY)",
 			"Geräusche: Kenney, artisticdude, „Dog sounds“ (CC0)",
 			"Hühner: „Chicken Sound Effect“ von IMadeIt (CC-BY 3.0)",
 			"Schwein, Kuh, Schaf: Aufnahmen von Secretlondon, Mudchute City Farm (CC-BY-SA 3.0)",

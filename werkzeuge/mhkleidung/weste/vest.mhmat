@@ -1,0 +1,35 @@
+# MakeHuman Material definition
+
+name vest_Material
+
+// Color shading attributes
+diffuseColor  1.0 1.0 1.0
+specularColor  0.5 0.5 0.5
+shininess 0
+opacity 1
+
+shadeless False
+wireframe False
+transparent False
+alphaToCoverage True
+backfaceCull False
+depthless False
+
+castShadows True
+
+receiveShadows True
+
+// Textures and properties
+normalmapTexture Vest_Normal_OpenGL.png
+normalmapIntesity 1.0
+
+// Shader programme
+shader shaders/glsl/litsphere
+
+// Configure built-in shader defines
+shaderConfig diffuse false
+shaderConfig bump true
+shaderConfig normal  false
+shaderConfig displacement  false
+shaderConfig spec  true
+shaderConfig vertexColors false

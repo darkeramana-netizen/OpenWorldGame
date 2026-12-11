@@ -927,6 +927,23 @@ Schweine mit verbuggtem Laut.
 - Prüfung: `tests/test_tiere.gd`, Kern `tests/pulse` (neu: Hund im Schritt, natürlicher Schwung, schlupffrei).
 Offen: Die dünnen Beine des Schafs kreuzen sich im Schritt noch leicht.
 
+**Rückmeldung 11.12.2026 (abends), Menschen**: Kleidung sieht nicht aus wie Kleidung, Stoffphysik verbuggt (Rock
+beim Knien zerknüllt, Beine kommen durch; Umhang steht ab), Haare passen bei vielen nicht.
+- Kleidung um 1750 aus modellierten Schnitten des MakeHuman-Bestands (`werkzeuge/mhkleidung/QUELLEN.md`, CC0 und
+  CC-BY): Hemd, Weste, lange Wollhose, Schuhe (Knecht, Koch mit Leinenschürze, Schmied mit Lederschürze), Hemd,
+  Mieder, weiter Rock (Frau; Magd dazu Schürze und Haube), Kutte mit Kapuze und Hose (Mönch). Ersetzt die im
+  Bauskript erzeugten Kittel und Kleider, die wie Gummi wirkten. Die Drucke der Stücke (Blumen, Tarnmuster) sind
+  nicht übernommen: `mensch_bauen.py backe_stoff` backt Leinen, Wolle, Leder in wahrer Größe in ihre Texturen, die
+  Faltennormalen der Schnitte bleiben. Option `mhkleid=pfad|stoff|farbe|rolle`; die Rolle wählt im Spiel Farbe je
+  Figur und Faserglanz wie bisher.
+- Lagen (`lege_lagen`): Reihenfolge von innen nach außen; was unter einem äußeren Stück über derselben Haut liegt,
+  wird darunter geschoben, sicher Verdecktes weggelassen (Hemd stieß durch Weste, Hose, Mieder und Rock).
+- Röcke, Kutten, Schürzen hängen an beiden Beinen, nach der Seite gewichtet, nicht am Fuß; kein Federstoff mehr bei
+  diesen Sätzen. Sitzen sauber, Knien ohne durchstoßende Beine.
+- Gugel abgeschaltet (Spätmittelalter, saß kastig über den neuen Schnitten); unter der Kapuze kein Haar.
+Offen: Beim Knien bauscht sich der Rock am Boden. Wache und Ritter noch mit Wappenrock, Kettenhemd und Umhang
+(Umhang steht ab); Körperbau und Haare (Rückmeldung) noch nicht angegangen. Die Haube der Magd wirkt von hinten groß.
+
 ## Nächste Schritte
 
 1. Neuer Rundgang (Hoch und Episch) zur Bestätigung von M1–M3, M9, M11, M22, M25–M29.

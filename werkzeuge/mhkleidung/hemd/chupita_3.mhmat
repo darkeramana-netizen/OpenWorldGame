@@ -1,0 +1,37 @@
+# Material definition for bodyMaterial
+
+name bodyMaterial
+description chupita_3 material
+ambientColor 1.0 1.0 1.0
+diffuseColor 0.8 0.6975 0.4855
+specularColor 0.5 0.5 0.5
+shininess 0.1961
+emissiveColor 0.0 0.0 0.0
+opacity 1.0
+translucency 0.0
+
+shadeless False
+wireframe False
+transparent False
+alphaToCoverage True
+backfaceCull True
+depthless False
+
+castShadows True
+
+receiveShadows True
+
+diffuseTexture chupita.jpg
+aomapTexture chupita.jpg
+aomapIntensity 1.0
+
+shader shaders/glsl/phong
+
+shaderConfig diffuse False
+shaderConfig bump False
+shaderConfig normal False
+shaderConfig displacement False
+shaderConfig spec False
+shaderConfig vertexColors False
+shaderConfig transparency True
+shaderConfig ambientOcclusion True

@@ -32,6 +32,7 @@ import json, os, sys, shutil
 from pathlib import Path
 import numpy as np
 from PIL import Image
+from scipy.spatial import cKDTree
 try:
     import meshoptimizer as mo
 except ImportError:
@@ -119,6 +120,101 @@ def baue_koerper(mh, geschlecht, alter, muskeln, gewicht, groesse, herkunft="cau
                         addiere(ziele / "height" / f"{gn}-{an}-{mn}-{wn}-{hn}.target",
                                 gw * aw * mw * ww * abs(groesse - 0.5) * 2.0)
     return neu, vt, f
+
+
+def backe_stoff(obj, massstab, normal_mh, stoff_stamm, ziel, stamm, kachel_m=0.27):
+    """Stoff in wahrer Größe in die Texturkoordinaten eines MakeHuman-Kleidungsstücks backen.
+
+    Die Dichte (Meter je UV-Einheit) kommt aus dem Verhältnis von Fläche im Raum zu Fläche im UV. Die Farbe des
+    Stoffs wird grau (Ton gibt das Material) und auf mittlere Helligkeit 0.78 gebracht; die Normalkarte des Stücks
+    (Falten, Nähte) wird mit dem Gewebe zusammengelegt (Whiteout). Gibt die Dateinamen (neben dem glTF) zurück."""
+    v, vt, fl = lies_obj(obj)
+    a3 = auv = 0.0
+    for _, e, t in fl:
+        if len(t) < 3 or min(t) < 0:
+            continue
+        for i in range(1, len(e) - 1):
+            p0, p1, p2 = v[e[0]], v[e[i]], v[e[i + 1]]
+            u0, u1, u2 = vt[t[0]], vt[t[i]], vt[t[i + 1]]
+            a3 += 0.5 * np.linalg.norm(np.cross(p1 - p0, p2 - p0))
+            auv += 0.5 * abs((u1[0] - u0[0]) * (u2[1] - u0[1]) - (u2[0] - u0[0]) * (u1[1] - u0[1]))
+    m_je_uv = np.sqrt(a3 / max(auv, 1e-9)) * massstab
+    # Bildgröße nach der Fläche des Stücks (etwa 1300 Pixel je Meter): Schuhe 512, Hemd und Rock 2048
+    flaeche_m2 = a3 * massstab * massstab
+    groesse = int(np.clip(2 ** round(np.log2(max(np.sqrt(flaeche_m2) * 1300, 1))), 512, 2048))
+    kachel_px = max(16, int(round(groesse * kachel_m / m_je_uv)))
+
+    def gekachelt(datei, modus):
+        im = Image.open(datei).convert(modus).resize((kachel_px, kachel_px), Image.LANCZOS)
+        a = np.asarray(im, np.float32) / 255.0
+        n = groesse // kachel_px + 2
+        a = np.tile(a, (n, n, 1) if a.ndim == 3 else (n, n))
+        return a[:groesse, :groesse]
+
+    farbe = gekachelt(Path(f"{stoff_stamm}_farbe.jpg"), "RGB")
+    grau = farbe @ np.array([0.3, 0.59, 0.11], np.float32)
+    grau = np.clip(grau * (0.78 / max(float(grau.mean()), 1e-3)), 0, 1)
+    farb_name = f"{stamm}_stoff_farbe.jpg"
+    Image.fromarray((np.repeat(grau[..., None], 3, 2) * 255).astype(np.uint8)).save(ziel / farb_name, quality=90)
+    gewebe = gekachelt(Path(f"{stoff_stamm}_normal.jpg"), "RGB") * 2.0 - 1.0
+    if normal_mh is not None and normal_mh.exists():
+        falten = np.asarray(Image.open(normal_mh).convert("RGB").resize((groesse, groesse), Image.LANCZOS),
+                            np.float32) / 255.0 * 2.0 - 1.0
+        n = np.dstack([falten[..., 0] + gewebe[..., 0], falten[..., 1] + gewebe[..., 1], falten[..., 2] * gewebe[..., 2]])
+    else:
+        n = gewebe
+    n /= np.linalg.norm(n, axis=2, keepdims=True) + 1e-6
+    normal_name = f"{stamm}_stoff_normal.jpg"
+    Image.fromarray(((n * 0.5 + 0.5) * 255).astype(np.uint8)).save(ziel / normal_name, quality=92)
+    return farb_name, normal_name
+
+
+def lege_lagen(stuecke, haut, meter):
+    """Kleidungsstücke in Lagen: die Reihenfolge ist von innen nach außen. Wo eine Ecke eines inneren Stücks nicht
+    mindestens 9 mm unter einem äußeren Stück liegt (Hemd unter Weste, Mieder und Rock), wird sie zur Haut hin
+    darunter geschoben. Abstände zur Haut als Maß für innen und außen; nur wo das äußere Stück über derselben Haut
+    liegt (Fußpunkte bis 2.5 cm auseinander), damit Ärmel jenseits des Armlochs einer Weste bleiben, wie sie sind. meter: MakeHuman-Einheiten je Meter.
+    Ecken, die sicher bedeckt sind (Fußpunkt höchstens 1 cm neben dem eines äußeren Stücks), werden gemeldet:
+    Flächen nur aus solchen Ecken lässt das Bauskript weg (sie sind nie zu sehen und stießen beim Bewegen durch).
+    stuecke: Ergebnisse von passe_proxy; gibt die Ecken je Stück und je Stück die Maske der bedeckten Ecken zurück."""
+    baum_haut = cKDTree(haut)
+    ecken = [np.array(st[0], np.float64) for st in stuecke]
+    # Flächen der Stücke als Dreiecke; das äußere Stück wird auf den Dreiecken dicht abgetastet (grobe Stücke wie
+    # die Wollhose haben Ecken im Abstand mehrerer Zentimeter, zwischen ihnen liegt die Fläche näher an der Haut)
+    dreiecke_je = [np.array(dreiecke([e for _, e, _ in st[3]]), np.int64) for st in stuecke]
+    gitter = np.array([(a, b, 6 - a - b) for a in range(7) for b in range(7 - a)], np.float64) / 6.0
+
+    def abgetastet(q, tri):
+        if len(tri) == 0:
+            return q
+        return np.einsum("ck,tkd->tcd", gitter, q[tri]).reshape(-1, 3)
+    luft, reich, sicher = 0.009 * meter, 0.025 * meter, 0.01 * meter
+    bedeckt = [np.zeros(len(e), bool) for e in ecken]
+    # von außen nach innen: ein Stück wird erst geschoben, wenn alle Stücke darüber ihre endgültige Lage haben
+    for i in range(len(ecken) - 2, -1, -1):
+        p = ecken[i]
+        for j in range(i + 1, len(ecken)):
+            q = abgetastet(ecken[j], dreiecke_je[j])
+            if len(q) == 0 or len(p) == 0:
+                continue
+            # Bedeckt ist, was an derselben Stelle der Haut liegt: Fußpunkte auf der Haut vergleichen (ein weites
+            # Hemd hängt über dem Oberschenkel weit von der engen Hose ab, liegt aber über derselben Haut)
+            d_q, h_q = baum_haut.query(q)
+            d_alle, h_alle = baum_haut.query(p)
+            nah, k = cKDTree(haut[h_q]).query(haut[h_alle], distance_upper_bound=reich)
+            treffer = np.isfinite(nah)
+            bedeckt[i] |= nah < sicher
+            if not treffer.any():
+                continue
+            d_p, h = d_alle[treffer], h_alle[treffer]
+            # liegt das äußere Stück eng an (Hose), geht das innere unter die Haut: dort ist es ohnehin verdeckt
+            soll = d_q[k[treffer]] - luft
+            zu_weit = d_p > soll
+            idx = np.flatnonzero(treffer)[zu_weit]
+            b = haut[h[zu_weit]]
+            richtung = (p[idx] - b) / np.maximum(d_p[zu_weit], 1e-9)[:, None]
+            p[idx] = b + richtung * soll[zu_weit][:, None]
+    return ecken, bedeckt
 
 
 def mh_verdeckt(mhclo):
@@ -1830,7 +1926,7 @@ def main():
     # Haut unter MakeHuman-Kleidungsstücken (mhkleid): deren Liste delete_verts nennt die verdeckten Ecken
     mh_weg = set()
     for mh_pfad in [x for x in opt.get("mhkleid", "").split(",") if x]:
-        mh_weg |= mh_verdeckt(Path(mh_pfad))
+        mh_weg |= mh_verdeckt(Path(mh_pfad.split("|")[0]))
     if mh_weg:
         koerper_fl = [(e, t) for e, t in koerper_fl if not all(i in mh_weg for i in e)]
         haut_bedeckt = sorted(set(haut_bedeckt) | {int(i) for i in mh_weg if i in set(koerper_ids)})
@@ -1991,17 +2087,48 @@ def main():
         karten_teil("Haarkarten", P, N, UV, T, Wi, karten_gewichte(wurzeln, PH, pjw), m_k)
 
     # Proxies: Augen, Brauen, Wimpern, Haare (jede Ecke erbt die Gewichte ihrer drei Bezugsecken)
-    def proxy(datei, teilname, mat):
+    # Röcke, Kutten und Schürzen hängen zwischen den Beinen: an beiden Beinen, nach der Seite gewichtet (nicht am Fuß),
+    # sonst reißt der Stoff beim Sitzen, Knien und Ausschreiten zwischen den Beinen auseinander (Rückmeldung
+    # 11.12.2026: Rock zerknüllt, Beine kommen durch)
+    PAARE = {"thigh_l": ("thigh_l", "thigh_r"), "thigh_r": ("thigh_l", "thigh_r"),
+             "calf_l": ("calf_l", "calf_r"), "calf_r": ("calf_l", "calf_r"),
+             "foot_l": ("calf_l", "calf_r"), "foot_r": ("calf_l", "calf_r"),
+             "ball_l": ("calf_l", "calf_r"), "ball_r": ("calf_l", "calf_r")}
+
+    def proxy(datei, teilname, mat, ecken=None, bedeckt=None, rock=False):
         if not datei.exists():
             print("fehlt:", datei); return
         pe, bezug, pvt, pf, _ = passe_proxy(datei, v)
+        if ecken is not None:
+            pe = ecken
+        if bedeckt is not None:     # Flächen unter einer äußeren Lage (lege_lagen) weglassen
+            pf = [f for f in pf if not all(bedeckt[i] for i in f[1])]
         pjw = []
-        for ix, ws, _ in bezug:
+        if rock:
+            # Anteil des linken Beins je Ecke aus der Lage quer zum Körper: außen ganz am eigenen Bein, in der Mitte
+            # halb und halb (weicher Übergang über ±12 cm)
+            quer = um(pe)[:, 0]
+            links_x, rechts_x = MHP["thigh_l"][0], MHP["thigh_r"][0]
+            mitte_x = 0.5 * (links_x + rechts_x)
+            t_ = np.clip(0.5 + (quer - mitte_x) / 0.24 * np.sign(links_x - rechts_x), 0.0, 1.0)
+            anteil_links = t_ * t_ * (3 - 2 * t_)
+        for ecke_nr, (ix, ws, _) in enumerate(bezug):
             d = {}
             for i, wv in zip(ix, ws):
                 for jj, ww in zip(*ecken_jw[i]):
                     if ww > 0:
                         d[jj] = d.get(jj, 0.0) + ww * abs(wv)
+            if rock:
+                d2 = {}
+                for jj, ww in d.items():
+                    paar = PAARE.get(qnamen[jj])
+                    if paar and all(n in qidx for n in paar):
+                        a_l = float(anteil_links[ecke_nr])
+                        for n, a in zip(paar, (a_l, 1.0 - a_l)):
+                            d2[qidx[n]] = d2.get(qidx[n], 0.0) + ww * a
+                    else:
+                        d2[jj] = d2.get(jj, 0.0) + ww
+                d = d2
             p = sorted(d.items(), key=lambda kv: -kv[1])[:4]
             sm = sum(x for _, x in p) or 1.0
             pjw.append(([k for k, _ in p] + [0] * (4 - len(p)), [x / sm for _, x in p] + [0.0] * (4 - len(p))))
@@ -2053,7 +2180,19 @@ def main():
 
     # Kleidung aus MakeHuman-Kleidungsstücken (.mhclo der Community, CC0/CC-BY, siehe QUELLEN.md): modellierte
     # Schnitte mit Falten und eigenen Texturen; mhkleid=pfad1,pfad2 (je .mhclo), Name des Teils "Kleid_<Datei>"
-    for mh_pfad in [x for x in opt.get("mhkleid", "").split(",") if x]:
+    # Jeder Eintrag: pfad.mhclo[|stoff[|rrggbb[|rolle]]] (rolle: Materialname, siehe unten). stoff ist leinen, wolle, tuch, filz oder leder: dann wird der Stoff
+    # aus stoffe/ in wahrer Größe (Texturen je etwa 27 cm) in die Texturkoordinaten des Stücks gebacken und mit der
+    # Farbe getönt; die Normalkarte des Stücks (Falten, Nähte) bleibt und bekommt das Gewebe dazu. Ohne stoff bleiben
+    # die Bilder des Stücks (die meisten Community-Stücke tragen moderne Drucke, die nicht zu 1750 passen).
+    STOFFE = {"leinen": "kittel", "wolle": "beinlinge", "tuch": "umhang", "filz": "filz", "leder": "leder"}
+    eintraege = [x for x in opt.get("mhkleid", "").split(",") if x]
+    lagen, lagen_bedeckt = lege_lagen([passe_proxy(Path(x.split("|")[0]), v) for x in eintraege], v[koerper_ids],
+                                      1.0 / s)
+    for eintrag, ecken_lage, bedeckt_lage in zip(eintraege, lagen, lagen_bedeckt):
+        mh_pfad, *rest = eintrag.split("|")
+        stoff = rest[0] if rest else ""
+        ton_hex = rest[1] if len(rest) > 1 else "ffffff"
+        rolle = rest[2] if len(rest) > 2 else ""
         mhclo = Path(mh_pfad)
         kopf_mh = {}
         for z in open(mhclo, encoding="utf-8", errors="replace"):
@@ -2067,10 +2206,26 @@ def main():
             if not q or not (mhclo.parent / q).exists():
                 return None
             return bild(mhclo.parent / q, f"{stamm}_{endung}.png", 2048)
-        m_k = gl.material(f"Kleid_{stamm}", mh_bild("diffuseTexture", "farbe"), rau=0.9, doppelt=True,
-                          normal_uri=mh_bild("normalmapTexture", "normal"),
-                          alpha="MASK" if mm.get("transparent", "False").lower() == "true" else None)
-        proxy(mhclo, f"Kleid_{stamm}", m_k)
+        alpha_k = "MASK" if mm.get("transparent", "False").lower() == "true" else None
+        if stoff in STOFFE:
+            obj_k = mhclo.parent / next(z.split()[1] for z in open(mhclo, encoding="utf-8", errors="replace")
+                                        if z.startswith("obj_file"))
+            farbe_k, normal_k = backe_stoff(obj_k, s, mhclo.parent / mm["normalmapTexture"]
+                                            if mm.get("normalmapTexture") else None,
+                                            REPO / "modelle" / "figuren" / "menschen" / "stoffe" / STOFFE[stoff],
+                                            ziel, stamm)
+            ton = tuple(int(ton_hex[i:i + 2], 16) / 255.0 for i in (0, 2, 4))
+            ton_lin = tuple(c ** 2.2 for c in ton) + (1.0,)     # glTF-Farbfaktoren sind linear
+            # Materialname: die Rolle (Kittel, Beinlinge, Schuerze …), damit das Spiel Farbe je Figur und Faserglanz
+            # wie bei den gebauten Stücken wählt; "gebacken": der Stoff liegt schon in wahrer Größe in der Textur
+            m_k = gl.material(rolle or f"Kleid_{stoff}_{stamm}", farbe_k, ton_lin,
+                              rau=0.7 if stoff == "leder" else 0.95, doppelt=True, normal_uri=normal_k, alpha=alpha_k)
+            gl.g["materials"][m_k]["extras"] = {"gebacken": True}
+        else:
+            m_k = gl.material(f"Kleid_{stamm}", mh_bild("diffuseTexture", "farbe"), rau=0.9, doppelt=True,
+                              normal_uri=mh_bild("normalmapTexture", "normal"), alpha=alpha_k)
+        proxy(mhclo, f"Kleid_{stamm}", m_k, ecken_lage, bedeckt_lage,
+              rock=any(w in stamm for w in ("skirt", "robe", "apron", "dress")))
 
     gl.schreibe(ziel / f"{name}.gltf")
     info = {"quelle": "MakeHuman 1.x (CC0)", "geschlecht": geschlecht, "alter": alter, "muskeln": muskeln,

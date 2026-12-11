@@ -223,7 +223,8 @@ static func _stoff_quelle(mesh: Mesh, felder: Array) -> void:
 
 
 ## Gewebte Stoffe (Materialname → Stärke des Faserglanzes am Umriss)
-const GEWEBE := {"Kittel": 0.3, "Schuerze": 0.3, "Wappen": 0.3, "Beinlinge": 0.35, "Umhang": 0.4, "Flicken": 0.3}
+const GEWEBE := {"Kittel": 0.3, "Schuerze": 0.3, "Wappen": 0.3, "Beinlinge": 0.35, "Umhang": 0.4, "Flicken": 0.3,
+	"Hemd": 0.3, "Haube": 0.3, "Kutte": 0.35}
 
 
 static func kleidungs_material(name_: String) -> Material:
@@ -259,7 +260,10 @@ static func kleidungs_material(name_: String) -> Material:
 			m.rim = GEWEBE[m.resource_name]
 			m.rim_tint = 0.7
 			m.normal_scale = 1.2
-			m.uv1_scale = Vector3.ONE * (3.7 / 3.0)    # Kastenprojektion des Bauskripts: 3 Wiederholungen je Meter
+			# Kastenprojektion des Bauskripts: 3 Wiederholungen je Meter; Stücke aus dem MakeHuman-Bestand tragen den
+			# Stoff schon in wahrer Größe in ihrer Textur (gebacken, werkzeuge/mensch_bauen.py backe_stoff)
+			if not bool(info.get("gebacken", false)):
+				m.uv1_scale = Vector3.ONE * (3.7 / 3.0)
 		_materialien[schl] = m
 	return _materialien[schl]
 

@@ -802,7 +802,8 @@ func persona_werte(w: bool) -> Dictionary:
 			regler[r["name"]] = clampf(z.randfn(0.0, 0.3), -0.7, 0.7) if r["zweiseitig"] else z.randf_range(0.0, 0.35)
 	var anhaenge := ["augen/augen", "brauen/eyebrow%03d" % (z.randi() % 12 + 1),
 		"wimpern/eyelashes%02d" % ((z.randi() % 3 + 2) if w else (z.randi() % 2 + 1))]
-	if frisur != 4 or beruf == "kind":   # keine kahlen Kinder
+	# unter der Kapuze der Kutte kein Haar (es stieß durch den Stoff)
+	if (frisur != 4 or beruf == "kind") and _persona_satz(w) != "moench":   # keine kahlen Kinder
 		# alte Frisuren (Strähnenkarten über der Haarform, Stufe 3) und Groom-Frisuren (docs/persona-groom.md, K7)
 		var liste: Array = (PERSONA_FRISUREN_W if w else PERSONA_FRISUREN_M) + PersonaBau.groom_frisuren("w" if w else "m")
 		var f: String = liste[z.randi() % liste.size()]
@@ -2274,8 +2275,11 @@ func _faerbe_modell() -> void:
 
 ## Zweite Lage über dem Kittel (Musterecke Menschen): Gugel (Schulterkragen mit Kapuze) bei etwa jedem zweiten Mann,
 ## der draußen arbeitet; fest je Name
+## Seit der Kleidung um 1750 (Hemd, Weste, Kniehose aus dem MakeHuman-Bestand, 11.12.2026) trägt niemand mehr die
+## Gugel: Sie gehört ins Spätmittelalter und saß kastig über den neuen Schnitten. Der Satz bleibt für Vergleiche.
+const GUGEL_AN := false
 func traegt_gugel(w: bool, satz: String) -> bool:
-	return not w and satz == "kittel" and beruf in ["", "knecht", "bauer", "stallknecht", "pferdeknecht", "fuhrmann",
+	return GUGEL_AN and not w and satz == "kittel" and beruf in ["", "knecht", "bauer", "stallknecht", "pferdeknecht", "fuhrmann",
 		"fischer", "hirte", "holzfaeller"] and absi(hash(_name_text + "gugel")) % 100 < 55
 
 
