@@ -24,12 +24,13 @@ func figur(name_: String, w: int) -> Node3D:
 	var f: Node3D = load("res://szenen/figuren/figur.gd").new()
 	f.weiblich = w
 	f.beruf = ""
-	# Vorrat: den gewünschten Körper über den Namen treffen
+	# Vorrat: den gewünschten Körper über den Namen treffen, ohne Kopfbedeckung (Frauen tragen meist Haube oder Tuch)
 	var vorrat: Array = f.MENSCHEN_FRAUEN if w == 1 else f.MENSCHEN_MAENNER
 	for v in 2000:
 		if vorrat[absi(hash("p%d" % v)) % vorrat.size()] == name_:
 			f._name_text = "p%d" % v
-			break
+			if f._kopfbedeckung(w == 1) == "":
+				break
 	root.add_child(f)
 	return f
 
