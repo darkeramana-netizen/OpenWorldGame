@@ -165,13 +165,17 @@ def _hb_setze(q, boden, wand_gier, art):
     """art: Mauerfuß/Hauswand (am Rand) oder Fugen (frei im Hof). wand_gier: Blickrichtung von der Wand weg."""
     wurf = _hb_z.random()
     if art == "Fugen":
-        _setze(_hb_z.choice(GRAS_N), q[0], boden - 0.03, q[1], _hb_z.uniform(0, 360), 0, _hb_z.uniform(0.3, 0.5))
+        _setze(_hb_z.choice(GRAS_N), q[0], boden - 0.03, q[1], _hb_z.uniform(0, 360), 0, _hb_z.uniform(0.7, 1.1))
     elif wurf < 0.28:
-        _setze(_hb_z.choice(MOOS_N), q[0], boden - 0.01, q[1], _hb_z.uniform(0, 360), 0, _hb_z.uniform(18, 30))
+        _setze(_hb_z.choice(MOOS_N), q[0], boden + 0.005, q[1], _hb_z.uniform(0, 360), 0, _hb_z.uniform(18, 30))
     elif wurf < 0.78:
-        _setze(_hb_z.choice(GRAS_N), q[0], boden - 0.04, q[1], _hb_z.uniform(0, 360), 0, _hb_z.uniform(0.8, 1.4))
+        # Das Grasmodell ist nur 15–30 cm groß und licht: größer und zu zweit oder dritt, sonst verschwindet es
+        # auf dem dunklen Pflaster (Bild der Musterecke, 11.12.2026)
+        for _ in range(_hb_z.randint(2, 3)):
+            _setze(_hb_z.choice(GRAS_N), q[0] + _hb_z.uniform(-0.15, 0.15), boden - 0.04, q[1] + _hb_z.uniform(-0.15, 0.15),
+                   _hb_z.uniform(0, 360), 0, _hb_z.uniform(1.6, 2.6))
     else:
-        _setze(_hb_z.choice(NESSEL), q[0], boden - 0.03, q[1], wand_gier + _hb_z.uniform(-40, 40), 0, _hb_z.uniform(0.7, 1.1))
+        _setze(_hb_z.choice(NESSEL), q[0], boden - 0.03, q[1], wand_gier + _hb_z.uniform(-40, 40), 0, _hb_z.uniform(1.0, 1.6))
     _hb_zahl[art] += 1
 
 
