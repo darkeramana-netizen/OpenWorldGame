@@ -22,9 +22,9 @@ UEBER = 2              # Überabtastung beim Zeichnen
 ZIEL = os.path.join(os.path.dirname(__file__), "..", "texturen")
 
 FARBEN = [             # (Farbe sRGB, Gewicht)
-    ((214, 182, 112), 4),   # frisch, goldgelb
-    ((196, 168, 108), 4),
-    ((178, 158, 112), 3),   # blass
+    ((206, 166, 88), 4),    # frisch, goldgelb
+    ((188, 150, 84), 4),
+    ((170, 145, 98), 3),    # blass
     ((150, 132, 98), 2),    # vergraut
     ((118, 100, 72), 1),    # alt, nass
 ]
@@ -94,7 +94,7 @@ def kachel(anzahl, saat):
 
 
 if __name__ == "__main__":
-    for name, anzahl, saat in (("dicht", 900, 29), ("locker", 260, 30)):
+    for name, anzahl, saat in (("dicht", 1700, 29), ("locker", 600, 30)):
         pfad = os.path.join(ZIEL, f"stroh_halme_{name}.png")
         kachel(anzahl, saat).save(pfad, optimize=True)
         print(pfad)

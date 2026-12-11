@@ -641,12 +641,13 @@ func _mesh(art: int) -> ArrayMesh:
 		29:  # verstreutes Stroh: Halme in drei Lagen übereinander (Halmtextur mit Alpha, werkzeuge/stroh_halme.py),
 			# außen locker auslaufend, innen dicht; die oberen Lagen etwas höher, damit sie Schatten auf die unteren
 			# werfen. Vorher neun flache Klötze, die wie gelbe Matten wirkten (Musterecke, 11.12.2026).
-			_fleck("stroh_locker", Vector3(0, 0.012, 0), 0.95, 0.3)
-			for i in 3:
+			_fleck("stroh_locker", Vector3(0, 0.012, 0), 1.3, 0.3)
+			for i in 4:
 				var w := i * 2.39 + 0.6
-				var m := Vector3(cos(w) * 0.32, 0.022, sin(w) * 0.26)
-				_fleck("stroh_dicht", m, 0.38 + (i % 2) * 0.12, i * 1.9)
-			_fleck("stroh_oben", Vector3(0.08, 0.034, -0.04), 0.4, 2.2)
+				var m := Vector3(cos(w) * 0.45, 0.022, sin(w) * 0.36)
+				_fleck("stroh_dicht", m, 0.5 + (i % 2) * 0.18, i * 1.9)
+			_fleck("stroh_oben", Vector3(0.08, 0.034, -0.04), 0.55, 2.2)
+			_fleck("stroh_oben", Vector3(-0.5, 0.04, 0.3), 0.3, 4.1)
 		30:  # Pfütze: unregelmäßige Wasserflecken mit feuchtem Rand im Pflaster, halb durchsichtig (Mängelliste M16:
 			# die harte, fast schwarze Scheibe wirkte wie ein Loch)
 			for i in 3:
