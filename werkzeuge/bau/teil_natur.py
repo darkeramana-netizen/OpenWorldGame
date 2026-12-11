@@ -146,6 +146,7 @@ for gx in range(-360, 330, 3):
 # Pflastersteinen abseits der Wege einzelne kleine Büschel. Frei bleiben Wege, Tore, Treppen, Türen, Vorplätze und alles,
 # was schon steht (BURG_SPERREN, Ausstattung). Eigener Zufall, damit die Natur draußen an ihrem Platz bleibt.
 _hb_z = random.Random(1112)
+_hb_anfang = len(NATUR)
 _hb_stuecke = [(a_[1], a_[3]) for a_ in BURG_AUSSTATTUNG] + [(a_[1], a_[3]) for a_ in HOF_DETAILS]
 _hb_zahl = {"Mauerfuß": 0, "Hauswand": 0, "Fugen": 0}
 
@@ -236,6 +237,10 @@ for n_, hof_w_, boden_ in _hd_hoefe:
             continue
         _hb_setze(q_, boden_, 0.0, "Fugen")
 print("Unkraut in den Burghöfen:", _hb_zahl)
+# Eigener Knoten ohne „heben“: Das Anheben sucht von 3 m über dem Stück nach unten und traf an Mauern und Häusern
+# Vorsprünge und auskragende Obergeschosse; die Büschel landeten dort oben statt am Fuß der Wand
+HOFBEWUCHS = NATUR[_hb_anfang:]
+del NATUR[_hb_anfang:]
 
 # Nichts auf den Inseln und Brücken zum Schwarzen Bergfried (dort führt der Weg über die Mole)
 NATUR = [n_ for n_ in NATUR if all(math.dist((n_[1], n_[3]), (ix_, iz_)) > ir_ for ix_, iz_, ir_ in
@@ -248,6 +253,13 @@ stuecke = PackedFloat32Array({", ".join(f"{v:.6g}" for st in NATUR for v in st)}
 sichtweite = 300.0
 kachel = 128.0
 heben = PackedInt32Array({", ".join(str(m_) for m_ in range(len(NATURMODELLE)))})""")   # wo sich das Felsmassiv darüber legt
+N("Hofbewuchs", "Node3D", DS, f"""script = ExtResource("30_felsen")
+zellgroesse = 64.0
+zell_laden_ab = 140.0
+modelle = PackedStringArray({", ".join(f'"{p}"' for p in NATURMODELLE)})
+stuecke = PackedFloat32Array({", ".join(f"{v:.6g}" for st in HOFBEWUCHS for v in st)})
+sichtweite = 90.0
+kachel = 32.0""")
 _zaehl = lambda ms: sum(1 for n in NATUR if n[0] in ms)
 print("Natur:", len(NATUR), "Stücke –", "Stämme", _zaehl([STAMM, STAMM_DICK]), "Wurzeln", _zaehl([WURZEL]),
       "Pilze", _zaehl([HALLIMASCH, FLIEGENPILZ, SCHWAMM]), "Sträucher", _zaehl(STRAUCH_GROSS + STRAUCH_KLEIN),
