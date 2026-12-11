@@ -121,6 +121,34 @@ def baue_koerper(mh, geschlecht, alter, muskeln, gewicht, groesse, herkunft="cau
     return neu, vt, f
 
 
+def mh_verdeckt(mhclo):
+    """Ecken des Grundkörpers, die ein MakeHuman-Kleidungsstück verdeckt (Block delete_verts: Zahlen und Bereiche
+    "a - b" über mehrere Zeilen)."""
+    weg = set()
+    im_block = False
+    for z in open(mhclo, encoding="utf-8", errors="replace"):
+        t = z.split()
+        if not t or z.startswith("#"):
+            continue
+        if t[0] == "delete_verts":
+            im_block = True
+            t = t[1:]
+        elif im_block and not t[0].lstrip("-").isdigit():
+            im_block = False
+        if not im_block:
+            continue
+        k = 0
+        while k < len(t):
+            if k + 2 < len(t) and t[k + 1] == "-":
+                weg.update(range(int(t[k]), int(t[k + 2]) + 1))
+                k += 3
+            else:
+                if t[k].isdigit():
+                    weg.add(int(t[k]))
+                k += 1
+    return weg
+
+
 def passe_proxy(mhclo, koerper):
     """Ecken eines Proxies (Haare, Augen, Brauen …) auf den Körper setzen; gibt Ecken, Bezug (3 Ecken + Gewichte),
     OBJ und Material zurück."""
@@ -1799,6 +1827,13 @@ def main():
                         and rock_lang + 0.2 < V[i][1] < MHP["thigh_l"][1] - 0.04}   # Gesäß und Hüfte bleiben (kein Durchblick am Bund)
         koerper_fl = [(e, t) for e, t in koerper_fl if not all(i in bedeckt for i in e)]
         haut_bedeckt = sorted(int(i) for i in bedeckt)
+    # Haut unter MakeHuman-Kleidungsstücken (mhkleid): deren Liste delete_verts nennt die verdeckten Ecken
+    mh_weg = set()
+    for mh_pfad in [x for x in opt.get("mhkleid", "").split(",") if x]:
+        mh_weg |= mh_verdeckt(Path(mh_pfad))
+    if mh_weg:
+        koerper_fl = [(e, t) for e, t in koerper_fl if not all(i in mh_weg for i in e)]
+        haut_bedeckt = sorted(set(haut_bedeckt) | {int(i) for i in mh_weg if i in set(koerper_ids)})
     pos, tex, jw, tri = zerlege_nach_uv(V, vt, koerper_fl, ecken_jw)
     teil("Koerper", pos, tex, jw, tri, m_haut)
     straehnen_info = {}
@@ -2015,6 +2050,27 @@ def main():
                                        "kopf_mitte": [round(float(x), 4) for x in km],
                                        "kopf_radius": round(float(np.linalg.norm(V[kopf_ecken] - kopf_mitte, axis=1).mean()) * 0.92, 4),
                                        "farbe": [round(float(x), 4) for x in haarton(hm2)]})
+
+    # Kleidung aus MakeHuman-Kleidungsstücken (.mhclo der Community, CC0/CC-BY, siehe QUELLEN.md): modellierte
+    # Schnitte mit Falten und eigenen Texturen; mhkleid=pfad1,pfad2 (je .mhclo), Name des Teils "Kleid_<Datei>"
+    for mh_pfad in [x for x in opt.get("mhkleid", "").split(",") if x]:
+        mhclo = Path(mh_pfad)
+        kopf_mh = {}
+        for z in open(mhclo, encoding="utf-8", errors="replace"):
+            t_ = z.split()
+            if t_ and t_[0] in ("material", "name"):
+                kopf_mh[t_[0]] = " ".join(t_[1:])
+        mm = lies_material(mhclo.parent / kopf_mh["material"]) if "material" in kopf_mh else {}
+        stamm = mhclo.stem.lower()
+        def mh_bild(schl, endung):
+            q = mm.get(schl)
+            if not q or not (mhclo.parent / q).exists():
+                return None
+            return bild(mhclo.parent / q, f"{stamm}_{endung}.png", 2048)
+        m_k = gl.material(f"Kleid_{stamm}", mh_bild("diffuseTexture", "farbe"), rau=0.9, doppelt=True,
+                          normal_uri=mh_bild("normalmapTexture", "normal"),
+                          alpha="MASK" if mm.get("transparent", "False").lower() == "true" else None)
+        proxy(mhclo, f"Kleid_{stamm}", m_k)
 
     gl.schreibe(ziel / f"{name}.gltf")
     info = {"quelle": "MakeHuman 1.x (CC0)", "geschlecht": geschlecht, "alter": alter, "muskeln": muskeln,

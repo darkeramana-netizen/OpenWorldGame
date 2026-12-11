@@ -911,6 +911,22 @@ Vierte Stufe der Musterecke (11.12.2026): Tiere mit Fellzeichnung.
 Prüfen auf dem Referenzrechner: Fell nicht speckig im Gegenlicht; Schlamm an den Beinen glaubhaft, nicht wie Socken;
 kein Flimmern des Reliefs in mittlerer Entfernung.
 
+**Rückmeldung 11.12.2026 (abends), Tiere**: Schafe mit komischer Textur, Laufanimation der Tiere passt nicht,
+Schweine mit verbuggtem Laut.
+- Schaf: Das Relief des Fellshaders las die Farbtextur fest in Stufe 0 (ohne Mip) und die Spritzer hatten eine harte
+  Schwelle in feinem Muster: Beides flimmerte in der Entfernung als weißes Rauschen. Jetzt mit der Mip-Stufe des
+  Bildpunkts, Spritzer mit weicher Kante und fern ausgeblendet; beim Schaf Relief und Schimmer schwächer.
+- Gang (PULSE, `custodum-engine/src/pulse`): Das Bein drehte starr um die Hüfte. Beim Hund (Oberschenkel in der Ruhe
+  fast waagrecht) hob sich so das Knie über die Hüfte, der Unterschenkel pendelte nach hinten, die Hinterbeine
+  verknoteten sich. Jetzt folgt der Fuß einer Bahn (Stütze gerade am Boden, Schwung im Bogen gehoben), Hüfte und
+  Knie folgen über zwei Glieder; das unterste Glied neigt sich mit. Der Takt wird schneller, bevor der Schwung über
+  etwa 26° geht (vorher fest ±34° bei 1,4 m/s). Bodenhöhe misst das Tier am gestellten Modell (`_boden_im_skelett`).
+  Gehtempo von Hund 1,0, Katze 0,8, Wolf 1,1 m/s (schneller traben sie). Beugung bei Hund, Wolf, Schaf 0,45.
+- Laute: Schwein, Kuh und Schaf waren synthetisch und klangen nach Maschine; jetzt echte Aufnahmen vom Hof
+  (Mudchute City Farm, CC-BY-SA 3.0, Namensnennung im Abspann; `klaenge/QUELLEN.md`).
+- Prüfung: `tests/test_tiere.gd`, Kern `tests/pulse` (neu: Hund im Schritt, natürlicher Schwung, schlupffrei).
+Offen: Die dünnen Beine des Schafs kreuzen sich im Schritt noch leicht.
+
 ## Nächste Schritte
 
 1. Neuer Rundgang (Hoch und Episch) zur Bestätigung von M1–M3, M9, M11, M22, M25–M29.

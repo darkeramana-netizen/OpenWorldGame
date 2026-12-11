@@ -11,6 +11,8 @@ Zwei Quellen, beide frei (CC0):
 Aufruf aus dem Projektordner:
     python3 werkzeuge/klaenge_erzeugen.py KENNEY_ORDNER ARTISTICDUDE_ORDNER HUHN_ORDNER HUND_ORDNER
 (die entpackten Zip-Dateien; ohne Angaben nur die Synthese). Braucht numpy, scipy und ffmpeg.
+Hoftiere (Schwein, Kuh, Schaf) aus echten Aufnahmen (Mudchute City Farm, CC-BY-SA 3.0, siehe QUELLEN.md):
+    python3 werkzeuge/klaenge_erzeugen.py --hof MUDCHUTE_ORDNER
 """
 import subprocess
 import sys
@@ -101,6 +103,31 @@ def schreibe(name, x, qualitaet=4):
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", tmp.name, "-c:a", "libvorbis", "-q:a", str(qualitaet),
                         str(ZIEL / f"{name}.ogg")], check=True)
     Path(tmp.name).unlink()
+
+
+def hoftiere(ordner):
+    """Schwein, Kuh, Schaf aus Aufnahmen vom Hof (Mudchute City Farm, CC-BY-SA 3.0). Die früheren synthetischen Laute
+    klangen nach Maschine (Rückmeldung 11.12.2026: Schweine mit verbuggtem Laut). Je Art drei Fassungen: die Aufnahmen
+    selbst, fehlende aus leicht verstimmten Kopien (anderes Tier), Rumpeln unter 90 Hz weg, Ein- und Ausblenden."""
+    def datei(name):
+        return next(ordner.rglob(f"Mudchute_{name}.ogg"))
+
+    def sauber(x):
+        x = hoch(x, 90)
+        n = min(len(x) // 8, int(0.012 * RATE))
+        x[:n] *= np.linspace(0.0, 1.0, n)
+        x[-n:] *= np.linspace(1.0, 0.0, n)
+        return x
+
+    schwein_q = [lies(datei(f"pig_{k}")) for k in (1, 2, 3)]
+    for k, x in enumerate(schwein_q):
+        schreibe(f"schwein_{k + 1}", normiere(sauber(x), 0.75))
+    kuh_q = lies(datei("cow_1"))
+    for k, f in enumerate((1.0, 0.93, 1.06)):
+        schreibe(f"kuh_{k + 1}", normiere(sauber(tonhoehe(kuh_q, f)), 0.8))
+    schaf_q = [lies(datei("sheep_1")), lies(datei("lamb_1")), tonhoehe(lies(datei("sheep_1")), 0.92)]
+    for k, x in enumerate(schaf_q):
+        schreibe(f"schaf_{k + 1}", normiere(sauber(x), 0.75))
 
 
 def lies(pfad):
@@ -740,6 +767,9 @@ def main():
     if len(sys.argv) > 1 and sys.argv[1] == "--markt":
         schreibe("markt", markt_neu())
         return
+    if len(sys.argv) > 2 and sys.argv[1] == "--hof":
+        hoftiere(Path(sys.argv[2]))
+        return
     if len(sys.argv) > 1 and sys.argv[1] == "--untergrund":
         nur_untergrund()
         return
@@ -769,9 +799,6 @@ def main():
     for k in range(3):
         schreibe(f"pferd_wiehern_{k + 1}", pferd_wiehern())
         schreibe(f"pferd_schnauben_{k + 1}", pferd_schnauben())
-        schreibe(f"schwein_{k + 1}", schwein())
-        schreibe(f"kuh_{k + 1}", kuh())
-        schreibe(f"schaf_{k + 1}", schaf())
         schreibe(f"katze_{k + 1}", katze())
     for k in range(4):
         schreibe(f"huf_{k + 1}", huf())

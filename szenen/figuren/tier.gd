@@ -43,7 +43,7 @@ const TOENUNG := {1: Color(0.72, 0.5, 0.4), 2: Color(0.93, 0.89, 0.8), 3: Color(
 const FELL := [
 	{"saettigung": 0.8, "rueck_dunkel": 0.12, "bauch_hell": 0.08, "beine_dunkel": 0.35, "dreck": 0.6, "relief": 1.0, "schimmer": 0.3},
 	{"saettigung": 0.7, "rueck_dunkel": 0.1, "bauch_hell": 0.1, "beine_dunkel": 0.1, "dreck": 0.8, "relief": 1.0, "schimmer": 0.3},
-	{"saettigung": 0.6, "rueck_dunkel": 0.0, "bauch_hell": -0.15, "beine_dunkel": 0.0, "dreck": 0.7, "relief": 1.4, "schimmer": 0.45},
+	{"saettigung": 0.6, "rueck_dunkel": 0.0, "bauch_hell": -0.1, "beine_dunkel": 0.0, "dreck": 0.5, "relief": 0.35, "schimmer": 0.2},
 	{"saettigung": 0.7, "rueck_dunkel": 0.15, "bauch_hell": 0.0, "beine_dunkel": 0.15, "dreck": 0.9, "relief": 1.3, "schimmer": 0.35},
 	{"saettigung": 0.8, "rueck_dunkel": 0.12, "bauch_hell": 0.12, "beine_dunkel": 0.0, "dreck": 0.4, "relief": 1.0, "schimmer": 0.35},
 	{"saettigung": 0.85, "rueck_dunkel": 0.1, "bauch_hell": 0.12, "beine_dunkel": 0.0, "dreck": 0.15, "relief": 1.0, "schimmer": 0.35},
@@ -56,7 +56,7 @@ const FELL_SHADER := preload("res://szenen/figuren/tier_fell.gdshader")
 const PFERDEFELLE := [Color(0.55, 0.36, 0.22), Color(0.74, 0.42, 0.2), Color(0.2, 0.17, 0.16), Color(0.8, 0.67, 0.46),
 	Color(0.36, 0.23, 0.15), Color(1, 1, 1)]
 ## Gehen und Laufen in m/s
-const GEHEN := [1.2, 0.8, 0.9, 0.8, 1.4, 1.0, 1.4, 1.0]
+const GEHEN := [1.2, 0.8, 0.9, 0.8, 1.0, 0.8, 1.1, 1.0]
 const LAUFEN := [5.0, 3.0, 3.2, 2.8, 4.5, 3.8, 5.0, 3.5]
 ## Kollision: halbe Breite, Höhe, halbe Länge
 const KOERPER := [Vector3(0.32, 1.6, 1.05), Vector3(0.38, 1.35, 1.0), Vector3(0.3, 0.9, 0.55), Vector3(0.28, 0.8, 0.6),
@@ -70,6 +70,10 @@ const _KENCHOO := {   # Skelett der Modelle von kenchoo (Schaf, Hund, Wolf)
 	"beine": [["BackLeg.L", "BackUpperLeg.L", "BackLowerLeg.L"], ["FrontShoulder.L", "FrontUpperLeg.L", "FrontLowerLeg.L"],
 		["BackLeg.R", "BackUpperLeg.R", "BackLowerLeg.R"], ["FrontShoulder.R", "FrontUpperLeg.R", "FrontLowerLeg.R"]],
 	"rumpf": "Body", "hals": ["Neck1", "Neck2", "Neck3", "Head"], "schwanz": ["Tail1", "Tail2", "Tail3", "Tail4"], "kopf": "Head"}
+## Beugung der Gelenke im Schwung (PULSE, Bogenmaß am stärksten Gelenk): Hund, Wolf und Schaf haben schon in der
+## Ruhe stark gewinkelte Hinterbeine; mit 0,7 klappte das Sprunggelenk im Schwung fast waagrecht um und die Pfote
+## schleifte (Rückmeldung 11.12.2026).
+const BEUGE := {2: 0.45, 4: 0.45, 6: 0.45}
 const SKELETTE := {
 	1: {"beine": [["Cow_l_HindLeg_HipSHJnt", "Cow_l_HindLeg_Knee1SHJnt"], ["Cow_l_FrontLeg_HipSHJnt", "Cow_l_FrontLeg_Knee1SHJnt"],
 			["Cow_r_HindLeg_HipSHJnt", "Cow_r_HindLeg_Knee1SHJnt"], ["Cow_r_FrontLeg_HipSHJnt", "Cow_r_FrontLeg_Knee1SHJnt"]],
@@ -316,6 +320,18 @@ static func _knochen(sk: Skeleton3D, name: String) -> int:
 
 
 ## Gehen, Traben und (ohne eigenes) Stehen aus PULSE, einmal je Art. einheit: Meter je Skeletteinheit im Spiel.
+## Boden (Ursprung des Tiers, die Füße stehen dort) im Raum des Skeletts, über die Kette der Eltern (das Tier muss
+## dafür noch nicht im Baum hängen)
+func _boden_im_skelett(sk: Skeleton3D) -> Vector3:
+	var t := Transform3D()
+	var n: Node = sk
+	while n != null and n != self:
+		if n is Node3D:
+			t = (n as Node3D).transform * t
+		n = n.get_parent()
+	return t.affine_inverse() * Vector3.ZERO
+
+
 func _pulse_bibliothek(sk: Skeleton3D, einheit: float) -> AnimationLibrary:
 	if _bibliotheken.has(art):
 		return _bibliotheken[art]
@@ -339,7 +355,8 @@ func _pulse_bibliothek(sk: Skeleton3D, einheit: float) -> AnimationLibrary:
 	var wurzel := _anim.get_node_or_null(_anim.root_node)
 	var bau := {"beine": beine, "rumpf": rumpf[0] if not rumpf.is_empty() else "",
 		"hals": echt.call(bau_art["hals"]), "schwanz": echt.call(bau_art["schwanz"]),
-		"pfad": String(wurzel.get_path_to(sk)) if wurzel != null else ".", "einheit": einheit}
+		"pfad": String(wurzel.get_path_to(sk)) if wurzel != null else ".", "einheit": einheit,
+		"beuge": BEUGE.get(art, 0.7), "boden": _boden_im_skelett(sk)}
 	var bib := AnimationLibrary.new()
 	bib.add_animation("gehen", PulseGang.erzeuge(sk, bau, 0, GEHEN[art]))
 	bib.add_animation("traben", PulseGang.erzeuge(sk, bau, 1, LAUFEN[art] * 0.6))

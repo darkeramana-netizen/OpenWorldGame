@@ -5,9 +5,20 @@ Alle Dateien hier erzeugt `werkzeuge/klaenge_erzeugen.py`. Alles ist frei verwen
 ## Eigene Synthese (CC0, in diesem Projekt erzeugt)
 
 `wind_sanft`, `wind_stark`, `feuer`, `brandung`, `markt`, `brunnen` (Schleifen), `vogel_*` (Amsel, Spatz, Meise, Fink,
-Schwalbe, Krähe), Tiere (`pferd_*`, `huf_*`, `schwein_*`, `kuh_*`, `schaf_*`, `katze_*`), `ausruf_*`,
+Schwalbe, Krähe), Tiere (`pferd_*`, `huf_*`, `katze_*`), `ausruf_*`,
 `amboss_*`, `glocke_gross`, `glocke_klein`, `schuss`; unter Tage `tropfen_*`, `hoehle` (Schleife) und
 `stein_schleifen` (Geheimtür), `regen` (Schleife, EDEN, `--regen`), erzeugt mit `python3 werkzeuge/klaenge_erzeugen.py --untergrund`. Die Schritte stammen aus Aufnahmen (siehe Fantozzi unten).
+
+## Hoftiere: Secretlondon, Aufnahmen von der Mudchute City Farm (CC-BY-SA 3.0)
+
+- https://opengameart.org/content/farm-animals (Datei `mudchuteanimals.7z`), ursprünglich
+  https://commons.wikimedia.org/wiki/Category:Mudchute_Park_and_Farm
+- Lizenz: Creative Commons Namensnennung – Weitergabe unter gleichen Bedingungen 3.0 oder später
+  (https://creativecommons.org/licenses/by-sa/3.0/), wahlweise GFDL 1.2. Urheber: Secretlondon.
+- Verwendet: `schwein_*` (die drei Grunzer), `kuh_*` (eine Aufnahme, zwei leicht verstimmte Kopien), `schaf_*` (Schaf,
+  Lamm, verstimmtes Schaf); Rumpeln unter 90 Hz entfernt, ein- und ausgeblendet, Pegel angeglichen
+  (`python3 werkzeuge/klaenge_erzeugen.py --hof MUDCHUTE_ORDNER`). Ersetzen die früheren synthetischen Laute.
+- Namensnennung im Spiel nötig (Abspann); die geänderten Dateien stehen unter derselben Lizenz.
 
 ## Kenney, „50 RPG sound effects“ (CC0)
 

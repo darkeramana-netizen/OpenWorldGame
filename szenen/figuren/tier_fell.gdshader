@@ -78,7 +78,8 @@ void fragment() {
 	float weiss = socken[nr] * smoothstep(0.15 + 0.03 * _rauschen(UV * 60.0), 0.11, h) * step(0.035, h);
 	a = mix(a, vec3(0.78, 0.75, 0.7), weiss);
 	// Haarstrich: Hochpass der Helligkeit als Relief (Ableitungen im Bild), fern ausgeblendet
-	float fein = _lum(textureLod(albedo_tex, UV, 0.0).rgb) - _lum(textureLod(albedo_tex, UV, 3.0).rgb);
+	// (mit der Mip-Stufe des Bildpunkts: fest Stufe 0 flimmerte in der Ferne, Rückmeldung 11.12.2026 am Schaf)
+	float fein = _lum(texture(albedo_tex, UV).rgb) - _lum(texture(albedo_tex, UV, 3.0).rgb);
 	float abst = length(VERTEX);
 	float rel = relief * (1.0 - smoothstep(3.0, 12.0, abst));
 	vec3 dpdx = dFdx(VERTEX), dpdy = dFdy(VERTEX);
@@ -91,7 +92,11 @@ void fragment() {
 	}
 	// Dreck: Hufe und Fesseln schlammig, darüber Spritzer bis zum Bauch, Staub auf dem Rücken
 	float schlamm = smoothstep(0.16, 0.03, h + (_rauschen(UV * 40.0 + saat) - 0.5) * 0.05) * dreck;
-	float spritz = step(0.72, _rauschen(UV * 140.0 + saat * 3.0)) * smoothstep(0.5, 0.15, h) * dreck * 0.8;
+	// Spritzer: weiche Kante über die Bildpunktbreite, ausgeblendet, wo sie kleiner als ein Bildpunkt würden
+	float sp_r = _rauschen(UV * 140.0 + saat * 3.0);
+	float sp_b = max(fwidth(sp_r), 1e-4);
+	float sp_fern = 1.0 - smoothstep(0.25, 0.6, length(fwidth(UV * 140.0)));
+	float spritz = smoothstep(0.72 - sp_b, 0.72 + sp_b, sp_r) * sp_fern * smoothstep(0.5, 0.15, h) * dreck * 0.8;
 	float staub = rueck * dreck * 0.25 * _rauschen(UV * 9.0 + saat);
 	a = mix(a, a * vec3(0.95, 0.9, 0.82) + vec3(0.05, 0.045, 0.035), staub);
 	float d = clamp(max(schlamm * (1.0 - weiss * 0.4), spritz), 0.0, 1.0);

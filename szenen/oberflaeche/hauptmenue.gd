@@ -68,6 +68,7 @@ func _zeige_mitwirkende() -> void:
 			"Menschen: MakeHuman (CC0), Figuren und Tiere: Quaternius (CC0)",
 			"Geräusche: Kenney, artisticdude, „Dog sounds“ (CC0)",
 			"Hühner: „Chicken Sound Effect“ von IMadeIt (CC-BY 3.0)",
+			"Schwein, Kuh, Schaf: Aufnahmen von Secretlondon, Mudchute City Farm (CC-BY-SA 3.0)",
 			"Weitere Geräusche selbst erzeugt"]:
 		var l := MenueStil.titel(zeile, 16)
 		_liste.add_child(l)
