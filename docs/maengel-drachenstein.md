@@ -799,6 +799,11 @@ Musterecke (Oberburg-Hof), Mauern und Flächen:
   Hofmauer: Steine größer (Kachel 4,2 statt 2,5 m), Ton 0,98 statt 1,18 (war fast weiß).
 - Prüfung: `tests/test_material.gd` (Merkmalskarte vorhanden, unterscheidet Steine, hat Kanten).
 - Bild: `docs/bilder/musterecke-2026-12-10/oberburg_hof.jpg` (Kompatibilitätsrenderer, nicht repräsentativ für Licht).
+- Höfe bleiben überwiegend gepflastert (`tests/test_terrain3d.gd`: 71 % reines Pflaster, der Rest Pflaster mit Erde
+  darüber); der Mauerfuß aus F1 (Erde, Schutt) gilt weiter nur außerhalb des Pflasters, auf dem Pflaster liegt ein
+  leichter Schmutzsaum an Wänden. Auf Pflaster wächst nichts, auch unter Erde (`bewuchs.gd`).
+- Prüfen (Absturz): Im zweiten vollen Testlauf stürzte `test_landwege` einmal beim Einhängen von Terrain3D ab
+  (Signal 11 in `gelaende_terrain3d.gd`, `add_child`); zwei Wiederholungen fehlerfrei, Ursache im Addon vermutet.
 Offen in der Musterecke: Stroh, Unkraut in Fugen und am Mauerfuß, mehr Kleinkram an Arbeitsplätzen; dann Menschen
 (Kleidung in Lagen, Gesichter mit Charakter) und Tiere (Fellzeichnung).
 Prüfen auf dem Referenzrechner:
