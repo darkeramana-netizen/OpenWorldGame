@@ -19,7 +19,8 @@ NATURMODELLE = [
   + ["res://modelle/natur/shrub_04/shrub_04.gltf"] \
   + [f"res://modelle/natur/nettle_plant/nettle_plant.gltf#{k}" for k in range(6)] \
   + [f"res://modelle/pflanzen/fern_02/fern_02.gltf#{k}" for k in range(4)] \
-  + [f"res://modelle/pflanzen/moss_01/moss_01.gltf#{k}" for k in range(12)]
+  + [f"res://modelle/pflanzen/moss_01/moss_01.gltf#{k}" for k in range(12)] \
+  + [f"res://modelle/pflanzen/grass_medium_01/grass_medium_01.gltf#{k}" for k in range(17)]
 STAMM, STAMM_DICK, WURZEL = 0, 1, 2
 AESTE = [3, 4, 5]
 HALLIMASCH, FLIEGENPILZ, SCHWAMM = 6, 7, 8
@@ -28,6 +29,7 @@ STRAUCH_KLEIN = list(range(13, 17)) + [17]
 NESSEL = list(range(18, 24))
 FARN_N = list(range(24, 28))
 MOOS_N = list(range(28, 40))
+GRAS_N = list(range(40, 57))
 
 random.seed(2207)
 _ring = WL(PD.RINGMAUER)
@@ -137,6 +139,103 @@ for gx in range(-360, 330, 3):
             _setze(random.choice(STRAUCH_GROSS), x, h - 0.1, z, random.uniform(0, 360), 0, random.uniform(0.6, 1.1))
         elif wurf < 0.22 * (0.15 + dicht):
             _setze(random.choice(STRAUCH_KLEIN + NESSEL), x, h - 0.05, z, random.uniform(0, 360), 0, random.uniform(0.8, 1.5))
+
+# ---------- Unkraut in den Burghöfen (Musterecke, 11.12.2026) ----------
+# Wo kein Fuß und kein Rad hinkommt, wächst es: am Fuß der Hofmauern und an den Hauswänden Grasbüschel, Moospolster
+# dicht an der Wand und in feuchten Ecken Brennnesseln, gehäuft in Flecken (Rauschen), nicht durchgehend. Zwischen den
+# Pflastersteinen abseits der Wege einzelne kleine Büschel. Frei bleiben Wege, Tore, Treppen, Türen, Vorplätze und alles,
+# was schon steht (BURG_SPERREN, Ausstattung). Eigener Zufall, damit die Natur draußen an ihrem Platz bleibt.
+_hb_z = random.Random(1112)
+_hb_stuecke = [(a_[1], a_[3]) for a_ in BURG_AUSSTATTUNG] + [(a_[1], a_[3]) for a_ in HOF_DETAILS]
+_hb_zahl = {"Mauerfuß": 0, "Hauswand": 0, "Fugen": 0}
+
+
+def _hb_frei(q, wegabstand=1.0):
+    if any(_im_poly(q, f_) for l_ in (_treppen_w, _tueren_w, _feste_w, _vorplaetze_w, BURG_SPERREN) for f_ in l_):
+        return False
+    if any(abstand_linie(w_, *q) < wegabstand for w_ in _alle_wege_w):
+        return False
+    if any(math.dist(q, t_) < 6.0 for t_ in _tore_w) or any(math.dist(q, (tx_, tz_)) < tr_ + 0.4 for tx_, tz_, tr_ in _runde_w):
+        return False
+    return all(math.dist(q, s_) > 0.7 for s_ in _hb_stuecke)
+
+
+def _hb_setze(q, boden, wand_gier, art):
+    """art: Mauerfuß/Hauswand (am Rand) oder Fugen (frei im Hof). wand_gier: Blickrichtung von der Wand weg."""
+    wurf = _hb_z.random()
+    if art == "Fugen":
+        _setze(_hb_z.choice(GRAS_N), q[0], boden - 0.03, q[1], _hb_z.uniform(0, 360), 0, _hb_z.uniform(0.3, 0.5))
+    elif wurf < 0.3:
+        _setze(_hb_z.choice(MOOS_N), q[0], boden - 0.01, q[1], _hb_z.uniform(0, 360), 0, _hb_z.uniform(14, 24))
+    elif wurf < 0.85:
+        _setze(_hb_z.choice(GRAS_N), q[0], boden - 0.04, q[1], _hb_z.uniform(0, 360), 0, _hb_z.uniform(0.5, 0.95))
+    else:
+        _setze(_hb_z.choice(NESSEL), q[0], boden - 0.03, q[1], wand_gier + _hb_z.uniform(-40, 40), 0, _hb_z.uniform(0.7, 1.1))
+    _hb_zahl[art] += 1
+
+
+def _hb_rand(a_, b_, innen_, boden_, art, schritt=0.45, schwelle=0.5):
+    """Entlang der Kante a→b, innen_ = Einheitsvektor von der Wand weg."""
+    l_ = math.dist(a_, b_)
+    if l_ < 0.5:
+        return
+    ux_, uz_ = (b_[0] - a_[0]) / l_, (b_[1] - a_[1]) / l_
+    gier_ = math.degrees(math.atan2(innen_[0], innen_[1]))
+    t_ = _hb_z.uniform(0, schritt)
+    while t_ < l_:
+        px_, pz_ = a_[0] + ux_ * t_, a_[1] + uz_ * t_
+        t_ += schritt * _hb_z.uniform(0.6, 1.4)
+        if _rauschen(px_, pz_, 0.22, 31) < schwelle or _hb_z.random() < 0.25:
+            continue
+        # dicht an der Wand: Moos und Gras in der Kehle, wenige Büschel weiter draußen
+        d_ = 0.12 + _hb_z.random() ** 2 * 0.55
+        q_ = (px_ + innen_[0] * d_, pz_ + innen_[1] * d_)
+        hof_ = _hd_hof(q_)
+        if hof_ is None or not _hb_frei(q_):
+            continue
+        _hb_setze(q_, boden_ if boden_ is not None else hof_[2], gier_, art)
+
+
+# Fuß der Hofmauern: innere Mauerflucht = Mittellinie minus außen × halbe Dicke
+for (_, ax_, az_, bx_, bz_, _, dicke_, aussen_) in MAUERSTUECKE:
+    ix_, iz_ = -aussen_[0], -aussen_[1]
+    a_ = (ax_ + ix_ * dicke_ / 2, az_ + iz_ * dicke_ / 2)
+    b_ = (bx_ + ix_ * dicke_ / 2, bz_ + iz_ * dicke_ / 2)
+    if _hd_hof(((a_[0] + b_[0]) / 2 + ix_, (a_[1] + b_[1]) / 2 + iz_)) is None:
+        continue
+    _hb_rand(a_, b_, (ix_, iz_), None, "Mauerfuß")
+# An den Hauswänden der Hofhäuser (die Seite mit der Tür nur an den Ecken)
+for haus_ in HOFHAEUSER:
+    hx_, hy_, hz_, hg_, _ = haus_
+    if _hd_hof((hx_, hz_)) is None:
+        continue
+    ecken_ = _haus_rechteck(haus_, 0.0)
+    for k_ in range(4):
+        a_, b_ = ecken_[k_], ecken_[(k_ + 1) % 4]
+        mx_, mz_ = (a_[0] + b_[0]) / 2, (a_[1] + b_[1]) / 2
+        l_ = math.dist((mx_, mz_), (hx_, hz_))
+        innen_ = ((mx_ - hx_) / l_, (mz_ - hz_) / l_)
+        vorn_ = innen_[0] * math.sin(math.radians(hg_)) + innen_[1] * math.cos(math.radians(hg_)) > 0.7
+        if vorn_:
+            # vor der Tür nichts: nur die äußeren 0,8 m der Front
+            lk_ = math.dist(a_, b_)
+            u_ = ((b_[0] - a_[0]) / lk_, (b_[1] - a_[1]) / lk_)
+            _hb_rand(a_, (a_[0] + u_[0] * 0.8, a_[1] + u_[1] * 0.8), innen_, hy_, "Hauswand", schwelle=0.35)
+            _hb_rand((b_[0] - u_[0] * 0.8, b_[1] - u_[1] * 0.8), b_, innen_, hy_, "Hauswand", schwelle=0.35)
+        else:
+            _hb_rand(a_, b_, innen_, hy_, "Hauswand")
+# Zwischen den Pflastersteinen: einzelne kleine Büschel, wo selten jemand geht
+for n_, hof_w_, boden_ in _hd_hoefe:
+    xs_, zs_ = [q[0] for q in hof_w_], [q[1] for q in hof_w_]
+    flaeche_ = (max(xs_) - min(xs_)) * (max(zs_) - min(zs_))
+    for _ in range(int(flaeche_ / 16)):
+        q_ = (_hb_z.uniform(min(xs_), max(xs_)), _hb_z.uniform(min(zs_), max(zs_)))
+        if not _drin_hof(q_, hof_w_) or _rauschen(q_[0], q_[1], 0.15, 37) < 0.55:
+            continue
+        if any(_im_poly(q_, h_) for h_ in _haeuser_w) or not _hb_frei(q_, wegabstand=2.2):
+            continue
+        _hb_setze(q_, boden_, 0.0, "Fugen")
+print("Unkraut in den Burghöfen:", _hb_zahl)
 
 # Nichts auf den Inseln und Brücken zum Schwarzen Bergfried (dort führt der Weg über die Mole)
 NATUR = [n_ for n_ in NATUR if all(math.dist((n_[1], n_[3]), (ix_, iz_)) > ir_ for ix_, iz_, ir_ in

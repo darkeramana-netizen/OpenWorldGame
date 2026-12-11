@@ -158,6 +158,45 @@ for sx_, sz_ in _steinmetz:
     if h_:
         _hd_frei_stehend(73, h_[0], nahe=(sx_, sz_), weite=(2.0, 5.0))
 
+# Um die Arbeitsplätze (Musterecke, 11.12.2026): Stroh am Boden, wo Tiere stehen, Heu liegt oder Wagen halten, und
+# Kleinkram, den man dort braucht (Eimer an der Tränke, Säcke und Kisten am Unterstand, Fass an der Schmiede …).
+# Die Höfe wirkten vorher aufgeräumt wie ein Museum: die Stücke standen, aber nichts lag herum.
+_hd_stroh = {"Heuplatz": 3, "Reitpferde": 3, "Fuhrwerk": 2, "Unterstand": 2, "Tränke": 1, "Ladeplatz": 1, "Holzplatz": 1}
+_hd_kram = {"Holzplatz": [50], "Unterstand": [1, 2], "Heuplatz": [50], "Tränke": [51], "Schmiede": [0, 1],
+            "Steinmetz": [1], "Garten": [50, 68], "Zimmerplatz": [1, 2], "Markt": [0, 1], "Ladeplatz": [2]}
+_A_GROESSE.setdefault(51, (0.9, 0.9))
+_hd_vorher = len(BURG_AUSSTATTUNG)
+_hd_neu = {"Stroh": 0, "Kram": 0}
+for wn_, (px_, pz_, (ux_, uz_), (nx_, nz_), boden_) in sorted(WERKPLAETZE.items()):
+    art_wp_ = wn_.split(" ")[0]
+    hof_ = _hd_hof((px_, pz_))
+    if hof_ is None:
+        continue
+    hof_w_ = hof_[1]
+    for art_ in _hd_kram.get(art_wp_, []):
+        for _ in range(40):
+            e_ = random.choice((-1, 1)) * random.uniform(2.8, 5.0)
+            i_ = random.uniform(-1.0, 1.5)
+            if stelle(art_, px_ + ux_ * e_ + nx_ * i_, pz_ + uz_ * e_ + nz_ * i_, random.uniform(0, 360), hof_w_, boden_,
+                      wegabstand=1.2):
+                _hd_neu["Kram"] += 1
+                break
+    for _ in range(_hd_stroh.get(art_wp_, 0)):
+        for _ in range(40):
+            e_ = random.uniform(-3.5, 3.5)
+            i_ = random.uniform(-0.5, 3.5)
+            x_, z_ = px_ + ux_ * e_ + nx_ * i_, pz_ + uz_ * e_ + nz_ * i_
+            g_ = random.uniform(0, 360)
+            # ohne Sperrfläche: Stroh liegt unter den Füßen, die Leute gehen darüber
+            if stelle(29, x_, z_, g_, hof_w_, boden_, wegabstand=0.4, probe=True):
+                _hd_setze(29, x_, boden_, z_, g_)
+                _hd_neu["Stroh"] += 1
+                break
+for st_ in BURG_AUSSTATTUNG[_hd_vorher:]:
+    HOF_DETAILS.append(tuple(st_))
+del BURG_AUSSTATTUNG[_hd_vorher:]
+print("An den Arbeitsplätzen:", _hd_neu)
+
 N("HofDetails", "Node3D", BG, "script = ExtResource(\"29_ausstattung\")\nzellgroesse = 64.0\nzell_laden_ab = 240.0\n"
   "stuecke = PackedFloat32Array(" + ", ".join(f"{v:.6g}" for st_ in HOF_DETAILS for v in st_) + ")")
 from collections import Counter as _Counter

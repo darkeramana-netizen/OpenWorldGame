@@ -638,12 +638,15 @@ func _mesh(art: int) -> ArrayMesh:
 				_klotz(st[3], Vector3(x - b, oben - st[2], -0.01), Vector3(x + b, oben, 0.01), 0.04 * x)
 				_klotz("holz", Vector3(x - b + 0.05, oben - 0.02, -0.02), Vector3(x - b + 0.08, oben + 0.04, 0.02))   # Klammern
 				_klotz("holz", Vector3(x + b - 0.08, oben - 0.02, -0.02), Vector3(x + b - 0.05, oben + 0.04, 0.02))
-		29:  # verstreutes Stroh: flache, unregelmäßige Büschel
-			for i in 9:
-				var w := i * 2.39
-				var r := 0.15 + (i % 4) * 0.18
-				var m := Vector3(cos(w) * r, 0, sin(w) * r)
-				_klotz("heu", m + Vector3(-0.28, 0, -0.18), m + Vector3(0.28, 0.04 + (i % 3) * 0.04, 0.18), w)
+		29:  # verstreutes Stroh: Halme in drei Lagen übereinander (Halmtextur mit Alpha, werkzeuge/stroh_halme.py),
+			# außen locker auslaufend, innen dicht; die oberen Lagen etwas höher, damit sie Schatten auf die unteren
+			# werfen. Vorher neun flache Klötze, die wie gelbe Matten wirkten (Musterecke, 11.12.2026).
+			_fleck("stroh_locker", Vector3(0, 0.012, 0), 0.95, 0.3)
+			for i in 3:
+				var w := i * 2.39 + 0.6
+				var m := Vector3(cos(w) * 0.32, 0.022, sin(w) * 0.26)
+				_fleck("stroh_dicht", m, 0.38 + (i % 2) * 0.12, i * 1.9)
+			_fleck("stroh_oben", Vector3(0.08, 0.034, -0.04), 0.4, 2.2)
 		30:  # Pfütze: unregelmäßige Wasserflecken mit feuchtem Rand im Pflaster, halb durchsichtig (Mängelliste M16:
 			# die harte, fast schwarze Scheibe wirkte wie ein Loch)
 			for i in 3:
@@ -2076,6 +2079,25 @@ func _material(name_: String) -> Material:
 			zs.set_shader_parameter("albedo", Color(0.85, 0.55, 0.4))
 			zs.set_shader_parameter("uv_massstab", Vector3(1.2, 1.2, 1.2))
 			m = zs
+		"stroh_dicht", "stroh_locker", "stroh_oben":
+			# Halme von oben (Weltprojektion, 1 m je Kachel), Alpha-Schwelle mit MSAA-Glättung; die obere Lage ist
+			# verschoben und etwas größer, damit sich das Muster der Lagen nicht deckt
+			var sh := StandardMaterial3D.new()
+			sh.albedo_texture = load("res://texturen/stroh_halme_%s.png" % ("locker" if name_ == "stroh_locker" else "dicht"))
+			sh.albedo_color = Color(0.92, 0.9, 0.86)
+			sh.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+			sh.alpha_scissor_threshold = 0.45
+			sh.alpha_antialiasing_mode = BaseMaterial3D.ALPHA_ANTIALIASING_ALPHA_TO_COVERAGE
+			sh.cull_mode = BaseMaterial3D.CULL_DISABLED
+			sh.roughness = 0.92
+			sh.uv1_triplanar = true
+			sh.uv1_world_triplanar = true
+			sh.uv1_triplanar_sharpness = 8.0
+			sh.uv1_scale = Vector3.ONE * (1.27 if name_ == "stroh_oben" else 1.0)
+			sh.uv1_offset = Vector3(0.37, 0.0, 0.61) if name_ == "stroh_oben" else Vector3.ZERO
+			sh.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+			sh.resource_name = name_
+			m = sh
 		_:
 			var s := StandardMaterial3D.new()
 			s.roughness = 0.9
