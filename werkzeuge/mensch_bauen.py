@@ -1549,13 +1549,13 @@ def main():
                           "inverseBindMatrices": gl.acc(np.array(ibm), 5126, "MAT4")})
 
     FERN_ANTEIL = 0.22        # ferne Fassung (ab 20 m in figur.gd): etwa ein Fünftel der Dreiecke
-    def teil(teilname, pos, tex, jw, tri, mat, nor=None, abnutzung=None, fern=True):
+    def teil(teilname, pos, tex, jw, tri, mat, nor=None, abnutzung=None, fern=True, saum=True):
         if nor is None:
             nor = normalen(pos, tri)
         farben = verschleiss(pos, nor, abnutzung, zufall_) if abnutzung else None
         if farben is not None and gl.g["materials"][mat].get("alphaMode") == "MASK":
             farben[:, 3] = 1.0      # durchbrochenes Material (Kettengeflecht): das Alpha der Eckfarbe schnitte es weg
-        if abnutzung in ("stoff", "leder"):     # Kleidung: nah mit Stoffdicke an jeder offenen Kante
+        if abnutzung in ("stoff", "leder") and saum:     # Kleidung: nah mit Stoffdicke an jeder offenen Kante
             p2, n2, t2, j2, tr2, f2 = saum_rand(pos, nor, tex, jw, tri, farben, SAUM_DICKE[abnutzung])
             _teil_schreiben(teilname, p2, t2, j2, tr2, mat, n2, f2)
         else:
@@ -2095,7 +2095,7 @@ def main():
              "foot_l": ("calf_l", "calf_r"), "foot_r": ("calf_l", "calf_r"),
              "ball_l": ("calf_l", "calf_r"), "ball_r": ("calf_l", "calf_r")}
 
-    def proxy(datei, teilname, mat, ecken=None, bedeckt=None, rock=False):
+    def proxy(datei, teilname, mat, ecken=None, bedeckt=None, rock=False, abnutzung=None):
         if not datei.exists():
             print("fehlt:", datei); return
         pe, bezug, pvt, pf, _ = passe_proxy(datei, v)
@@ -2133,7 +2133,9 @@ def main():
             sm = sum(x for _, x in p) or 1.0
             pjw.append(([k for k, _ in p] + [0] * (4 - len(p)), [x / sm for _, x in p] + [0.0] * (4 - len(p))))
         pos, tex, jw, tri = zerlege_nach_uv(um(pe), pvt, [(e, t) for _, e, t in pf], pjw)
-        teil(teilname, pos, tex, jw, tri, mat)
+        # Kleidung aus dem MakeHuman-Bestand: Saumdreck und Flecken wie die gebauten Stücke (Eckfarben), die Schnitte
+        # haben ihre Stoffdicke schon selbst
+        teil(teilname, pos, tex, jw, tri, mat, abnutzung=abnutzung, saum=False)
         return um(pe), pjw, [e for _, e, _ in pf]
 
     am = lies_material(sysa / "eyes" / "materials" / f"{augen}.mhmat")
@@ -2225,7 +2227,8 @@ def main():
             m_k = gl.material(f"Kleid_{stamm}", mh_bild("diffuseTexture", "farbe"), rau=0.9, doppelt=True,
                               normal_uri=mh_bild("normalmapTexture", "normal"), alpha=alpha_k)
         proxy(mhclo, f"Kleid_{stamm}", m_k, ecken_lage, bedeckt_lage,
-              rock=any(w in stamm for w in ("skirt", "robe", "apron", "dress")))
+              rock=any(w in stamm for w in ("skirt", "robe", "apron", "dress")),
+              abnutzung=("leder" if stoff == "leder" else "stoff") if stoff in STOFFE else None)
 
     gl.schreibe(ziel / f"{name}.gltf")
     info = {"quelle": "MakeHuman 1.x (CC0)", "geschlecht": geschlecht, "alter": alter, "muskeln": muskeln,

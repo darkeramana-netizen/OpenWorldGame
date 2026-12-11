@@ -17,7 +17,7 @@
   "alpha": "OPAQUE",
   "beidseitig": true,
   "fern": false,
-  "verschleiss": false,
+  "verschleiss": true,
   "gebacken": true
  },
  "kleidung/kittel/Kleid_shoes_loafers_fern": {
@@ -38,7 +38,7 @@
   "alpha": "OPAQUE",
   "beidseitig": true,
   "fern": true,
-  "verschleiss": false,
+  "verschleiss": true,
   "gebacken": true
  },
  "kleidung/kittel/Kleid_chupita_3": {
@@ -59,7 +59,7 @@
   "alpha": "OPAQUE",
   "beidseitig": true,
   "fern": false,
-  "verschleiss": false,
+  "verschleiss": true,
   "gebacken": true
  },
  "kleidung/kittel/Kleid_chupita_3_fern": {
@@ -80,7 +80,7 @@
   "alpha": "OPAQUE",
   "beidseitig": true,
   "fern": true,
-  "verschleiss": false,
+  "verschleiss": true,
   "gebacken": true
  },
  "kleidung/kittel/Kleid_pants_wool": {
@@ -101,7 +101,7 @@
   "alpha": "OPAQUE",
   "beidseitig": true,
   "fern": false,
-  "verschleiss": false,
+  "verschleiss": true,
   "gebacken": true
  },
  "kleidung/kittel/Kleid_pants_wool_fern": {
@@ -122,7 +122,7 @@
   "alpha": "OPAQUE",
   "beidseitig": true,
   "fern": true,
-  "verschleiss": false,
+  "verschleiss": true,
   "gebacken": true
  },
  "kleidung/kittel/Kleid_vest": {
@@ -143,7 +143,7 @@
   "alpha": "OPAQUE",
   "beidseitig": true,
   "fern": false,
-  "verschleiss": false,
+  "verschleiss": true,
   "gebacken": true
  },
  "kleidung/kittel/Kleid_vest_fern": {
@@ -164,7 +164,7 @@
   "alpha": "OPAQUE",
   "beidseitig": true,
   "fern": true,
-  "verschleiss": false,
+  "verschleiss": true,
   "gebacken": true
  },
  "kleidung/kleid/Kleid_mj_shoes": {
@@ -185,7 +185,7 @@
   "alpha": "OPAQUE",
   "beidseitig": true,
   "fern": false,
-  "verschleiss": false,
+  "verschleiss": true,
   "gebacken": true
  },
  "kleidung/kleid/Kleid_mj_shoes_fern": {
@@ -206,7 +206,7 @@
   "alpha": "OPAQUE",
   "beidseitig": true,
   "fern": true,
-  "verschleiss": false,
+  "verschleiss": true,
   "gebacken": true
  },
  "kleidung/kleid/Kleid_chupita_3": {
@@ -227,7 +227,7 @@
   "alpha": "OPAQUE",
   "beidseitig": true,
   "fern": false,
-  "verschleiss": false,
+  "verschleiss": true,
   "gebacken": true
  },
  "kleidung/kleid/Kleid_chupita_3_fern": {
@@ -248,7 +248,7 @@
   "alpha": "OPAQUE",
   "beidseitig": true,
   "fern": true,
-  "verschleiss": false,
+  "verschleiss": true,
   "gebacken": true
  },
  "kleidung/kleid/Kleid_skirt_full_long": {
@@ -269,7 +269,7 @@
   "alpha": "OPAQUE",
   "beidseitig": true,
   "fern": false,
-  "verschleiss": false,
+  "verschleiss": true,
   "gebacken": true
  },
  "kleidung/kleid/Kleid_skirt_full_long_fern": {
@@ -290,7 +290,7 @@
   "alpha": "OPAQUE",
   "beidseitig": true,
   "fern": true,
-  "verschleiss": false,
+  "verschleiss": true,
   "gebacken": true
  },
  "kleidung/kleid/Kleid_bodice_style_top": {
@@ -311,7 +311,7 @@
   "alpha": "OPAQUE",
   "beidseitig": true,
   "fern": false,
-  "verschleiss": false,
+  "verschleiss": true,
   "gebacken": true
  },
  "kleidung/kleid/Kleid_bodice_style_top_fern": {
@@ -332,7 +332,7 @@
   "alpha": "OPAQUE",
   "beidseitig": true,
   "fern": true,
-  "verschleiss": false,
+  "verschleiss": true,
   "gebacken": true
  },
  "kleidung/schmied/Kleid_shoes_loafers": {
@@ -353,7 +353,7 @@
   "alpha": "OPAQUE",
   "beidseitig": true,
   "fern": false,
-  "verschleiss": false,
+  "verschleiss": true,
   "gebacken": true
  },
  "kleidung/schmied/Kleid_shoes_loafers_fern": {
@@ -374,7 +374,7 @@
   "alpha": "OPAQUE",
   "beidseitig": true,
   "fern": true,
-  "verschleiss": false,
+  "verschleiss": true,
   "gebacken": true
  },
  "kleidung/schmied/Kleid_chupita_3": {
@@ -395,7 +395,7 @@
   "alpha": "OPAQUE",
   "beidseitig": true,
   "fern": false,
-  "verschleiss": false,
+  "verschleiss": true,
   "gebacken": true
  },
  "kleidung/schmied/Kleid_chupita_3_fern": {
@@ -416,7 +416,7 @@
   "alpha": "OPAQUE",
   "beidseitig": true,
   "fern": true,
-  "verschleiss": false,
+  "verschleiss": true,
   "gebacken": true
  },
  "kleidung/schmied/Kleid_pants_wool": {
@@ -437,7 +437,7 @@
   "alpha": "OPAQUE",
   "beidseitig": true,
   "fern": false,
-  "verschleiss": false,
+  "verschleiss": true,
   "gebacken": true
  },
  "kleidung/schmied/Kleid_pants_wool_fern": {
@@ -458,7 +458,7 @@
   "alpha": "OPAQUE",
   "beidseitig": true,
   "fern": true,
-  "verschleiss": false,
+  "verschleiss": true,
   "gebacken": true
  },
  "kleidung/schmied/Kleid_elvs_mens_apron1": {
@@ -479,7 +479,7 @@
   "alpha": "OPAQUE",
   "beidseitig": true,
   "fern": false,
-  "verschleiss": false,
+  "verschleiss": true,
   "gebacken": true
  },
  "kleidung/schmied/Kleid_elvs_mens_apron1_fern": {
@@ -500,7 +500,7 @@
   "alpha": "OPAQUE",
   "beidseitig": true,
   "fern": true,
-  "verschleiss": false,
+  "verschleiss": true,
   "gebacken": true
  },
  "kleidung/koch/Kleid_shoes_loafers": {
@@ -521,7 +521,7 @@
   "alpha": "OPAQUE",
   "beidseitig": true,
   "fern": false,
-  "verschleiss": false,
+  "verschleiss": true,
   "gebacken": true
  },
  "kleidung/koch/Kleid_shoes_loafers_fern": {
@@ -542,7 +542,7 @@
   "alpha": "OPAQUE",
   "beidseitig": true,
   "fern": true,
-  "verschleiss": false,
+  "verschleiss": true,
   "gebacken": true
  },
  "kleidung/koch/Kleid_chupita_3": {
@@ -563,7 +563,7 @@
   "alpha": "OPAQUE",
   "beidseitig": true,
   "fern": false,
-  "verschleiss": false,
+  "verschleiss": true,
   "gebacken": true
  },
  "kleidung/koch/Kleid_chupita_3_fern": {
@@ -584,7 +584,7 @@
   "alpha": "OPAQUE",
   "beidseitig": true,
   "fern": true,
-  "verschleiss": false,
+  "verschleiss": true,
   "gebacken": true
  },
  "kleidung/koch/Kleid_pants_wool": {
@@ -605,7 +605,7 @@
   "alpha": "OPAQUE",
   "beidseitig": true,
   "fern": false,
-  "verschleiss": false,
+  "verschleiss": true,
   "gebacken": true
  },
  "kleidung/koch/Kleid_pants_wool_fern": {
@@ -626,7 +626,7 @@
   "alpha": "OPAQUE",
   "beidseitig": true,
   "fern": true,
-  "verschleiss": false,
+  "verschleiss": true,
   "gebacken": true
  },
  "kleidung/koch/Kleid_vest": {
@@ -647,7 +647,7 @@
   "alpha": "OPAQUE",
   "beidseitig": true,
   "fern": false,
-  "verschleiss": false,
+  "verschleiss": true,
   "gebacken": true
  },
  "kleidung/koch/Kleid_vest_fern": {
@@ -668,7 +668,7 @@
   "alpha": "OPAQUE",
   "beidseitig": true,
   "fern": true,
-  "verschleiss": false,
+  "verschleiss": true,
   "gebacken": true
  },
  "kleidung/koch/Kleid_elvs_mens_apron1": {
@@ -689,7 +689,7 @@
   "alpha": "OPAQUE",
   "beidseitig": true,
   "fern": false,
-  "verschleiss": false,
+  "verschleiss": true,
   "gebacken": true
  },
  "kleidung/koch/Kleid_elvs_mens_apron1_fern": {
@@ -710,7 +710,7 @@
   "alpha": "OPAQUE",
   "beidseitig": true,
   "fern": true,
-  "verschleiss": false,
+  "verschleiss": true,
   "gebacken": true
  },
  "kleidung/magd/Kleid_mj_shoes": {
@@ -731,7 +731,7 @@
   "alpha": "OPAQUE",
   "beidseitig": true,
   "fern": false,
-  "verschleiss": false,
+  "verschleiss": true,
   "gebacken": true
  },
  "kleidung/magd/Kleid_mj_shoes_fern": {
@@ -752,7 +752,7 @@
   "alpha": "OPAQUE",
   "beidseitig": true,
   "fern": true,
-  "verschleiss": false,
+  "verschleiss": true,
   "gebacken": true
  },
  "kleidung/magd/Kleid_chupita_3": {
@@ -773,7 +773,7 @@
   "alpha": "OPAQUE",
   "beidseitig": true,
   "fern": false,
-  "verschleiss": false,
+  "verschleiss": true,
   "gebacken": true
  },
  "kleidung/magd/Kleid_chupita_3_fern": {
@@ -794,7 +794,7 @@
   "alpha": "OPAQUE",
   "beidseitig": true,
   "fern": true,
-  "verschleiss": false,
+  "verschleiss": true,
   "gebacken": true
  },
  "kleidung/magd/Kleid_skirt_full_long": {
@@ -815,7 +815,7 @@
   "alpha": "OPAQUE",
   "beidseitig": true,
   "fern": false,
-  "verschleiss": false,
+  "verschleiss": true,
   "gebacken": true
  },
  "kleidung/magd/Kleid_skirt_full_long_fern": {
@@ -836,7 +836,7 @@
   "alpha": "OPAQUE",
   "beidseitig": true,
   "fern": true,
-  "verschleiss": false,
+  "verschleiss": true,
   "gebacken": true
  },
  "kleidung/magd/Kleid_bodice_style_top": {
@@ -857,7 +857,7 @@
   "alpha": "OPAQUE",
   "beidseitig": true,
   "fern": false,
-  "verschleiss": false,
+  "verschleiss": true,
   "gebacken": true
  },
  "kleidung/magd/Kleid_bodice_style_top_fern": {
@@ -878,7 +878,7 @@
   "alpha": "OPAQUE",
   "beidseitig": true,
   "fern": true,
-  "verschleiss": false,
+  "verschleiss": true,
   "gebacken": true
  },
  "kleidung/magd/Kleid_elvs_lady_apron1": {
@@ -899,7 +899,7 @@
   "alpha": "OPAQUE",
   "beidseitig": true,
   "fern": false,
-  "verschleiss": false,
+  "verschleiss": true,
   "gebacken": true
  },
  "kleidung/magd/Kleid_elvs_lady_apron1_fern": {
@@ -920,7 +920,7 @@
   "alpha": "OPAQUE",
   "beidseitig": true,
   "fern": true,
-  "verschleiss": false,
+  "verschleiss": true,
   "gebacken": true
  },
  "kleidung/magd/Kleid_dutchbonnet1": {
@@ -941,7 +941,7 @@
   "alpha": "OPAQUE",
   "beidseitig": true,
   "fern": false,
-  "verschleiss": false,
+  "verschleiss": true,
   "gebacken": true
  },
  "kleidung/magd/Kleid_dutchbonnet1_fern": {
@@ -962,7 +962,7 @@
   "alpha": "OPAQUE",
   "beidseitig": true,
   "fern": true,
-  "verschleiss": false,
+  "verschleiss": true,
   "gebacken": true
  },
  "kleidung/wache/Kittel": {
@@ -1571,7 +1571,7 @@
   "alpha": "OPAQUE",
   "beidseitig": true,
   "fern": false,
-  "verschleiss": false,
+  "verschleiss": true,
   "gebacken": true
  },
  "kleidung/moench/Kleid_shoes_loafers_fern": {
@@ -1592,7 +1592,7 @@
   "alpha": "OPAQUE",
   "beidseitig": true,
   "fern": true,
-  "verschleiss": false,
+  "verschleiss": true,
   "gebacken": true
  },
  "kleidung/moench/Kleid_pants_wool": {
@@ -1613,7 +1613,7 @@
   "alpha": "OPAQUE",
   "beidseitig": true,
   "fern": false,
-  "verschleiss": false,
+  "verschleiss": true,
   "gebacken": true
  },
  "kleidung/moench/Kleid_pants_wool_fern": {
@@ -1634,7 +1634,7 @@
   "alpha": "OPAQUE",
   "beidseitig": true,
   "fern": true,
-  "verschleiss": false,
+  "verschleiss": true,
   "gebacken": true
  },
  "kleidung/moench/Kleid_monks_robe": {
@@ -1655,7 +1655,7 @@
   "alpha": "OPAQUE",
   "beidseitig": true,
   "fern": false,
-  "verschleiss": false,
+  "verschleiss": true,
   "gebacken": true
  },
  "kleidung/moench/Kleid_monks_robe_fern": {
@@ -1676,7 +1676,7 @@
   "alpha": "OPAQUE",
   "beidseitig": true,
   "fern": true,
-  "verschleiss": false,
+  "verschleiss": true,
   "gebacken": true
  },
  "kleidung/moench/Kleid_monks_hood": {
@@ -1697,7 +1697,7 @@
   "alpha": "OPAQUE",
   "beidseitig": true,
   "fern": false,
-  "verschleiss": false,
+  "verschleiss": true,
   "gebacken": true
  },
  "kleidung/moench/Kleid_monks_hood_fern": {
@@ -1718,7 +1718,7 @@
   "alpha": "OPAQUE",
   "beidseitig": true,
   "fern": true,
-  "verschleiss": false,
+  "verschleiss": true,
   "gebacken": true
  },
  "kleidung/gugel/Gugel": {

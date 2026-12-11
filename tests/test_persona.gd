@@ -565,7 +565,8 @@ func _ende() -> void:
 func _pruefe_gebrauch() -> void:
 	var k := PersonaBau.baue({"geschlecht": 1.0, "alter": 30}, {}, null, PersonaBau.kleidung("kittel") + PersonaBau.kleidung("gugel"))
 	var sk := k.get_node("Armature/Skeleton3D")
-	var bein := sk.get_node_or_null("Beinlinge") as MeshInstance3D
+	# Hose aus dem MakeHuman-Bestand (seit 11.12.2026), vorher gebaute Beinlinge
+	var bein := sk.get_node_or_null("Kleid_pants_wool") as MeshInstance3D
 	var gugel := sk.get_node_or_null("Gugel") as MeshInstance3D
 	pruefe(bein != null and gugel != null, "Kittel mit Gugel gebaut (zweite Lage)")
 	if bein != null:
