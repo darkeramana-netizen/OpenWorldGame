@@ -810,7 +810,9 @@ Zweite Stufe der Musterecke (11.12.2026): Leben auf dem Boden.
   dicht an der Wand und Brennnesseln, gehäuft in Flecken (Rauschen), dazu einzelne kleine Büschel in den Fugen abseits
   der Wege. Frei bleiben Wege, Tore, Treppen, Türen, Vorplätze und Stücke. Rund 1 300 am Mauerfuß, 1 300 an
   Hauswänden, 350 in Fugen. `bewuchs.gd` (Grasfelder) bleibt auf Pflaster gesperrt; das hier sind einzeln gesetzte
-  Büschel.
+  Büschel. Eigener Knoten `Hofbewuchs` (Sichtweite 90 m) ohne „heben“: Das Anheben vergrabener Stücke im Knoten
+  `Natur` sucht von 3 m darüber nach unten und hätte die Büschel auf Mauervorsprünge und auskragende Obergeschosse
+  gesetzt. Das Grasmodell ist nur 15–30 cm groß und licht, darum 1,6- bis 2,6-fach und zu zweit oder dritt.
 - Stroh (Art 29) neu: statt neun flacher Klötze (gelbe Matten) Halme in mehreren Lagen, Textur selbst erzeugt
   (`werkzeuge/stroh_halme.py`, `texturen/stroh_halme_dicht.png`, `_locker.png`; 1 m je Kachel, jeder Halm mit eigenem
   Alphawert). Die Flecken fransen zum Rand aus (Eckenfarbe, `_fleck_weich` in `ausstattung.gd`), Alpha-Schwelle mit
@@ -821,7 +823,11 @@ Zweite Stufe der Musterecke (11.12.2026): Leben auf dem Boden.
   Am Fuhrwerk kein Kleinkram: dort picken die Hühner (sonst fiel eine Schar weg).
 - Fotowerkzeug (`tests/_foto.gd`): baut nach jedem Kamerasprung die nahen Zellen sofort (mit `ORBIT_GDSCRIPT=1`);
   vorher fehlten auf den Bildern Hofdetails und Natur, weil die Zellen erst nach und nach laden.
-Offen in der Musterecke: Menschen (Kleidung in Lagen, Gesichter mit Charakter) und Tiere (Fellzeichnung).
+- Bilder: `docs/bilder/musterecke-2026-12-11/` (Stroh bei den Reitpferden, Mauerfuß der Oberburg, Hof gesamt;
+  Kompatibilitätsrenderer).
+Offen in der Musterecke: Menschen (Kleidung in Lagen, Gesichter mit Charakter) und Tiere (Fellzeichnung). Das
+Unkraut wirkt noch licht (der Grasscan hat wenige, dünne Halme); ein dichteres freies Unkrautmodell (Löwenzahn,
+Wegerich, Gänsefingerkraut) wäre der nächste Schritt, wenn es auf dem Referenzrechner zu karg aussieht.
 Prüfen auf dem Referenzrechner:
 - Oberburg-Hof bei Sonne: Pflaster wirkt wie Novigrad (einzelne Steine, dunkle Fugen), nicht wie ein heller Teppich;
   Erdflecken nicht zu gleichmäßig; Mauerfuß an Häusern und Mauern dunkler.
