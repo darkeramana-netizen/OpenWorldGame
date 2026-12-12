@@ -728,7 +728,8 @@ func _baue_mensch_fertig(w: bool, pfad: String, modell: Node3D, persona: bool) -
 	# die durch Glocke oder Tuch stechen
 	if _kopfbedeckung(w) in ["eisenhut", "kopftuch", "haube", "muetze"]:
 		for k in skelett.get_children():
-			if k is MeshInstance3D and String(k.name).begins_with("Haar"):
+			# (auch die getönte Kopfhaut der Frisur: Sie stand als dunkler Block unter dem Haubenrand im Nacken)
+			if k is MeshInstance3D and (String(k.name).begins_with("Haar") or String(k.name).begins_with("Kopfhaut")):
 				k.visible = false
 	# unter Hut, Haube, Mütze und Kopftuch keine Haarkarten (sie stünden durch den Stoff); die Hülle bleibt
 	elif _kopfbedeckung(w) != "" or (frisur == 3 and beruf in ["", "haendler"]):
@@ -766,8 +767,10 @@ const PERSONA_SAETZE := {"schmied": "schmied", "zeugwart": "schmied", "koch": "k
 ## Frisuren um 1750 (Rückmeldung 11.12.2026: "die Haare passen bei vielen nicht"): Männer kurz oder lang mit Zopf im
 ## Nacken; Frauen mit zurückgebundenem Haar, meist unter Haube oder Tuch (_kopfbedeckung). Bob, offenes langes Haar
 ## und Pony über dem Auge sind Schnitte unserer Zeit; short02 wirkte als Topfschnitt.
-const PERSONA_FRISUREN_M := ["haare/short01", "haare/short03", "haare/short04", "haare/ponytail01"]
-const PERSONA_FRISUREN_W := ["haare/ponytail01"]
+## ponytail01 entfällt (12.12.2026): ein hoch angesetzter, abstehender Damenzopf unserer Zeit, starr am Kopf, der beim
+## Neigen des Kopfes nach hinten abstand. Frauen tragen darum stets Haube oder Tuch; darunter liegt das Haar kurz an.
+const PERSONA_FRISUREN_M := ["haare/short01", "haare/short03", "haare/short04"]
+const PERSONA_FRISUREN_W := ["haare/short03"]
 const PERSONA_AUGEN := ["brownlight", "brownlight", "brown", "blue", "lightblue", "grey", "green", "bluegreen"]
 ## Gesichtsregler, die je Person leicht streuen (Gruppen aus regler.json)
 const PERSONA_GESICHT := ["nose", "chin", "cheek", "mouth", "eyes", "ears", "forehead", "eyebrows", "head"]
@@ -1671,10 +1674,13 @@ func _kopfbedeckung(w: bool) -> String:
 			return "strohhut"
 		"haendler":
 			return "haube" if w else ""
-	# Frauen um 1750 tragen das Haar fast immer bedeckt: meist Leinenhaube, sonst Kopftuch, einige zurückgebunden ohne
-	if w and beruf != "kind" and realistisch:
+	# Frauen und Mädchen um 1750 tragen das Haar bedeckt: meist Leinenhaube, sonst Kopftuch
+	# (die festen Körper aus dem Vorrat, PERSONA_AUS=1, behalten zum Vergleich ihr langes Haar: einige ohne)
+	if w and realistisch:
 		var r := absi(hash(_name_text + "kopf")) % 100
-		return "haube" if r < 60 else ("kopftuch" if r < 80 else "")
+		if not _persona_an():
+			return "" if beruf == "kind" or r >= 80 else ("haube" if r < 60 else "kopftuch")
+		return "haube" if r < 70 else "kopftuch"
 	return ""
 
 

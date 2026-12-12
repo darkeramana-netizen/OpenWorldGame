@@ -131,6 +131,14 @@ HALTUNG = {"clavicle_l": (-6.0, -28.0), "clavicle_r": (-6.0, -28.0), "neck_01": 
 # Armgesten gedämpft (Anteil der Abweichung vom Mittel, der bleibt): CMU 18_08 erklärt mit weit ausladenden Gesten,
 # im Spiel standen redende Mägde mit ausgebreiteten Armen da (Rückmeldung 12.12.2026)
 DAEMPFUNG = {"Idle_Talking": 0.5, "Sitting_Talking": 0.6}
+# Blick (Rückmeldung 12.12.2026, "komische Haltung"): Die Aufnahmen senkten den Kopf um 15–20° (Blick auf den Boden);
+# die mittlere Neigung des Gesichts wird auf diese Grad unter die Waagerechte gelegt. Hocken und Aufheben schauen auf
+# die Arbeit und bleiben.
+KOPF_NEIGUNG = {"Idle": 3.0, "Idle_Talking": 3.0, "Sitting_Idle": 4.0, "Sitting_Talking": 3.0, "Walk": 7.0,
+                "Jog_Fwd": 8.0, "Sprint": 9.0}
+# Arme im Stehen: In der Aufnahme hingen sie durchgestreckt und eng am Körper (Ellbogen 4°, Strammstehen); locker
+# hängen sie etwas abgespreizt mit leicht gebeugtem Ellbogen. (Abspreizen, nach vorn, Ellbogen) in Grad, im Mittel.
+ARM_HALTUNG = {"Idle": (7.0, 4.0, 16.0)}
 ARM_KNOCHEN = ("upperarm_l", "lowerarm_l", "hand_l", "upperarm_r", "lowerarm_r", "hand_r")
 # Finger: Anteil der Faust (0 gestreckt, 1 Faust)
 FINGER_KRUEMMUNG = {"finger": 0.38, "thumb": 0.3}
@@ -631,7 +639,7 @@ def pruefe_zyklus(auf, lage, a, e):
 
 # ---------- Übertragen ----------
 
-def uebertrage(ziel, auf, dreh, lage, a, e, art, sitz=False, daempfung=None):
+def uebertrage(ziel, auf, dreh, lage, a, e, art, sitz=False, daempfung=None, kopf_neigung=None, arm_haltung=None):
     """Lokale Drehungen aller Gelenke und Beckenlage je Bild (Bilder a..e des Ausschnitts, auf BILDRATE)."""
     zuo = ZUORDNUNG[auf.art]
     schritt = max(1, int(round(1.0 / (BILDRATE * auf.dt))))
@@ -675,6 +683,7 @@ def uebertrage(ziel, auf, dreh, lage, a, e, art, sitz=False, daempfung=None):
     f = len(bilder)
     lokal = {}
     welt = {}
+    arm_oben, arm_korr = {}, {}
     for j in ziel.ordnung:
         nm = ziel.name[j]
         p = ziel.eltern.get(j)
@@ -683,6 +692,17 @@ def uebertrage(ziel, auf, dreh, lage, a, e, art, sitz=False, daempfung=None):
             g = s_dreh[:, auf.index[zuo[nm]]] @ ausgleich.get(nm, np.eye(3)) @ ziel.r_welt[j]
             if nm in HALTUNG:
                 g = haltung_ausgleichen(ziel, nm, g)
+            if nm == "Head" and kopf_neigung is not None:
+                g = kopf_ausgleichen(ziel, g, kopf_neigung)
+            if arm_haltung is not None and nm in ARM_KNOCHEN:
+                seite = nm[-1]
+                if nm.startswith("upperarm"):
+                    g, _ = arm_ausgleichen(ziel, nm, g, arm_haltung, None)
+                    arm_oben[seite] = g
+                elif nm.startswith("lowerarm"):
+                    g, arm_korr[seite] = arm_ausgleichen(ziel, nm, g, arm_haltung, arm_oben[seite])
+                else:
+                    g = arm_korr[seite] @ g          # die Hand folgt der Elle
             if daempfung is not None and nm in ARM_KNOCHEN:
                 # relativ zum Elternknochen dämpfen, damit die Hand der gedämpften Elle folgt
                 rel = Rotation.from_matrix(np.einsum("fji,fjk->fik", eltern_welt, g))
@@ -713,6 +733,46 @@ def uebertrage(ziel, auf, dreh, lage, a, e, art, sitz=False, daempfung=None):
             becken[:, 1] += d
     becken_lokal = (becken - wt) @ wr
     return zeiten, lokal, becken_lokal, tempo * k, k
+
+
+def kopf_ausgleichen(ziel, g, neigung):
+    """Weltdrehungen des Kopfes so drehen, dass das Gesicht im Mittel neigung Grad unter die Waagerechte blickt (die
+    Blickrichtung zur Seite bleibt)."""
+    j = ziel.knoten["Head"]
+    vor_ruhe = ziel.r_welt[j].T @ np.array([0.0, 0.0, 1.0])       # Gesicht in Ruhe nach +z
+    d = np.einsum("fij,j->fi", g, vor_ruhe)
+    m = d.mean(0)
+    waag = np.array([m[0], 0.0, m[2]])
+    waag /= max(np.linalg.norm(waag), 1e-9)
+    n = np.radians(neigung)
+    soll = waag * np.cos(n) + np.array([0.0, -np.sin(n), 0.0])
+    return kleinste_drehung(m / np.linalg.norm(m), soll) @ g
+
+
+def arm_ausgleichen(ziel, nm, g, haltung, oben):
+    """Ober- oder Unterarm im Mittel auf eine lockere Haltung legen (ARM_HALTUNG). oben: Weltdrehungen des
+    ausgeglichenen Oberarms (für den Unterarm). Gibt die Drehungen und die mittlere Ausgleichsdrehung zurück."""
+    j = ziel.knoten[nm]
+    kind = ziel.knoten[RICHTUNG_ZIEL[nm]]
+    ruhe_dir = ziel.r_welt[j].T @ (ziel.t_welt[kind] - ziel.t_welt[j])
+    d = np.einsum("fij,j->fi", g, ruhe_dir)
+    m = d.mean(0)
+    m /= np.linalg.norm(m)
+    spreiz, vor, ellbogen = (np.radians(x) for x in haltung)
+    seite = 1.0 if ziel.t_welt[j][0] > 0 else -1.0
+    if oben is None:
+        soll = np.array([seite * np.sin(spreiz), -np.cos(spreiz) * np.cos(vor), np.cos(spreiz) * np.sin(vor)])
+    else:
+        jo = ziel.knoten[nm.replace("lowerarm", "upperarm")]
+        ko = ziel.knoten[RICHTUNG_ZIEL[ziel.name[jo]]]
+        ro = ziel.r_welt[jo].T @ (ziel.t_welt[ko] - ziel.t_welt[jo])
+        o = np.einsum("fij,j->fi", oben, ro).mean(0)
+        o /= np.linalg.norm(o)
+        quer = np.array([0.0, 0.0, 1.0]) - o * o[2]                 # nach vorn, senkrecht zum Oberarm
+        quer /= np.linalg.norm(quer)
+        soll = o * np.cos(ellbogen) + quer * np.sin(ellbogen)
+    korr = kleinste_drehung(m, soll)
+    return korr @ g, korr
 
 
 def haltung_ausgleichen(ziel, nm, g):
@@ -905,7 +965,8 @@ def main():
             a, e = suche_ruhefenster(auf, dreh, lage, opt)
             print("  Ruhefenster Bild %d–%d" % (von + a, von + e))
         zeiten, lokal, becken, tempo, k = uebertrage(ziel, auf, dreh, lage, a, e, art, sitz=name.startswith("Sitting"),
-                                                    daempfung=DAEMPFUNG.get(name))
+                                                    daempfung=DAEMPFUNG.get(name), kopf_neigung=KOPF_NEIGUNG.get(name),
+                                                    arm_haltung=ARM_HALTUNG.get(name))
         if art != "einmal":
             schliessen(lokal, becken)
         ergebnisse[name] = (zeiten, lokal, becken, art != "einmal")

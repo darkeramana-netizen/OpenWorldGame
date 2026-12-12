@@ -217,6 +217,22 @@ def main():
             gewichte = acc(at["WEIGHTS_0"]).astype(np.float64)
             farben = acc(at["COLOR_0"]).astype(np.float64) if "COLOR_0" in at else None
             tri = acc(prim["indices"]).astype(np.int64).reshape(-1, 3)
+            if not satz.startswith("bart") and "hood" not in teil.lower() and "Head" in gelenk_namen \
+                    and "neck_01" in gelenk_namen:
+                # Kragen und Ausschnitt erben von der Halshaut Gewichte am Kopfknochen; der Blick dreht den Kopf (bis
+                # 140°), und der Kragen drehte mit (Rückmeldung 12.12.2026). Kleidung folgt dem Hals, nicht dem Kopf
+                # (die Kapuze der Kutte sitzt auf dem Kopf und bleibt dort).
+                kopf_j, hals_j = gelenk_namen.index("Head"), gelenk_namen.index("neck_01")
+                joints, gewichte = joints.copy(), gewichte.copy()
+                for e_ in np.nonzero(((joints == kopf_j) & (gewichte > 0)).any(1))[0]:
+                    d_ = {}
+                    for j_, w_ in zip(joints[e_], gewichte[e_]):
+                        if w_ > 0:
+                            j_ = hals_j if j_ == kopf_j else int(j_)
+                            d_[j_] = d_.get(j_, 0.0) + w_
+                    k_ = sorted(d_.items(), key=lambda kv: -kv[1])[:4]
+                    joints[e_] = [j_ for j_, _ in k_] + [0] * (4 - len(k_))
+                    gewichte[e_] = [w_ for _, w_ in k_] + [0.0] * (4 - len(k_))
             # Ecken an gleicher Stelle (Nähte der Texturkoordinaten, Kastenprojektion) sind eine Ecke des Anhangs:
             # Der Kern rechnet die Normalen je Ecke des Anhangs; getrennt ergäben die Nähte eckige Schattierungsfelder
             _, eindeutig, quelle = np.unique(np.round(pos / 1e-6).astype(np.int64), axis=0, return_index=True,

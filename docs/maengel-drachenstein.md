@@ -985,6 +985,22 @@ Am Westensaum blitzen kleine Hemdflecken.
 Offen: Nähte, Knöpfe und Säume als eigene Einzelheiten fehlen noch. Die Gesten bei der Arbeit sind noch steif. X2
 (Rock beim Knien, abstehender Umhang, Aussehen der Wache) und X1 (Tiere) sind noch nicht bearbeitet.
 
+**Haltung, Kragen und Frisuren (X5, 12.12.2026)**:
+- Blick: Die Aufnahmen senkten den Kopf um 15–20°, die Leute schauten zu Boden. Die mittlere Neigung des Gesichts
+  liegt nun 3° (Stehen) bis 9° (Rennen) unter der Waagerechte (`KOPF_NEIGUNG`). Hocken und Aufheben bleiben, wie sie
+  sind.
+- Arme im Stehen: Vorher hingen sie durchgestreckt und eng am Körper (Ellbogen 4°, wie beim Strammstehen). Jetzt
+  sind sie 7° abgespreizt, mit 16° gebeugtem Ellbogen; die Hand folgt der Elle (`ARM_HALTUNG`).
+- Kragen: Die Kleidung erbte von der Halshaut Gewichte am Kopfknochen, und der Blick (dreht den Kopf bis 140°) nahm
+  den Kragen mit. In `persona_kleidung.py` gehen diese Gewichte auf den Hals über; nur die Kapuze bleibt am Kopf.
+- Frisuren: `ponytail01` entfällt. Es war ein hoch angesetzter, abstehender Damenzopf unserer Zeit, starr am Kopf,
+  der beim Neigen nach hinten abstand. Frauen tragen nun stets Haube (70 %) oder Kopftuch. Unter Kopfbedeckungen ist
+  auch die getönte Kopfhaut der Frisur aus (sie stand als dunkler Block unter dem Haubenrand).
+- Gesicht orange: Mit dem Licht des Spiels (Sonne 2,0, Sättigung ×1,12) war das in der Probe nicht nachzustellen. Die
+  echte Szene stürzt in der Prüfumgebung beim Aufbau des Geländes (Terrain3D) ab. Bitte im Spiel nachsehen.
+Offen: Männer mit Zopf im Nacken (um 1750 üblich) als eigene, bewegliche Frisur. Ein gelegentlicher Absturz beim
+Aufbau von Terrain3D (`gelaende_terrain3d.gd:246`, auch in `test_akt2`).
+
 ## Nächste Schritte
 
 1. Neuer Rundgang (Hoch und Episch) zur Bestätigung von M1–M3, M9, M11, M22, M25–M29.
