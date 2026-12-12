@@ -59,6 +59,12 @@ func _lauf() -> void:
 	var winkel := func(h: Vector3) -> float: return rad_to_deg((h - schulter).angle_to(Vector3.DOWN))
 	pruefe(ap_v and winkel.call(hand_v) < 20.0 and winkel.call(hand_bind) > 30.0,
 		"Präsentationshaltung: Arm %.0f° von der Senkrechten statt %.0f° in der Bindung" % [winkel.call(hand_v), winkel.call(hand_bind)])
+	# natürlich und entspannt: Gewicht auf einem Bein (Hüfte über dem Standbein höher, Schultern gegenläufig)
+	var hoehe_v := func(k: String) -> float: return (global_aus_posen.call(sk_v.find_bone(k)) as Transform3D).origin.y
+	var huefte_v: float = hoehe_v.call("thigh_r") - hoehe_v.call("thigh_l")
+	var schulter_v: float = hoehe_v.call("upperarm_r") - hoehe_v.call("upperarm_l")
+	pruefe(huefte_v > 0.01 and schulter_v < 0.0,
+		"Präsentationshaltung mit Standbein: Hüfte %+.1f cm, Schulter %+.1f cm" % [huefte_v * 100.0, schulter_v * 100.0])
 	vorzeigen.free()
 	var teil := skelett.get_node_or_null("Teilknochen")
 	pruefe(teil != null and int(teil.call("anzahl")) == 6 and skelett.find_bone("upperarm_oben_r") >= 0 and

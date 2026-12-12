@@ -1054,6 +1054,27 @@ Plan und Ursachen in `docs/persona-analyse.md`.
   bleiben flach. Im Spiel gemessen danach: Kopf 2–4 cm vor dem Knöchel (alt 5 cm), Unterschenkel 1–3,5°, Knie fast
   gestreckt, Gesamtneigung 0,4–1,6° (vorher 3,4°). Die Körper im Spiel tragen den Kopf bei gleichen Drehungen rund
   3 cm weiter vorn als das Quaternius-Skelett; `LOT_KOPF` berücksichtigt das.
+- Gewichtsverteilung ("zu statisch und symmetrisch", Rückmeldung 12.12.2026): Neue Schicht `STANDBEIN_SCHICHT` in
+  `bewegungen_uebernehmen.py` legt eine ruhige Aufnahme als Ganzes auf ein Standbein um, Glied für Glied abhängig
+  statt einzeln verschoben: Becken über den Standfuß und auf der Spielbeinseite 5,5–7° abgekippt, Hüfte des
+  Spielbeins etwas vor; Standbein fast gestreckt, Fuß etwas zur Mitte; Spielbein mit eigenem Fuß vor oder zur Seite
+  und auswärts gedreht, Knie 8–27° einwärts gebeugt (zwei Glieder, die Füße bleiben flach); Lendenwirbel biegen
+  zurück, die Schulterlinie kippt gegenläufig (2–4°), der Brustkorb dreht etwas zurück; Hals zum Teil, Kopf ganz
+  aufgerichtet; Arme hängen danach lotrecht und je Seite verschieden (über dem Standbein gerader und etwas zurück,
+  auf der anderen Seite vor und mehr gebeugt), die Finger je Hand ungleich gebeugt. Zehn Haltungen: locker mit
+  Spielbein vor oder zur Seite, Hände auf dem Rücken, Arme verschränkt, Hände in den Hüften, jeweils links und
+  rechts; dazu die bisherigen auf beiden Beinen. Die alten Standbein-Aufnahmen (LeanLeft/LeanRight, Oberkörper 30°
+  zur Seite) entfallen.
+- Figuren (`figur.gd`): Jede hat eine Familie von Stehhaltungen (`STEHFAMILIEN`, nach Beruf und Alter, fest aus dem
+  Namen) und verlagert darin alle 12 bis 40 Sekunden das Gewicht, meist aufs andere Bein, selten kurz auf beide;
+  der Übergang dauert 1,4 s. Kinder, Spielerfigur und wer etwas trägt stehen weiter fest locker.
+- Präsentationshaltung: `PersonaBau.praesentieren` nimmt jetzt `PRAESENTATION` = `Idle_Rechts` (Gewicht rechts);
+  Skelett und Bindung bleiben unberührt.
+- Tests: `test_bewegungen` prüft das Lot aller Stehhaltungen (Kopf über den Sprunggelenken, gestrecktes Knie) und
+  jede Standbein-Haltung (Hüfte über dem Standbein höher, Schulter gegenläufig, Knie, Becken und Kopf über dem
+  Standfuß) sowie den Gewichtswechsel; `test_persona` die Präsentationshaltung mit Standbein.
+- Offen: Beim Gewichtswechsel gleiten die Füße während des Übergangs an ihren neuen Platz (kein eigener Schritt);
+  Alte, Müde und Mönch stehen weiter auf beiden Beinen.
 - Offen aus den Bildern: Bei verschränkten Armen und Händen in den Hüften dringen die Hände etwas in Weste oder
   Mieder ein (Phase 2, Kleidung mit Dicke).
 

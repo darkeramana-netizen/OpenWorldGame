@@ -663,11 +663,13 @@ static func baue(makro_: Dictionary, ziele: Dictionary = {}, haut: Material = nu
 	return modell
 
 
-## Präsentationshaltung (PERSONA Phase 1): stellt ein gebautes Modell in eine ruhige Stehhaltung (die lockere
-## Ruhehaltung „Idle“ der Figuren an einer Stelle) statt der Haltung der Bindung (A-Haltung, Arme schräg vom Körper),
-## etwa für Vorschau, Editor oder Bilder. Getrennt von Skelett und Bindung: Nur die Posen der Knochen werden gesetzt,
-## auch außerhalb des Szenenbaums. Gibt zurück, ob es die Animation gab.
-static func praesentieren(modell: Node3D, animation := "Idle", zeit := 1.0) -> bool:
+## Präsentationshaltung (PERSONA Phase 1): stellt ein gebautes Modell in eine natürliche, entspannte Stehhaltung
+## (PRAESENTATION: Gewicht auf dem rechten Bein, Becken gekippt, Schultern gegenläufig, Arme ungleich) statt der
+## Haltung der Bindung (A-Haltung, Arme schräg vom Körper), etwa für Vorschau, Editor oder Bilder. Getrennt von Skelett
+## und Bindung: Nur die Posen der Knochen werden gesetzt, auch außerhalb des Szenenbaums. Gibt zurück, ob es die
+## Animation gab.
+const PRAESENTATION := "Idle_Rechts"
+static func praesentieren(modell: Node3D, animation := PRAESENTATION, zeit := 1.0) -> bool:
 	var bib: AnimationLibrary = Figur._animationen_mensch()
 	var skelett: Skeleton3D = modell.get_node_or_null("Armature/Skeleton3D")
 	if bib == null or skelett == null or not bib.has_animation(animation):

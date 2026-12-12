@@ -6,7 +6,9 @@ extends SceneTree
 ## Aufruf: godot --headless --path . --script res://tests/test_bewegungen.gd
 
 const NEU := ["Idle", "Idle_Talking", "Walk", "Jog_Fwd", "Sprint", "Sitting_Idle", "Sitting_Talking", "Crouch_Idle",
-	"Idle_Ruecken", "Idle_Verschraenkt", "Idle_Hueften", "Idle_Links", "Idle_Rechts", "Idle_Alt", "Idle_Muede", "Idle_Moench"]
+	"Idle_Ruecken", "Idle_Verschraenkt", "Idle_Hueften", "Idle_Links", "Idle_Rechts", "Idle_Links_Seit",
+	"Idle_Rechts_Seit", "Idle_Ruecken_Links", "Idle_Ruecken_Rechts", "Idle_Verschraenkt_Links", "Idle_Verschraenkt_Rechts",
+	"Idle_Hueften_Links", "Idle_Hueften_Rechts", "Idle_Alt", "Idle_Muede", "Idle_Moench"]
 const EINMAL := ["PickUp_Table"]
 ## Beckenhöhe (Knochen pelvis, m) je Bewegung, sonst stehend 0,6–1,1
 const BECKEN := {"Sitting_Idle": [0.5, 0.58], "Sitting_Talking": [0.5, 0.58], "Crouch_Idle": [0.35, 0.75],
@@ -47,6 +49,10 @@ func _lauf() -> void:
 		pruefe(an != null and an.loop_mode == Animation.LOOP_LINEAR, "%s läuft als Schleife" % n)
 		_pruefe_schleife(ap.get_animation(n), n)
 		await _pruefe_haltung(ap, sk, n)
+		if n.begins_with("Idle") and n != "Idle_Talking":
+			_pruefe_lot(ap, sk, n)
+		if n.ends_with("Links") or n.ends_with("Rechts") or n.ends_with("_Seit"):
+			_pruefe_standbein(ap, sk, n)
 	for n: String in EINMAL:
 		var an := bib.get_animation(n) if bib.has_animation(n) else null
 		pruefe(an != null and absf(an.length - float(info[n]["dauer"])) < 0.02 and an.loop_mode == Animation.LOOP_NONE,
@@ -113,6 +119,54 @@ func _pruefe_haltung(ap: AnimationPlayer, sk: Skeleton3D, n: String) -> void:
 	await process_frame
 
 
+func _ort(sk: Skeleton3D, k: String) -> Vector3:
+	return (sk.global_transform * sk.get_bone_global_pose(sk.find_bone(k))).origin
+
+
+## Lot im Stehen (Rückmeldung 12.12.2026, "springen die grad Ski?"): Kopf im Mittel über den Sprunggelenken (vorn ist
+## die Richtung der Füße), nicht 9–11 cm davor wie vorher; Knie des Standbeins nicht gebeugt wie beim Skispringen
+func _pruefe_lot(ap: AnimationPlayer, sk: Skeleton3D, n: String) -> void:
+	var an := ap.get_animation(n)
+	ap.play(n, 0.0)
+	var vor_kopf := 0.0
+	var knie := 1e9
+	for i in 12:
+		ap.seek(an.length * i / 12.0, true)
+		var mitte := (_ort(sk, "foot_l") + _ort(sk, "foot_r")) * 0.5
+		var vorn := (_ort(sk, "ball_l") - _ort(sk, "foot_l")) + (_ort(sk, "ball_r") - _ort(sk, "foot_r"))
+		vorn.y = 0.0
+		vor_kopf += (_ort(sk, "Head") - mitte).dot(vorn.normalized()) / 12.0
+		for s in ["l", "r"]:
+			knie = minf(knie, rad_to_deg((_ort(sk, "calf_" + s) - _ort(sk, "thigh_" + s)).angle_to(
+				_ort(sk, "foot_" + s) - _ort(sk, "calf_" + s))))
+	var grenze := 0.08 if n == "Idle_Alt" else 0.05
+	pruefe(absf(vor_kopf) < grenze and knie < 9.0,
+		"%s: Kopf %+.1f cm vor den Sprunggelenken, gestrecktes Knie %.1f°" % [n, vor_kopf * 100.0, knie])
+
+
+## Gewicht auf einem Bein (PERSONA Phase 1): Hüfte über dem Standbein höher, Schultern gegenläufig, Standbein fast
+## gestreckt und Spielbein gebeugt, Becken und Kopf über dem Standfuß
+func _pruefe_standbein(ap: AnimationPlayer, sk: Skeleton3D, n: String) -> void:
+	var an := ap.get_animation(n)
+	ap.play(n, 0.0)
+	ap.seek(an.length * 0.5, true)
+	var st := "l" if "Links" in n else "r"
+	var sp := "r" if st == "l" else "l"
+	var huefte := _ort(sk, "thigh_" + st).y - _ort(sk, "thigh_" + sp).y
+	var schulter := _ort(sk, "upperarm_" + st).y - _ort(sk, "upperarm_" + sp).y
+	var knie := func(s: String) -> float:
+		return rad_to_deg((_ort(sk, "calf_" + s) - _ort(sk, "thigh_" + s)).angle_to(_ort(sk, "foot_" + s) - _ort(sk, "calf_" + s)))
+	var waag := func(a: Vector3, b: Vector3) -> float: return Vector2(a.x - b.x, a.z - b.z).length()
+	var becken := _ort(sk, "pelvis")
+	var kopf := _ort(sk, "Head")
+	var fs := _ort(sk, "foot_" + st)
+	var fp := _ort(sk, "foot_" + sp)
+	pruefe(huefte > 0.015 and schulter < -0.005 and knie.call(st) < 6.0 and knie.call(sp) > 8.0
+		and waag.call(becken, fs) < waag.call(becken, fp) and waag.call(kopf, fs) < waag.call(kopf, fp),
+		"%s: Hüfte über dem Standbein %+.1f cm, Schulter %+.1f cm, Knie %.1f° / %.1f°, Becken %.0f cm vom Standfuß"
+		% [n, huefte * 100.0, schulter * 100.0, knie.call(st), knie.call(sp), waag.call(becken, fs) * 100.0])
+
+
 ## Aufsetzer je Fuß über vier Zyklen bei 60 Bildern/s nach der Regel der Figur (Figur.fuss_aufsetzen): Abstände
 ## zwischen zwei Aufsetzern desselben Fußes in Zyklen (jeder sollte 1 sein)
 func _aufsetzer(ap: AnimationPlayer, sk: Skeleton3D, an: Animation) -> Array:
@@ -146,8 +200,27 @@ func _pruefe_figur() -> void:
 	for i in 5:
 		await process_frame
 	var anim: AnimationPlayer = f.find_children("Anim", "AnimationPlayer", true, false)[0]
-	pruefe(anim.current_animation == f.stehhaltung() and anim.current_animation in Figur.STEHHALTUNGEN,
-		"die Figur steht in ihrer Stehhaltung (%s)" % anim.current_animation)
+	pruefe(anim.current_animation == f.stehhaltung() and anim.current_animation in Figur.STEHHALTUNGEN
+		and f.stehhaltung() in Figur.STEHFAMILIEN[f.stehfamilie()],
+		"die Figur steht in ihrer Stehhaltung (%s, Familie %s)" % [anim.current_animation, f.stehfamilie()])
+	# Gewicht verlagern: nach einiger Zeit eine andere Haltung derselben Familie, mit langsamem Übergang
+	var vorher := f.stehhaltung()
+	var gesehen := {vorher: true}
+	for i in 12:
+		f._stand_wechseln(45.0)
+		gesehen[f.stehhaltung()] = true
+	var familie_gleich := true
+	for h: String in gesehen:
+		familie_gleich = familie_gleich and h in Figur.STEHFAMILIEN[f.stehfamilie()]
+	pruefe(gesehen.size() >= 2 and familie_gleich, "die Figur verlagert das Gewicht: %s" % [gesehen.keys()])
+	for i in 3:
+		await process_frame
+	pruefe(anim.current_animation == f.stehhaltung(), "sie spielt die neue Haltung (%s)" % anim.current_animation)
+	var fest := Figur.new()
+	fest._stehen = "Idle_Muede"
+	fest._stand_wechseln(100.0)
+	pruefe(fest.stehhaltung() == "Idle_Muede", "eine von außen gesetzte Haltung bleibt")
+	fest.free()
 	# Stehhaltungen je Figur (PERSONA Phase 1): fest aus dem Namen, über viele Namen verschieden, Wachen oft mit den
 	# Händen auf dem Rücken, Kinder locker
 	var gezaehlt := {}
@@ -158,13 +231,13 @@ func _pruefe_figur() -> void:
 		gezaehlt[g.stehhaltung()] = gezaehlt.get(g.stehhaltung(), 0) + 1
 		g.beruf = "wache"
 		g._stehen = ""
-		if g.stehhaltung() == "Idle_Ruecken":
+		if g.stehfamilie() == "ruecken":
 			wache_ruecken += 1
 		g.free()
 	var kind := Figur.new()
 	kind.beruf = "kind"
 	kind._name_text = "Probe 1"
-	pruefe(gezaehlt.size() >= 4 and int(gezaehlt.get("Idle", 0)) < 40 and wache_ruecken >= 10 and kind.stehhaltung() == "Idle",
+	pruefe(gezaehlt.size() >= 5 and int(gezaehlt.get("Idle", 0)) < 5 and wache_ruecken >= 10 and kind.stehhaltung() == "Idle",
 		"Stehhaltungen verschieden je Name: %s, Wachen mit Händen auf dem Rücken %d von 60" % [gezaehlt, wache_ruecken])
 	kind.free()
 	var v := float(Figur._eigentempo["Walk"])

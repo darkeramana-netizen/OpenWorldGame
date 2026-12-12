@@ -36,21 +36,93 @@
   "tempo": 0.0
  },
  "Idle_Links": {
-  "quelle": "100style:LeanLeft/LeanLeft_ID.bvh",
+  "quelle": "100style:Neutral/Neutral_ID.bvh",
   "bilder": [
-   1041,
-   1400
+   893,
+   1252
   ],
   "dauer": 5.9835,
   "tempo": 0.0
  },
  "Idle_Rechts": {
-  "quelle": "100style:LeanRight/LeanRight_ID.bvh",
+  "quelle": "100style:Neutral/Neutral_ID.bvh",
   "bilder": [
-   805,
-   1164
+   893,
+   1252
   ],
   "dauer": 5.9835,
+  "tempo": 0.0
+ },
+ "Idle_Links_Seit": {
+  "quelle": "100style:Neutral/Neutral_ID.bvh",
+  "bilder": [
+   893,
+   1252
+  ],
+  "dauer": 5.9835,
+  "tempo": 0.0
+ },
+ "Idle_Rechts_Seit": {
+  "quelle": "100style:Neutral/Neutral_ID.bvh",
+  "bilder": [
+   893,
+   1252
+  ],
+  "dauer": 5.9835,
+  "tempo": 0.0
+ },
+ "Idle_Ruecken_Links": {
+  "quelle": "100style:ArmsBehindBack/ArmsBehindBack_ID.bvh",
+  "bilder": [
+   1094,
+   1453
+  ],
+  "dauer": 5.9835,
+  "tempo": 0.0
+ },
+ "Idle_Ruecken_Rechts": {
+  "quelle": "100style:ArmsBehindBack/ArmsBehindBack_ID.bvh",
+  "bilder": [
+   1094,
+   1453
+  ],
+  "dauer": 5.9835,
+  "tempo": 0.0
+ },
+ "Idle_Verschraenkt_Links": {
+  "quelle": "100style:ArmsFolded/ArmsFolded_ID.bvh",
+  "bilder": [
+   1112,
+   1471
+  ],
+  "dauer": 5.9835,
+  "tempo": 0.0
+ },
+ "Idle_Verschraenkt_Rechts": {
+  "quelle": "100style:ArmsFolded/ArmsFolded_ID.bvh",
+  "bilder": [
+   1112,
+   1471
+  ],
+  "dauer": 5.9835,
+  "tempo": 0.0
+ },
+ "Idle_Hueften_Links": {
+  "quelle": "100style:Akimbo/Akimbo_ID.bvh",
+  "bilder": [
+   797,
+   1170
+  ],
+  "dauer": 6.2168,
+  "tempo": 0.0
+ },
+ "Idle_Hueften_Rechts": {
+  "quelle": "100style:Akimbo/Akimbo_ID.bvh",
+  "bilder": [
+   797,
+   1170
+  ],
+  "dauer": 6.2168,
   "tempo": 0.0
  },
  "Idle_Alt": {

@@ -77,10 +77,24 @@ const SCHUHE := [Color(0.22, 0.15, 0.1), Color(0.15, 0.11, 0.08), Color(0.3, 0.2
 const SCHLEIFEN := ["Idle", "Idle_Talking", "Idle_Torch", "Walk", "Walk_Formal", "Jog_Fwd", "Sprint", "Sitting_Idle",
 	"Sitting_Talking", "Crouch_Idle", "Crouch_Fwd", "Sword_Idle", "Fixing_Kneeling", "Swim_Idle", "Swim_Fwd", "Push",
 	"Driving", "Dance", "Spell_Simple_Idle", "Pistol_Idle", "Idle_Ruecken", "Idle_Verschraenkt", "Idle_Hueften",
-	"Idle_Links", "Idle_Rechts", "Idle_Alt", "Idle_Muede", "Idle_Moench"]
-## Stehhaltungen (PERSONA Phase 1, aus 100STYLE): je Figur eine, fest aus dem Namen gewählt (stehhaltung())
-const STEHHALTUNGEN := ["Idle", "Idle_Ruecken", "Idle_Verschraenkt", "Idle_Hueften", "Idle_Links", "Idle_Rechts",
-	"Idle_Alt", "Idle_Muede", "Idle_Moench"]
+	"Idle_Links", "Idle_Rechts", "Idle_Links_Seit", "Idle_Rechts_Seit", "Idle_Ruecken_Links", "Idle_Ruecken_Rechts",
+	"Idle_Verschraenkt_Links", "Idle_Verschraenkt_Rechts", "Idle_Hueften_Links", "Idle_Hueften_Rechts", "Idle_Alt",
+	"Idle_Muede", "Idle_Moench"]
+## Stehhaltungen (PERSONA Phase 1, aus 100STYLE, werkzeuge/bewegungen_uebernehmen.py) in Familien: Haltung der Arme
+## gleich, das Gewicht wechselt. Jede Figur hat eine Familie, fest aus dem Namen (stehfamilie()), und verlagert darin
+## alle 12 bis 40 Sekunden das Gewicht (_stand_wechseln): meist aufs andere Bein, selten kurz auf beide. "Links"/"Rechts"
+## ist das Standbein; "_Seit" das Spielbein zur Seite gestellt statt vor.
+const STEHFAMILIEN := {
+	"locker": ["Idle_Links", "Idle_Rechts", "Idle_Links_Seit", "Idle_Rechts_Seit", "Idle"],
+	"ruecken": ["Idle_Ruecken_Links", "Idle_Ruecken_Rechts", "Idle_Ruecken"],
+	"verschraenkt": ["Idle_Verschraenkt_Links", "Idle_Verschraenkt_Rechts", "Idle_Verschraenkt"],
+	"hueften": ["Idle_Hueften_Links", "Idle_Hueften_Rechts", "Idle_Hueften"],
+	"alt": ["Idle_Alt"], "muede": ["Idle_Muede"], "moench": ["Idle_Moench"], "fest": ["Idle"]}
+const STEHHALTUNGEN := ["Idle", "Idle_Links", "Idle_Rechts", "Idle_Links_Seit", "Idle_Rechts_Seit", "Idle_Ruecken",
+	"Idle_Ruecken_Links", "Idle_Ruecken_Rechts", "Idle_Verschraenkt", "Idle_Verschraenkt_Links",
+	"Idle_Verschraenkt_Rechts", "Idle_Hueften", "Idle_Hueften_Links", "Idle_Hueften_Rechts", "Idle_Alt", "Idle_Muede",
+	"Idle_Moench"]
+const STAND_UEBERGANG := 1.4     # Sekunden für das Verlagern des Gewichts
 const HALTUNGEN := {"": "Idle", "reden": "Idle_Talking", "sitzen": "Sitting_Idle", "sitzend_reden": "Sitting_Talking",
 	"arbeiten": "Interact",
 	"knien": "Crouch_Idle", "fackel": "Idle_Torch", "schwert": "Sword_Idle"}
@@ -123,6 +137,9 @@ var _einmal := ""        # laufende einmalige Animation (aktion)
 var _gehalten: Array[Node3D] = []   # Waffen in der rechten Hand (halte)
 var _blick: LookAtModifier3D
 var _stehen := ""          # gewählte Stehhaltung (stehhaltung())
+var _stand_familie := ""   # Familie der Stehhaltung (stehfamilie()); leer: fest (etwa von außen gesetzt)
+var _stand_uhr := -1.0     # Sekunden bis zum nächsten Gewichtswechsel
+var _stand_zufall: RandomNumberGenerator
 var _alter_jahre := 38.0   # aus den Reglern der Person (persona_werte)
 var _blickziel: Marker3D
 var _anim_rest := 0.0      # noch nicht abgespielte Zeit (Animation in der Ferne seltener)
@@ -817,43 +834,84 @@ func _ruhe_animation() -> String:
 	return stehhaltung()
 
 
-## Stehhaltung einer Figur (PERSONA Phase 1): fest aus dem Namen, gewichtet nach Beruf und Alter. Wachen stehen oft mit
-## den Händen auf dem Rücken, Geistliche mit gefalteten Händen, Alte gebeugt, Knechte auch einmal müde; die meisten
-## locker oder mit dem Gewicht auf einem Bein. Kinder und wer etwas trägt stehen locker (die Hände sind belegt).
+## Augenblickliche Stehhaltung einer Figur (PERSONA Phase 1): aus ihrer Familie (stehfamilie()), zu Beginn fest aus dem
+## Namen auf einem Bein, danach wie _stand_wechseln sie verlagert.
 func stehhaltung() -> String:
 	if _stehen != "":
 		return _stehen
-	if beruf == "kind" or getragen != "" or schritt_untergrund.is_valid():   # Spielerfigur: locker
-		return "Idle"
-	var wahl := {"Idle": 4.0, "Idle_Links": 2.0, "Idle_Rechts": 2.0, "Idle_Ruecken": 1.0, "Idle_Verschraenkt": 1.0}
+	var familie := stehfamilie()
+	var glieder: Array = STEHFAMILIEN[familie]
+	var z := RandomNumberGenerator.new()
+	z.seed = hash(_name_text + "standbein")
+	# zu Beginn auf einem Bein (die letzte Haltung der Familie mit beiden Beinen kommt nur beim Wechsel)
+	var gewaehlt: String = glieder[z.randi() % maxi(glieder.size() - 1, 1)]
+	if _anim == null:
+		return gewaehlt          # noch ohne Animationen: erst merken, wenn geprüft werden kann
+	_stehen = gewaehlt if _anim.has_animation(gewaehlt) else "Idle"
+	_stand_familie = familie if _anim.has_animation(gewaehlt) else ""
+	return _stehen
+
+
+## Familie der Stehhaltung (STEHFAMILIEN), fest aus dem Namen, gewichtet nach Beruf und Alter: Wachen oft mit den Händen
+## auf dem Rücken, Geistliche mit gefalteten Händen, Alte gebeugt, Knechte auch einmal müde; die meisten locker. Kinder,
+## die Spielerfigur und wer etwas trägt stehen locker (die Hände sind belegt) und ohne Wechsel.
+func stehfamilie() -> String:
+	if beruf == "kind" or getragen != "" or schritt_untergrund.is_valid():
+		return "fest"
+	var wahl := {"locker": 8.0, "ruecken": 1.0, "verschraenkt": 1.0}
 	if beruf in ["wache", "ritter", "zeugwart"]:
-		wahl = {"Idle": 3.0, "Idle_Ruecken": 3.0, "Idle_Hueften": 1.5, "Idle_Links": 1.0, "Idle_Rechts": 1.0}
+		wahl = {"locker": 5.0, "ruecken": 3.0, "hueften": 1.5}
 	elif beruf in ["moench", "nonne", "pfarrer", "priester", "kaplan"]:
-		wahl = {"Idle_Moench": 4.0, "Idle": 1.0, "Idle_Ruecken": 1.0}
+		wahl = {"moench": 4.0, "locker": 1.0, "ruecken": 1.0}
 	elif beruf in ["haendler", "koch", "schmied", "wirt"]:
-		wahl["Idle_Hueften"] = 1.0
-		wahl["Idle_Verschraenkt"] = 1.5
+		wahl["hueften"] = 1.0
+		wahl["verschraenkt"] = 1.5
 	elif beruf in ["knecht", "stallknecht", "pferdeknecht", "bauer", "fuhrmann", "magd"]:
-		wahl["Idle_Muede"] = 0.7
+		wahl["muede"] = 0.7
 	if _alter_jahre > 58.0:
-		wahl["Idle_Alt"] = 4.0
-		wahl.erase("Idle_Hueften")
+		wahl["alt"] = 4.0
+		wahl.erase("hueften")
 	var z := RandomNumberGenerator.new()
 	z.seed = hash(_name_text + "stehen")
 	var summe := 0.0
 	for k: String in wahl:
 		summe += float(wahl[k])
 	var r := z.randf() * summe
-	var gewaehlt := "Idle"
 	for k: String in wahl:
 		r -= float(wahl[k])
 		if r <= 0.0:
-			gewaehlt = k
-			break
-	if _anim == null:
-		return gewaehlt          # noch ohne Animationen: erst merken, wenn geprüft werden kann
-	_stehen = gewaehlt if _anim.has_animation(gewaehlt) else "Idle"
-	return _stehen
+			return k
+	return "locker"
+
+
+## Gewicht verlagern (PERSONA Phase 1): Niemand steht lange gleich. Alle 12 bis 40 Sekunden wechselt die Figur in ihrer
+## Familie die Haltung, meist aufs andere Standbein; der Übergang dauert STAND_UEBERGANG.
+func _stand_wechseln(delta: float) -> void:
+	if _stand_familie == "" or haltung != "":
+		return
+	var glieder: Array = STEHFAMILIEN.get(_stand_familie, [])
+	if glieder.size() < 2:
+		return
+	if _stand_zufall == null:
+		_stand_zufall = RandomNumberGenerator.new()
+		_stand_zufall.seed = hash(_name_text + "wechsel")
+		_stand_uhr = _stand_zufall.randf_range(6.0, 30.0)
+	_stand_uhr -= delta
+	if _stand_uhr > 0.0:
+		return
+	_stand_uhr = _stand_zufall.randf_range(12.0, 40.0)
+	var neu := _stehen
+	var gegen := _stehen.replace("Links", "Rechts") if "Links" in _stehen else _stehen.replace("Rechts", "Links")
+	var w := _stand_zufall.randf()
+	if gegen != _stehen and w < 0.55:
+		neu = gegen
+	else:
+		while neu == _stehen:
+			neu = glieder[_stand_zufall.randi() % glieder.size()]
+	if not neu.ends_with("Links") and not neu.ends_with("Rechts") and not neu.ends_with("_Seit"):
+		_stand_uhr *= 0.3            # auf beiden Beinen nur kurz
+	if _anim != null and _anim.has_animation(neu):
+		_stehen = neu
 
 
 ## Regler einer Person, fest aus dem Namen
@@ -2628,6 +2686,8 @@ func _bewege_modell(delta: float, tempo: float) -> void:
 			return
 		_einmal = ""
 	_gang = lerpf(_gang, tempo, clampf(delta * 6.0, 0.0, 1.0))
+	if _gang <= 0.25:
+		_stand_wechseln(delta)
 	var ziel := _ruhe_animation()
 	var tempo_anim := 1.0
 	# mit Spielraum an den Grenzen (sonst wechselt die Animation hin und her)
@@ -2645,5 +2705,6 @@ func _bewege_modell(delta: float, tempo: float) -> void:
 	elif haltung == "arbeiten":
 		tempo_anim = 0.8
 	if _anim.current_animation != ziel:
-		_anim.play(ziel)
+		var stand := ziel in STEHHALTUNGEN and _anim.current_animation in STEHHALTUNGEN
+		_anim.play(ziel, STAND_UEBERGANG if stand else -1.0)
 	_anim.speed_scale = tempo_anim

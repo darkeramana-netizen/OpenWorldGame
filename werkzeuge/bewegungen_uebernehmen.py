@@ -69,8 +69,18 @@ BEWEGUNGEN = [
     ("Idle_Ruecken", "100style:ArmsBehindBack/ArmsBehindBack_ID.bvh", "ruhe", (6.0, 9.0)),
     ("Idle_Verschraenkt", "100style:ArmsFolded/ArmsFolded_ID.bvh", "ruhe", (6.0, 9.0)),
     ("Idle_Hueften", "100style:Akimbo/Akimbo_ID.bvh", "ruhe", (6.0, 9.0)),
-    ("Idle_Links", "100style:LeanLeft/LeanLeft_ID.bvh", "ruhe", (6.0, 9.0)),
-    ("Idle_Rechts", "100style:LeanRight/LeanRight_ID.bvh", "ruhe", (6.0, 9.0)),
+    # Gewicht auf einem Bein (STANDBEIN_SCHICHT): aus den ruhigen Aufnahmen oben, mit Becken, Beinen, Rumpf, Kopf
+    # und Armen zusammen umgelegt. Die Aufnahmen LeanLeft/LeanRight neigten den Oberkörper stilisiert 30° zur Seite.
+    ("Idle_Links", "100style:Neutral/Neutral_ID.bvh", "ruhe", (6.0, 9.0)),
+    ("Idle_Rechts", "100style:Neutral/Neutral_ID.bvh", "ruhe", (6.0, 9.0)),
+    ("Idle_Links_Seit", "100style:Neutral/Neutral_ID.bvh", "ruhe", (6.0, 9.0)),
+    ("Idle_Rechts_Seit", "100style:Neutral/Neutral_ID.bvh", "ruhe", (6.0, 9.0)),
+    ("Idle_Ruecken_Links", "100style:ArmsBehindBack/ArmsBehindBack_ID.bvh", "ruhe", (6.0, 9.0)),
+    ("Idle_Ruecken_Rechts", "100style:ArmsBehindBack/ArmsBehindBack_ID.bvh", "ruhe", (6.0, 9.0)),
+    ("Idle_Verschraenkt_Links", "100style:ArmsFolded/ArmsFolded_ID.bvh", "ruhe", (6.0, 9.0)),
+    ("Idle_Verschraenkt_Rechts", "100style:ArmsFolded/ArmsFolded_ID.bvh", "ruhe", (6.0, 9.0)),
+    ("Idle_Hueften_Links", "100style:Akimbo/Akimbo_ID.bvh", "ruhe", (6.0, 9.0)),
+    ("Idle_Hueften_Rechts", "100style:Akimbo/Akimbo_ID.bvh", "ruhe", (6.0, 9.0)),
     ("Idle_Alt", "100style:Old/Old_ID.bvh", "ruhe", (6.0, 9.0)),
     ("Idle_Muede", "100style:Depressed/Depressed_ID.bvh", "ruhe", (6.0, 9.0)),
     ("Idle_Moench", "100style:Monk/Monk_ID.bvh", "ruhe", (6.0, 9.0)),
@@ -144,32 +154,22 @@ DAEMPFUNG = {"Idle_Talking": 0.5, "Sitting_Talking": 0.6}
 # Blick (Rückmeldung 12.12.2026, "komische Haltung"): Die Aufnahmen senkten den Kopf um 15–20° (Blick auf den Boden);
 # die mittlere Neigung des Gesichts wird auf diese Grad unter die Waagerechte gelegt. Hocken und Aufheben schauen auf
 # die Arbeit und bleiben.
-KOPF_NEIGUNG = {"Idle": 3.0, "Idle_Ruecken": 3.0, "Idle_Verschraenkt": 3.0, "Idle_Hueften": 3.0, "Idle_Links": 3.0,
-                "Idle_Rechts": 3.0, "Idle_Alt": 10.0, "Idle_Muede": 14.0, "Idle_Moench": 12.0, "Idle_Talking": 3.0, "Sitting_Idle": 4.0, "Sitting_Talking": 3.0, "Walk": 7.0,
+KOPF_NEIGUNG = {"Idle": 3.0, "Idle_Ruecken": 3.0, "Idle_Verschraenkt": 3.0, "Idle_Hueften": 3.0, "Idle_Alt": 10.0, "Idle_Muede": 14.0, "Idle_Moench": 12.0, "Idle_Talking": 3.0, "Sitting_Idle": 4.0, "Sitting_Talking": 3.0, "Walk": 7.0,
                 "Jog_Fwd": 8.0, "Sprint": 9.0}
 # Arme im Stehen: In der Aufnahme hingen sie durchgestreckt und eng am Körper (Ellbogen 4°, Strammstehen); locker
 # hängen sie etwas abgespreizt mit leicht gebeugtem Ellbogen. (Abspreizen, nach vorn, Ellbogen) in Grad, im Mittel.
-# Beim Standbein hielten die Aufnahmen (übertriebenes Seitwärtslehnen) einen Arm 40° zur Seite, als Gegengewicht.
-ARM_HALTUNG = {"Idle": (6.0, -1.0, 9.0), "Idle_Links": (7.0, -1.0, 10.0), "Idle_Rechts": (7.0, -1.0, 10.0),
-               "Idle_Muede": (4.0, 3.0, 8.0)}
+# Mit Standbein je Seite verschieden (ARM_STANDBEIN).
+ARM_HALTUNG = {"Idle": (6.0, -1.0, 9.0), "Idle_Muede": (4.0, 3.0, 8.0)}
 # Rumpf (Rückmeldung 12.12.2026, "so steht doch kein Mensch"): Die Wirbel des Ziels liegen anatomisch anders als die
 # der Aufnahme (das unterste Glied zeigt in Ruhe 14,5° nach vorn, in der Aufnahme 7° zurück); die Übertragung nach
 # Richtungen bog den Rücken darum ins Hohlkreuz, Brust heraus, Gesäß hinaus. Becken und Wirbel bekommen im Mittel
 # die Ruhelage des Körpers (aufrecht), nur um diese Grad als Ganzes nach vorn geneigt; die Bewegung um das Mittel
 # (Atmen, Wiegen, Drehen beim Gehen) bleibt. Sitzen, Hocken und Aufheben behalten ihren Rumpf.
-RUMPF_NEIGUNG = {"Idle": 1.0, "Idle_Ruecken": 0.0, "Idle_Verschraenkt": 0.0, "Idle_Hueften": 0.0, "Idle_Links": 1.0,
-                 "Idle_Rechts": 1.0, "Idle_Alt": 7.0, "Idle_Muede": 4.0, "Idle_Moench": 3.0,
+RUMPF_NEIGUNG = {"Idle": 1.0, "Idle_Ruecken": 0.0, "Idle_Verschraenkt": 0.0, "Idle_Hueften": 0.0, "Idle_Alt": 7.0, "Idle_Muede": 4.0, "Idle_Moench": 3.0,
                  "Idle_Talking": 2.0, "Walk": 4.0, "Jog_Fwd": 8.0, "Sprint": 12.0}
 # Anteil der mittleren seitlichen Neigung von Becken und Wirbeln aus der Aufnahme, der bleibt (0: aufrecht wie die
-# Ruhelage). Beim Stehen mit Standbein sinkt die Hüfte auf der Spielbeinseite, die Wirbelsäule gleicht aus; das ist
-# das Wesen der Haltung. Die Aufnahmen "LeanLeft/Right" übertreiben es für den Gang, darum nur ein Teil.
-# Gewicht auf einem Bein (LeanLeft/LeanRight): Die Aufnahmen neigen den ganzen Oberkörper stilisiert weit zur Seite
-# (rund 30°). Echt ist nur das gekippte Becken über dem Standbein; Rumpf, Hals und Kopf richten sich darüber auf.
-# BECKEN_SEITE: Anteil der seitlichen Beckenneigung, der bleibt (sonst wie RUMPF_SEITE); HALS_SEITE: Anteil der
-# seitlichen Neigung von Hals und Kopf, der bleibt (nur wo angegeben, sonst unverändert aus der Aufnahme).
-BECKEN_SEITE = {"Idle_Links": 1.0, "Idle_Rechts": 1.0}
-HALS_SEITE = {"Idle_Links": 0.0, "Idle_Rechts": 0.0}
-RUMPF_SEITE = {"Idle_Links": 0.0, "Idle_Rechts": 0.0, "Idle_Ruecken": 1.0, "Idle_Verschraenkt": 1.0,
+# Ruhelage). Mit Standbein (STANDBEIN_SCHICHT) 0: die Schicht legt Becken und Rumpf selbst.
+RUMPF_SEITE = {"Idle_Ruecken": 1.0, "Idle_Verschraenkt": 1.0,
                "Idle_Hueften": 1.0, "Idle_Alt": 1.0, "Idle_Muede": 1.0, "Idle_Moench": 1.0}
 # Lot im Stehen (Rückmeldung 12.12.2026, "springen die grad Ski?"): In allen Standaufnahmen stand der Körper als Ganzes
 # nach vorn gekippt (Unterschienbein 5–13° vor der Senkrechten, Kopf 9–11 cm vor dem Sprunggelenk). Beim entspannten
@@ -177,16 +177,51 @@ RUMPF_SEITE = {"Idle_Links": 0.0, "Idle_Rechts": 0.0, "Idle_Ruecken": 1.0, "Idle
 # Sprunggelenke zurückgedreht, bis der Kopf im Mittel so viele Meter vor ihr steht; die Füße bleiben flach am Boden.
 # Gemessen am Quaternius-Skelett: Die Körper im Spiel (MakeHuman-Wirbel und -Hals) tragen den Kopf bei gleichen
 # Drehungen rund 3 cm weiter vorn (tests/_p1_lot.gd), dort landet er also bei etwa 3 cm.
-LOT_KOPF = {"Idle": 0.0, "Idle_Ruecken": 0.0, "Idle_Verschraenkt": 0.0, "Idle_Hueften": 0.0, "Idle_Links": 0.0,
-            "Idle_Rechts": 0.0, "Idle_Alt": 0.03, "Idle_Muede": 0.02, "Idle_Moench": 0.01, "Idle_Talking": 0.02}
+LOT_KOPF = {"Idle": 0.0, "Idle_Ruecken": 0.0, "Idle_Verschraenkt": 0.0, "Idle_Hueften": 0.0, "Idle_Alt": 0.03, "Idle_Muede": 0.02, "Idle_Moench": 0.01, "Idle_Talking": 0.02}
 # Knie im Stehen: Die Aufnahmen standen mit gebeugten Knien (Unterschenkel bis 15° vor, Knie 6–22° gebeugt), das sah
 # mit dem vorgekippten Körper nach Skispringer aus. Entspannt sind die Knie fast gestreckt; die mittlere Beugung beider
-# Knie wird auf höchstens diese Grad gebracht (die Bewegung um das Mittel bleibt). Bei "Standbein" (Gewicht auf einem
-# Bein) nur das Standbein, das Spielbein darf locker gebeugt bleiben (höchstens KNIE_SPIELBEIN).
-KNIE_STEHEN = {"Idle": 3.0, "Idle_Ruecken": 3.0, "Idle_Verschraenkt": 3.0, "Idle_Hueften": 3.0, "Idle_Links": 3.0,
-               "Idle_Rechts": 3.0, "Idle_Alt": 8.0, "Idle_Muede": 5.0, "Idle_Moench": 3.0, "Idle_Talking": 3.0}
-STANDBEIN = ("Idle_Links", "Idle_Rechts")
-KNIE_SPIELBEIN = 12.0
+# Knie wird auf höchstens diese Grad gebracht (die Bewegung um das Mittel bleibt). Mit Standbein legt die Schicht die
+# Beine (STANDBEIN_SCHICHT).
+KNIE_STEHEN = {"Idle": 3.0, "Idle_Ruecken": 3.0, "Idle_Verschraenkt": 3.0, "Idle_Hueften": 3.0, "Idle_Alt": 8.0,
+               "Idle_Muede": 5.0, "Idle_Moench": 3.0, "Idle_Talking": 3.0}
+# Gewicht auf einem Bein (Rückmeldung 12.12.2026: "zu statisch und symmetrisch"). Niemand steht lange gleich auf
+# beiden Beinen. Eine Schicht über einer ruhigen Aufnahme legt die Haltung als Ganzes um, Glied für Glied abhängig:
+#  - das Becken rückt seitlich über den Fuß des Standbeins (Anteil `verlagern` des Fußabstands) und kippt auf der
+#    Spielbeinseite ab (`kipp` Grad), die Hüfte des Spielbeins dreht etwas vor (`dreh`);
+#  - das Standbein steht fast gestreckt (Knie `knie` Grad), sein Fuß um `ein` Meter zur Mitte unter den Körper gerückt;
+#    das Becken senkt sich, bis es passt;
+#    das Spielbein setzt den Fuß um `vor`/`aus` Meter nach vorn und außen, um `fuss` Grad auswärts gedreht, und beugt
+#    das Knie, so weit es dann muss (Knie etwas einwärts);
+#  - die Lendenwirbel biegen gegen das Becken zurück: der Brustkorb kippt um den Anteil `gegen` der Beckenneigung zur
+#    anderen Seite (Schulter über dem Standbein tiefer), dreht um `gegen_dreh` der Beckendrehung zurück;
+#  - Hals zum Teil (`hals`), Kopf ganz aufgerichtet (der Blick bleibt waagerecht);
+#  - die Arme hängen danach lotrecht (ARM_HALTUNG je Seite), verschränkte und auf dem Rücken gehaltene folgen dem
+#    Brustkorb; die Finger je Hand etwas anders gebeugt (FINGER_FAKTOR).
+# "Links"/"Rechts": Standbein der Figur. basis: Name der Aufnahme, deren übrige Einstellungen gelten.
+# Gemessen beim entspannten Stehen: Becken 4–8° gekippt, Schulterlinie 2–5° gegenläufig, Spielbeinknie 10–25°.
+_LOCKER = dict(kipp=7.0, dreh=5.0, verlagern=0.9, ein=0.035, knie=2.0, vor=0.10, aus=0.0, fuss=12.0, gegen=0.6,
+               gegen_dreh=0.5, hals=0.4)
+_SEIT = dict(kipp=5.5, dreh=2.0, verlagern=0.9, ein=0.03, knie=2.0, vor=0.03, aus=0.08, fuss=16.0, gegen=0.5,
+             gegen_dreh=0.3, hals=0.4)
+_RUECKEN = dict(kipp=6.0, dreh=4.0, verlagern=0.85, ein=0.03, knie=2.0, vor=0.08, aus=0.01, fuss=12.0, gegen=0.6,
+                gegen_dreh=0.5, hals=0.4)
+_VERSCHR = dict(kipp=6.0, dreh=3.0, verlagern=0.85, ein=0.03, knie=2.0, vor=0.06, aus=0.03, fuss=14.0, gegen=0.6,
+                gegen_dreh=0.4, hals=0.4)
+_HUEFTEN = dict(kipp=7.0, dreh=4.0, verlagern=0.9, ein=0.02, knie=2.0, vor=0.09, aus=0.05, fuss=16.0, gegen=0.6,
+                gegen_dreh=0.5, hals=0.4)
+STANDBEIN_SCHICHT = {}
+for _name, _basis, _werte in (("Idle_%s", "Idle", _LOCKER), ("Idle_%s_Seit", "Idle", _SEIT),
+                              ("Idle_Ruecken_%s", "Idle_Ruecken", _RUECKEN),
+                              ("Idle_Verschraenkt_%s", "Idle_Verschraenkt", _VERSCHR),
+                              ("Idle_Hueften_%s", "Idle_Hueften", _HUEFTEN)):
+    for _seite, _wort in (("l", "Links"), ("r", "Rechts")):
+        STANDBEIN_SCHICHT[_name % _wort] = dict(_werte, seite=_seite, basis=_basis)
+# Arme beim Standbein: (Abspreizen, nach vorn, Ellbogen) je Seite "stand"/"spiel"; der Arm über dem Standbein hängt
+# gerader und etwas zurück, der andere etwas vor und mehr gebeugt.
+ARM_STANDBEIN = {"Idle": {"stand": (5.0, -3.0, 7.0), "spiel": (8.0, 4.0, 17.0)},
+                 "Idle_Seit": {"stand": (6.0, -1.0, 9.0), "spiel": (9.0, 2.0, 13.0)}}
+# Fingerbeugung je Hand (Faktor auf FINGER_BEUGUNG): "stand", "spiel"
+FINGER_STANDBEIN = {"stand": 1.2, "spiel": 0.85}
 RUMPF_KNOCHEN = ("pelvis", "spine_01", "spine_02", "spine_03")
 ARM_KNOCHEN = ("upperarm_l", "lowerarm_l", "hand_l", "upperarm_r", "lowerarm_r", "hand_r")
 # Finger einer locker hängenden Hand: Beugung je Glied (Grundgelenk, Mittelgelenk, Endgelenk) in Grad, vom
@@ -708,8 +743,7 @@ def pruefe_zyklus(auf, lage, a, e):
 # ---------- Übertragen ----------
 
 def uebertrage(ziel, auf, dreh, lage, a, e, art, sitz=False, daempfung=None, kopf_neigung=None, arm_haltung=None,
-               rumpf_neigung=None, rumpf_seite=0.0, becken_seite=None, hals_seite=None, lot_kopf=None, knie=None,
-               standbein=False):
+               rumpf_neigung=None, rumpf_seite=0.0, lot_kopf=None, knie=None, schicht=None, finger_faktor=None):
     """Lokale Drehungen aller Gelenke und Beckenlage je Bild (Bilder a..e des Ausschnitts, auf BILDRATE)."""
     zuo = ZUORDNUNG[auf.art]
     schritt = max(1, int(round(1.0 / (BILDRATE * auf.dt))))
@@ -754,6 +788,7 @@ def uebertrage(ziel, auf, dreh, lage, a, e, art, sitz=False, daempfung=None, kop
     lokal = {}
     welt = {}
     arm_oben, arm_korr = {}, {}
+    schicht_dreh, kumuliert, becken_alt = schicht_drehungen(ziel, schicht), {}, None
     for j in ziel.ordnung:
         nm = ziel.name[j]
         p = ziel.eltern.get(j)
@@ -769,24 +804,34 @@ def uebertrage(ziel, auf, dreh, lage, a, e, art, sitz=False, daempfung=None, kop
                 gier = np.arctan2(v[0], v[2])
                 # seitliche Neigung im Mittel (um die Blickachse), davon bleibt der Anteil rumpf_seite
                 o = (Rotation.from_rotvec([0.0, -gier, 0.0]) * mitte * ruhe.inv()).apply([0.0, 1.0, 0.0])
-                anteil = becken_seite if (nm == "pelvis" and becken_seite is not None) else rumpf_seite
-                seite = np.arctan2(-o[0], o[1]) * anteil
+                seite = np.arctan2(-o[0], o[1]) * rumpf_seite
                 soll = (Rotation.from_rotvec([0.0, gier, 0.0]) * Rotation.from_rotvec([0.0, 0.0, seite]) *
                         Rotation.from_rotvec([np.radians(rumpf_neigung), 0.0, 0.0]) * ruhe)
                 g = np.einsum("ij,fjk->fik", (soll * mitte.inv()).as_matrix(), g)
-            if hals_seite is not None and nm in ("neck_01", "Head"):
-                g = seitlich_aufrichten(ziel.r_welt[j], g, hals_seite)
             if nm in HALTUNG:
                 g = haltung_ausgleichen(ziel, nm, g)
             if nm == "Head" and kopf_neigung is not None:
                 g = kopf_ausgleichen(ziel, g, kopf_neigung)
+            if schicht is not None:
+                if nm == "pelvis":
+                    becken_alt = g
+                c = schicht_dreh.get(j, np.eye(3)) @ kumuliert.get(p, np.eye(3))
+                if nm.startswith("thigh"):
+                    c = np.eye(3)            # die Beine legt standbein_legen
+                kumuliert[j] = c
+                g = np.einsum("ij,fjk->fik", c, g)
+                if nm == "neck_01":
+                    g = seitlich_aufrichten(ziel.r_welt[j], g, schicht["hals"])
+                elif nm == "Head":
+                    g = seitlich_aufrichten(ziel.r_welt[j], g, 0.0)
             if arm_haltung is not None and nm in ARM_KNOCHEN:
                 seite = nm[-1]
+                ah = arm_haltung[seite] if isinstance(arm_haltung, dict) else arm_haltung
                 if nm.startswith("upperarm"):
-                    g, _ = arm_ausgleichen(ziel, nm, g, arm_haltung, None)
+                    g, _ = arm_ausgleichen(ziel, nm, g, ah, None)
                     arm_oben[seite] = g
                 elif nm.startswith("lowerarm"):
-                    g, arm_korr[seite] = arm_ausgleichen(ziel, nm, g, arm_haltung, arm_oben[seite])
+                    g, arm_korr[seite] = arm_ausgleichen(ziel, nm, g, ah, arm_oben[seite])
                 else:
                     g = arm_korr[seite] @ g          # die Hand folgt der Elle
                     # Unterarm um seine Achse drehen, bis die Handfläche zum Oberschenkel zeigt (Daumen vorn); in der
@@ -811,14 +856,18 @@ def uebertrage(ziel, auf, dreh, lage, a, e, art, sitz=False, daempfung=None, kop
                 abw = (mitte.inv() * rel).as_rotvec() * daempfung
                 g = np.einsum("fij,fjk->fik", eltern_welt, (mitte * Rotation.from_rotvec(abw)).as_matrix())
         else:
-            g = eltern_welt @ ziel.finger.get(j, ziel.r_lokal[j])
+            g = eltern_welt @ finger_lokal(ziel, j, finger_faktor)
+            if schicht is not None and p in kumuliert:
+                kumuliert[j] = kumuliert[p]
         welt[j] = g
         lokal[j] = np.einsum("fji,fjk->fik", eltern_welt, g)
     # Becken: Hüftmitte skaliert (Höhe relativ zur Ruhe des Ziels), dann Höhe nach den Füßen
     becken = k * s_huefte - np.einsum("fij,j->fi", welt[pelvis], h_lokal)
     becken[:, 1] += mitte_z[1] - k * float(np.median(s_huefte[:, 1]))
+    if schicht is not None:
+        becken = standbein_legen(ziel, welt, lokal, becken, schicht, becken_alt)
     if knie is not None:
-        knie_strecken(ziel, welt, lokal, becken, knie, standbein)
+        knie_strecken(ziel, welt, lokal, becken, knie)
     if lot_kopf is not None:
         becken = ins_lot(ziel, welt, lokal, becken, lot_kopf)
     becken[:, 1] += bodenausgleich(ziel, welt, becken)
@@ -952,7 +1001,111 @@ def orte(ziel, welt, becken):
     return ort
 
 
-def knie_strecken(ziel, welt, lokal, becken, hoechstens, standbein):
+def finger_lokal(ziel, j, faktor):
+    """Lokale Drehung eines Gelenks außerhalb der Zuordnung: Finger gebeugt (FINGER_BEUGUNG), je Hand mal faktor
+    ({"l": .., "r": ..}; der Daumen bleibt)."""
+    lok = ziel.finger.get(j, ziel.r_lokal[j])
+    nm = ziel.name[j]
+    if faktor is None or j not in ziel.finger or nm.startswith("thumb"):
+        return lok
+    rel = Rotation.from_matrix(ziel.r_lokal[j].T @ lok).as_rotvec()
+    return ziel.r_lokal[j] @ Rotation.from_rotvec(rel * faktor[nm[-1]]).as_matrix()
+
+
+def schicht_drehungen(ziel, schicht):
+    """Drehungen (Welt) der Standbein-Schicht je Rumpfknochen; sie gelten für den Knochen und alles darunter."""
+    if schicht is None:
+        return {}
+    s = 1.0 if schicht["seite"] == "l" else -1.0
+    # um +z (vorn) positiv: die linke Hüfte (+x) hebt sich; um +y positiv: die rechte Hüfte kommt vor
+    kipp, dreh = np.radians(schicht["kipp"]) * s, np.radians(schicht["dreh"]) * s
+    d = {ziel.knoten["pelvis"]: Rotation.from_rotvec([0.0, dreh, 0.0]).as_matrix()
+         @ Rotation.from_rotvec([0.0, 0.0, kipp]).as_matrix()}
+    for nm, a in (("spine_01", 0.45), ("spine_02", 0.35), ("spine_03", 0.2)):
+        d[ziel.knoten[nm]] = (Rotation.from_rotvec([0.0, -(1.0 + schicht["gegen_dreh"]) * dreh * a, 0.0]).as_matrix()
+                              @ Rotation.from_rotvec([0.0, 0.0, -(1.0 + schicht["gegen"]) * kipp * a]).as_matrix())
+    return d
+
+
+def zwei_glieder(h, a, l1, l2, pol):
+    """Knie je Bild für Hüfte h und Ziel a (je Bild) bei Gliedlängen l1, l2; das Knie zeigt zur Richtung pol. Gibt
+    Knie und erreichten Knöchel zurück."""
+    ha = a - h
+    n = np.linalg.norm(ha, axis=1, keepdims=True)
+    u = ha / n
+    dist = np.clip(n, abs(l1 - l2) + 1e-4, l1 + l2 - 1e-4)
+    b = pol[None, :] - u * (u @ pol)[:, None]
+    b /= np.linalg.norm(b, axis=1, keepdims=True)
+    x = (l1 * l1 - l2 * l2 + dist * dist) / (2.0 * dist)
+    k = h + u * x + b * np.sqrt(np.maximum(l1 * l1 - x * x, 0.0))
+    return k, h + u * dist
+
+
+def standbein_legen(ziel, welt, lokal, becken, p, becken_alt):
+    """Becken über das Standbein, Beine neu legen (siehe STANDBEIN_SCHICHT). becken_alt: Weltdrehungen des Beckens
+    vor der Schicht (für die Lage der Füße in der Aufnahme). Gibt das neue Becken zurück."""
+    kn = ziel.knoten
+    pelvis = kn["pelvis"]
+    s = p["seite"]
+    f = "r" if s == "l" else "l"
+    neu = welt[pelvis]
+    welt[pelvis] = becken_alt
+    o = orte(ziel, welt, becken)
+    welt[pelvis] = neu
+    fuss = {x: o[kn["foot_" + x]].mean(0) for x in "lr"}
+    aus = np.sign(fuss[f][0] - fuss[s][0])               # Richtung vom Standbein zum Spielbein (x)
+    becken = becken.copy()
+    becken[:, 0] += p["verlagern"] * (fuss[s][0] + aus * p["ein"] - (fuss["l"][0] + fuss["r"][0]) / 2.0)
+    ziele = {s: fuss[s] + np.array([aus * p["ein"], 0.0, 0.0]),
+             f: fuss[f] + np.array([aus * p["aus"], 0.0, p["vor"]])}
+    laenge = {x: (np.linalg.norm(ziel.t_lokal[kn["calf_" + x]]), np.linalg.norm(ziel.t_lokal[kn["foot_" + x]]))
+              for x in "lr"}
+    # Höhe: das Standbein soll mit dem Knie um p["knie"] Grad gebeugt seinen Fuß erreichen
+    l1, l2 = laenge[s]
+    soll = np.sqrt(l1 * l1 + l2 * l2 + 2.0 * l1 * l2 * np.cos(np.radians(p["knie"])))
+    h = orte(ziel, welt, becken)[kn["thigh_" + s]]
+    waag = np.linalg.norm((h - ziele[s])[:, [0, 2]], axis=1)
+    becken[:, 1] += float(np.mean(ziele[s][1] + np.sqrt(np.maximum(soll * soll - waag * waag, 0.0)) - h[:, 1]))
+    o = orte(ziel, welt, becken)
+    for x in "lr":
+        th, ca, fu = kn["thigh_" + x], kn["calf_" + x], kn["foot_" + x]
+        pol = np.array([0.0, 0.0, 1.0]) if x == s else np.array([-aus * 0.3, 0.0, 1.0])
+        h = o[th]
+        k, a = zwei_glieder(h, np.tile(ziele[x], (len(h), 1)), *laenge[x], pol)
+        for b in range(len(h)):
+            welt[th][b] = kleinste_drehung(welt[th][b] @ ziel.t_lokal[ca], k[b] - h[b]) @ welt[th][b]
+            welt[ca][b] = kleinste_drehung(welt[ca][b] @ ziel.t_lokal[fu], a[b] - k[b]) @ welt[ca][b]
+        if x == f:          # Spielbeinfuß auswärts gedreht, mit Zehen
+            r = Rotation.from_rotvec([0.0, aus * np.radians(p["fuss"]), 0.0]).as_matrix()
+            for j in ziel.ordnung:
+                k_ = j
+                while k_ is not None and k_ != fu:
+                    k_ = ziel.eltern.get(k_)
+                if k_ == fu and j in welt:
+                    welt[j] = np.einsum("ij,fjk->fik", r, welt[j])
+    for j in ziel.ordnung:
+        e = ziel.eltern.get(j)
+        if j in welt and e is not None:
+            ew = welt[e] if e in welt else np.tile(ziel.r_welt[e], (len(becken), 1, 1))
+            lokal[j] = np.einsum("fji,fjk->fik", ew, welt[j])
+    o = orte(ziel, welt, becken)
+    st, sp = o[kn["foot_" + s]], o[kn["foot_" + f]]
+    def knie_winkel(x):
+        hh, kk, aa = o[kn["thigh_" + x]], o[kn["calf_" + x]], o[kn["foot_" + x]]
+        u, v = kk - hh, aa - kk
+        c = np.einsum("fi,fi->f", u, v) / np.linalg.norm(u, axis=1) / np.linalg.norm(v, axis=1)
+        return float(np.degrees(np.arccos(np.clip(c, -1, 1))).mean())
+    schulter = o[kn["upperarm_l"]] - o[kn["upperarm_r"]]
+    huefte = o[kn["thigh_l"]] - o[kn["thigh_r"]]
+    print("  Standbein %s: Knie %.1f° / Spielbein %.1f°, Kopf %+.1f cm, Becken %+.1f cm über dem Standfuß (seitlich), "
+          "Hüftlinie %+.1f°, Schulterlinie %+.1f°, Spielfuß %.0f cm vor"
+          % (s, knie_winkel(s), knie_winkel(f), 100 * (o[kn["Head"]][:, 0] - st[:, 0]).mean(),
+             100 * (o[pelvis][:, 0] - st[:, 0]).mean(), np.degrees(np.arctan2(huefte[:, 1], huefte[:, 0])).mean(),
+             np.degrees(np.arctan2(schulter[:, 1], schulter[:, 0])).mean(), 100 * (sp[:, 2] - st[:, 2]).mean()))
+    return becken
+
+
+def knie_strecken(ziel, welt, lokal, becken, hoechstens):
     """Mittlere Kniebeugung je Bein auf höchstens `hoechstens` Grad bringen: der Unterschenkel dreht in der
     Beugeebene zum Oberschenkel hin, der Fuß behält seine Weltdrehung (bleibt flach)."""
     o = orte(ziel, welt, becken)
@@ -964,12 +1117,8 @@ def knie_strecken(ziel, welt, lokal, becken, hoechstens, standbein):
         achse = np.cross(unten, oben)
         achsen[s] = achse / np.maximum(np.linalg.norm(achse, axis=1, keepdims=True), 1e-9)
         beuge[s] = np.degrees(np.arccos(np.clip(np.einsum("fi,fi->f", oben, unten), -1.0, 1.0)))
-    ziele = {s: hoechstens for s in beuge}
-    if standbein:
-        frei = max(beuge, key=lambda s: beuge[s].mean())
-        ziele[frei] = KNIE_SPIELBEIN
     for s in ("l", "r"):
-        weg = beuge[s].mean() - ziele[s]
+        weg = beuge[s].mean() - hoechstens
         if weg <= 0.0:
             continue
         ca, fu = ziel.knoten["calf_" + s], ziel.knoten["foot_" + s]
@@ -1160,15 +1309,24 @@ def main():
         else:
             a, e = suche_ruhefenster(auf, dreh, lage, opt)
             print("  Ruhefenster Bild %d–%d" % (von + a, von + e))
+        schicht = STANDBEIN_SCHICHT.get(name)
+        b = schicht["basis"] if schicht else name
+        arme, finger = ARM_HALTUNG.get(b), None
+        if schicht:
+            st, sp = schicht["seite"], "r" if schicht["seite"] == "l" else "l"
+            finger = {st: FINGER_STANDBEIN["stand"], sp: FINGER_STANDBEIN["spiel"]}
+            ast = ARM_STANDBEIN.get("Idle_Seit" if name.endswith("_Seit") else b)
+            if ast:
+                arme = {st: ast["stand"], sp: ast["spiel"]}
         zeiten, lokal, becken, tempo, k = uebertrage(ziel, auf, dreh, lage, a, e, art, sitz=name.startswith("Sitting"),
-                                                    daempfung=DAEMPFUNG.get(name), kopf_neigung=KOPF_NEIGUNG.get(name),
-                                                    arm_haltung=ARM_HALTUNG.get(name),
-                                                    rumpf_neigung=RUMPF_NEIGUNG.get(name),
-                                                    rumpf_seite=RUMPF_SEITE.get(name, 0.0),
-                                                    becken_seite=BECKEN_SEITE.get(name),
-                                                    hals_seite=HALS_SEITE.get(name),
-                                                    lot_kopf=LOT_KOPF.get(name), knie=KNIE_STEHEN.get(name),
-                                                    standbein=name in STANDBEIN)
+                                                    daempfung=DAEMPFUNG.get(b), kopf_neigung=KOPF_NEIGUNG.get(b),
+                                                    arm_haltung=arme,
+                                                    rumpf_neigung=RUMPF_NEIGUNG.get(b),
+                                                    rumpf_seite=0.0 if schicht else RUMPF_SEITE.get(b, 0.0),
+                                                    lot_kopf=LOT_KOPF.get(b),
+                                                    knie=None if schicht else KNIE_STEHEN.get(b),
+                                                    schicht=schicht,
+                                                    finger_faktor=finger)
         if art != "einmal":
             schliessen(lokal, becken)
         ergebnisse[name] = (zeiten, lokal, becken, art != "einmal")
