@@ -104,10 +104,46 @@ static func fuer(name: String, makro: Dictionary, beruf: String) -> Dictionary:
 	return p
 
 
+## Zustände aus ANIMA (PERSONA Stufe 4), je 0 … 1: Müdigkeit (Tageszeit und Erschöpfung), Kälte (gefühlte
+## Temperatur), Eile (Fliehen, Hineilen), Last (Getragenes), Angst und das Gegenüber (der Ordensritter steht nah vor
+## der Person). Sie verändern Haltung und Gang über das feste Profil hinaus, nach dem, was man an Leuten sieht:
+## - müde: Kopf und Schultern sinken, der Rumpf neigt sich vor, kürzere Schritte, wenig Armschwung, langsamer; im
+##   Stehen mehr in die Hüfte gehängt, die Knie weicher, öfter das Bein gewechselt;
+## - kalt: Schultern hochgezogen, Arme an den Leib, Ellbogen gebeugt, kleine schnelle Schritte, steifer Rumpf; im
+##   Stehen straffer und unruhig (öfter umgetreten);
+## - Last: vorgeneigt, breitere Spur, kürzere Schritte, langsamer, weichere Knie;
+## - Eile: vorgeneigt, längere Schritte, mehr Armschwung, gebeugte Ellbogen (das Tempo selbst gibt person.gd vor);
+## - Angst: Schultern hoch, auf beiden Beinen;
+## - Gegenüber: aufgerichtet, Kopf hoch, kaum Hüfte, öfter auf beiden Beinen (Haltung vor dem Herrn).
+const ZUSTAENDE := ["muedigkeit", "kaelte", "eile", "last", "angst", "gegenueber"]
+
+
+static func _z(zustand: Dictionary, name: String) -> float:
+	return clampf(float(zustand.get(name, 0.0)), 0.0, 1.0)
+
+
 ## Werte für PulseGangbild je Gangfamilie: Wer die Hände hält (auf dem Rücken, verschränkt, gefaltet), schwingt die
-## Arme nicht; Müde lassen Kopf und Arme hängen und gehen kürzer.
-static func gang_werte(profil: Dictionary, familie: String, arme_frei: bool) -> Dictionary:
+## Arme nicht; Müde lassen Kopf und Arme hängen und gehen kürzer. zustand: Zustände aus ANIMA (ZUSTAENDE).
+static func gang_werte(profil: Dictionary, familie: String, arme_frei: bool, zustand := {}) -> Dictionary:
 	var g: Dictionary = profil["gang"].duplicate()
+	var m := _z(zustand, "muedigkeit")
+	var k := _z(zustand, "kaelte")
+	var e := _z(zustand, "eile")
+	var l := _z(zustand, "last")
+	var a := _z(zustand, "angst")
+	var v := _z(zustand, "gegenueber")
+	g["kopf"] = float(g["kopf"]) + 0.1 * m + 0.04 * k - 0.03 * v
+	g["rumpf_vor"] = float(g["rumpf_vor"]) + 0.05 * m + 0.03 * k + 0.07 * e + 0.07 * l + 0.02 * a - 0.03 * v
+	g["schritt"] = float(g["schritt"]) * (1.0 - 0.08 * m - 0.07 * k - 0.1 * l + 0.08 * e)
+	g["rumpf"] = float(g["rumpf"]) * (1.0 - 0.3 * k - 0.2 * l)
+	g["becken"] = float(g["becken"]) * (1.0 - 0.2 * k)
+	g["spur"] = float(g["spur"]) + 0.03 * l + 0.01 * m
+	var schwung := 1.0 - 0.3 * m - 0.45 * k + 0.35 * e
+	g["arm_l"] = float(g["arm_l"]) * schwung
+	g["arm_r"] = float(g["arm_r"]) * schwung
+	g["schultern"] = float(g["schultern"]) + 0.05 * m - 0.1 * k - 0.06 * a - 0.03 * v
+	g["arm_ab"] = maxf(float(g["arm_ab"]) - 0.06 * k + 0.03 * l, -0.03)
+	g["ellbogen"] = float(g["ellbogen"]) + 0.35 * k + 0.3 * e
 	if familie == "muede":
 		g["kopf"] = float(g["kopf"]) + 0.08
 		g["rumpf_vor"] = float(g["rumpf_vor"]) + 0.04
@@ -116,26 +152,69 @@ static func gang_werte(profil: Dictionary, familie: String, arme_frei: bool) -> 
 		g["arm_r"] = float(g["arm_r"]) * 0.7
 		g["schultern"] = float(g["schultern"]) + 0.05
 	if not arme_frei:
-		for k in ["arm_l", "arm_r"]:
-			g[k] = 1.0
-		for k in ["arm_ab", "ellbogen", "schultern"]:
-			g[k] = 0.0
+		for n in ["arm_l", "arm_r"]:
+			g[n] = 1.0
+		for n in ["arm_ab", "ellbogen", "schultern"]:
+			g[n] = 0.0
 	return g
 
 
-## Gehtempo der Person als Faktor (Müde langsamer)
-static func tempo(profil: Dictionary, familie: String) -> float:
-	return float(profil["tempo"]) - (0.08 if familie == "muede" else 0.0)
+## Gehtempo der Person als Faktor (Müde langsamer, mit Last langsamer, wer friert, geht etwas schneller; Eile gibt
+## person.gd selbst vor)
+static func tempo(profil: Dictionary, familie: String, zustand := {}) -> float:
+	return (float(profil["tempo"]) - (0.08 if familie == "muede" else 0.0)) \
+		* (1.0 - 0.12 * _z(zustand, "muedigkeit") - 0.1 * _z(zustand, "last") + 0.05 * _z(zustand, "kaelte"))
+
+
+## Werte für PulseGangbild im Stehen: keine Bewegung zu strecken (Faktoren 1), nur die Haltung aus den Zuständen;
+## Füße bleiben, wie PulseStand sie stellt.
+static func steh_werte(zustand: Dictionary, arme_frei: bool) -> Dictionary:
+	var m := _z(zustand, "muedigkeit")
+	var k := _z(zustand, "kaelte")
+	var l := _z(zustand, "last")
+	var a := _z(zustand, "angst")
+	var v := _z(zustand, "gegenueber")
+	var g := {"arm_l": 1.0, "arm_r": 1.0, "rumpf": 1.0, "becken": 1.0, "schritt": 1.0, "spur": 0.0, "zehen": 0.0}
+	g["kopf"] = 0.08 * m + 0.04 * k - 0.04 * v
+	g["rumpf_vor"] = 0.04 * m + 0.02 * k + 0.03 * l - 0.03 * v
+	g["schultern"] = 0.05 * m - 0.1 * k - 0.06 * a - 0.03 * v
+	g["arm_ab"] = -0.04 * k if arme_frei else 0.0
+	g["ellbogen"] = 0.3 * k if arme_frei else 0.0
+	if not arme_frei:
+		g["schultern"] = minf(float(g["schultern"]), 0.0)
+	return g
+
+
+## Faktor auf die Zeit, die jemand auf einem Bein bleibt: Müde und Frierende treten öfter um, vor dem Herrn hält
+## man aus
+static func zustand_wechsel(zustand: Dictionary) -> float:
+	return (1.0 - 0.4 * _z(zustand, "muedigkeit")) * (1.0 - 0.5 * _z(zustand, "kaelte")) \
+		* (1.0 + 0.6 * _z(zustand, "gegenueber"))
+
+
+## Anteil der Wechsel auf beide Beine: vor dem Herrn und in Angst steht man auf beiden
+static func beide_anteil(profil: Dictionary, zustand: Dictionary) -> float:
+	return clampf(float(profil["beide_anteil"]) + 0.5 * _z(zustand, "gegenueber") + 0.3 * _z(zustand, "angst"), 0.0,
+		0.9)
 
 
 ## Werte für PulseStand je Zustand der Arme: frei hängende Arme folgen dem Lot und bekommen die Zugaben, gehaltene
 ## Arme (Familie mit gehaltenen Armen, Fackel, Schwert, Tragen, Reden mit Gesten) bleiben, wie die Animation sie hält.
-static func stand_werte(profil: Dictionary, arme_frei: bool) -> Dictionary:
+static func stand_werte(profil: Dictionary, arme_frei: bool, zustand := {}) -> Dictionary:
 	var s: Dictionary = profil["stand"].duplicate()
+	var m := _z(zustand, "muedigkeit")
+	var k := _z(zustand, "kaelte")
+	var l := _z(zustand, "last")
+	var v := _z(zustand, "gegenueber")
+	var huefte := clampf(1.0 + 0.25 * m - 0.3 * k - 0.45 * v, 0.4, 1.3)
+	s["kipp"] = float(s["kipp"]) * huefte
+	s["dreh"] = float(s["dreh"]) * huefte
+	s["verlagern"] = float(s["verlagern"]) * (1.0 - 0.3 * v)
+	s["knie"] = float(s["knie"]) + 0.03 * m + 0.02 * l
 	if not arme_frei:
 		s["arme_lot"] = 0.0
-		for k in ["arm_vor_stand", "arm_vor_spiel", "ellbogen_stand", "ellbogen_spiel"]:
-			s[k] = 0.0
+		for n in ["arm_vor_stand", "arm_vor_spiel", "ellbogen_stand", "ellbogen_spiel"]:
+			s[n] = 0.0
 	else:
 		s["arme_lot"] = 1.0
 	return s

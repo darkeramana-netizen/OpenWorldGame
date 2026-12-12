@@ -112,6 +112,21 @@ func _lauf() -> void:
 	pruefe(wache.global_position.distance_to(Vector3(17, 0, 9)) < 0.5, "Die Wache bleibt auf dem Posten")
 	E.erzwinge("", 0.0)
 	E.immer_klar = true
+	# Leib (PERSONA Stufe 4): Die Leute melden Kleidung, Last und Tempo, EDEN Temperatur und Wind; ANIMA gibt Müdigkeit,
+	# Kälte, Eile und Gegenüber zurück, und die Figur übernimmt sie geglättet
+	var zw: Dictionary = A.leiter.zustand(wache.get_instance_id())
+	pruefe(zw.has("muedigkeit") and zw.has("kaelte") and zw.has("eile") and zw.has("gegenueber")
+		and wache.get_node("Figur").zustand().has("kaelte"),
+		"ANIMA kennt den Leib der Wache (müde %.2f, kalt %.2f)" % [float(zw.get("muedigkeit", -1)), float(zw.get("kaelte", -1))])
+	var id := buergerin.get_instance_id()
+	A.leiter.koerper(id, {"temperatur": -6.0, "wind": 6.0, "kleidung": 0.2, "tempo": 0.0})
+	A.leiter.wetter(id, 0.0, true)
+	for i in 20:
+		A.leiter.denken(A.jetzt() + 30.0 * (i + 1), Vector3(16, 0, 8))
+	var kalt := float(A.leiter.zustand(id)["kaelte"])
+	pruefe(kalt > 0.8, "Im Frost bei Wind friert die Bürgerin nach einer Weile (%.2f)" % kalt)
+	pruefe(A.tagesmuede_um(2.0) > 0.7 and A.tagesmuede_um(12.0) == 0.0 and A.tagesmuede_um(22.5) > 0.4,
+		"Müdigkeit aus der Tageszeit: nachts müde, mittags wach, spät abends müde")
 
 	# Schuss auf der anderen Seite der Bürgerin: sie flieht, ohne durch die Mauer zu gehen
 	var b2: Node3D = szene.instantiate()
@@ -122,15 +137,18 @@ func _lauf() -> void:
 		await process_frame
 	var spur: Array[Vector3] = []
 	b2.hoere_laerm(Vector3(18, 0, 5), "schuss")
+	var eile := 0.0
 	for i in 240:
 		await physics_frame
 		spur.append(b2.global_position)
+		eile = maxf(eile, float(A.leiter.zustand(b2.get_instance_id()).get("eile", 0.0)))
 	var ging_durch := false
 	for p in spur:
 		if p.x > 9.9 and p.x < 10.6 and p.z > -10.0 and p.z < 25.0:
 			ging_durch = true
 	pruefe(b2.global_position.distance_to(Vector3(18, 0, 5)) > 9.0 and not ging_durch,
 		"Nach dem Schuss flieht der Bürger auf einem echten Weg (%.1f m entfernt, nicht durch die Mauer)" % b2.global_position.distance_to(Vector3(18, 0, 5)))
+	pruefe(eile > 0.7, "Wer flieht, eilt (Eile %.2f)" % eile)
 	welt.queue_free()
 	_ende()
 

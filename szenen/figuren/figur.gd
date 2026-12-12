@@ -147,7 +147,6 @@ const STAND_NAH := 50.0    # bis hier verlagern die Leute sichtbar das Gewicht
 ## Eigener Gang (PulseGangbild, Engine-Modul PULSE): vor allen anderen Schichten
 var _gangbild: SkeletonModifier3D = null
 var _gangbild_clip := ""   # Gang, dessen Mittel das Gangbild gerade hat
-var _gangbild_arme := -1
 static var _gang_mittel := {}   # Gang → Mittel der Drehungen (PulseGangbild.mittel_aus), einmal je Gang
 var _alter_jahre := 38.0   # aus den Reglern der Person (persona_werte)
 var _blickziel: Marker3D
@@ -750,7 +749,7 @@ func _baue_mensch_fertig(w: bool, pfad: String, modell: Node3D, persona: bool) -
 		skelett.add_child(_gangbild)
 		skelett.move_child(_gangbild, 0)
 		_gangbild_clip = ""
-		_gangbild_arme = -1
+		_gangbild_art = ""
 	# Füße auf den echten Boden, Becken, Neigung (Engine-Modul PULSE), gleich nach der Haltung
 	if ClassDB.class_exists("PulseKoerper") and OS.get_environment("PULSE_AUS") == "" and skelett.find_bone("thigh_l") >= 0:
 		_pulse = ClassDB.instantiate("PulseKoerper")
@@ -933,13 +932,11 @@ func _stand_steuern(delta: float, stehend: bool) -> void:
 					_stand_uhr = _stand_zufall.randf_range(0.8, 3.0)   # nach dem Anhalten erst kurz auf beiden Beinen
 		return
 	var p := bewegungsprofil()
-	# Arme frei (folgen dem Lot) nur ohne Haltung mit Händen, ohne Last und in einer Familie mit hängenden Armen
-	var frei := not bool(STAND_HALTUNGEN.get(haltung, true)) and getragen == "" \
-		and Bewegungsprofil.ARME_FREI.has(stehfamilie())
-	var arme := 1 if frei else 0
-	if arme != _stand_arme:
+	var arme := 1 if _arme_frei_stehend() else 0
+	if arme != _stand_arme or _stand_zustand_neu:
 		_stand_arme = arme
-		_stand.call("profil_setzen", Bewegungsprofil.stand_werte(p, arme == 1))
+		_stand_zustand_neu = false
+		_stand.call("profil_setzen", Bewegungsprofil.stand_werte(p, arme == 1, _zustand))
 	_stand.influence = 1.0      # (beim Anhalten steht die Schicht auf beiden Beinen, das ist die Animation selbst)
 	if _stand_zufall == null:
 		# erstes Stehen: gleich auf dem Bein, das der Name will, ohne Umsetzen
@@ -954,11 +951,12 @@ func _stand_steuern(delta: float, stehend: bool) -> void:
 		return
 	var jetzt := int(_stand.call("seite"))
 	var neu := 0
-	if jetzt != 0 and _stand_zufall.randf() < float(p["beide_anteil"]):
+	if jetzt != 0 and _stand_zufall.randf() < Bewegungsprofil.beide_anteil(p, _zustand):
 		_stand_uhr = _stand_zufall.randf_range(1.5, 5.0)            # auf beiden Beinen nur kurz
 	else:
 		neu = _standbein_waehlen(p, jetzt)
-		_stand_uhr = _stand_zufall.randf_range(float(p["wechsel_min"]), float(p["wechsel_max"]))
+		_stand_uhr = _stand_zufall.randf_range(float(p["wechsel_min"]), float(p["wechsel_max"])) \
+			* Bewegungsprofil.zustand_wechsel(_zustand)
 	var platz := Bewegungsprofil.platz(p, _stand_zufall)
 	_stand.call("wuenschen", neu, platz[0], platz[1], platz[2])
 
@@ -985,11 +983,55 @@ func gangart() -> String:
 
 ## Gehtempo der Person als Faktor (Bewegungsprofil): Person und Spielzüge multiplizieren ihr Tempo damit
 func gehtempo() -> float:
-	return Bewegungsprofil.tempo(bewegungsprofil(), stehfamilie())
+	return Bewegungsprofil.tempo(bewegungsprofil(), stehfamilie(), _zustand)
 
 
 func _gangbild_werte() -> Dictionary:
-	return Bewegungsprofil.gang_werte(bewegungsprofil(), stehfamilie(), not GANG_FAMILIEN.has(stehfamilie()))
+	return Bewegungsprofil.gang_werte(bewegungsprofil(), stehfamilie(), not GANG_FAMILIEN.has(stehfamilie()), _zustand)
+
+
+## Arme im Stehen frei (folgen dem Lot) nur ohne Haltung mit Händen, ohne Last und in einer Familie mit hängenden Armen
+func _arme_frei_stehend() -> bool:
+	return not bool(STAND_HALTUNGEN.get(haltung, true)) and getragen == "" \
+		and Bewegungsprofil.ARME_FREI.has(stehfamilie())
+
+
+## Zustände aus ANIMA (PERSONA Stufe 4, Bewegungsprofil.ZUSTAENDE), geglättet: alle 0,25 s gelesen, Eile und Angst
+## folgen in einer halben Sekunde, die übrigen in anderthalb. zustand_vorgabe ersetzt einzelne Werte (Proben, Tests).
+var _zustand := {}
+var _zustand_ziel := {}
+var _zustand_uhr := 0.0
+var _stand_zustand_neu := false
+var zustand_vorgabe := {}
+func zustand() -> Dictionary:
+	return _zustand
+
+
+func _zustand_steuern(delta: float) -> bool:
+	_zustand_uhr -= delta
+	var neu := _zustand_uhr <= 0.0
+	if neu:
+		_zustand_uhr = 0.25
+		_zustand_ziel = {}
+		var anima := get_node_or_null("/root/Anima")
+		var person := get_parent()
+		if anima != null and person != null and anima.get("leiter") != null:
+			_zustand_ziel = anima.leiter.zustand(person.get_instance_id())
+		_zustand_ziel.merge(zustand_vorgabe, true)
+	var aenderung := 0.0
+	for k: String in Bewegungsprofil.ZUSTAENDE:
+		var ziel := float(_zustand_ziel.get(k, 0.0))
+		var ist := float(_zustand.get(k, ziel))
+		var tau := 0.5 if k in ["eile", "angst"] else 1.5
+		var wert := ist + (ziel - ist) * (1.0 - exp(-delta / tau))
+		aenderung = maxf(aenderung, absf(wert - float(_stand_zustand.get(k, -1.0))))
+		_zustand[k] = wert
+	# PulseStand bekommt sein Profil neu, sobald sich ein Zustand merklich geändert hat
+	if neu and aenderung > 0.03:
+		_stand_zustand = _zustand.duplicate()
+		_stand_zustand_neu = true
+	return neu
+var _stand_zustand := {}
 
 
 ## Eigener Gang (PERSONA Stufe 3): Das Gangbild wirkt beim Gehen (Gangarten GAENGE) und blendet beim Joggen, Rennen
@@ -998,18 +1040,37 @@ func _gangbild_steuern(delta: float, ziel: String) -> void:
 	if _gangbild == null:
 		return
 	var geht := ziel in GAENGE
+	var steht := not geht and _einmal == "" and _gang <= 0.25 and STAND_HALTUNGEN.has(haltung) \
+		and ziel == _ruhe_animation()
+	var neu := _zustand_steuern(delta)
 	var s := float(_gangbild.get("staerke"))
-	_gangbild.set("staerke", move_toward(s, 1.0 if geht else 0.0, delta / 0.3))
-	if not geht:
+	_gangbild.set("staerke", move_toward(s, 1.0 if geht or steht else 0.0, delta / 0.3))
+	if not (geht or steht):
+		_gangbild_ist = {}
+		_gangbild_art = ""
 		return
-	if _gangbild_arme < 0:
-		_gangbild_arme = 1
-		_gangbild.call("profil_setzen", _gangbild_werte())
-	if ziel != _gangbild_clip:
+	var art := ("g" if geht else "s") + ("1" if _arme_frei_stehend() else "0")
+	if neu or art != _gangbild_art:
+		_gangbild_art = art
+		_gangbild_ziel = _gangbild_werte() if geht else Bewegungsprofil.steh_werte(_zustand, _arme_frei_stehend())
+	# Werte gleiten (Faktoren in 0,15 s, Haltung in 0,4 s), damit Anhalten, Losgehen und Zustände nicht springen
+	if _gangbild_ist.is_empty() or s <= 0.0:
+		_gangbild_ist = _gangbild_ziel.duplicate()
+	else:
+		var schnell := 1.0 - exp(-delta / 0.15)
+		var langsam := 1.0 - exp(-delta / 0.4)
+		for k: String in _gangbild_ziel:
+			var f := schnell if k in ["arm_l", "arm_r", "rumpf", "becken", "schritt"] else langsam
+			_gangbild_ist[k] = lerpf(float(_gangbild_ist.get(k, _gangbild_ziel[k])), float(_gangbild_ziel[k]), f)
+	_gangbild.call("profil_setzen", _gangbild_ist)
+	if geht and ziel != _gangbild_clip:
 		_gangbild_clip = ziel
 		if not _gang_mittel.has(ziel):
 			_gang_mittel[ziel] = ClassDB.class_call_static("PulseGangbild", "mittel_aus", _anim.get_animation(ziel))
 		_gangbild.call("mittel_setzen", _gang_mittel[ziel])
+var _gangbild_ziel := {}
+var _gangbild_ist := {}
+var _gangbild_art := ""
 
 
 ## Neues Standbein (+1 links, −1 rechts): meist das andere als jetzt; von beiden Beinen aus nach dem Lieblingsbein
@@ -1084,8 +1145,10 @@ func _persona_modell(w: bool) -> Node3D:
 	var teile: Array = werte["anhaenge"]
 	var satz := _persona_satz(w)
 	teile += PersonaBau.kleidung(satz)
+	_kleidung_waerme = float(KLEIDUNG_WAERME.get(satz, 0.4))
 	if traegt_gugel(w, satz):
 		teile += PersonaBau.kleidung("gugel")
+		_kleidung_waerme += 0.2
 	return PersonaBau.baue(werte["makro"], werte["regler"], null, teile, werte["augenfarbe"], werte["haarfarbe"],
 		werte["wetter"])
 
@@ -1760,6 +1823,16 @@ func _setze_handding() -> void:
 		_in_hand(skelett, werkzeug())
 		_faerben()
 		_sichtweiten()
+
+
+## Leib für ANIMA (Stufe 4 von PERSONA): Wärme der Kleidung (0 Hemd … 1 Mantel), Last (Anteil dessen, was die Person
+## tragen kann) und gemessenes Gehtempo. Temperatur, Wind und Tageszeit ergänzt autoload/anima.gd aus EDEN.
+const KLEIDUNG_WAERME := {"kittel": 0.35, "kleid": 0.4, "magd": 0.4, "koch": 0.3, "schmied": 0.3, "moench": 0.75,
+	"wache": 0.65, "wache_frau": 0.6}
+const LASTEN := {"eimer": 0.6, "kiste": 0.7, "holz": 0.5, "sack": 0.8}
+var _kleidung_waerme := 0.45
+func leib() -> Dictionary:
+	return {"kleidung": clampf(_kleidung_waerme, 0.0, 1.0), "last": float(LASTEN.get(getragen, 0.0)), "tempo": _tempo}
 
 
 ## Etwas in der linken Hand tragen (Leute mit Arbeitsgängen, person.gd): "eimer" (mit Wasser), "kiste", "holz"
@@ -2794,6 +2867,7 @@ func _schritt_hoeren(fuss: int) -> void:
 func _bewege_modell(delta: float, tempo: float) -> void:
 	if _einmal != "":
 		_stand_steuern(delta, false)
+		_gangbild_steuern(delta, _einmal)
 		if _anim.current_animation == _einmal and _anim.is_playing():
 			return
 		if _einmal == "Death01":
@@ -2817,7 +2891,8 @@ func _bewege_modell(delta: float, tempo: float) -> void:
 		if not _anim.has_animation(ziel):
 			ziel = "Walk"
 		# längere Schritte (Gangbild): entsprechend langsamer abspielen, sonst rutschen die Füße
-		var schritt := float(_gangbild_werte().get("schritt", 1.0)) if _gangbild != null else 1.0
+		var schritt := float(_gangbild_ist.get("schritt", _gangbild_ziel.get("schritt", 1.0))) \
+			if _gangbild != null and not _gangbild_ziel.is_empty() else 1.0
 		tempo_anim = clampf(_gang / (float(_eigentempo.get(ziel, _eigentempo["Walk"])) * schritt), 0.4, 1.8)
 	elif haltung == "arbeiten":
 		tempo_anim = 0.8

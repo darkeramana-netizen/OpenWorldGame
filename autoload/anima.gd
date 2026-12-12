@@ -205,6 +205,23 @@ func _process(delta: float) -> void:
 	Scope.ende("anima.gd", _t)
 
 
+## Müdigkeit aus der Tageszeit (0 … 1): ab 20 Uhr steigt sie, nachts ist man müde, morgens nach dem Aufstehen
+## (5 bis 7 Uhr) klingt sie ab.
+func tagesmuede() -> float:
+	var uhr := get_node_or_null("/root/Spielzeit")
+	if uhr == null:
+		return 0.0
+	return tagesmuede_um(fmod(float(uhr.absolute_minuten()), 1440.0) / 60.0)
+
+
+static func tagesmuede_um(stunde: float) -> float:
+	if stunde < 5.0:
+		return 0.8
+	if stunde < 7.0:
+		return 0.8 * (1.0 - smoothstep(5.0, 7.0, stunde))
+	return 0.8 * smoothstep(19.5, 23.5, stunde)
+
+
 func _takt_anima(delta: float) -> void:
 	var vp := get_viewport()
 	var kamera := vp.get_camera_3d() if vp != null else null
@@ -236,6 +253,13 @@ func _takt_anima(delta: float) -> void:
 		if wetter and eden != null and (p as Node3D).visible:
 			var draussen: bool = not wegnetz.gedeckt(pos)
 			leiter.wetter(id, float(eden.regen(pos)) + float(eden.zustand(pos)["schnee"]) * 0.7, draussen)
+			var figur := (p as Node).get_node_or_null("Figur")
+			if figur != null and figur.has_method("leib"):
+				var leib: Dictionary = figur.leib()
+				leib["temperatur"] = float(eden.temperatur(pos))
+				leib["wind"] = (eden.wind(pos) as Vector3).length()
+				leib["tagesmuede"] = tagesmuede()
+				leiter.koerper(id, leib)
 	for id: int in leiter.denken(jetzt(), beob):
 		var p: Variant = _personen.get(id)
 		if is_instance_valid(p) and (p as Node).has_method("anima_handlung"):

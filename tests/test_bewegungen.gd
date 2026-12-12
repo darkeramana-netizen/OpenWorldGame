@@ -179,6 +179,7 @@ func _pruefe_figur() -> void:
 		and f.stehhaltung() == Figur.STEHFAMILIEN[f.stehfamilie()],
 		"die Figur steht in ihrer Stehhaltung (%s, Familie %s)" % [anim.current_animation, f.stehfamilie()])
 	await _pruefe_standbein(f)
+	await _pruefe_zustaende(f)
 	var fest := Figur.new()
 	fest._stehen = "Idle_Muede"
 	pruefe(fest.stehhaltung() == "Idle_Muede", "eine von außen gesetzte Haltung bleibt")
@@ -220,6 +221,8 @@ var _lage := {}
 func _merke_lage(sk: Skeleton3D) -> void:
 	for n in ["thigh_l", "thigh_r", "upperarm_l", "upperarm_r", "foot_l", "foot_r", "pelvis"]:
 		_lage[n] = sk.get_bone_global_pose(sk.find_bone(n)).origin
+	_lage["kopf_vor"] = sk.get_bone_global_pose(sk.find_bone("Head")).basis.z.normalized() \
+		if sk.find_bone("Head") >= 0 else Vector3.ZERO
 
 
 ## Standbein zur Laufzeit (PERSONA Stufe 2, PulseStand): Die Figur steht gleich auf einem Bein (Hüfte dort höher,
@@ -259,6 +262,60 @@ func _pruefe_standbein(f: Figur) -> void:
 	pruefe(seiten.has(1) and seiten.has(-1) and umgesetzt,
 		"die Figur verlagert das Gewicht auf beide Seiten %s und setzt dabei den Fuß um" % [seiten.keys()])
 	sk.skeleton_updated.disconnect(_merke_lage)
+
+
+## Zustände aus ANIMA (PERSONA Stufe 4): Müdigkeit, Kälte, Last, Eile, Angst und Gegenüber verändern Gang, Stand
+## und Tempo; im Stehen wirkt das Gangbild nur mit der Haltung aus den Zuständen. Die Figur steht im Test.
+func _pruefe_zustaende(f: Figur) -> void:
+	var p := Bewegungsprofil.fuer("Probe 3", {"alter": 35.0}, "")
+	var ruhig := Bewegungsprofil.gang_werte(p, "locker", true)
+	var muede := Bewegungsprofil.gang_werte(p, "locker", true, {"muedigkeit": 1.0})
+	var kalt := Bewegungsprofil.gang_werte(p, "locker", true, {"kaelte": 1.0})
+	var eilig := Bewegungsprofil.gang_werte(p, "locker", true, {"eile": 1.0})
+	var last := Bewegungsprofil.gang_werte(p, "locker", true, {"last": 1.0})
+	pruefe(float(muede["kopf"]) > float(ruhig["kopf"]) + 0.08 and float(muede["schritt"]) < float(ruhig["schritt"])
+		and float(muede["arm_l"]) < float(ruhig["arm_l"]) * 0.8,
+		"müde: Kopf sinkt, kürzere Schritte, weniger Armschwung")
+	pruefe(float(kalt["schultern"]) < float(ruhig["schultern"]) - 0.08 and float(kalt["ellbogen"]) > float(ruhig["ellbogen"])
+		+ 0.3 and float(kalt["arm_l"]) < float(ruhig["arm_l"]) * 0.7,
+		"kalt: Schultern hochgezogen, Ellbogen gebeugt, Arme am Leib")
+	pruefe(float(eilig["schritt"]) > float(ruhig["schritt"]) and float(eilig["rumpf_vor"]) > float(ruhig["rumpf_vor"])
+		and float(last["spur"]) > float(ruhig["spur"]) and float(last["rumpf_vor"]) > float(ruhig["rumpf_vor"]),
+		"Eile: vorgeneigt mit langen Schritten; Last: vorgeneigt und breitbeinig")
+	var t0 := Bewegungsprofil.tempo(p, "locker")
+	pruefe(Bewegungsprofil.tempo(p, "locker", {"muedigkeit": 1.0}) < t0 - 0.08
+		and Bewegungsprofil.tempo(p, "locker", {"last": 1.0}) < t0 - 0.06
+		and Bewegungsprofil.tempo(p, "locker", {"kaelte": 1.0}) > t0, "Tempo: müde und mit Last langsamer, frierend schneller")
+	var stand := Bewegungsprofil.stand_werte(p, true)
+	var vor_herrn := Bewegungsprofil.stand_werte(p, true, {"gegenueber": 1.0})
+	var schlapp := Bewegungsprofil.stand_werte(p, true, {"muedigkeit": 1.0})
+	pruefe(float(vor_herrn["kipp"]) < float(stand["kipp"]) * 0.7 and float(schlapp["kipp"]) > float(stand["kipp"])
+		and float(schlapp["knie"]) > float(stand["knie"]) and Bewegungsprofil.zustand_wechsel({"kaelte": 1.0}) < 0.6
+		and Bewegungsprofil.beide_anteil(p, {"gegenueber": 1.0}) > float(p["beide_anteil"]) + 0.4,
+		"Stehen: vor dem Herrn aufrecht auf beiden Beinen, müde in der Hüfte, frierend unruhig")
+	# zur Laufzeit im Stehen: Schultern und Kopf folgen dem Zustand
+	if f._gangbild == null:
+		return
+	var sk: Skeleton3D = f._gangbild.get_parent()
+	sk.skeleton_updated.connect(_merke_lage.bind(sk))
+	var messen := func(vorgabe: Dictionary) -> Array:
+		f.zustand_vorgabe = vorgabe
+		f._zustand_uhr = 0.0
+		await create_timer(4.0).timeout
+		var schulter := (float(_lage["upperarm_l"].y) + float(_lage["upperarm_r"].y)) * 0.5 - float(_lage["pelvis"].y)
+		return [schulter, (_lage["kopf_vor"] as Vector3).y]
+	var neutral: Array = await messen.call({})
+	pruefe(absf(float(f._gangbild.get("staerke")) - 1.0) < 0.01 and absf(float(f._gangbild_ist["arm_l"]) - 1.0) < 0.01,
+		"im Stehen wirkt das Gangbild nur mit der Haltung (Stärke %.2f)" % float(f._gangbild.get("staerke")))
+	var frierend: Array = await messen.call({"kaelte": 1.0})
+	var schlaefrig: Array = await messen.call({"muedigkeit": 1.0})
+	f.zustand_vorgabe = {}
+	sk.skeleton_updated.disconnect(_merke_lage)
+	pruefe(float(frierend[0]) > float(neutral[0]) + 0.006,
+		"frierend zieht die Figur die Schultern hoch (%+.1f cm)" % ((float(frierend[0]) - float(neutral[0])) * 100.0))
+	pruefe(float(schlaefrig[1]) < float(neutral[1]) - 0.04,
+		"müde sinkt der Kopf (Blickrichtung %+.2f gegen %+.2f)" % [float(schlaefrig[1]), float(neutral[1])])
+	await create_timer(2.0).timeout
 
 
 ## Bewegungsprofile (PERSONA Stufe 1): je Name verschieden, fest für denselben Namen; Alte kippen weniger und
@@ -316,15 +373,25 @@ func _pruefe_gangbild(f: Figur, anim: AnimationPlayer, v: float) -> void:
 			lo = Vector2(minf(lo.x, h[0]), minf(lo.y, h[1]))
 			hi = Vector2(maxf(hi.x, h[0]), maxf(hi.y, h[1]))
 		return hi - lo
-	f._gangbild.call("profil_setzen", {"arm_l": 1.4, "arm_r": 1.4})
+	# (das Profil setzt figur.gd jedes Bild aus dem Bewegungsprofil: dort ändern und die Glättung überspringen)
+	var gang: Dictionary = f.bewegungsprofil()["gang"]
+	var vorher := [gang["arm_l"], gang["arm_r"]]
+	var arme := func(wert: float) -> void:
+		gang["arm_l"] = wert
+		gang["arm_r"] = wert
+		f._gangbild_art = ""
+		f._gangbild_ist = {}
+	arme.call(1.4)
 	var weit: Vector2 = await ausschlag.call()
-	f._gangbild.call("profil_setzen", {"arm_l": 0.5, "arm_r": 0.5})
+	arme.call(0.5)
 	var eng: Vector2 = await ausschlag.call()
+	gang["arm_l"] = vorher[0]
+	gang["arm_r"] = vorher[1]
+	f._gangbild_art = ""
 	sk.skeleton_updated.disconnect(_merke_haende)
 	pruefe(weit.x > eng.x * 1.6 and weit.y > eng.y * 1.6,
 		"Armschwung je Person: Hände schwingen %.0f/%.0f cm statt %.0f/%.0f cm" % [weit.x * 100, weit.y * 100, eng.x * 100,
 		eng.y * 100])
-	f._gangbild.call("profil_setzen", f._gangbild_werte())
 	# Gangarten und Tempo über viele Leute
 	var arten := {}
 	var tempo_min := 9.0

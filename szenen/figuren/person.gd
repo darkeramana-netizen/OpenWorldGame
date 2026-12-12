@@ -205,7 +205,10 @@ func _physics_process(delta: float) -> void:
 		return
 	var ziel := _route[0]
 	var weg := Vector3(ziel.x - global_position.x, 0.0, ziel.z - global_position.z)
-	if _eigentempo < 0.0:
+	# eigenes Gehtempo; es ändert sich mit dem Zustand (müde, mit Last langsamer), darum jede Sekunde neu
+	_eigentempo_uhr -= delta
+	if _eigentempo < 0.0 or _eigentempo_uhr <= 0.0:
+		_eigentempo_uhr = 1.0
 		_eigentempo = $Figur.gehtempo() if $Figur.has_method("gehtempo") else 1.0
 	var schritt := tempo * _eigentempo * _tempo_eile * delta
 	# anderen ausweichen (nicht kurz vor dem Ziel, dort soll man genau ankommen)
@@ -557,7 +560,8 @@ func _gehe_zu(ziel: Vector3, tempo_faktor: float) -> void:
 var _laerm_bis := 0.0
 var _traegt_nach := ""          # nach der Rast tragen ("eimer", ...)
 var _zurueck := false           # nach dem Schreck zurück an den Platz aus dem Tagesablauf
-var _eigentempo := -1.0         # Faktor der Person auf das Gehtempo (Bewegungsprofil), einmal bestimmt
+var _eigentempo := -1.0           # Faktor der Person auf das Gehtempo (Bewegungsprofil mit Zustand)
+var _eigentempo_uhr := 0.0
 var _tempo_eile := 1.0          # Faktor auf das Tempo, solange sie flieht oder hineilt
 
 

@@ -1130,7 +1130,32 @@ Wunsch: Die Figuren sollen ihre Haltung selbst bestimmen und dynamisch anpassen,
   Ellbogen, Spiegelbild, Stärke); `test_bewegungen` prüft die neuen Gänge (Schleife, Füße, Becken, Aufsetzer, Tempo),
   das Gangbild im Spiel (Stärke, Abspieltempo mit Schrittlänge, Armschwung zweier Profile) und die Unterschiede
   über 60 Leute (Gangarten, Tempo, ungleiche Arme, Alte vorgeneigt, kürzer, langsamer).
-- Als Nächstes: Stufe 4, Zustände aus ANIMA (Müdigkeit, Kälte, Last, Eile, Gegenüber) verändern Stehen und Gehen.
+
+## PERSONA Stufe 4: Zustände aus ANIMA (12.12.2026)
+
+- ANIMA führt je Person den Leib (Engine, `geist.h`): Erschöpfung aus Gehen, Last und Arbeit; Müdigkeit aus
+  Tageszeit (ab etwa 20 Uhr steigend, nachts hoch, nach dem Aufstehen abklingend) und Erschöpfung; Kälte aus der
+  gefühlten Temperatur (EDEN-Temperatur und Wind, Regen, drinnen oder draußen, Wärme der Kleidung: Kittel und
+  Kleid wenig, Wache und Mönch mehr, Gugel dazu); Eile aus der Handlung; Gegenüber, wenn der Spieler nah davor steht.
+  `autoload/anima.gd` meldet alle 2 s, `figur.gd` (`leib()`) gibt Kleidung, Last (was sie trägt) und Tempo.
+- Die Figur liest die Zustände alle 0,25 s und glättet sie (Eile und Angst in einer halben Sekunde, die übrigen in
+  anderthalb). `Bewegungsprofil` setzt sie um:
+  - müde: Kopf und Schultern sinken, Rumpf vor, kürzere Schritte, wenig Armschwung, langsamer; im Stehen mehr in
+    der Hüfte, weichere Knie, öfter umgetreten;
+  - kalt: Schultern hoch, Arme an den Leib, Ellbogen gebeugt, kleine Schritte, steifer Rumpf, etwas schneller; im
+    Stehen straffer und unruhig;
+  - Last: vorgeneigt, breitere Spur, kürzer, langsamer; Eile: vorgeneigt, lange Schritte, mehr Armschwung;
+  - Angst: Schultern hoch, öfter auf beiden Beinen; Gegenüber: aufrecht, Kopf hoch, kaum Hüfte, auf beiden Beinen.
+- Das Gangbild wirkt jetzt auch im Stehen, dort nur mit der Haltung aus den Zuständen (die Bewegung bleibt, wie sie
+  ist). Alle Werte gleiten, damit Anhalten, Losgehen und Zustandswechsel nicht springen; das Gehtempo der Person
+  wird jede Sekunde neu bestimmt.
+- Tests: `geist_test.cpp` (Engine, 31 Prüfungen, davon 10 neu: Kälte mit Wind, Mantel, Sommer, langsames Auskühlen,
+  drinnen warm, Erschöpfung durch Tragen, Erholung, Abendmüdigkeit, Eile beim Fliehen, Gegenüber);
+  `test_anima` (Leib im Spiel, Frost, Tageszeit, Eile auf der Flucht); `test_bewegungen` (Abbildung der Zustände,
+  Gangbild im Stehen, frierend Schultern hoch, müde Kopf gesenkt).
+- Offen: Im Stehen sind die Unterschiede bewusst fein; ob sie im Spiel zu schwach wirken, zeigt die Sichtprüfung.
+  Hitze (Schwitzen, langsamer) und Hunger fehlen noch, Rang des Gegenübers kennt ANIMA noch nicht (gilt für alle
+  als Herr).
 
 ## Nächste Schritte
 
