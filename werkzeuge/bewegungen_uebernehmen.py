@@ -171,6 +171,22 @@ BECKEN_SEITE = {"Idle_Links": 1.0, "Idle_Rechts": 1.0}
 HALS_SEITE = {"Idle_Links": 0.0, "Idle_Rechts": 0.0}
 RUMPF_SEITE = {"Idle_Links": 0.0, "Idle_Rechts": 0.0, "Idle_Ruecken": 1.0, "Idle_Verschraenkt": 1.0,
                "Idle_Hueften": 1.0, "Idle_Alt": 1.0, "Idle_Muede": 1.0, "Idle_Moench": 1.0}
+# Lot im Stehen (Rückmeldung 12.12.2026, "springen die grad Ski?"): In allen Standaufnahmen stand der Körper als Ganzes
+# nach vorn gekippt (Unterschienbein 5–13° vor der Senkrechten, Kopf 9–11 cm vor dem Sprunggelenk). Beim entspannten
+# Stehen fällt das Lot vom Ohr wenige Zentimeter vor den Knöchel. Alles oberhalb der Füße wird darum um die Mitte der
+# Sprunggelenke zurückgedreht, bis der Kopf im Mittel so viele Meter vor ihr steht; die Füße bleiben flach am Boden.
+# Gemessen am Quaternius-Skelett: Die Körper im Spiel (MakeHuman-Wirbel und -Hals) tragen den Kopf bei gleichen
+# Drehungen rund 3 cm weiter vorn (tests/_p1_lot.gd), dort landet er also bei etwa 3 cm.
+LOT_KOPF = {"Idle": 0.0, "Idle_Ruecken": 0.0, "Idle_Verschraenkt": 0.0, "Idle_Hueften": 0.0, "Idle_Links": 0.0,
+            "Idle_Rechts": 0.0, "Idle_Alt": 0.03, "Idle_Muede": 0.02, "Idle_Moench": 0.01, "Idle_Talking": 0.02}
+# Knie im Stehen: Die Aufnahmen standen mit gebeugten Knien (Unterschenkel bis 15° vor, Knie 6–22° gebeugt), das sah
+# mit dem vorgekippten Körper nach Skispringer aus. Entspannt sind die Knie fast gestreckt; die mittlere Beugung beider
+# Knie wird auf höchstens diese Grad gebracht (die Bewegung um das Mittel bleibt). Bei "Standbein" (Gewicht auf einem
+# Bein) nur das Standbein, das Spielbein darf locker gebeugt bleiben (höchstens KNIE_SPIELBEIN).
+KNIE_STEHEN = {"Idle": 3.0, "Idle_Ruecken": 3.0, "Idle_Verschraenkt": 3.0, "Idle_Hueften": 3.0, "Idle_Links": 3.0,
+               "Idle_Rechts": 3.0, "Idle_Alt": 8.0, "Idle_Muede": 5.0, "Idle_Moench": 3.0, "Idle_Talking": 3.0}
+STANDBEIN = ("Idle_Links", "Idle_Rechts")
+KNIE_SPIELBEIN = 12.0
 RUMPF_KNOCHEN = ("pelvis", "spine_01", "spine_02", "spine_03")
 ARM_KNOCHEN = ("upperarm_l", "lowerarm_l", "hand_l", "upperarm_r", "lowerarm_r", "hand_r")
 # Finger einer locker hängenden Hand: Beugung je Glied (Grundgelenk, Mittelgelenk, Endgelenk) in Grad, vom
@@ -692,7 +708,8 @@ def pruefe_zyklus(auf, lage, a, e):
 # ---------- Übertragen ----------
 
 def uebertrage(ziel, auf, dreh, lage, a, e, art, sitz=False, daempfung=None, kopf_neigung=None, arm_haltung=None,
-               rumpf_neigung=None, rumpf_seite=0.0, becken_seite=None, hals_seite=None):
+               rumpf_neigung=None, rumpf_seite=0.0, becken_seite=None, hals_seite=None, lot_kopf=None, knie=None,
+               standbein=False):
     """Lokale Drehungen aller Gelenke und Beckenlage je Bild (Bilder a..e des Ausschnitts, auf BILDRATE)."""
     zuo = ZUORDNUNG[auf.art]
     schritt = max(1, int(round(1.0 / (BILDRATE * auf.dt))))
@@ -800,6 +817,10 @@ def uebertrage(ziel, auf, dreh, lage, a, e, art, sitz=False, daempfung=None, kop
     # Becken: Hüftmitte skaliert (Höhe relativ zur Ruhe des Ziels), dann Höhe nach den Füßen
     becken = k * s_huefte - np.einsum("fij,j->fi", welt[pelvis], h_lokal)
     becken[:, 1] += mitte_z[1] - k * float(np.median(s_huefte[:, 1]))
+    if knie is not None:
+        knie_strecken(ziel, welt, lokal, becken, knie, standbein)
+    if lot_kopf is not None:
+        becken = ins_lot(ziel, welt, lokal, becken, lot_kopf)
     becken[:, 1] += bodenausgleich(ziel, welt, becken)
     wr, wt = ziel.r_welt[wurzel], ziel.t_welt[wurzel]
     if sitz:
@@ -918,6 +939,83 @@ def beine_nachfuehren(ziel, welt, lokal, becken, d):
             welt[ca][f] = rb @ welt[ca][f]
         for j in (th, ca, fu):
             lokal[j] = np.einsum("fji,fjk->fik", welt[ziel.eltern[j]], welt[j])
+
+
+def orte(ziel, welt, becken):
+    """Weltlagen aller Gelenke unterhalb des Beckens je Bild (Vorwärtskinematik)."""
+    pelvis = ziel.knoten["pelvis"]
+    ort = {pelvis: becken}
+    for j in ziel.ordnung:
+        p = ziel.eltern.get(j)
+        if p in ort and j not in ort:
+            ort[j] = ort[p] + np.einsum("fij,j->fi", welt[p], ziel.t_lokal[j])
+    return ort
+
+
+def knie_strecken(ziel, welt, lokal, becken, hoechstens, standbein):
+    """Mittlere Kniebeugung je Bein auf höchstens `hoechstens` Grad bringen: der Unterschenkel dreht in der
+    Beugeebene zum Oberschenkel hin, der Fuß behält seine Weltdrehung (bleibt flach)."""
+    o = orte(ziel, welt, becken)
+    beuge, achsen = {}, {}
+    for s in ("l", "r"):
+        h, k, a = (o[ziel.knoten[n % s]] for n in ("thigh_%s", "calf_%s", "foot_%s"))
+        oben = (k - h) / np.linalg.norm(k - h, axis=1, keepdims=True)
+        unten = (a - k) / np.linalg.norm(a - k, axis=1, keepdims=True)
+        achse = np.cross(unten, oben)
+        achsen[s] = achse / np.maximum(np.linalg.norm(achse, axis=1, keepdims=True), 1e-9)
+        beuge[s] = np.degrees(np.arccos(np.clip(np.einsum("fi,fi->f", oben, unten), -1.0, 1.0)))
+    ziele = {s: hoechstens for s in beuge}
+    if standbein:
+        frei = max(beuge, key=lambda s: beuge[s].mean())
+        ziele[frei] = KNIE_SPIELBEIN
+    for s in ("l", "r"):
+        weg = beuge[s].mean() - ziele[s]
+        if weg <= 0.0:
+            continue
+        ca, fu = ziel.knoten["calf_" + s], ziel.knoten["foot_" + s]
+        # je Bild höchstens so weit, dass das Knie nicht überstreckt
+        w = np.radians(np.minimum(weg, beuge[s]))
+        r = Rotation.from_rotvec(achsen[s] * w[:, None]).as_matrix()
+        welt[ca] = np.einsum("fij,fjk->fik", r, welt[ca])
+        for j in (ca, fu):
+            lokal[j] = np.einsum("fji,fjk->fik", welt[ziel.eltern[j]], welt[j])
+        print("  Knie %s: %.1f° → %.1f°" % (s, beuge[s].mean(), beuge[s].mean() - np.degrees(w).mean()))
+
+
+def ins_lot(ziel, welt, lokal, becken, kopf_vor):
+    """Alles oberhalb der Füße um die Querachse durch die Mitte der Sprunggelenke drehen, bis der Kopf im Mittel
+    kopf_vor Meter vor ihr steht (vorn ist +z). Die Füße behalten ihre Weltdrehung und bleiben flach. Gibt das neue
+    Becken zurück."""
+    pelvis = ziel.knoten["pelvis"]
+    fuesse = {ziel.knoten["foot_l"], ziel.knoten["foot_r"]}
+    drehen = []
+    for j in ziel.ordnung:
+        k, unter_fuss, unter_becken = j, False, False
+        while k is not None:
+            unter_fuss |= k in fuesse
+            unter_becken |= k == pelvis
+            k = ziel.eltern.get(k)
+        if unter_becken and not unter_fuss:
+            drehen.append(j)
+    kopf = ziel.knoten["Head"]
+    for _ in range(3):         # der Winkel hängt kaum von sich selbst ab; drei Schritte genügen
+        o = orte(ziel, welt, becken)
+        mitte = (o[ziel.knoten["foot_l"]] + o[ziel.knoten["foot_r"]]) / 2.0
+        d = (o[kopf] - mitte).mean(0)
+        winkel = np.arctan2(d[2], d[1]) - np.arcsin(np.clip(kopf_vor / np.hypot(d[1], d[2]), -1.0, 1.0))
+        r = Rotation.from_rotvec([-winkel, 0.0, 0.0]).as_matrix()
+        for j in drehen:
+            welt[j] = np.einsum("ij,fjk->fik", r, welt[j])
+        a = mitte.mean(0)
+        becken = a + (becken - a) @ r.T
+    for j in drehen + sorted(fuesse):
+        lokal[j] = np.einsum("fji,fjk->fik", welt[ziel.eltern[j]], welt[j])
+    o = orte(ziel, welt, becken)
+    mitte = (o[ziel.knoten["foot_l"]] + o[ziel.knoten["foot_r"]]) / 2.0
+    u = (o[ziel.knoten["calf_l"]] - o[ziel.knoten["foot_l"]]).mean(0)
+    print("  Lot: Kopf %+.1f cm vor dem Sprunggelenk, Unterschenkel links %.1f°"
+          % (100.0 * (o[kopf] - mitte).mean(0)[2], np.degrees(np.arctan2(u[2], u[1]))))
+    return becken
 
 
 def bodenausgleich(ziel, welt, becken):
@@ -1068,7 +1166,9 @@ def main():
                                                     rumpf_neigung=RUMPF_NEIGUNG.get(name),
                                                     rumpf_seite=RUMPF_SEITE.get(name, 0.0),
                                                     becken_seite=BECKEN_SEITE.get(name),
-                                                    hals_seite=HALS_SEITE.get(name))
+                                                    hals_seite=HALS_SEITE.get(name),
+                                                    lot_kopf=LOT_KOPF.get(name), knie=KNIE_STEHEN.get(name),
+                                                    standbein=name in STANDBEIN)
         if art != "einmal":
             schliessen(lokal, becken)
         ergebnisse[name] = (zeiten, lokal, becken, art != "einmal")

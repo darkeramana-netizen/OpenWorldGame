@@ -1044,6 +1044,16 @@ Plan und Ursachen in `docs/persona-analyse.md`.
   plausibel unter dem Akromionmaß. Abweichung: Der Oberarm (Schultergelenk bis Ellbogen) misst 0,141–0,154 statt
   0,186; der hängende Ellbogen sitzt so etwa 4 cm zu hoch, die Fingerspitze wegen längerer Unterarme und Hände nur
   etwa 2 cm. MakeHuman hat dafür `measure-upperarm-length`; das wird mit Bildern geprüft, bevor es für alle gilt.
+- Vorgekippter Stand ("springen die grad Ski?", Rückmeldung 12.12.2026): Gemessen mit dem Lot (`tests/_p1_lot.gd`,
+  Lage der Gelenke vor der Mitte der Sprunggelenke) standen alle Figuren in allen Stehhaltungen, Mann wie Frau, als
+  Ganzes nach vorn gekippt: Unterschenkel 5–13° vor der Senkrechten, Kopf 9–11 cm vor dem Knöchel, Knie 6–23°
+  gebeugt (Idle_Talking). Ursache war die Übertragung der Aufnahmen, nicht PULSE (ohne PULSE gleiche Werte). Jetzt
+  in `bewegungen_uebernehmen.py` für alle Standaufnahmen: `knie_strecken` bringt die mittlere Kniebeugung auf 3°
+  (alt 8°, müde 5°; beim Standbein nur das Standbein, das Spielbein darf bis 12° locker bleiben), `ins_lot` dreht
+  alles oberhalb der Füße um die Sprunggelenke zurück, bis der Kopf im Mittel über dem Knöchel steht; die Füße
+  bleiben flach. Im Spiel gemessen danach: Kopf 2–4 cm vor dem Knöchel (alt 5 cm), Unterschenkel 1–3,5°, Knie fast
+  gestreckt, Gesamtneigung 0,4–1,6° (vorher 3,4°). Die Körper im Spiel tragen den Kopf bei gleichen Drehungen rund
+  3 cm weiter vorn als das Quaternius-Skelett; `LOT_KOPF` berücksichtigt das.
 - Offen aus den Bildern: Bei verschränkten Armen und Händen in den Hüften dringen die Hände etwas in Weste oder
   Mieder ein (Phase 2, Kleidung mit Dicke).
 
