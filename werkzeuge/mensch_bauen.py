@@ -169,6 +169,28 @@ def backe_stoff(obj, massstab, normal_mh, stoff_stamm, ziel, stamm, kachel_m=0.2
     return farb_name, normal_name
 
 
+def geschlossene_schale(obj, anteil=0.9):
+    """Wahr, wenn fast jede Fläche des OBJ eine gegenläufige Partnerfläche dicht dahinter hat und dabei nach außen zeigt,
+    das Stück also als Stoff mit Dicke (Außen- und Innenschale) modelliert ist."""
+    from scipy.spatial import cKDTree
+    v = np.array([[float(x) for x in z.split()[1:4]] for z in open(obj, errors="replace") if z.startswith("v ")])
+    fl_ganz = [[int(a.split("/")[0]) - 1 for a in z.split()[1:]] for z in open(obj, errors="replace")
+               if z.startswith("f ")]
+    if not fl_ganz:
+        return False
+    fl = np.array([f[:3] for f in fl_ganz])
+    c = np.array([v[f].mean(0) for f in fl_ganz])
+    n = np.cross(v[fl[:, 1]] - v[fl[:, 0]], v[fl[:, 2]] - v[fl[:, 0]])
+    n /= np.maximum(np.linalg.norm(n, axis=1), 1e-12)[:, None]
+    d_, i_ = cKDTree(c).query(c, k=8, distance_upper_bound=0.04)      # MakeHuman-Einheiten: dm, also 4 mm
+    aussen = np.zeros(len(fl), bool)
+    for k in range(1, 8):
+        ok = np.isfinite(d_[:, k])
+        j = np.where(ok, i_[:, k], 0)
+        aussen |= ok & (np.einsum("ij,ij->i", n, n[j]) < -0.6) & (np.einsum("ij,ij->i", c - c[j], n) > 0)
+    return aussen.mean() >= anteil
+
+
 def lege_lagen(stuecke, haut, meter, haut_tri=None, arm_haut=None, hals_haut=None, schulter_haut=None, lose=None):
     """Kleidungsstücke in Lagen: die Reihenfolge ist von innen nach außen (Hemd, Hose, Weste).
     Abstände zur Haut werden entlang der Hautnormalen gemessen (der Abstand zur nächsten Hautecke ist bei Ecken im
@@ -621,6 +643,45 @@ def verschleiss(pos, nor, art, zufall):
     farbe = np.stack([r_ * (1.0 - 0.03 * saum), r_ * (1.0 - 0.06 * saum), r_ * (1.0 - 0.1 * saum)], axis=1)
     boden = np.clip((0.5 - y) / 0.45, 0, 1) ** 1.2
     return np.clip(np.column_stack([farbe, boden]), 0, 2)
+
+
+def verdeckungs_gitter(punkte, zelle=0.015):
+    """Belegte Zellen (Würfel von zelle Metern) aller Flächen der Figur (Körper und jede Lage Kleidung) für
+    verdeckung(). Gibt (Ursprung, Zellgröße, Gitter) zurück."""
+    P = np.vstack(punkte)
+    lo = P.min(0) - 0.25
+    dims = np.ceil((P.max(0) + 0.25 - lo) / zelle).astype(int) + 1
+    g = np.zeros(dims, bool)
+    i = ((P - lo) / zelle).astype(int)
+    g[i[:, 0], i[:, 1], i[:, 2]] = True
+    return lo, zelle, g
+
+
+def verdeckung(pos, nor, gitter, weite=0.14):
+    """Umgebungsverdeckung je Ecke (0 frei, 1 ganz verdeckt): Strahlen über die Halbkugel der Normalen durch das
+    Gitter aus verdeckungs_gitter, Treffer in der Nähe zählen mehr. Gibt Falten, Lagen übereinander (Hemd unter
+    der Schürze, Kragen, Achseln, Rock unter dem Mieder) die Schatten, die das Licht im Spiel so fein nicht zeichnet;
+    ohne sie wirkte Kleidung flach wie eine Textur (X4d, Rückmeldung 12.12.2026)."""
+    lo, zelle, g = gitter
+    n = nor / np.maximum(np.linalg.norm(nor, axis=1), 1e-9)[:, None]
+    hilf = np.where(np.abs(n[:, 1:2]) < 0.9, np.array([[0.0, 1.0, 0.0]]), np.array([[1.0, 0.0, 0.0]]))
+    t = np.cross(n, hilf); t /= np.maximum(np.linalg.norm(t, axis=1), 1e-9)[:, None]
+    b = np.cross(n, t)
+    richtungen = [(0.0, 0.0)] + [(th, ph) for th in (0.45, 0.9, 1.25) for ph in np.arange(6) * np.pi / 3 + th]
+    schritte = np.arange(0.022, weite, zelle * 0.8)
+    summe = np.zeros(len(pos))
+    for th, ph in richtungen:
+        d = n * np.cos(th) + (t * np.cos(ph) + b * np.sin(ph)) * np.sin(th)
+        treffer = np.zeros(len(pos))
+        offen = np.ones(len(pos), bool)
+        for st in schritte:
+            q = ((pos + d * st - lo) / zelle).astype(int)
+            q = np.clip(q, 0, np.array(g.shape) - 1)
+            h = g[q[:, 0], q[:, 1], q[:, 2]] & offen
+            treffer[h] = 1.0 - (st / weite) ** 0.7
+            offen &= ~h
+        summe += treffer * np.cos(th)
+    return np.clip(summe / sum(np.cos(th) for th, _ in richtungen), 0.0, 1.0)
 
 
 def bahn_flaeche(oberflaeche, mitte_z, seite, y_oben, y_unten, b_oben, b_unten, haengt_ab, spalten, zeilen,
@@ -1710,11 +1771,15 @@ def main():
     gl.g["skins"].append({"joints": [knoten_von[n] for n in alle], "skeleton": knoten_von["root"],
                           "inverseBindMatrices": gl.acc(np.array(ibm), 5126, "MAT4")})
 
+    verdeckungs_daten = []    # Gitter für verdeckung(): Körper, mit MakeHuman-Kleidung auch alle Lagen
     FERN_ANTEIL = 0.22        # ferne Fassung (ab 20 m in figur.gd): etwa ein Fünftel der Dreiecke
     def teil(teilname, pos, tex, jw, tri, mat, nor=None, abnutzung=None, fern=True, saum=True):
         if nor is None:
             nor = normalen(pos, tri)
         farben = verschleiss(pos, nor, abnutzung, zufall_) if abnutzung else None
+        if farben is not None and verdeckungs_daten:
+            vd = verdeckung(pos, nor, verdeckungs_daten[0])
+            farben[:, :3] *= (1.0 - 0.62 * vd)[:, None]
         if farben is not None and gl.g["materials"][mat].get("alphaMode") == "MASK":
             farben[:, 3] = 1.0      # durchbrochenes Material (Kettengeflecht): das Alpha der Eckfarbe schnitte es weg
         if abnutzung in ("stoff", "leder") and saum:     # Kleidung: nah mit Stoffdicke an jeder offenen Kante
@@ -2093,6 +2158,7 @@ def main():
         haut_bedeckt = sorted(set(haut_bedeckt) | {int(i) for i in mh_weg if i in set(koerper_ids)})
     pos, tex, jw, tri = zerlege_nach_uv(V, vt, koerper_fl, ecken_jw)
     teil("Koerper", pos, tex, jw, tri, m_haut)
+    verdeckungs_daten.append(verdeckungs_gitter([V[koerper_ids]]))
     straehnen_info = {}
     # (für Haar- und Bartkarten) fester Zufall je Name und die Mitte des Kopfes
     zufall_np = np.random.default_rng(zlib.crc32(name.encode()) ^ 0x5bd1e995)
@@ -2389,13 +2455,21 @@ def main():
             if not len(lagen[k_]) or lagen[k_][:, 1].min() < fuss_y + 0.36 * (kopf_y - fuss_y):
                 continue
             lagen_bedeckt[k_] = np.asarray(lagen_bedeckt[k_], bool) | (lagen[k_][:, 1] < bund)
-        # Unter einer Schürze liegt der Rock hinter deren innersten Faltentälern: die Rüsche am Saum ist tief gefaltet,
-        # der Rock lief durch die Täler und war zwischen den Falten zu sehen (Magd, 11.12.2026). Gemessen radial um
-        # die Mitte des Rocks, in Fächern von 4° und Schichten von 1 cm; unterhalb des Saums läuft es über 6 cm aus,
-        # unter die Haut geht es nie.
-        for a_, eintrag_a in enumerate(eintraege):
-            if a_ <= j_ or "apron" not in Path(eintrag_a.split("|")[0]).stem.lower() or not len(lagen[a_]):
+    # Unter einer Schürze liegen Rock und Mieder hinter deren innersten Faltentälern: die Rüsche am Saum ist tief
+    # gefaltet, der Rock lief durch die Täler und war zwischen den Falten zu sehen, das dunkle Mieder stach fleckig
+    # durch (Magd, 11./12.12.2026). Gemessen radial um die Mitte des Stücks, in Fächern von 4° und Schichten von 1 cm;
+    # unterhalb des Saums läuft es über 6 cm aus. Untergrenze: Haut plus 6 mm plus 5 mm je Lage darunter (das Hemd
+    # bleibt darunter). Nur Rock und Mieder/Weste (Rolle Kittel), nicht Hose und Hemd (Beine, Ärmel).
+    H_ = v[koerper_ids]
+    for a_, eintrag_a in enumerate(eintraege):
+        if "apron" not in Path(eintrag_a.split("|")[0]).stem.lower() or not len(lagen[a_]):
+            continue
+        for j_, eintrag_j in enumerate(eintraege[:a_]):
+            stamm_j = Path(eintrag_j.split("|")[0]).stem.lower()
+            rock_j = any(w in stamm_j for w in ("skirt", "dress"))     # Hosen nicht: radial zögen sie die Beine zusammen
+            if not (eintrag_j.split("|")[-1] == "Kittel" or rock_j) or not len(lagen[j_]):
                 continue
+            unter = sum(1 for x in eintraege[:j_] if x.split("|")[-1] not in ("Schuhleder",))
             R_, A_ = lagen[j_], lagen[a_]
             mitte = R_[:, [0, 2]].mean(0)
 
@@ -2403,6 +2477,7 @@ def main():
                 q_ = P_[:, [0, 2]] - mitte
                 return np.arctan2(q_[:, 0], q_[:, 1]), np.linalg.norm(q_, axis=1)
             fach, schicht = np.radians(4.0), 0.01 / s
+
             def zelle(w_, y_):
                 return (np.floor((w_ + np.pi) / fach).astype(np.int64), np.floor(y_ / schicht).astype(np.int64))
             w_a, r_a = polar(A_)
@@ -2410,7 +2485,6 @@ def main():
             innen = {}
             for f_, s_, r_ in zip(fa, sa, r_a):
                 innen[(f_, s_)] = min(innen.get((f_, s_), np.inf), r_)
-            H_ = v[koerper_ids]
             w_h, r_h = polar(H_)
             fh, sh = zelle(w_h, H_[:, 1])
             haut_r = {}
@@ -2422,6 +2496,7 @@ def main():
             w_r, r_r = polar(R_)
             fr, sr = zelle(w_r, R_[:, 1])
             auslauf = int(round(0.06 / s / schicht))
+            boden_abstand = (0.006 + 0.005 * unter) / s
             neu_r = r_r.copy()
             for e_ in range(len(R_)):
                 f_, s_ = int(fr[e_]), int(sr[e_])
@@ -2435,7 +2510,8 @@ def main():
                              default=np.inf)
                 if t_ <= 0 or not np.isfinite(grenze):
                     continue
-                ziel_r = max(grenze - 0.008 / s, haut_r.get((f_, int(sr[e_])), 0.0) + 0.006 / s)
+                haut_hier = max((haut_r.get((ff, int(sr[e_])), 0.0) for ff in (f_ - 1, f_, f_ + 1)), default=0.0)
+                ziel_r = max(grenze - 0.008 / s, haut_hier + boden_abstand)
                 if ziel_r < r_r[e_]:
                     neu_r[e_] = r_r[e_] + (ziel_r - r_r[e_]) * t_
             faktor = neu_r / np.maximum(r_r, 1e-9)
@@ -2443,6 +2519,11 @@ def main():
             R_[:, 0] = mitte[0] + (R_[:, 0] - mitte[0]) * faktor
             R_[:, 2] = mitte[1] + (R_[:, 2] - mitte[1]) * faktor
             lagen[j_] = R_
+    if verdeckungs_daten and eintraege:
+        # Verdeckung mit allen Lagen in ihrer endgültigen Lage (ohne die Flächen, die unter einer äußeren entfallen)
+        sichtbar = [um(np.asarray(l_))[~np.asarray(b_, bool)] if b_ is not None else um(np.asarray(l_))
+                    for l_, b_ in zip(lagen, lagen_bedeckt)]
+        verdeckungs_daten[0] = verdeckungs_gitter([V[koerper_ids]] + sichtbar)
     for eintrag, ecken_lage, bedeckt_lage in zip(eintraege, lagen, lagen_bedeckt):
         mh_pfad, *rest = eintrag.split("|")
         stoff = rest[0] if rest else ""
@@ -2462,9 +2543,12 @@ def main():
                 return None
             return bild(mhclo.parent / q, f"{stamm}_{endung}.png", 2048)
         alpha_k = "MASK" if mm.get("transparent", "False").lower() == "true" else None
+        obj_k = mhclo.parent / next(z.split()[1] for z in open(mhclo, encoding="utf-8", errors="replace")
+                                    if z.startswith("obj_file"))
+        # Stücke mit Stoffdicke (zwei Schalen, Normalen nach außen) einseitig zeichnen: beidseitig flimmerte die
+        # Rückseite der äußeren Schale mit der nur Millimeter dahinter liegenden inneren (dunkle Flecken auf Abstand)
+        doppelt_k = alpha_k is not None or not geschlossene_schale(obj_k)
         if stoff in STOFFE:
-            obj_k = mhclo.parent / next(z.split()[1] for z in open(mhclo, encoding="utf-8", errors="replace")
-                                        if z.startswith("obj_file"))
             farbe_k, normal_k = backe_stoff(obj_k, s, mhclo.parent / mm["normalmapTexture"]
                                             if mm.get("normalmapTexture") else None,
                                             REPO / "modelle" / "figuren" / "menschen" / "stoffe" / STOFFE[stoff],
@@ -2474,10 +2558,10 @@ def main():
             # Materialname: die Rolle (Kittel, Beinlinge, Schuerze …), damit das Spiel Farbe je Figur und Faserglanz
             # wie bei den gebauten Stücken wählt; "gebacken": der Stoff liegt schon in wahrer Größe in der Textur
             m_k = gl.material(rolle or f"Kleid_{stoff}_{stamm}", farbe_k, ton_lin,
-                              rau=0.7 if stoff == "leder" else 0.95, doppelt=True, normal_uri=normal_k, alpha=alpha_k)
+                              rau=0.7 if stoff == "leder" else 0.95, doppelt=doppelt_k, normal_uri=normal_k, alpha=alpha_k)
             gl.g["materials"][m_k]["extras"] = {"gebacken": True}
         else:
-            m_k = gl.material(f"Kleid_{stamm}", mh_bild("diffuseTexture", "farbe"), rau=0.9, doppelt=True,
+            m_k = gl.material(f"Kleid_{stamm}", mh_bild("diffuseTexture", "farbe"), rau=0.9, doppelt=doppelt_k,
                               normal_uri=mh_bild("normalmapTexture", "normal"), alpha=alpha_k)
         proxy(mhclo, f"Kleid_{stamm}", m_k, ecken_lage, bedeckt_lage,
               rock=any(w in stamm for w in ("skirt", "robe", "apron", "dress")),

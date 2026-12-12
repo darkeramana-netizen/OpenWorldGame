@@ -57,7 +57,7 @@
   "normal": "res://modelle/figuren/persona/kleidung/chupita_3_stoff_normal.jpg",
   "rau_textur": "",
   "alpha": "OPAQUE",
-  "beidseitig": true,
+  "beidseitig": false,
   "fern": false,
   "verschleiss": true,
   "gebacken": true
@@ -78,7 +78,7 @@
   "normal": "res://modelle/figuren/persona/kleidung/chupita_3_stoff_normal.jpg",
   "rau_textur": "",
   "alpha": "OPAQUE",
-  "beidseitig": true,
+  "beidseitig": false,
   "fern": true,
   "verschleiss": true,
   "gebacken": true
@@ -225,7 +225,7 @@
   "normal": "res://modelle/figuren/persona/kleidung/chupita_3_stoff_normal.jpg",
   "rau_textur": "",
   "alpha": "OPAQUE",
-  "beidseitig": true,
+  "beidseitig": false,
   "fern": false,
   "verschleiss": true,
   "gebacken": true
@@ -246,7 +246,7 @@
   "normal": "res://modelle/figuren/persona/kleidung/chupita_3_stoff_normal.jpg",
   "rau_textur": "",
   "alpha": "OPAQUE",
-  "beidseitig": true,
+  "beidseitig": false,
   "fern": true,
   "verschleiss": true,
   "gebacken": true
@@ -393,7 +393,7 @@
   "normal": "res://modelle/figuren/persona/kleidung/chupita_3_stoff_normal.jpg",
   "rau_textur": "",
   "alpha": "OPAQUE",
-  "beidseitig": true,
+  "beidseitig": false,
   "fern": false,
   "verschleiss": true,
   "gebacken": true
@@ -414,7 +414,7 @@
   "normal": "res://modelle/figuren/persona/kleidung/chupita_3_stoff_normal.jpg",
   "rau_textur": "",
   "alpha": "OPAQUE",
-  "beidseitig": true,
+  "beidseitig": false,
   "fern": true,
   "verschleiss": true,
   "gebacken": true
@@ -561,7 +561,7 @@
   "normal": "res://modelle/figuren/persona/kleidung/chupita_3_stoff_normal.jpg",
   "rau_textur": "",
   "alpha": "OPAQUE",
-  "beidseitig": true,
+  "beidseitig": false,
   "fern": false,
   "verschleiss": true,
   "gebacken": true
@@ -582,7 +582,7 @@
   "normal": "res://modelle/figuren/persona/kleidung/chupita_3_stoff_normal.jpg",
   "rau_textur": "",
   "alpha": "OPAQUE",
-  "beidseitig": true,
+  "beidseitig": false,
   "fern": true,
   "verschleiss": true,
   "gebacken": true
@@ -771,7 +771,7 @@
   "normal": "res://modelle/figuren/persona/kleidung/chupita_3_stoff_normal.jpg",
   "rau_textur": "",
   "alpha": "OPAQUE",
-  "beidseitig": true,
+  "beidseitig": false,
   "fern": false,
   "verschleiss": true,
   "gebacken": true
@@ -792,7 +792,7 @@
   "normal": "res://modelle/figuren/persona/kleidung/chupita_3_stoff_normal.jpg",
   "rau_textur": "",
   "alpha": "OPAQUE",
-  "beidseitig": true,
+  "beidseitig": false,
   "fern": true,
   "verschleiss": true,
   "gebacken": true
@@ -897,7 +897,7 @@
   "normal": "res://modelle/figuren/persona/kleidung/elvs_lady_apron1_stoff_normal.jpg",
   "rau_textur": "",
   "alpha": "OPAQUE",
-  "beidseitig": true,
+  "beidseitig": false,
   "fern": false,
   "verschleiss": true,
   "gebacken": true
@@ -918,7 +918,7 @@
   "normal": "res://modelle/figuren/persona/kleidung/elvs_lady_apron1_stoff_normal.jpg",
   "rau_textur": "",
   "alpha": "OPAQUE",
-  "beidseitig": true,
+  "beidseitig": false,
   "fern": true,
   "verschleiss": true,
   "gebacken": true

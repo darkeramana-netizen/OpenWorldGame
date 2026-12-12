@@ -25,7 +25,11 @@ Beide werden im Lager zwischengespeichert (Umgebungsvariable BEWEGUNGEN_LAGER, s
      Zielknochen dorthin, wohin der Quellknochen zeigt, auch wenn die Ruhehaltungen leicht abweichen.
   4. Becken: Lage der Hüftmitte mit dem Verhältnis der Beinlängen skaliert; die Höhe so, dass die Füße über den
      ganzen Zyklus den Boden berühren und nicht eindringen.
-  5. Finger (die Aufnahme hat keine): entspannte Hand aus der Quaternius-Ruhe.
+  5. Finger (die Aufnahme hat keine): entspannte, leicht gekrümmte Hand (zwischen gestreckter T-Haltung und der
+     Faust der Quaternius-Ruhe; mit der Faust standen die Leute wie zum Kampf bereit).
+  5a. Haltungsausgleich: Schlüsselbeine und Hals haben in Aufnahme und Figur verschiedene Formen; ihre mittlere
+     Richtung je Bewegung wird auf eine natürliche Haltung gelegt (HALTUNG), die Bewegung um sie bleibt. Sonst hingen
+     die Schultern im Stand nach vorn, beim Gehen saßen sie am Ohr, der Hals verschwand (Rückmeldung 12.12.2026).
   6. Schleife: Der Unterschied zwischen letztem und erstem Bild wird gleichmäßig über den Zyklus verteilt.
 
 Aufruf:
@@ -43,7 +47,7 @@ import zipfile
 from pathlib import Path
 
 import numpy as np
-from scipy.spatial.transform import Rotation
+from scipy.spatial.transform import Rotation, Slerp
 
 PROJEKT = Path(__file__).resolve().parent.parent
 FIGUREN = PROJEKT / "modelle" / "figuren"
@@ -120,6 +124,16 @@ RICHTUNG_QUELLE = {
         "thigh_r": "rtibia", "calf_r": "rfoot", "foot_r": "rtoes", "ball_r": "rtoes_Ende",
     },
 }
+# Haltungsausgleich (5a): Zielrichtung je Knochen in der Welt der Figur (+Z vorn), als Hebung und Neigung nach vorn in
+# Grad. Schlüsselbein: leicht gesenkt und etwas zurück (T-Ruhe der Figur: -4°, -38°; im übertragenen Stand waren es
+# +3° vor, beim Gehen 12-19° gehoben). Hals: 12° nach vorn (T-Ruhe 11°, im Stand waren es 23°).
+HALTUNG = {"clavicle_l": (-6.0, -28.0), "clavicle_r": (-6.0, -28.0), "neck_01": (None, 12.0)}
+# Armgesten gedämpft (Anteil der Abweichung vom Mittel, der bleibt): CMU 18_08 erklärt mit weit ausladenden Gesten,
+# im Spiel standen redende Mägde mit ausgebreiteten Armen da (Rückmeldung 12.12.2026)
+DAEMPFUNG = {"Idle_Talking": 0.5, "Sitting_Talking": 0.6}
+ARM_KNOCHEN = ("upperarm_l", "lowerarm_l", "hand_l", "upperarm_r", "lowerarm_r", "hand_r")
+# Finger: Anteil der Faust (0 gestreckt, 1 Faust)
+FINGER_KRUEMMUNG = {"finger": 0.38, "thumb": 0.3}
 BILDRATE = 30.0
 
 
@@ -439,7 +453,7 @@ class Ziel:
         self.r_welt, self.t_welt = {}, {}
         for i in range(len(nodes)):
             self._welt(i)
-        # Finger aus dem ersten Bild der Quaternius-Ruhe
+        # Finger: zwischen T-Haltung (gestreckt) und dem ersten Bild der Quaternius-Ruhe (Faust), FINGER_KRUEMMUNG
         self.finger = {}
         idle = next(a for a in self.g["animations"] if a["name"] == "Idle_Loop")
         for ch in idle["channels"]:
@@ -448,7 +462,10 @@ class Ziel:
             nm = self.name[ch["target"]["node"]]
             if any(nm.startswith(f) for f in ("thumb", "index", "middle", "ring", "pinky")):
                 q = accessor(self.g, self.bin, idle["samplers"][ch["sampler"]]["output"])[0]
-                self.finger[ch["target"]["node"]] = Rotation.from_quat(q).as_matrix()
+                j = ch["target"]["node"]
+                beide = Rotation.from_matrix(np.stack([self.r_lokal[j], Rotation.from_quat(q).as_matrix()]))
+                anteil = FINGER_KRUEMMUNG["thumb" if nm.startswith("thumb") else "finger"]
+                self.finger[j] = Slerp([0.0, 1.0], beide)([anteil]).as_matrix()[0]
         # Reihenfolge Eltern vor Kindern
         self.ordnung = sorted(self.gelenke, key=self._tiefe)
 
@@ -614,7 +631,7 @@ def pruefe_zyklus(auf, lage, a, e):
 
 # ---------- Übertragen ----------
 
-def uebertrage(ziel, auf, dreh, lage, a, e, art, sitz=False):
+def uebertrage(ziel, auf, dreh, lage, a, e, art, sitz=False, daempfung=None):
     """Lokale Drehungen aller Gelenke und Beckenlage je Bild (Bilder a..e des Ausschnitts, auf BILDRATE)."""
     zuo = ZUORDNUNG[auf.art]
     schritt = max(1, int(round(1.0 / (BILDRATE * auf.dt))))
@@ -664,6 +681,14 @@ def uebertrage(ziel, auf, dreh, lage, a, e, art, sitz=False):
         eltern_welt = welt[p] if p in welt else np.tile(ziel.r_welt[p], (f, 1, 1))
         if nm in zuo:
             g = s_dreh[:, auf.index[zuo[nm]]] @ ausgleich.get(nm, np.eye(3)) @ ziel.r_welt[j]
+            if nm in HALTUNG:
+                g = haltung_ausgleichen(ziel, nm, g)
+            if daempfung is not None and nm in ARM_KNOCHEN:
+                # relativ zum Elternknochen dämpfen, damit die Hand der gedämpften Elle folgt
+                rel = Rotation.from_matrix(np.einsum("fji,fjk->fik", eltern_welt, g))
+                mitte = rel.mean()
+                abw = (mitte.inv() * rel).as_rotvec() * daempfung
+                g = np.einsum("fij,fjk->fik", eltern_welt, (mitte * Rotation.from_rotvec(abw)).as_matrix())
         else:
             g = eltern_welt @ ziel.finger.get(j, ziel.r_lokal[j])
         welt[j] = g
@@ -688,6 +713,25 @@ def uebertrage(ziel, auf, dreh, lage, a, e, art, sitz=False):
             becken[:, 1] += d
     becken_lokal = (becken - wt) @ wr
     return zeiten, lokal, becken_lokal, tempo * k, k
+
+
+def haltung_ausgleichen(ziel, nm, g):
+    """Weltdrehungen g (je Bild) des Knochens nm so drehen, dass seine mittlere Richtung auf HALTUNG liegt."""
+    j = ziel.knoten[nm]
+    kind = ziel.knoten[RICHTUNG_ZIEL[nm]]
+    ruhe_dir = ziel.r_welt[j].T @ (ziel.t_welt[kind] - ziel.t_welt[j])
+    d = np.einsum("fij,j->fi", g, ruhe_dir)
+    d /= np.linalg.norm(d, axis=1, keepdims=True)
+    m = d.mean(0)
+    m /= np.linalg.norm(m)
+    hebung, vor = HALTUNG[nm]
+    if hebung is None:      # Hals: nur die Neigung nach vorn, die Seite bleibt
+        v = np.radians(vor)
+        soll = np.array([m[0], np.cos(v) * np.sqrt(max(1.0 - m[0] ** 2, 0.0)), np.sin(v) * np.sqrt(max(1.0 - m[0] ** 2, 0.0))])
+    else:
+        h, v = np.radians(hebung), np.radians(vor)
+        soll = np.array([np.sign(m[0]) * np.cos(h) * np.cos(v), np.sin(h), np.cos(h) * np.sin(v)])
+    return kleinste_drehung(m, soll) @ g
 
 
 def beine_nachfuehren(ziel, welt, lokal, becken, d):
@@ -860,7 +904,8 @@ def main():
         else:
             a, e = suche_ruhefenster(auf, dreh, lage, opt)
             print("  Ruhefenster Bild %d–%d" % (von + a, von + e))
-        zeiten, lokal, becken, tempo, k = uebertrage(ziel, auf, dreh, lage, a, e, art, sitz=name.startswith("Sitting"))
+        zeiten, lokal, becken, tempo, k = uebertrage(ziel, auf, dreh, lage, a, e, art, sitz=name.startswith("Sitting"),
+                                                    daempfung=DAEMPFUNG.get(name))
         if art != "einmal":
             schliessen(lokal, becken)
         ergebnisse[name] = (zeiten, lokal, becken, art != "einmal")

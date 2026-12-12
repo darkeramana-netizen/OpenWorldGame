@@ -49,10 +49,11 @@ void fragment() {
 	float fleck = _rauschen(UV * 38.0) * 0.6 + _rauschen(UV * 110.0) * 0.4;
 	// Wetter: gebräunt (dunkler, wärmer), fleckig
 	float sonne = z.r * braeune * (0.7 + 0.6 * fleck);
-	a = mix(a, a * vec3(0.84, 0.71, 0.58), clamp(sonne, 0.0, 1.0));
+	// (gebräunte Haut wird vor allem dunkler; ein starker Farbzug nach Gelb-Rot wirkte im Bild orange, X4c)
+	a = mix(a, a * vec3(0.8, 0.72, 0.66), clamp(sonne, 0.0, 1.0) * 0.8);
 	// Röte (die Maske ist an Wangen und Nase schwach, darum verstärkt)
 	float rot = clamp(z.g * 2.2, 0.0, 1.0) * roete * (0.8 + 0.4 * fleck);
-	a = mix(a, a * vec3(1.06, 0.74, 0.7), rot);
+	a = mix(a, a * vec3(1.0, 0.82, 0.8), rot * 0.75);
 	// Hände: Erde und Ruß in Flecken, in Falten mehr (dunkle Stellen der Vorlage)
 	float dreck = z.a * schmutz * smoothstep(0.25, 0.75, _rauschen(UV * 70.0) + (0.5 - _hell(a) * 1.5) * 0.4);
 	a = mix(a, vec3(0.05, 0.04, 0.03), dreck * 0.55);
@@ -60,12 +61,19 @@ void fragment() {
 	float bm = texture(bart_maske, UV).r;
 	a = mix(a, kopfhaut_farbe, kh);
 	a = mix(a, bart_farbe, bm);
+	// Sättigung deckeln: Hautfarben bleiben bei Tageslicht gedämpft (MakeHuman-Vorlagen und Wetter zusammen trieben
+	// sie ins Orange, X4c)
+	float l = _hell(a);
+	vec3 farbe = a - vec3(l);
+	float satt = max(max(abs(farbe.r), abs(farbe.g)), abs(farbe.b)) / max(l, 0.02);
+	a = vec3(l) + farbe * min(1.0, 0.6 / max(satt, 1e-4));
 	ALBEDO = a;
 	ROUGHNESS = clamp(rauheit - 0.16 * z.b + 0.15 * dreck, 0.3, 1.0);
 	// Relief aus dem Hochpass der Farbe (Falten dunkel = tiefer), Ableitung nach Mikkelsen (Bump ohne Tangenten)
 	if (falten > 0.0) {
-		// Höhe in Metern: ein Helligkeitsunterschied von 0,1 sind etwa 0,4 mm
-		float h = (_hell(texture(albedo_tex, UV).rgb) - _hell(textureLod(albedo_tex, UV, 3.0).rgb)) * 0.004 * falten;
+		// Höhe in Metern: ein Helligkeitsunterschied von 0,1 sind etwa 0,15 mm. Die feinste Stufe (Poren, Rauschen der
+		// Vorlage) bleibt draußen: sie machte die Haut im Bild körnig und rau wie Leder (X4c); nur Falten zählen
+		float h = (_hell(textureLod(albedo_tex, UV, 1.5).rgb) - _hell(textureLod(albedo_tex, UV, 4.0).rgb)) * 0.0015 * falten;
 		vec3 dpdx = dFdx(VERTEX);
 		vec3 dpdy = dFdy(VERTEX);
 		vec3 r1 = cross(dpdy, NORMAL);
@@ -73,7 +81,7 @@ void fragment() {
 		float det = dot(dpdx, r1);
 		vec3 grad = sign(det) * (dFdx(h) * r1 + dFdy(h) * r2);
 		// in der Ferne (ein Bildpunkt deckt viele Texel) ausblenden, sonst flimmert es
-		float nah = 1.0 - smoothstep(2.0, 7.0, -VERTEX.z);
+		float nah = 1.0 - smoothstep(1.5, 5.0, -VERTEX.z);
 		NORMAL = normalize(abs(det) * NORMAL - grad * nah);
 	}
 	// Haar streut das Licht nicht wie Haut: Wo die Masken Haar zeigen, weniger Subsurface Scattering (sonst verwischt

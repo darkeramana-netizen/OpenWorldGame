@@ -962,6 +962,29 @@ Offen: Beim Knien bauscht sich der Rock am Boden. Wache und Ritter noch mit Wapp
 Offen: Die Haube wirkt wie eine enge Kappe (zu glatt, zu wenig Volumen). Gesichter Älterer wirken rau und zu orange.
 Am Westensaum blitzen kleine Hemdflecken.
 
+**Haltung, Hals, Haut, Haube und Kleidung (X4, 12.12.2026)**:
+- Haltung (`bewegungen_uebernehmen.py`, Schritt 5a): Die übertragenen Aufnahmen zogen die Schlüsselbeine etwa 41°
+  zu weit nach vorn (hängende Schultern), beim Gehen 12–19° hoch (der Hals verschwand), der Hals war 23° statt 11°
+  vorgeneigt. Schlüsselbeine und Hals werden im Mittel auf eine aufrechte Haltung gedreht, die Bewegung um das
+  Mittel bleibt. Die Finger sind leicht gekrümmt statt zur Faust geballt.
+- Reden: Die Gesten der CMU-Aufnahme (Arme weit ausgebreitet, auffällig bei den Mägden) sind auf die Hälfte
+  gedämpft, beim Sitzen auf 60 %.
+- Schürze: Die Frauenschürze ist eine geschlossene, knapp 1 mm dicke Doppelschale (auch das Hemd hat zwei Schalen);
+  beidseitig gezeichnet flimmerten die Schalen auf Abstand gegeneinander. Solche Stücke werden einseitig gezeichnet
+  (`geschlossene_schale`). Röcke und Kittel liegen unter einer Schürze hinter deren Faltentälern.
+- Haut (`haut_groom.gdshader`): Bräune und Röte ziehen weniger nach Gelb-Rot, die Sättigung ist gedeckelt (alte und
+  verwitterte Gesichter waren orange); das Faltenrelief nimmt nur noch gröbere Stufen der Vorlage (das Porenrauschen
+  machte die Haut körnig wie Leder) und ist schwächer.
+- Haube und Kopftuch (`figur.gd`): Die Rauheitskarte des Leinens steht im Grünkanal, gelesen wurde Rot (≈ 0,02):
+  Haube, Kopftuch und Mütze glänzten wie Gummi, daher die „Schwimmhaube“. Die Haube ist nun eine Leinenhaube um
+  1750: Kopfteil am Hinterkopf gebauscht und eingereiht, vorn anliegend, eine gekräuselte Rüsche ums Gesicht, die
+  nach hinten ausläuft; das Kopftuch sitzt locker mit Falten.
+- Kleidung: Umgebungsverdeckung in den Eckfarben (`verdeckung` in `mensch_bauen.py`, Strahlen durch ein Gitter aus
+  Körper und allen Lagen): Faltentäler, Stoff unter der Schürze und unter Rüschen, Kragen und Achseln sind dunkler.
+  Die Kleidung wirkt dadurch weniger wie eine flache Textur.
+Offen: Nähte, Knöpfe und Säume als eigene Einzelheiten fehlen noch. Die Gesten bei der Arbeit sind noch steif. X2
+(Rock beim Knien, abstehender Umhang, Aussehen der Wache) und X1 (Tiere) sind noch nicht bearbeitet.
+
 ## Nächste Schritte
 
 1. Neuer Rundgang (Hoch und Episch) zur Bestätigung von M1–M3, M9, M11, M22, M25–M29.

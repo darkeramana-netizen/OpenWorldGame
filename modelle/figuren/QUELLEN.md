@@ -8,7 +8,8 @@ Körper, Kleidung, Haare und die Grundbibliothek der Animationen (`animationen.g
 
 `bewegungen.glb` ersetzt gleichnamige Animationen der Quaternius-Bibliothek (`szenen/figuren/figur.gd`,
 `_animationen`). Gebaut mit `werkzeuge/bewegungen_uebernehmen.py`, das die Aufnahmen auf das Skelett der Figuren
-überträgt (Doppelschritt auf der Stelle, Füße auf den Boden, Schleife geschlossen). Tempo und Dauer je Bewegung
+überträgt (Doppelschritt auf der Stelle, Füße auf den Boden, Schleife geschlossen; seit 12.12.2026 Schlüsselbeine und
+Hals im Mittel aufrecht, Finger locker gekrümmt, Redegesten gedämpft). Tempo und Dauer je Bewegung
 stehen in `bewegungen.json` (die Figur spielt Gehen, Joggen und Rennen mit Tempo / Eigentempo).
 
 | Bewegung | Quelle | Aufnahme | Tempo |

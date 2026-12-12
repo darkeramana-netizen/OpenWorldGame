@@ -469,6 +469,9 @@ static func _material(farbe: Color, stoff: String) -> StandardMaterial3D:
 		m.normal_texture = load(tex + "normal.jpg")
 		m.normal_scale = 1.0
 		m.roughness_texture = load(tex + "rau.jpg")
+		# die Rauheit steht im Grünkanal (kittel_rau.jpg hat Rot und Blau fast 0); mit dem Rotkanal (Vorgabe)
+		# glänzten Haube, Kopftuch und Mütze wie Gummi (X4d, "Schwimmhaube")
+		m.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
 		m.roughness = 1.0
 		m.uv1_scale = Vector3.ONE * (0.6 if stoff == "stroh" else 0.45)
 		m.rim_enabled = stoff != "stroh"
@@ -1765,7 +1768,8 @@ func _zubehoer(skelett: Skeleton3D, w: bool) -> void:
 			# Leinentuch eng um den Schädel (aus der Haut gemessen): vorn am Haaransatz, über den Ohren, hinten bis
 			# in den Nacken, dort geknotet; das Haar ist darunter hochgebunden (Haarhülle aus). Vorher ein Drehkörper
 			# mit Zipfel: Er stand wie ein Fes auf dem Kopf.
-			var tuch := _kopfhuelle(skelett, mitte, 0.006, 86.0, 114.0, 160.0)
+			# (X4d) locker gebunden: hinten etwas Bausch und Falten, sonst lag es an wie eine Badekappe
+			var tuch := _kopfhuelle(skelett, mitte, 0.006, 86.0, 114.0, 160.0, 0.012)
 			if tuch != null:
 				_huelle_anhaengen(skelett, tuch, "kopftuch")
 				var knoten := SphereMesh.new()
@@ -1795,8 +1799,10 @@ func _zubehoer(skelett: Skeleton3D, w: bool) -> void:
 		"strohhut":
 			_anhaengen(skelett, "Head", _drehkoerper(_hutprofil("strohhut"), kf["rx"], kf["rz"]), "stroh", mitte)
 		"haube":
-			# Leinenhaube der Händlerin: wie das Kopftuch eng um den Schädel, aber über die Ohren und ohne Knoten
-			var haube_tuch := _kopfhuelle(skelett, mitte, 0.007, 84.0, 126.0, 148.0)
+			# Leinenhaube: über die Ohren, ohne Knoten
+			# (X4d: vorher nur eng anliegend wie eine Badekappe) Leinenhaube um 1750: Kopfteil hinten gebauscht und
+			# eingereiht, vorn ein Band, ums Gesicht eine gekräuselte Rüsche
+			var haube_tuch := _kopfhuelle(skelett, mitte, 0.007, 84.0, 126.0, 148.0, 0.022, 0.026)
 			if haube_tuch != null:
 				_huelle_anhaengen(skelett, haube_tuch, "leinen")
 			else:
@@ -1847,7 +1853,8 @@ func _kopf_form(skelett: Skeleton3D) -> Dictionary:
 const HUELLE_AZ := 48
 const HUELLE_POL := 30
 const HUELLE_MAX := 165.0
-func _kopfhuelle(skelett: Skeleton3D, mitte: Vector3, abstand: float, vorn: float, seite: float, hinten: float) -> ArrayMesh:
+func _kopfhuelle(skelett: Skeleton3D, mitte: Vector3, abstand: float, vorn: float, seite: float, hinten: float,
+		bausch := 0.0, ruesche := 0.0) -> ArrayMesh:
 	var koerper := skelett.get_node_or_null("Koerper") as MeshInstance3D
 	if koerper == null or koerper.mesh == null:
 		return null
@@ -1936,7 +1943,7 @@ func _kopfhuelle(skelett: Skeleton3D, mitte: Vector3, abstand: float, vorn: floa
 		var t := deg_to_rad(pol)
 		var w := deg_to_rad(az)
 		return Vector3(sin(t) * sin(w), cos(t), sin(t) * cos(w))
-	var seg := HUELLE_AZ
+	var seg := HUELLE_AZ * (2 if bausch > 0.0 else 1)      # Kräuselfalten brauchen feinere Teilung
 	var ringe := 16
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -1951,25 +1958,70 @@ func _kopfhuelle(skelett: Skeleton3D, mitte: Vector3, abstand: float, vorn: floa
 		var e := maxi(qi[z], 0)
 		st.set_bones(hb.slice(e * je, e * je + je))
 		st.set_weights(hg.slice(e * je, e * je + je))
-	var zeilen := ringe + 2           # Ringe von oben bis zum Rand, dazu der Umschlag nach innen
+	# Bausch (Haube): das Kopfteil steht hinten und oben vom Schädel ab und ist in Falten eingereiht; vorn am Band
+	# liegt die Haube an. Rüsche: ein gekräuselter Streifen am Rand, der ums Gesicht absteht und nach hinten ausläuft.
+	var punkt := func(az: float, pol: float, grenze: float, vh: float) -> Vector3:
+		var r_ := float(mesh_r.call(az, pol)) + abstand
+		if bausch > 0.0:
+			# Bausch um den Hinterkopf (Richtung hinten, etwas über der Mitte), zum Band und zum Scheitel hin flach;
+			# eingereiht: Falten strahlen vom Band aus und verlaufen zum Boden hin
+			var achse: Vector3 = richtung.call(180.0, 95.0)
+			var wb := pow(maxf(0.0, (richtung.call(az, pol) as Vector3).dot(achse) * 0.5 + 0.5), 2.5) \
+				* (1.0 - smoothstep(grenze - 22.0, grenze - 2.0, pol))
+			var falte := sin(deg_to_rad(az) * 26.0 + sin(deg_to_rad(pol) * 3.0) * 1.3) * smoothstep(0.15, 0.6, wb) * smoothstep(8.0, 35.0, pol)
+			r_ += bausch * wb + 0.004 * falte
+		return richtung.call(az, pol) * r_
+	var spalten: Array = []           # je Spalte die Punkte von oben bis zum Rand (und zurück bei Umschlag/Rüsche)
+	var pole: Array = []
 	for i in seg + 1:
 		var az := 360.0 * float(i) / float(seg)
 		var vh := 0.5 - 0.5 * cos(deg_to_rad(az))        # 0 vorn, 1 hinten
 		var grenze := lerpf(vorn, seite, minf(vh * 2.0, 1.0)) if vh < 0.5 else lerpf(seite, hinten, vh * 2.0 - 1.0)
+		var pkte: Array = []
+		var pl: Array = []
+		for k in ringe + 1:
+			var pol := grenze * float(k) / float(ringe)
+			pkte.append(punkt.call(az, pol, grenze, vh))
+			pl.append(pol)
+		var rand: Vector3 = pkte[ringe]
+		var oberhalb: Vector3 = punkt.call(az, grenze - 6.0, grenze, vh)
+		var laenge := ruesche * (1.0 - 0.8 * smoothstep(0.35, 0.85, vh))
+		if laenge > 0.0:
+			# Rüsche: drei Reihen nach außen (in Fortsetzung des Tuchs, aufgestellt), gewellt, und 2 mm innen zurück,
+			# damit der Streifen von beiden Seiten Stoff zeigt
+			var aussen := rand.normalized()
+			var weiter := (rand - oberhalb).normalized()
+			var d := (weiter * 0.45 + aussen * 0.9).normalized()
+			var welle := 0.3 * laenge * sin(deg_to_rad(az) * 22.0)
+			var hin: Array = []
+			for k in range(1, 4):
+				var t := float(k) / 3.0
+				hin.append(rand + d * laenge * t + aussen * welle * t * t)
+			pkte.append_array(hin)
+			for k in range(2, -1, -1):
+				pkte.append((hin[k] if k < 3 else rand) - aussen * 0.002 + d * 0.0005)
+			pkte.append(rand - aussen * 0.003)
+			for k in 7:
+				pl.append(grenze)
+		else:
+			# Umschlag: 1 cm nach oben zurück und 3 mm nach innen
+			pkte.append(rand.lerp(oberhalb, 0.6) - rand.normalized() * 0.003)
+			pl.append(grenze)
+		spalten.append(pkte)
+		pole.append(pl)
+	var zeilen: int = (spalten[0] as Array).size()
+	for i in seg + 1:
+		var az := 360.0 * float(i) / float(seg)
 		var bogen := 0.0
 		var vorher := Vector3.ZERO
 		for k in zeilen:
-			var pol := grenze * minf(float(k), float(ringe)) / float(ringe)
-			var p: Vector3 = richtung.call(az, pol) * (float(mesh_r.call(az, pol)) + abstand)
-			if k == ringe + 1:            # Umschlag: 1 cm nach oben zurück und 3 mm nach innen
-				var oberhalb: Vector3 = richtung.call(az, pol - 6.0) * (float(mesh_r.call(az, pol - 6.0)) + abstand)
-				p = p.lerp(oberhalb, 0.6) - p.normalized() * 0.003
+			var p: Vector3 = spalten[i][k]
 			if k > 0:
 				bogen += p.distance_to(vorher)
 			vorher = p
 			st.set_uv(Vector2(az / 360.0 * 0.6 / 0.12, bogen / 0.12))
 			if gebunden:
-				gewicht.call(az, pol)
+				gewicht.call(az, float(pole[i][k]))
 				st.add_vertex(p + mitte)
 			else:
 				st.add_vertex(p)
