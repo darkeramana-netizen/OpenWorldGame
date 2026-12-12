@@ -500,6 +500,40 @@ def teilknochen():
     return {f"{t}_{s}": f"{q}_{s}" for t, (q, _) in TEILE.items() for s in "lr"}
 
 
+# Wohin ein Teilknochen zusammengelegt wird, wenn eine Ecke mehr als vier Knochen hätte: in den Knochen, auf den sein
+# MakeHuman-Knochen ohne Teilknochen fiel (shoulder01 → Schlüsselbein, upperarm01 → Oberarm, lowerarm01 → Unterarm)
+TEIL_ZIEL = {"clavicle_schulter": "clavicle", "upperarm_oben": "upperarm", "lowerarm_oben": "lowerarm"}
+
+
+def zusammenlegen(d, namen=None, idx=None):
+    """Gewichte einer Ecke (Knochen → Gewicht) für das Kürzen auf vier Knochen vorbereiten: Hat die Ecke mehr als vier,
+    gehen Teilknochen in ihren alten Knochen auf (TEIL_ZIEL), erst die, deren Ziel schon an der Ecke hängt, jeweils die
+    kleinsten zuerst. Schlimmstenfalls ergibt das genau die Gewichte ohne Teilknochen. Am Trapez kommen sonst bis zu
+    sieben Knochen zusammen (Hals, Brust, Schlüsselbein, Schulter, Oberarm), und das Abschneiden ließ dort eine Falte
+    stehen. namen/idx: bei Knochennummern statt Namen (Nummer → Name, Name → Nummer)."""
+    if len(d) <= 4 or not TEIL_AN:
+        return d
+    d = dict(d)
+    name = (lambda k: namen[k] if 0 <= k < len(namen) else "") if namen is not None else (lambda k: k)
+    schluessel = (lambda n: idx.get(n)) if idx is not None else (lambda n: n)
+
+    def ziel(k):
+        n = name(k)
+        if not isinstance(n, str) or n[:-2] not in TEIL_ZIEL:
+            return None
+        return schluessel(TEIL_ZIEL[n[:-2]] + n[-2:])
+
+    for nur_vorhandene in (True, False):
+        for k in sorted(d, key=lambda k_: d[k_]):
+            if len(d) <= 4:
+                return d
+            z = ziel(k)
+            if k not in d or z is None or (nur_vorhandene and z not in d):
+                continue
+            d[z] = d.get(z, 0.0) + d.pop(k)
+    return d
+
+
 def lies_quaternius():
     namen, eltern, welt = _lies_quaternius()
     for t, q in teilknochen().items():
@@ -1537,7 +1571,7 @@ def main():
         for i, wt in liste:
             je_ecke[i][q] = je_ecke[i].get(q, 0.0) + wt
     def vier(d):
-        p = sorted(d.items(), key=lambda kv: -kv[1])[:4]
+        p = sorted(zusammenlegen(d).items(), key=lambda kv: -kv[1])[:4]
         sm = sum(x for _, x in p) or 1.0
         j = [qidx[k] for k, _ in p] + [0] * (4 - len(p))
         ww = [x / sm for _, x in p] + [0.0] * (4 - len(p))
@@ -2392,7 +2426,7 @@ def main():
                     else:
                         d2[jj] = d2.get(jj, 0.0) + ww
                 d = d2
-            p = sorted(d.items(), key=lambda kv: -kv[1])[:4]
+            p = sorted(zusammenlegen(d, qnamen, qidx).items(), key=lambda kv: -kv[1])[:4]
             sm = sum(x for _, x in p) or 1.0
             pjw.append(([k for k, _ in p] + [0] * (4 - len(p)), [x / sm for _, x in p] + [0.0] * (4 - len(p))))
         if rock and len(pjw):

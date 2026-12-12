@@ -1013,6 +1013,40 @@ Offen: Nähte, Knöpfe und Säume als eigene Einzelheiten fehlen noch. Die Geste
 Offen: Männer mit Zopf im Nacken (um 1750 üblich) als eigene, bewegliche Frisur. Ein gelegentlicher Absturz beim
 Aufbau von Terrain3D (`gelaende_terrain3d.gd:246`, auch in `test_akt2`).
 
+## PERSONA Phase 1: Anatomie und Haltung (12.12.2026)
+
+Plan und Ursachen in `docs/persona-analyse.md`.
+- Teilknochen (U2): Neben Ober- und Unterarm liegen je Seite drei Hilfsknochen (`clavicle_schulter`, `upperarm_oben`,
+  `lowerarm_oben`) mit den Gewichten der MakeHuman-Knochen shoulder01, upperarm01 und lowerarm01, die vorher mit
+  Schlüsselbein, Ober- und Unterarm verschmolzen waren. Der Modifikator `PulseTeilknochen` (Engine, PULSE, C++)
+  zerlegt je Bild die Bewegung des Hauptknochens in Schwenk und Drehung um die Knochenachse, bezogen auf die Bindung,
+  und gibt den Hilfsknochen einen Anteil: Schulter halber Schwenk, oberer Oberarm halbe Drehung, oberer Unterarm
+  35 % der Drehung. Vorher brach der Arm beim Drehen am Ellbogen wie ein Bonbonpapier ein; jetzt verläuft die Drehung
+  über den ganzen Arm. Die Animationen bleiben unverändert auf den Hauptknochen.
+- Beim Zusammenlegen auf vier Knochen je Ecke kamen am Trapez bis zu sieben Knochen zusammen; das Abschneiden ließ
+  eine Wulst hinter dem Hals stehen. `mensch_bauen.zusammenlegen` legt dort die Hilfsknochen wieder in ihren alten
+  Knochen, schlimmstenfalls genau wie vorher (Gegenprobe: gleiche Bilder bis auf Rauschen).
+- Kosten: sechs Knochen je Figur, ein Modifikator ohne Speicher je Bild, derzeit bei allen Figuren (nicht nur nah).
+- Stehhaltungen (U3): Statt einer einzigen Ruhe stehen die Leute in einer von neun Haltungen aus 100STYLE: locker,
+  Gewicht auf dem linken oder rechten Bein, Hände auf dem Rücken, Arme verschränkt, Hände in den Hüften, alt gebeugt,
+  müde, Hände gefaltet. Die Wahl ist fest aus dem Namen und nach Beruf und Alter gewichtet (`Figur.stehhaltung`):
+  Wachen oft mit den Händen auf dem Rücken, Geistliche mit gefalteten Händen, über 58 Jahre oft gebeugt; Kinder, die
+  Spielerfigur und wer etwas trägt stehen locker. Die Standbein-Aufnahmen neigten den ganzen Oberkörper stilisiert
+  rund 30° zur Seite; übernommen wird nur das gekippte Becken, Rumpf, Hals und Kopf stehen aufrecht darüber
+  (`BECKEN_SEITE`, `HALS_SEITE` in `bewegungen_uebernehmen.py`).
+- Präsentationshaltung: `PersonaBau.praesentieren(modell)` stellt ein gebautes Modell in die lockere Ruhe statt der
+  A-Haltung der Bindung (für Vorschau, Editor, Bilder), ohne Skelett oder Bindung zu ändern.
+- Körpergröße: Der Regler streute bis 0,65; das gab Männer bis 196 und Frauen bis 182 cm. Jetzt zur Mitte gehäuft
+  zwischen 0,30 und 0,56: Männer etwa 160 bis 183 cm (Mittel 170), Frauen 146 bis 170 cm (Mittel 156), wie um 1750
+  belegt. Eigener Zufall, die übrigen Regler jeder Person bleiben wie sie waren.
+- Proportionsprobe (`tests/_p1_masse.gd`, gegen Drillis und Contini): Kopfhöhe 0,122–0,138 der Körpergröße, Hand
+  0,105–0,117, Unterarm, Ober- und Unterschenkel, Hüft- und Knöchelhöhe im Soll; Schulterbreite (Gelenk zu Gelenk)
+  plausibel unter dem Akromionmaß. Abweichung: Der Oberarm (Schultergelenk bis Ellbogen) misst 0,141–0,154 statt
+  0,186; der hängende Ellbogen sitzt so etwa 4 cm zu hoch, die Fingerspitze wegen längerer Unterarme und Hände nur
+  etwa 2 cm. MakeHuman hat dafür `measure-upperarm-length`; das wird mit Bildern geprüft, bevor es für alle gilt.
+- Offen aus den Bildern: Bei verschränkten Armen und Händen in den Hüften dringen die Hände etwas in Weste oder
+  Mieder ein (Phase 2, Kleidung mit Dicke).
+
 ## Nächste Schritte
 
 1. Neuer Rundgang (Hoch und Episch) zur Bestätigung von M1–M3, M9, M11, M22, M25–M29.

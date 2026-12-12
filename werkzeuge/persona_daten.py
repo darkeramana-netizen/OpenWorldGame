@@ -102,7 +102,7 @@ def main():
             je_ecke[i][q] = je_ecke[i].get(q, 0.0) + wt
 
     def vier(d):
-        p = sorted(d.items(), key=lambda kv: -kv[1])[:4]
+        p = sorted(mb.zusammenlegen(d).items(), key=lambda kv: -kv[1])[:4]
         sm = sum(x for _, x in p) or 1.0
         return [qidx[k] for k, _ in p] + [0] * (4 - len(p)), [x / sm for _, x in p] + [0.0] * (4 - len(p))
     ecken_jw = [vier(d) if d else ([qidx["pelvis"], 0, 0, 0], [1.0, 0, 0, 0]) for d in je_ecke]

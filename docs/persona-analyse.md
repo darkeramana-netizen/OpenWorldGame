@@ -186,3 +186,18 @@ starkem Wind, Leinen gegen Wolle.
 
 Grundlage bleibt 1750. "Mittelalterlich" meint bei uns eine Stilrichtung. Mittelalterliche Stücke sind bewusst erlaubt,
 wo sie passen: auf dem Land (Kittel, Gugel, Bundschuhe) und bei Rittern. Phase 1 ist freigegeben.
+
+## 6. Stand Phase 1
+
+- **1. Teilknochen: erledigt** (Schulter, oberer Ober- und Unterarm je Seite). Abweichung vom Plan: keine eigenen
+  Knochen an Knie und Gesäß; die MakeHuman-Gewichte haben dort keine getrennten Knochen, die man zurückgewinnen
+  könnte. Der Modifikator läuft bei allen Figuren; Abstufung nach Entfernung erst, wenn die Messung es verlangt.
+- **2. Stehhaltungen: erledigt.** Neun Haltungen, je Figur fest gewählt, dazu die Präsentationshaltung
+  (`PersonaBau.praesentieren`). Abweichung vom Plan: keine zusätzliche Streuung von Kopf, Schultern und Ellbogen je
+  Figur; die neun Aufnahmen unterscheiden sich schon deutlich, und jede Figur beginnt ihre Schleife an anderer Stelle.
+  „Daumen im Gürtel“ gibt es in den freien Aufnahmen nicht.
+- **3. Proportionen: geprüft** (Werte in `docs/maengel-drachenstein.md`). Die Körpergröße ist auf Werte um 1750
+  eingegrenzt. Offen ist der zu kurze Oberarm (Ellbogen etwa 4 cm zu hoch).
+- 4. Hände und Füße: Die Finger hängen seit X5 locker. Aufgestützte und greifende Hände und ein Fußgelenk-Ausgleich
+  sind noch offen.
+

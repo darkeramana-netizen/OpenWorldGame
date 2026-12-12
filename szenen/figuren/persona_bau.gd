@@ -657,6 +657,70 @@ static func baue(makro_: Dictionary, ziele: Dictionary = {}, haut: Material = nu
 			_stoff_quelle(mi.mesh, anh[n]["felder"])
 		skelett.add_child(mi)
 		mi.skeleton = NodePath("..")
+	_teilknochen_einrichten(skelett, bind_welt)
 	modell.scale = Vector3.ONE * float(e["figur_skala"])
 	modell.set_meta("natur_hoehe", e["natur_hoehe"])
 	return modell
+
+
+## Präsentationshaltung (PERSONA Phase 1): stellt ein gebautes Modell in eine ruhige Stehhaltung (die lockere
+## Ruhehaltung „Idle“ der Figuren an einer Stelle) statt der Haltung der Bindung (A-Haltung, Arme schräg vom Körper),
+## etwa für Vorschau, Editor oder Bilder. Getrennt von Skelett und Bindung: Nur die Posen der Knochen werden gesetzt,
+## auch außerhalb des Szenenbaums. Gibt zurück, ob es die Animation gab.
+static func praesentieren(modell: Node3D, animation := "Idle", zeit := 1.0) -> bool:
+	var bib: AnimationLibrary = Figur._animationen_mensch()
+	var skelett: Skeleton3D = modell.get_node_or_null("Armature/Skeleton3D")
+	if bib == null or skelett == null or not bib.has_animation(animation):
+		return false
+	var an := bib.get_animation(animation)
+	var t := fmod(zeit, maxf(an.length, 0.001))
+	for spur in an.get_track_count():
+		var pfad := an.track_get_path(spur)
+		var i := skelett.find_bone(String(pfad.get_concatenated_subnames()))
+		if i < 0:
+			continue
+		match an.track_get_type(spur):
+			Animation.TYPE_ROTATION_3D:
+				skelett.set_bone_pose_rotation(i, an.rotation_track_interpolate(spur, t))
+			Animation.TYPE_POSITION_3D:
+				skelett.set_bone_pose_position(i, an.position_track_interpolate(spur, t))
+	return true
+
+
+## Teilknochen (PERSONA Phase 1): Hilfsknochen neben Ober- und Unterarm mit den Gewichten von Schulter, oberem Oberarm
+## und oberem Unterarm (MakeHuman shoulder01, upperarm01, lowerarm01). Sie nehmen nur einen Anteil der Bewegung ihres
+## Hauptknochens mit, Schwenk und Drehung getrennt; mit linearem Skinning allein knickt sonst die Schulter beim Heben ein
+## und Ober- und Unterarm drehen sich an einer Stelle zusammen wie ein Bonbonpapier.
+## [Hilfsknochen, Hauptknochen, Kind des Hauptknochens (Drehachse), Anteil Schwenk, Anteil Drehung]
+const TEILKNOCHEN := [["clavicle_schulter", "upperarm", "lowerarm", 0.5, 0.0],
+	["upperarm_oben", "upperarm", "lowerarm", 1.0, 0.5],
+	["lowerarm_oben", "lowerarm", "hand", 1.0, 0.35]]
+
+
+## Richtet den Modifikator PulseTeilknochen (Engine-Modul PULSE) ein, wenn die Daten Teilknochen haben. Bezug ist die
+## lokale Drehung des Hauptknochens in der Bindung (dort verformt nichts), die Achse die Richtung zum Kind. figur.gd
+## schiebt ihn hinter Haltung und PULSE, damit er die fertige Pose der Arme sieht.
+static func _teilknochen_einrichten(skelett: Skeleton3D, bind_welt: Dictionary) -> void:
+	if not ClassDB.class_exists("PulseTeilknochen"):
+		return
+	var tk: SkeletonModifier3D = null
+	for seite: String in ["_l", "_r"]:
+		for t: Array in TEILKNOCHEN:
+			var helfer: String = t[0] + seite
+			var quelle: String = t[1] + seite
+			var kind: String = t[2] + seite
+			var iq := skelett.find_bone(quelle)
+			if skelett.find_bone(helfer) < 0 or iq < 0 or not bind_welt.has(kind) or not bind_welt.has(quelle):
+				continue
+			var ie := skelett.get_bone_parent(iq)
+			var b_quelle: Transform3D = bind_welt[quelle]
+			var b_eltern: Transform3D = bind_welt[skelett.get_bone_name(ie)] if ie >= 0 else Transform3D.IDENTITY
+			var bezug := (b_eltern.affine_inverse() * b_quelle).basis.orthonormalized().get_rotation_quaternion()
+			var achse := (b_quelle.affine_inverse() * (bind_welt[kind] as Transform3D)).origin
+			if achse.length() < 1e-6:
+				continue
+			if tk == null:
+				tk = ClassDB.instantiate("PulseTeilknochen")
+				tk.name = "Teilknochen"
+				skelett.add_child(tk)
+			tk.call("teil_hinzufuegen", helfer, quelle, bezug, achse.normalized(), t[3], t[4])

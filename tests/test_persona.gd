@@ -33,9 +33,38 @@ func _lauf() -> void:
 	var mann := PersonaBau.baue({"geschlecht": 1.0, "alter": 30})
 	var ms := float(Time.get_ticks_usec() - t) / 1000.0
 	var skelett: Skeleton3D = mann.get_node("Armature/Skeleton3D")
-	pruefe(skelett.get_bone_count() == 65 and skelett.find_bone("Head") >= 0 and skelett.find_bone("index_02_l") >= 0, "Skelett der Animationen (65 Knochen)")
+	# 65 Knochen der Animationen und 6 Teilknochen (Schulter, oberer Ober- und Unterarm je Seite, PERSONA Phase 1)
+	pruefe(skelett.get_bone_count() == 71 and skelett.find_bone("Head") >= 0 and skelett.find_bone("index_02_l") >= 0, "Skelett der Animationen (65 Knochen) und 6 Teilknochen")
+	# Präsentationshaltung: Arme hängen statt der A-Haltung der Bindung (Hand tiefer und näher am Körper)
+	var vorzeigen := PersonaBau.baue({"geschlecht": 0.0, "alter": 30})
+	var sk_v: Skeleton3D = vorzeigen.get_node("Armature/Skeleton3D")
+	var i_hand := sk_v.find_bone("hand_l")
+	var ko_v: MeshInstance3D = sk_v.get_node("Koerper")
+	var hand_bind := Vector3.ZERO
+	for b in ko_v.skin.get_bind_count():
+		if ko_v.skin.get_bind_name(b) == &"hand_l":
+			hand_bind = ko_v.skin.get_bind_pose(b).affine_inverse().origin
+	var schulter := sk_v.get_bone_global_rest(sk_v.find_bone("upperarm_l")).origin
+	var ap_v := PersonaBau.praesentieren(vorzeigen)
+	# globale Lage aus den lokalen Posen (außerhalb des Baums rechnet das Skelett sie nicht nach)
+	var global_aus_posen := func(k: int) -> Transform3D:
+		var tr := Transform3D.IDENTITY
+		while k >= 0:
+			tr = sk_v.get_bone_pose(k) * tr
+			k = sk_v.get_bone_parent(k)
+		return tr
+	var hand_v: Vector3 = (global_aus_posen.call(i_hand) as Transform3D).origin
+	schulter = (global_aus_posen.call(sk_v.find_bone("upperarm_l")) as Transform3D).origin
+	# Winkel des Arms zur Senkrechten: A-Haltung der Bindung rund 45°, hängend unter 20°
+	var winkel := func(h: Vector3) -> float: return rad_to_deg((h - schulter).angle_to(Vector3.DOWN))
+	pruefe(ap_v and winkel.call(hand_v) < 20.0 and winkel.call(hand_bind) > 30.0,
+		"Präsentationshaltung: Arm %.0f° von der Senkrechten statt %.0f° in der Bindung" % [winkel.call(hand_v), winkel.call(hand_bind)])
+	vorzeigen.free()
+	var teil := skelett.get_node_or_null("Teilknochen")
+	pruefe(teil != null and int(teil.call("anzahl")) == 6 and skelett.find_bone("upperarm_oben_r") >= 0 and
+		skelett.get_bone_parent(skelett.find_bone("lowerarm_oben_l")) == skelett.find_bone("upperarm_l"), "Teilknochen mit Modifikator (6)")
 	var koerper: MeshInstance3D = skelett.get_node("Koerper")
-	pruefe(koerper.mesh != null and koerper.skin != null and koerper.skin.get_bind_count() == 65, "Körper mit Bindung an alle Knochen")
+	pruefe(koerper.mesh != null and koerper.skin != null and koerper.skin.get_bind_count() == 71, "Körper mit Bindung an alle Knochen")
 	pruefe(ms < 60.0, "Ein Mensch in %.1f ms gebaut (Haut schon geladen)" % ms)
 	var h_mann := float(mann.get_meta("natur_hoehe"))
 	var frau := PersonaBau.baue({"geschlecht": 0.0, "alter": 30})

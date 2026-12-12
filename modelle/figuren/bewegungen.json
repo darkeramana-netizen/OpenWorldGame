@@ -8,6 +8,78 @@
   "dauer": 5.9835,
   "tempo": 0.0
  },
+ "Idle_Ruecken": {
+  "quelle": "100style:ArmsBehindBack/ArmsBehindBack_ID.bvh",
+  "bilder": [
+   1094,
+   1453
+  ],
+  "dauer": 5.9835,
+  "tempo": 0.0
+ },
+ "Idle_Verschraenkt": {
+  "quelle": "100style:ArmsFolded/ArmsFolded_ID.bvh",
+  "bilder": [
+   1112,
+   1471
+  ],
+  "dauer": 5.9835,
+  "tempo": 0.0
+ },
+ "Idle_Hueften": {
+  "quelle": "100style:Akimbo/Akimbo_ID.bvh",
+  "bilder": [
+   797,
+   1170
+  ],
+  "dauer": 6.2168,
+  "tempo": 0.0
+ },
+ "Idle_Links": {
+  "quelle": "100style:LeanLeft/LeanLeft_ID.bvh",
+  "bilder": [
+   1041,
+   1400
+  ],
+  "dauer": 5.9835,
+  "tempo": 0.0
+ },
+ "Idle_Rechts": {
+  "quelle": "100style:LeanRight/LeanRight_ID.bvh",
+  "bilder": [
+   805,
+   1164
+  ],
+  "dauer": 5.9835,
+  "tempo": 0.0
+ },
+ "Idle_Alt": {
+  "quelle": "100style:Old/Old_ID.bvh",
+  "bilder": [
+   1347,
+   1706
+  ],
+  "dauer": 5.9835,
+  "tempo": 0.0
+ },
+ "Idle_Muede": {
+  "quelle": "100style:Depressed/Depressed_ID.bvh",
+  "bilder": [
+   1278,
+   1707
+  ],
+  "dauer": 7.1501,
+  "tempo": 0.0
+ },
+ "Idle_Moench": {
+  "quelle": "100style:Monk/Monk_ID.bvh",
+  "bilder": [
+   993,
+   1352
+  ],
+  "dauer": 5.9835,
+  "tempo": 0.0
+ },
  "Idle_Talking": {
   "quelle": "cmu:18_08",
   "bilder": [

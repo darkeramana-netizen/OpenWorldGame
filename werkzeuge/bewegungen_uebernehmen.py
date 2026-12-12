@@ -163,7 +163,13 @@ RUMPF_NEIGUNG = {"Idle": 1.0, "Idle_Ruecken": 0.0, "Idle_Verschraenkt": 0.0, "Id
 # Anteil der mittleren seitlichen Neigung von Becken und Wirbeln aus der Aufnahme, der bleibt (0: aufrecht wie die
 # Ruhelage). Beim Stehen mit Standbein sinkt die Hüfte auf der Spielbeinseite, die Wirbelsäule gleicht aus; das ist
 # das Wesen der Haltung. Die Aufnahmen "LeanLeft/Right" übertreiben es für den Gang, darum nur ein Teil.
-RUMPF_SEITE = {"Idle_Links": 0.5, "Idle_Rechts": 0.5, "Idle_Ruecken": 1.0, "Idle_Verschraenkt": 1.0,
+# Gewicht auf einem Bein (LeanLeft/LeanRight): Die Aufnahmen neigen den ganzen Oberkörper stilisiert weit zur Seite
+# (rund 30°). Echt ist nur das gekippte Becken über dem Standbein; Rumpf, Hals und Kopf richten sich darüber auf.
+# BECKEN_SEITE: Anteil der seitlichen Beckenneigung, der bleibt (sonst wie RUMPF_SEITE); HALS_SEITE: Anteil der
+# seitlichen Neigung von Hals und Kopf, der bleibt (nur wo angegeben, sonst unverändert aus der Aufnahme).
+BECKEN_SEITE = {"Idle_Links": 1.0, "Idle_Rechts": 1.0}
+HALS_SEITE = {"Idle_Links": 0.0, "Idle_Rechts": 0.0}
+RUMPF_SEITE = {"Idle_Links": 0.0, "Idle_Rechts": 0.0, "Idle_Ruecken": 1.0, "Idle_Verschraenkt": 1.0,
                "Idle_Hueften": 1.0, "Idle_Alt": 1.0, "Idle_Muede": 1.0, "Idle_Moench": 1.0}
 RUMPF_KNOCHEN = ("pelvis", "spine_01", "spine_02", "spine_03")
 ARM_KNOCHEN = ("upperarm_l", "lowerarm_l", "hand_l", "upperarm_r", "lowerarm_r", "hand_r")
@@ -686,7 +692,7 @@ def pruefe_zyklus(auf, lage, a, e):
 # ---------- Übertragen ----------
 
 def uebertrage(ziel, auf, dreh, lage, a, e, art, sitz=False, daempfung=None, kopf_neigung=None, arm_haltung=None,
-               rumpf_neigung=None, rumpf_seite=0.0):
+               rumpf_neigung=None, rumpf_seite=0.0, becken_seite=None, hals_seite=None):
     """Lokale Drehungen aller Gelenke und Beckenlage je Bild (Bilder a..e des Ausschnitts, auf BILDRATE)."""
     zuo = ZUORDNUNG[auf.art]
     schritt = max(1, int(round(1.0 / (BILDRATE * auf.dt))))
@@ -746,10 +752,13 @@ def uebertrage(ziel, auf, dreh, lage, a, e, art, sitz=False, daempfung=None, kop
                 gier = np.arctan2(v[0], v[2])
                 # seitliche Neigung im Mittel (um die Blickachse), davon bleibt der Anteil rumpf_seite
                 o = (Rotation.from_rotvec([0.0, -gier, 0.0]) * mitte * ruhe.inv()).apply([0.0, 1.0, 0.0])
-                seite = np.arctan2(-o[0], o[1]) * rumpf_seite
+                anteil = becken_seite if (nm == "pelvis" and becken_seite is not None) else rumpf_seite
+                seite = np.arctan2(-o[0], o[1]) * anteil
                 soll = (Rotation.from_rotvec([0.0, gier, 0.0]) * Rotation.from_rotvec([0.0, 0.0, seite]) *
                         Rotation.from_rotvec([np.radians(rumpf_neigung), 0.0, 0.0]) * ruhe)
                 g = np.einsum("ij,fjk->fik", (soll * mitte.inv()).as_matrix(), g)
+            if hals_seite is not None and nm in ("neck_01", "Head"):
+                g = seitlich_aufrichten(ziel.r_welt[j], g, hals_seite)
             if nm in HALTUNG:
                 g = haltung_ausgleichen(ziel, nm, g)
             if nm == "Head" and kopf_neigung is not None:
@@ -808,6 +817,20 @@ def uebertrage(ziel, auf, dreh, lage, a, e, art, sitz=False, daempfung=None, kop
             becken[:, 1] += d
     becken_lokal = (becken - wt) @ wr
     return zeiten, lokal, becken_lokal, tempo * k, k
+
+
+def seitlich_aufrichten(r_ruhe, g, anteil):
+    """Weltdrehungen eines Knochens um die Blickachse aufrichten: von der mittleren seitlichen Neigung bleibt der Anteil
+    anteil; Drehung um die Senkrechte und Neigung nach vorn bleiben."""
+    mitte = Rotation.from_matrix(g).mean()
+    ruhe = Rotation.from_matrix(r_ruhe)
+    v = (mitte * ruhe.inv()).apply([0.0, 0.0, 1.0])
+    gier = np.arctan2(v[0], v[2])
+    o = (Rotation.from_rotvec([0.0, -gier, 0.0]) * mitte * ruhe.inv()).apply([0.0, 1.0, 0.0])
+    seite = np.arctan2(-o[0], o[1])
+    r = (Rotation.from_rotvec([0.0, gier, 0.0]) * Rotation.from_rotvec([0.0, 0.0, -seite * (1.0 - anteil)]) *
+         Rotation.from_rotvec([0.0, -gier, 0.0])).as_matrix()
+    return np.einsum("ij,fjk->fik", r, g)
 
 
 def kopf_ausgleichen(ziel, g, neigung):
@@ -1043,7 +1066,9 @@ def main():
                                                     daempfung=DAEMPFUNG.get(name), kopf_neigung=KOPF_NEIGUNG.get(name),
                                                     arm_haltung=ARM_HALTUNG.get(name),
                                                     rumpf_neigung=RUMPF_NEIGUNG.get(name),
-                                                    rumpf_seite=RUMPF_SEITE.get(name, 0.0))
+                                                    rumpf_seite=RUMPF_SEITE.get(name, 0.0),
+                                                    becken_seite=BECKEN_SEITE.get(name),
+                                                    hals_seite=HALS_SEITE.get(name))
         if art != "einmal":
             schliessen(lokal, becken)
         ergebnisse[name] = (zeiten, lokal, becken, art != "einmal")

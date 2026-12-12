@@ -76,7 +76,11 @@ const SCHUHE := [Color(0.22, 0.15, 0.1), Color(0.15, 0.11, 0.08), Color(0.3, 0.2
 ## Schleifen-Animationen (die Bibliothek setzt sie beim Import nicht alle auf Wiederholen)
 const SCHLEIFEN := ["Idle", "Idle_Talking", "Idle_Torch", "Walk", "Walk_Formal", "Jog_Fwd", "Sprint", "Sitting_Idle",
 	"Sitting_Talking", "Crouch_Idle", "Crouch_Fwd", "Sword_Idle", "Fixing_Kneeling", "Swim_Idle", "Swim_Fwd", "Push",
-	"Driving", "Dance", "Spell_Simple_Idle", "Pistol_Idle"]
+	"Driving", "Dance", "Spell_Simple_Idle", "Pistol_Idle", "Idle_Ruecken", "Idle_Verschraenkt", "Idle_Hueften",
+	"Idle_Links", "Idle_Rechts", "Idle_Alt", "Idle_Muede", "Idle_Moench"]
+## Stehhaltungen (PERSONA Phase 1, aus 100STYLE): je Figur eine, fest aus dem Namen gewählt (stehhaltung())
+const STEHHALTUNGEN := ["Idle", "Idle_Ruecken", "Idle_Verschraenkt", "Idle_Hueften", "Idle_Links", "Idle_Rechts",
+	"Idle_Alt", "Idle_Muede", "Idle_Moench"]
 const HALTUNGEN := {"": "Idle", "reden": "Idle_Talking", "sitzen": "Sitting_Idle", "sitzend_reden": "Sitting_Talking",
 	"arbeiten": "Interact",
 	"knien": "Crouch_Idle", "fackel": "Idle_Torch", "schwert": "Sword_Idle"}
@@ -118,6 +122,8 @@ var _bau_geplant := false
 var _einmal := ""        # laufende einmalige Animation (aktion)
 var _gehalten: Array[Node3D] = []   # Waffen in der rechten Hand (halte)
 var _blick: LookAtModifier3D
+var _stehen := ""          # gewählte Stehhaltung (stehhaltung())
+var _alter_jahre := 38.0   # aus den Reglern der Person (persona_werte)
 var _blickziel: Marker3D
 var _anim_rest := 0.0      # noch nicht abgespielte Zeit (Animation in der Ferne seltener)
 var _anim_takt := 0
@@ -631,7 +637,7 @@ func _baue_modell() -> bool:
 	_anim.playback_default_blend_time = 0.25
 	_anim.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL   # siehe _spiele_animation
 	_anim_takt = absi(hash(_name_text + str(get_instance_id()))) % 4                    # nicht alle im selben Bild
-	_anim.play("Idle")
+	_anim.play(_ruhe_animation())
 	_anim.seek(fmod(absf(float(hash(_name_text))) * 0.001, 2.0), true)   # nicht alle im Gleichschritt
 	return true
 
@@ -706,6 +712,10 @@ func _baue_mensch_fertig(w: bool, pfad: String, modell: Node3D, persona: bool) -
 		_pulse.name = "Pulse"
 		skelett.add_child(_pulse)
 		skelett.move_child(_pulse, 1)
+	# Teilknochen (PersonaBau) gleich danach: sie brauchen die fertige Armpose, der Stoff ihre Lage
+	var teil := skelett.get_node_or_null("Teilknochen")
+	if teil != null:
+		skelett.move_child(teil, (_pulse.get_index() if _pulse != null else haltung_mod.get_index()) + 1)
 	_stoff = stoff_einrichten(skelett)
 	# echter Stoff erst nah (_stoff_umschalten): spart Einrichtung und Speicher für alle Figuren in der Ferne
 	_stoff_skelett = skelett if ClassDB.class_exists("Stoff") and OS.get_environment("STOFF_AUS") == "" else null
@@ -754,7 +764,7 @@ func _baue_mensch_fertig(w: bool, pfad: String, modell: Node3D, persona: bool) -
 	_anim.playback_default_blend_time = 0.25
 	_anim.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	_anim_takt = absi(hash(_name_text + str(get_instance_id()))) % 4
-	_anim.play("Idle")
+	_anim.play(_ruhe_animation())
 	_anim.seek(fmod(absf(float(hash(_name_text))) * 0.001, 2.0), true)
 	return true
 
@@ -791,13 +801,68 @@ func _persona_satz(w: bool) -> String:
 	return satz
 
 
+## Größenregler, fest aus dem Namen (eigener Zufall, die übrigen Regler bleiben wie sie waren): zur Mitte gehäuft
+## zwischen 0,30 und 0,56. Das gibt Männer von etwa 160 bis 183 cm (Mittel 170) und Frauen von 146 bis 170 cm (Mittel
+## 156), wie um 1750 belegt; der frühere Bereich bis 0,65 machte Männer bis 196 und Frauen bis 182 cm groß.
+func _groesse_wert() -> float:
+	var z := RandomNumberGenerator.new()
+	z.seed = hash(_name_text + "groesse")
+	return (z.randf_range(0.30, 0.56) + z.randf_range(0.30, 0.56)) * 0.5
+
+
+## Animation im Stillstand: die der Haltung, ohne Haltung die Stehhaltung der Figur
+func _ruhe_animation() -> String:
+	if haltung != "":
+		return HALTUNGEN.get(haltung, "Idle")
+	return stehhaltung()
+
+
+## Stehhaltung einer Figur (PERSONA Phase 1): fest aus dem Namen, gewichtet nach Beruf und Alter. Wachen stehen oft mit
+## den Händen auf dem Rücken, Geistliche mit gefalteten Händen, Alte gebeugt, Knechte auch einmal müde; die meisten
+## locker oder mit dem Gewicht auf einem Bein. Kinder und wer etwas trägt stehen locker (die Hände sind belegt).
+func stehhaltung() -> String:
+	if _stehen != "":
+		return _stehen
+	if beruf == "kind" or getragen != "" or schritt_untergrund.is_valid():   # Spielerfigur: locker
+		return "Idle"
+	var wahl := {"Idle": 4.0, "Idle_Links": 2.0, "Idle_Rechts": 2.0, "Idle_Ruecken": 1.0, "Idle_Verschraenkt": 1.0}
+	if beruf in ["wache", "ritter", "zeugwart"]:
+		wahl = {"Idle": 3.0, "Idle_Ruecken": 3.0, "Idle_Hueften": 1.5, "Idle_Links": 1.0, "Idle_Rechts": 1.0}
+	elif beruf in ["moench", "nonne", "pfarrer", "priester", "kaplan"]:
+		wahl = {"Idle_Moench": 4.0, "Idle": 1.0, "Idle_Ruecken": 1.0}
+	elif beruf in ["haendler", "koch", "schmied", "wirt"]:
+		wahl["Idle_Hueften"] = 1.0
+		wahl["Idle_Verschraenkt"] = 1.5
+	elif beruf in ["knecht", "stallknecht", "pferdeknecht", "bauer", "fuhrmann", "magd"]:
+		wahl["Idle_Muede"] = 0.7
+	if _alter_jahre > 58.0:
+		wahl["Idle_Alt"] = 4.0
+		wahl.erase("Idle_Hueften")
+	var z := RandomNumberGenerator.new()
+	z.seed = hash(_name_text + "stehen")
+	var summe := 0.0
+	for k: String in wahl:
+		summe += float(wahl[k])
+	var r := z.randf() * summe
+	var gewaehlt := "Idle"
+	for k: String in wahl:
+		r -= float(wahl[k])
+		if r <= 0.0:
+			gewaehlt = k
+			break
+	if _anim == null:
+		return gewaehlt          # noch ohne Animationen: erst merken, wenn geprüft werden kann
+	_stehen = gewaehlt if _anim.has_animation(gewaehlt) else "Idle"
+	return _stehen
+
+
 ## Regler einer Person, fest aus dem Namen
 func persona_werte(w: bool) -> Dictionary:
 	var z := RandomNumberGenerator.new()
 	z.seed = hash(_name_text + "persona")
 	var makro := {"geschlecht": z.randf_range(0.0, 0.08) if w else z.randf_range(0.92, 1.0),
 		"alter": z.randf_range(9.0, 13.0) if beruf == "kind" else clampf(z.randfn(38.0, 13.0), 17.0, 72.0),
-		"muskeln": z.randf_range(0.35, 0.6), "gewicht": z.randf_range(0.3, 0.7), "groesse": z.randf_range(0.35, 0.65),
+		"muskeln": z.randf_range(0.35, 0.6), "gewicht": z.randf_range(0.3, 0.7), "groesse": _groesse_wert(),
 		"proportionen": z.randf_range(0.4, 0.7), "europaeisch": 1.0, "afrikanisch": z.randf_range(0.0, 0.08),
 		"asiatisch": z.randf_range(0.0, 0.06), "brustgroesse": z.randf_range(0.3, 0.7), "brustfestigkeit": z.randf_range(0.3, 0.7)}
 	if beruf in ["schmied", "wache", "ritter", "zeugwart"]:
@@ -848,6 +913,7 @@ func persona_werte(w: bool) -> Dictionary:
 
 func _persona_modell(w: bool) -> Node3D:
 	var werte := persona_werte(w)
+	_alter_jahre = float(werte["makro"]["alter"])
 	var teile: Array = werte["anhaenge"]
 	var satz := _persona_satz(w)
 	teile += PersonaBau.kleidung(satz)
@@ -2562,7 +2628,7 @@ func _bewege_modell(delta: float, tempo: float) -> void:
 			return
 		_einmal = ""
 	_gang = lerpf(_gang, tempo, clampf(delta * 6.0, 0.0, 1.0))
-	var ziel := HALTUNGEN.get(haltung, "Idle") as String
+	var ziel := _ruhe_animation()
 	var tempo_anim := 1.0
 	# mit Spielraum an den Grenzen (sonst wechselt die Animation hin und her)
 	var jetzt := _anim.current_animation

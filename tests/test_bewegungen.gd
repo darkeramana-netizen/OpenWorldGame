@@ -5,7 +5,8 @@ extends SceneTree
 ## Quaternius-Sitzen, auf dem die Bänke beruhen), Knien und Aufheben (einmalig, ohne Schleife).
 ## Aufruf: godot --headless --path . --script res://tests/test_bewegungen.gd
 
-const NEU := ["Idle", "Idle_Talking", "Walk", "Jog_Fwd", "Sprint", "Sitting_Idle", "Sitting_Talking", "Crouch_Idle"]
+const NEU := ["Idle", "Idle_Talking", "Walk", "Jog_Fwd", "Sprint", "Sitting_Idle", "Sitting_Talking", "Crouch_Idle",
+	"Idle_Ruecken", "Idle_Verschraenkt", "Idle_Hueften", "Idle_Links", "Idle_Rechts", "Idle_Alt", "Idle_Muede", "Idle_Moench"]
 const EINMAL := ["PickUp_Table"]
 ## Beckenhöhe (Knochen pelvis, m) je Bewegung, sonst stehend 0,6–1,1
 const BECKEN := {"Sitting_Idle": [0.5, 0.58], "Sitting_Talking": [0.5, 0.58], "Crouch_Idle": [0.35, 0.75],
@@ -145,7 +146,27 @@ func _pruefe_figur() -> void:
 	for i in 5:
 		await process_frame
 	var anim: AnimationPlayer = f.find_children("Anim", "AnimationPlayer", true, false)[0]
-	pruefe(anim.current_animation == "Idle", "die Figur steht mit der neuen Ruhe")
+	pruefe(anim.current_animation == f.stehhaltung() and anim.current_animation in Figur.STEHHALTUNGEN,
+		"die Figur steht in ihrer Stehhaltung (%s)" % anim.current_animation)
+	# Stehhaltungen je Figur (PERSONA Phase 1): fest aus dem Namen, über viele Namen verschieden, Wachen oft mit den
+	# Händen auf dem Rücken, Kinder locker
+	var gezaehlt := {}
+	var wache_ruecken := 0
+	for i in 60:
+		var g := Figur.new()
+		g._name_text = "Probe %d" % i
+		gezaehlt[g.stehhaltung()] = gezaehlt.get(g.stehhaltung(), 0) + 1
+		g.beruf = "wache"
+		g._stehen = ""
+		if g.stehhaltung() == "Idle_Ruecken":
+			wache_ruecken += 1
+		g.free()
+	var kind := Figur.new()
+	kind.beruf = "kind"
+	kind._name_text = "Probe 1"
+	pruefe(gezaehlt.size() >= 4 and int(gezaehlt.get("Idle", 0)) < 40 and wache_ruecken >= 10 and kind.stehhaltung() == "Idle",
+		"Stehhaltungen verschieden je Name: %s, Wachen mit Händen auf dem Rücken %d von 60" % [gezaehlt, wache_ruecken])
+	kind.free()
 	var v := float(Figur._eigentempo["Walk"])
 	for i in 90:
 		f.position.x += v / 60.0

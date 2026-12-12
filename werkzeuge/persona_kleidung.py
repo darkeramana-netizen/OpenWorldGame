@@ -177,6 +177,7 @@ def main():
         # Knochen der Haut: Namen und Bindungen (Zusatzknochen: Ketten)
         sk = g["skins"][0]
         gelenk_namen = [g["nodes"][j]["name"] for j in sk["joints"]]
+        gelenk_idx = {n: i for i, n in enumerate(gelenk_namen)}
         ibm = acc(sk["inverseBindMatrices"]).reshape(-1, 4, 4).transpose(0, 2, 1).astype(np.float64)
         eltern = {}
         for j in sk["joints"]:
@@ -327,7 +328,7 @@ def main():
                         for j, x in zip(so[3][e_o], so[4][e_o]):
                             if x > 0:
                                 mix[int(j)] = mix.get(int(j), 0.0) + f * float(x)
-                        beste = sorted(mix.items(), key=lambda kv: -kv[1])[:4]
+                        beste = sorted(mb.zusammenlegen(mix, gelenk_namen, gelenk_idx).items(), key=lambda kv: -kv[1])[:4]
                         summe = sum(x for _, x in beste) or 1.0
                         joints_i[e] = [j for j, _ in beste] + [0] * (4 - len(beste))
                         gew_i[e] = [x / summe for _, x in beste] + [0.0] * (4 - len(beste))
