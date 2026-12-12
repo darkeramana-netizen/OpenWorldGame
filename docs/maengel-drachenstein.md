@@ -989,8 +989,15 @@ Offen: Nähte, Knöpfe und Säume als eigene Einzelheiten fehlen noch. Die Geste
 - Blick: Die Aufnahmen senkten den Kopf um 15–20°, die Leute schauten zu Boden. Die mittlere Neigung des Gesichts
   liegt nun 3° (Stehen) bis 9° (Rennen) unter der Waagerechte (`KOPF_NEIGUNG`). Hocken und Aufheben bleiben, wie sie
   sind.
-- Arme im Stehen: Vorher hingen sie durchgestreckt und eng am Körper (Ellbogen 4°, wie beim Strammstehen). Jetzt
-  sind sie 7° abgespreizt, mit 16° gebeugtem Ellbogen; die Hand folgt der Elle (`ARM_HALTUNG`).
+- Rumpf (zweite Rückmeldung, "so steht doch kein Mensch"): Die Wirbel des Ziels liegen anatomisch anders als die
+  der Aufnahme. Das unterste Glied zeigt in Ruhe 14,5° nach vorn, in der Aufnahme 7° zurück. Die Übertragung nach
+  Richtungen bog den Rücken darum ins Hohlkreuz: Brust heraus, Gesäß hinaus. Becken und Wirbel nehmen jetzt im
+  Mittel die Ruhelage des Körpers ein, als Ganzes leicht nach vorn geneigt (1° im Stehen, 4° beim Gehen, 12° beim
+  Rennen; `RUMPF_NEIGUNG`). Atmen, Wiegen und Drehen bleiben.
+- Arme im Stehen: Vorher hingen sie durchgestreckt und eng am Körper (Ellbogen 4°, wie beim Strammstehen), die
+  Unterarme einwärts gedreht (von vorn sah man die Handrücken). Jetzt sind sie 6° abgespreizt, der Ellbogen ist 9°
+  gebeugt, und der Unterarm ist so gedreht, dass die Handfläche zum Oberschenkel zeigt (`ARM_HALTUNG`). Die Finger
+  sind lockerer gekrümmt. Mit und ohne PULSE ist die Haltung gleich; das Modul verbiegt nichts.
 - Kragen: Die Kleidung erbte von der Halshaut Gewichte am Kopfknochen, und der Blick (dreht den Kopf bis 140°) nahm
   den Kragen mit. In `persona_kleidung.py` gehen diese Gewichte auf den Hals über; nur die Kapuze bleibt am Kopf.
 - Frisuren: `ponytail01` entfällt. Es war ein hoch angesetzter, abstehender Damenzopf unserer Zeit, starr am Kopf,

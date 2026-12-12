@@ -138,10 +138,17 @@ KOPF_NEIGUNG = {"Idle": 3.0, "Idle_Talking": 3.0, "Sitting_Idle": 4.0, "Sitting_
                 "Jog_Fwd": 8.0, "Sprint": 9.0}
 # Arme im Stehen: In der Aufnahme hingen sie durchgestreckt und eng am Körper (Ellbogen 4°, Strammstehen); locker
 # hängen sie etwas abgespreizt mit leicht gebeugtem Ellbogen. (Abspreizen, nach vorn, Ellbogen) in Grad, im Mittel.
-ARM_HALTUNG = {"Idle": (7.0, 4.0, 16.0)}
+ARM_HALTUNG = {"Idle": (6.0, -1.0, 9.0)}
+# Rumpf (Rückmeldung 12.12.2026, "so steht doch kein Mensch"): Die Wirbel des Ziels liegen anatomisch anders als die
+# der Aufnahme (das unterste Glied zeigt in Ruhe 14,5° nach vorn, in der Aufnahme 7° zurück); die Übertragung nach
+# Richtungen bog den Rücken darum ins Hohlkreuz, Brust heraus, Gesäß hinaus. Becken und Wirbel bekommen im Mittel
+# die Ruhelage des Körpers (aufrecht), nur um diese Grad als Ganzes nach vorn geneigt; die Bewegung um das Mittel
+# (Atmen, Wiegen, Drehen beim Gehen) bleibt. Sitzen, Hocken und Aufheben behalten ihren Rumpf.
+RUMPF_NEIGUNG = {"Idle": 1.0, "Idle_Talking": 2.0, "Walk": 4.0, "Jog_Fwd": 8.0, "Sprint": 12.0}
+RUMPF_KNOCHEN = ("pelvis", "spine_01", "spine_02", "spine_03")
 ARM_KNOCHEN = ("upperarm_l", "lowerarm_l", "hand_l", "upperarm_r", "lowerarm_r", "hand_r")
 # Finger: Anteil der Faust (0 gestreckt, 1 Faust)
-FINGER_KRUEMMUNG = {"finger": 0.38, "thumb": 0.3}
+FINGER_KRUEMMUNG = {"finger": 0.5, "thumb": 0.35}
 BILDRATE = 30.0
 
 
@@ -639,7 +646,8 @@ def pruefe_zyklus(auf, lage, a, e):
 
 # ---------- Übertragen ----------
 
-def uebertrage(ziel, auf, dreh, lage, a, e, art, sitz=False, daempfung=None, kopf_neigung=None, arm_haltung=None):
+def uebertrage(ziel, auf, dreh, lage, a, e, art, sitz=False, daempfung=None, kopf_neigung=None, arm_haltung=None,
+               rumpf_neigung=None):
     """Lokale Drehungen aller Gelenke und Beckenlage je Bild (Bilder a..e des Ausschnitts, auf BILDRATE)."""
     zuo = ZUORDNUNG[auf.art]
     schritt = max(1, int(round(1.0 / (BILDRATE * auf.dt))))
@@ -690,6 +698,15 @@ def uebertrage(ziel, auf, dreh, lage, a, e, art, sitz=False, daempfung=None, kop
         eltern_welt = welt[p] if p in welt else np.tile(ziel.r_welt[p], (f, 1, 1))
         if nm in zuo:
             g = s_dreh[:, auf.index[zuo[nm]]] @ ausgleich.get(nm, np.eye(3)) @ ziel.r_welt[j]
+            if rumpf_neigung is not None and nm in RUMPF_KNOCHEN:
+                mitte = Rotation.from_matrix(g).mean()
+                ruhe = Rotation.from_matrix(ziel.r_welt[j])
+                # die mittlere Drehung um die Senkrechte (Blickrichtung der Aufnahme) bleibt, sonst verdrehte sich der
+                # Rumpf gegen die Beine
+                v = (mitte * ruhe.inv()).apply([0.0, 0.0, 1.0])
+                gier = np.arctan2(v[0], v[2])
+                soll = Rotation.from_rotvec([0.0, gier, 0.0]) * Rotation.from_rotvec([np.radians(rumpf_neigung), 0.0, 0.0]) * ruhe
+                g = np.einsum("ij,fjk->fik", (soll * mitte.inv()).as_matrix(), g)
             if nm in HALTUNG:
                 g = haltung_ausgleichen(ziel, nm, g)
             if nm == "Head" and kopf_neigung is not None:
@@ -703,6 +720,21 @@ def uebertrage(ziel, auf, dreh, lage, a, e, art, sitz=False, daempfung=None, kop
                     g, arm_korr[seite] = arm_ausgleichen(ziel, nm, g, arm_haltung, arm_oben[seite])
                 else:
                     g = arm_korr[seite] @ g          # die Hand folgt der Elle
+                    # Unterarm um seine Achse drehen, bis die Handfläche zum Oberschenkel zeigt (Daumen vorn); in der
+                    # Aufnahme hing er einwärts gedreht, man sah von vorn auf die Handrücken
+                    ja = ziel.knoten["lowerarm_" + seite]
+                    achse = np.einsum("fij,j->fi", welt[ja], ziel.r_welt[ja].T @ (ziel.t_welt[j] - ziel.t_welt[ja])).mean(0)
+                    achse /= np.linalg.norm(achse)
+                    quer_r = ziel.r_welt[j].T @ (ziel.t_welt[ziel.knoten["index_01_" + seite]]
+                                                 - ziel.t_welt[ziel.knoten["pinky_01_" + seite]])
+                    quer_w = np.einsum("fij,j->fi", g, quer_r).mean(0)
+                    quer_w -= achse * (quer_w @ achse)
+                    soll = np.array([0.0, 0.0, 1.0]) - achse * achse[2]
+                    winkel = np.arctan2(np.cross(quer_w, soll) @ achse, quer_w @ soll)
+                    dreh_u = Rotation.from_rotvec(achse * winkel).as_matrix()
+                    g = dreh_u @ g
+                    welt[ja] = np.einsum("ij,fjk->fik", dreh_u, welt[ja])
+                    lokal[ja] = np.einsum("fji,fjk->fik", welt[ziel.eltern[ja]], welt[ja])
             if daempfung is not None and nm in ARM_KNOCHEN:
                 # relativ zum Elternknochen dämpfen, damit die Hand der gedämpften Elle folgt
                 rel = Rotation.from_matrix(np.einsum("fji,fjk->fik", eltern_welt, g))
@@ -966,7 +998,8 @@ def main():
             print("  Ruhefenster Bild %d–%d" % (von + a, von + e))
         zeiten, lokal, becken, tempo, k = uebertrage(ziel, auf, dreh, lage, a, e, art, sitz=name.startswith("Sitting"),
                                                     daempfung=DAEMPFUNG.get(name), kopf_neigung=KOPF_NEIGUNG.get(name),
-                                                    arm_haltung=ARM_HALTUNG.get(name))
+                                                    arm_haltung=ARM_HALTUNG.get(name),
+                                                    rumpf_neigung=RUMPF_NEIGUNG.get(name))
         if art != "einmal":
             schliessen(lokal, becken)
         ergebnisse[name] = (zeiten, lokal, becken, art != "einmal")
