@@ -663,13 +663,17 @@ static func baue(makro_: Dictionary, ziele: Dictionary = {}, haut: Material = nu
 	return modell
 
 
-## Präsentationshaltung (PERSONA Phase 1): stellt ein gebautes Modell in eine natürliche, entspannte Stehhaltung
-## (PRAESENTATION: Gewicht auf dem rechten Bein, Becken gekippt, Schultern gegenläufig, Arme ungleich) statt der
-## Haltung der Bindung (A-Haltung, Arme schräg vom Körper), etwa für Vorschau, Editor oder Bilder. Getrennt von Skelett
-## und Bindung: Nur die Posen der Knochen werden gesetzt, auch außerhalb des Szenenbaums. Gibt zurück, ob es die
-## Animation gab.
-const PRAESENTATION := "Idle_Rechts"
-static func praesentieren(modell: Node3D, animation := PRAESENTATION, zeit := 1.0) -> bool:
+## Präsentationshaltung (PERSONA): stellt ein gebautes Modell in eine natürliche, entspannte Stehhaltung (Aufnahme
+## PRAESENTATION, dazu über PULSE das Gewicht auf dem rechten Bein: Becken gekippt, Schultern gegenläufig, Spielbein
+## vorgestellt, Arme ungleich, Finger verschieden locker) statt der Haltung der Bindung (A-Haltung, Arme schräg vom
+## Körper), etwa für Vorschau, Editor oder Bilder. Getrennt von Skelett und Bindung: Nur die Posen der Knochen werden
+## gesetzt, auch außerhalb des Szenenbaums. profil: Werte für PulseStand (Bewegungsprofil.stand_werte), leer: Mittel.
+## Gibt zurück, ob es die Animation gab.
+const PRAESENTATION := "Idle"
+const PRAESENTATION_STANDBEIN := -1                      # rechts
+const PRAESENTATION_PLATZ := [0.11, 0.01, 0.22]          # Spielbeinfuß: vor, auswärts (m), Zehen nach außen (rad)
+static func praesentieren(modell: Node3D, animation := PRAESENTATION, zeit := 1.0, profil := {},
+		standbein := PRAESENTATION_STANDBEIN) -> bool:
 	var bib: AnimationLibrary = Figur._animationen_mensch()
 	var skelett: Skeleton3D = modell.get_node_or_null("Armature/Skeleton3D")
 	if bib == null or skelett == null or not bib.has_animation(animation):
@@ -686,6 +690,14 @@ static func praesentieren(modell: Node3D, animation := PRAESENTATION, zeit := 1.
 				skelett.set_bone_pose_rotation(i, an.rotation_track_interpolate(spur, t))
 			Animation.TYPE_POSITION_3D:
 				skelett.set_bone_pose_position(i, an.position_track_interpolate(spur, t))
+	if standbein != 0 and ClassDB.class_exists("PulseStand"):
+		var st: Object = ClassDB.instantiate("PulseStand")
+		if not profil.is_empty():
+			st.call("profil_setzen", profil)
+		var platz := PRAESENTATION_PLATZ
+		st.call("sofort", standbein, platz[0], platz[1], platz[2])
+		st.call("anwenden_auf", skelett)
+		st.free()
 	return true
 
 

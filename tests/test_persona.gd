@@ -63,8 +63,14 @@ func _lauf() -> void:
 	var hoehe_v := func(k: String) -> float: return (global_aus_posen.call(sk_v.find_bone(k)) as Transform3D).origin.y
 	var huefte_v: float = hoehe_v.call("thigh_r") - hoehe_v.call("thigh_l")
 	var schulter_v: float = hoehe_v.call("upperarm_r") - hoehe_v.call("upperarm_l")
-	pruefe(huefte_v > 0.01 and schulter_v < 0.0,
-		"Präsentationshaltung mit Standbein: Hüfte %+.1f cm, Schulter %+.1f cm" % [huefte_v * 100.0, schulter_v * 100.0])
+	# (PULSE, PulseStand: das Spielbein links ist vorgestellt)
+	var fuss_v := func(k: String) -> Vector3: return (global_aus_posen.call(sk_v.find_bone(k)) as Transform3D).origin
+	var vor_v: float = (fuss_v.call("foot_l") as Vector3).z
+	PersonaBau.praesentieren(vorzeigen, PersonaBau.PRAESENTATION, 1.0, {}, 0)     # (auf beiden Beinen zum Vergleich)
+	vor_v -= (fuss_v.call("foot_l") as Vector3).z
+	pruefe(huefte_v > 0.01 and schulter_v < 0.0 and vor_v > 0.06,
+		"Präsentationshaltung mit Standbein: Hüfte %+.1f cm, Schulter %+.1f cm, Spielfuß %.0f cm vorgestellt"
+		% [huefte_v * 100.0, schulter_v * 100.0, vor_v * 100.0])
 	vorzeigen.free()
 	var teil := skelett.get_node_or_null("Teilknochen")
 	pruefe(teil != null and int(teil.call("anzahl")) == 6 and skelett.find_bone("upperarm_oben_r") >= 0 and

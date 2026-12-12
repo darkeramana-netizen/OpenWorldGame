@@ -77,24 +77,19 @@ const SCHUHE := [Color(0.22, 0.15, 0.1), Color(0.15, 0.11, 0.08), Color(0.3, 0.2
 const SCHLEIFEN := ["Idle", "Idle_Talking", "Idle_Torch", "Walk", "Walk_Formal", "Jog_Fwd", "Sprint", "Sitting_Idle",
 	"Sitting_Talking", "Crouch_Idle", "Crouch_Fwd", "Sword_Idle", "Fixing_Kneeling", "Swim_Idle", "Swim_Fwd", "Push",
 	"Driving", "Dance", "Spell_Simple_Idle", "Pistol_Idle", "Idle_Ruecken", "Idle_Verschraenkt", "Idle_Hueften",
-	"Idle_Links", "Idle_Rechts", "Idle_Links_Seit", "Idle_Rechts_Seit", "Idle_Ruecken_Links", "Idle_Ruecken_Rechts",
-	"Idle_Verschraenkt_Links", "Idle_Verschraenkt_Rechts", "Idle_Hueften_Links", "Idle_Hueften_Rechts", "Idle_Alt",
-	"Idle_Muede", "Idle_Moench"]
-## Stehhaltungen (PERSONA Phase 1, aus 100STYLE, werkzeuge/bewegungen_uebernehmen.py) in Familien: Haltung der Arme
-## gleich, das Gewicht wechselt. Jede Figur hat eine Familie, fest aus dem Namen (stehfamilie()), und verlagert darin
-## alle 12 bis 40 Sekunden das Gewicht (_stand_wechseln): meist aufs andere Bein, selten kurz auf beide. "Links"/"Rechts"
-## ist das Standbein; "_Seit" das Spielbein zur Seite gestellt statt vor.
-const STEHFAMILIEN := {
-	"locker": ["Idle_Links", "Idle_Rechts", "Idle_Links_Seit", "Idle_Rechts_Seit", "Idle"],
-	"ruecken": ["Idle_Ruecken_Links", "Idle_Ruecken_Rechts", "Idle_Ruecken"],
-	"verschraenkt": ["Idle_Verschraenkt_Links", "Idle_Verschraenkt_Rechts", "Idle_Verschraenkt"],
-	"hueften": ["Idle_Hueften_Links", "Idle_Hueften_Rechts", "Idle_Hueften"],
-	"alt": ["Idle_Alt"], "muede": ["Idle_Muede"], "moench": ["Idle_Moench"], "fest": ["Idle"]}
-const STEHHALTUNGEN := ["Idle", "Idle_Links", "Idle_Rechts", "Idle_Links_Seit", "Idle_Rechts_Seit", "Idle_Ruecken",
-	"Idle_Ruecken_Links", "Idle_Ruecken_Rechts", "Idle_Verschraenkt", "Idle_Verschraenkt_Links",
-	"Idle_Verschraenkt_Rechts", "Idle_Hueften", "Idle_Hueften_Links", "Idle_Hueften_Rechts", "Idle_Alt", "Idle_Muede",
+	"Idle_Alt", "Idle_Muede", "Idle_Moench"]
+## Stehhaltungen (PERSONA, aus 100STYLE, werkzeuge/bewegungen_uebernehmen.py) in Familien je Haltung der Arme. Jede
+## Figur hat eine Familie, fest aus dem Namen (stehfamilie()). Die Aufnahmen stehen auf beiden Beinen; das Gewicht
+## auf ein Standbein legt PULSE zur Laufzeit (PulseStand, _stand_steuern), je Person verschieden (Bewegungsprofil),
+## mit echtem Umsetzen des Spielbeinfußes.
+const STEHFAMILIEN := {"locker": "Idle", "ruecken": "Idle_Ruecken", "verschraenkt": "Idle_Verschraenkt",
+	"hueften": "Idle_Hueften", "alt": "Idle_Alt", "muede": "Idle_Muede", "moench": "Idle_Moench", "fest": "Idle"}
+const STEHHALTUNGEN := ["Idle", "Idle_Ruecken", "Idle_Verschraenkt", "Idle_Hueften", "Idle_Alt", "Idle_Muede",
 	"Idle_Moench"]
-const STAND_UEBERGANG := 1.4     # Sekunden für das Verlagern des Gewichts
+const STAND_UEBERGANG := 0.8     # Sekunden Überblendung zwischen Stehhaltungen
+## Haltungen, in denen die Figur steht und das Gewicht verlagert (die übrigen sitzen, knien, arbeiten); in den
+## genannten halten die Arme etwas
+const STAND_HALTUNGEN := {"": false, "reden": true, "fackel": true, "schwert": true}
 const HALTUNGEN := {"": "Idle", "reden": "Idle_Talking", "sitzen": "Sitting_Idle", "sitzend_reden": "Sitting_Talking",
 	"arbeiten": "Interact",
 	"knien": "Crouch_Idle", "fackel": "Idle_Torch", "schwert": "Sword_Idle"}
@@ -137,9 +132,13 @@ var _einmal := ""        # laufende einmalige Animation (aktion)
 var _gehalten: Array[Node3D] = []   # Waffen in der rechten Hand (halte)
 var _blick: LookAtModifier3D
 var _stehen := ""          # gewählte Stehhaltung (stehhaltung())
-var _stand_familie := ""   # Familie der Stehhaltung (stehfamilie()); leer: fest (etwa von außen gesetzt)
+## Standbein zur Laufzeit (PulseStand, Engine-Modul PULSE) und das Bewegungsprofil der Person (Bewegungsprofil)
+var _stand: SkeletonModifier3D = null
+var _bewegung := {}
 var _stand_uhr := -1.0     # Sekunden bis zum nächsten Gewichtswechsel
 var _stand_zufall: RandomNumberGenerator
+var _stand_arme := -1      # zuletzt an PulseStand gegebener Zustand der Arme (1 frei, 0 gehalten)
+const STAND_NAH := 50.0    # bis hier verlagern die Leute sichtbar das Gewicht
 var _alter_jahre := 38.0   # aus den Reglern der Person (persona_werte)
 var _blickziel: Marker3D
 var _anim_rest := 0.0      # noch nicht abgespielte Zeit (Animation in der Ferne seltener)
@@ -238,6 +237,7 @@ func _baue() -> void:
 	_modell = null
 	_anim = null
 	_pulse = null
+	_stand = null
 	_blick = null
 	_stoff = null
 	_stoff_echt = []
@@ -723,12 +723,20 @@ func _baue_mensch_fertig(w: bool, pfad: String, modell: Node3D, persona: bool) -
 	haltung_mod.name = "Haltung"
 	skelett.add_child(haltung_mod)
 	skelett.move_child(haltung_mod, 0)
+	# Gewicht auf ein Standbein (Engine-Modul PULSE, PulseStand) gleich nach der Haltung, vor den Füßen auf dem Boden
+	if ClassDB.class_exists("PulseStand") and OS.get_environment("PULSE_AUS") == "" and skelett.find_bone("thigh_l") >= 0:
+		_stand = ClassDB.instantiate("PulseStand")
+		_stand.name = "PulseStand"
+		skelett.add_child(_stand)
+		skelett.move_child(_stand, 1)
+		_stand_arme = -1
+		_stand_zufall = null
 	# Füße auf den echten Boden, Becken, Neigung (Engine-Modul PULSE), gleich nach der Haltung
 	if ClassDB.class_exists("PulseKoerper") and OS.get_environment("PULSE_AUS") == "" and skelett.find_bone("thigh_l") >= 0:
 		_pulse = ClassDB.instantiate("PulseKoerper")
 		_pulse.name = "Pulse"
 		skelett.add_child(_pulse)
-		skelett.move_child(_pulse, 1)
+		skelett.move_child(_pulse, haltung_mod.get_index() + (2 if _stand != null else 1))
 	# Teilknochen (PersonaBau) gleich danach: sie brauchen die fertige Armpose, der Stoff ihre Lage
 	var teil := skelett.get_node_or_null("Teilknochen")
 	if teil != null:
@@ -834,21 +842,15 @@ func _ruhe_animation() -> String:
 	return stehhaltung()
 
 
-## Augenblickliche Stehhaltung einer Figur (PERSONA Phase 1): aus ihrer Familie (stehfamilie()), zu Beginn fest aus dem
-## Namen auf einem Bein, danach wie _stand_wechseln sie verlagert.
+## Stehhaltung einer Figur (PERSONA): die Aufnahme ihrer Familie (stehfamilie()), auf beiden Beinen; das Standbein
+## kommt zur Laufzeit dazu (_stand_steuern).
 func stehhaltung() -> String:
 	if _stehen != "":
 		return _stehen
-	var familie := stehfamilie()
-	var glieder: Array = STEHFAMILIEN[familie]
-	var z := RandomNumberGenerator.new()
-	z.seed = hash(_name_text + "standbein")
-	# zu Beginn auf einem Bein (die letzte Haltung der Familie mit beiden Beinen kommt nur beim Wechsel)
-	var gewaehlt: String = glieder[z.randi() % maxi(glieder.size() - 1, 1)]
+	var gewaehlt: String = STEHFAMILIEN[stehfamilie()]
 	if _anim == null:
 		return gewaehlt          # noch ohne Animationen: erst merken, wenn geprüft werden kann
 	_stehen = gewaehlt if _anim.has_animation(gewaehlt) else "Idle"
-	_stand_familie = familie if _anim.has_animation(gewaehlt) else ""
 	return _stehen
 
 
@@ -884,34 +886,72 @@ func stehfamilie() -> String:
 	return "locker"
 
 
-## Gewicht verlagern (PERSONA Phase 1): Niemand steht lange gleich. Alle 12 bis 40 Sekunden wechselt die Figur in ihrer
-## Familie die Haltung, meist aufs andere Standbein; der Übergang dauert STAND_UEBERGANG.
-func _stand_wechseln(delta: float) -> void:
-	if _stand_familie == "" or haltung != "":
+## Bewegungsprofil der Person (Bewegungsprofil.fuer), einmal berechnet
+func bewegungsprofil() -> Dictionary:
+	if _bewegung.is_empty():
+		var makro := {"alter": _alter_jahre}
+		if realistisch:
+			makro = persona_werte(ist_weiblich())["makro"]
+		_bewegung = Bewegungsprofil.fuer(_name_text, makro, beruf)
+	return _bewegung
+
+
+## Gewicht verlagern (PERSONA Stufe 2): Niemand steht lange gleich. Im Stehen entscheidet die Figur nach ihrem
+## Bewegungsprofil, auf welchem Bein sie steht und wohin sie den Spielbeinfuß stellt; PulseStand verlagert dann das
+## Gewicht, hebt den entlasteten Fuß und setzt ihn um. Nach einer Weile (wechsel_min bis wechsel_max) wechselt sie,
+## meist aufs andere Bein, das Lieblingsbein öfter, ab und zu kurz auf beide. Beim Gehen, Sitzen, Arbeiten blendet
+## die Schicht aus. stehend: die Figur steht still in einer Haltung mit Stehen (STAND_HALTUNGEN).
+func _stand_steuern(delta: float, stehend: bool) -> void:
+	if _stand == null:
 		return
-	var glieder: Array = STEHFAMILIEN.get(_stand_familie, [])
-	if glieder.size() < 2:
+	if not stehend:
+		if _stand.influence > 0.0:
+			_stand.influence = move_toward(_stand.influence, 0.0, delta / 0.25)
+			if _stand.influence == 0.0:
+				_stand.call("sofort", 0, 0.0, 0.0, 0.0)
+				if _stand_zufall != null:
+					_stand_uhr = _stand_zufall.randf_range(0.8, 3.0)   # nach dem Anhalten erst kurz auf beiden Beinen
 		return
+	var p := bewegungsprofil()
+	# Arme frei (folgen dem Lot) nur ohne Haltung mit Händen, ohne Last und in einer Familie mit hängenden Armen
+	var frei := not bool(STAND_HALTUNGEN.get(haltung, true)) and getragen == "" \
+		and Bewegungsprofil.ARME_FREI.has(stehfamilie())
+	var arme := 1 if frei else 0
+	if arme != _stand_arme:
+		_stand_arme = arme
+		_stand.call("profil_setzen", Bewegungsprofil.stand_werte(p, arme == 1))
+	_stand.influence = 1.0      # (beim Anhalten steht die Schicht auf beiden Beinen, das ist die Animation selbst)
 	if _stand_zufall == null:
+		# erstes Stehen: gleich auf dem Bein, das der Name will, ohne Umsetzen
 		_stand_zufall = RandomNumberGenerator.new()
 		_stand_zufall.seed = hash(_name_text + "wechsel")
-		_stand_uhr = _stand_zufall.randf_range(6.0, 30.0)
-	_stand_uhr -= delta
-	if _stand_uhr > 0.0:
+		var platz := Bewegungsprofil.platz(p, _stand_zufall)
+		_stand.call("sofort", _standbein_waehlen(p, 0), platz[0], platz[1], platz[2])
+		_stand_uhr = _stand_zufall.randf_range(float(p["wechsel_min"]) * 0.3, float(p["wechsel_max"]))
 		return
-	_stand_uhr = _stand_zufall.randf_range(12.0, 40.0)
-	var neu := _stehen
-	var gegen := _stehen.replace("Links", "Rechts") if "Links" in _stehen else _stehen.replace("Rechts", "Links")
-	var w := _stand_zufall.randf()
-	if gegen != _stehen and w < 0.55:
-		neu = gegen
+	_stand_uhr -= delta
+	if _stand_uhr > 0.0 or not bool(_stand.call("ruhig")):
+		return
+	var jetzt := int(_stand.call("seite"))
+	var neu := 0
+	if jetzt != 0 and _stand_zufall.randf() < float(p["beide_anteil"]):
+		_stand_uhr = _stand_zufall.randf_range(1.5, 5.0)            # auf beiden Beinen nur kurz
 	else:
-		while neu == _stehen:
-			neu = glieder[_stand_zufall.randi() % glieder.size()]
-	if not neu.ends_with("Links") and not neu.ends_with("Rechts") and not neu.ends_with("_Seit"):
-		_stand_uhr *= 0.3            # auf beiden Beinen nur kurz
-	if _anim != null and _anim.has_animation(neu):
-		_stehen = neu
+		neu = _standbein_waehlen(p, jetzt)
+		_stand_uhr = _stand_zufall.randf_range(float(p["wechsel_min"]), float(p["wechsel_max"]))
+	var platz := Bewegungsprofil.platz(p, _stand_zufall)
+	_stand.call("wuenschen", neu, platz[0], platz[1], platz[2])
+
+
+## Neues Standbein (+1 links, −1 rechts): meist das andere als jetzt; von beiden Beinen aus nach dem Lieblingsbein
+func _standbein_waehlen(p: Dictionary, jetzt: int) -> int:
+	var lieb := int(p["lieblingsbein"])
+	if jetzt == 0:
+		return lieb if _stand_zufall.randf() < float(p["lieblings_anteil"]) else -lieb
+	# auf dem Lieblingsbein bleibt man eher (dann nur Fuß neu stellen); sonst wechseln
+	if jetzt == lieb and _stand_zufall.randf() < 0.25 * float(p["lieblings_anteil"]):
+		return jetzt
+	return -jetzt
 
 
 ## Regler einer Person, fest aus dem Namen
@@ -2535,6 +2575,8 @@ func _spiele_animation(delta: float) -> void:
 			if nah and not _pulse.active:
 				_pulse.call("zuruecksetzen")
 			_pulse.active = nah
+		if _stand != null:
+			_stand.active = d < STAND_NAH
 		n = 0
 		for stufe: Array in ANIM_STUFEN:
 			if d < float(stufe[0]):
@@ -2680,14 +2722,14 @@ func _schritt_hoeren(fuss: int) -> void:
 
 func _bewege_modell(delta: float, tempo: float) -> void:
 	if _einmal != "":
+		_stand_steuern(delta, false)
 		if _anim.current_animation == _einmal and _anim.is_playing():
 			return
 		if _einmal == "Death01":
 			return
 		_einmal = ""
 	_gang = lerpf(_gang, tempo, clampf(delta * 6.0, 0.0, 1.0))
-	if _gang <= 0.25:
-		_stand_wechseln(delta)
+	_stand_steuern(delta, _gang <= 0.25 and STAND_HALTUNGEN.has(haltung))
 	var ziel := _ruhe_animation()
 	var tempo_anim := 1.0
 	# mit Spielraum an den Grenzen (sonst wechselt die Animation hin und her)

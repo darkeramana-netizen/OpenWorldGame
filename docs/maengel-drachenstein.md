@@ -1074,9 +1074,41 @@ Plan und Ursachen in `docs/persona-analyse.md`.
   jede Standbein-Haltung (Hüfte über dem Standbein höher, Schulter gegenläufig, Knie, Becken und Kopf über dem
   Standfuß) sowie den Gewichtswechsel; `test_persona` die Präsentationshaltung mit Standbein.
 - Offen: Beim Gewichtswechsel gleiten die Füße während des Übergangs an ihren neuen Platz (kein eigener Schritt);
-  Alte, Müde und Mönch stehen weiter auf beiden Beinen.
+  Alte, Müde und Mönch stehen weiter auf beiden Beinen. (Behoben in Stufe 2, siehe unten.)
 - Offen aus den Bildern: Bei verschränkten Armen und Händen in den Hüften dringen die Hände etwas in Weste oder
   Mieder ein (Phase 2, Kleidung mit Dicke).
+
+## PERSONA Stufe 1 und 2: Bewegungsprofil je Person, Standbein zur Laufzeit (12.12.2026)
+
+Wunsch: Die Figuren sollen ihre Haltung selbst bestimmen und dynamisch anpassen, jede Person einzigartig.
+
+- Die gebackenen Standbein-Aufnahmen (`STANDBEIN_SCHICHT`, zehn Clips `*_Links`/`*_Rechts`) sind entfernt. Die
+  Aufnahmen stehen auf beiden Beinen; das Gewicht legt jetzt das Engine-Modul PULSE zur Laufzeit auf ein Bein
+  (`PulseStand`, custodum-engine `src/pulse/stand.h`), mit denselben anatomischen Zusammenhängen wie vorher
+  (Becken, Knie, Spielbein, Lendenwirbel, Schulterlinie, Hals und Kopf, Arme, Finger), aber stufenlos und je Person
+  verschieden.
+- Echter Schritt beim Wechsel: Der Fuß gleitet nicht mehr. Erst wandert das Gewicht aufs andere Bein (kritisch
+  gedämpft, ohne Nachschwingen), dann hebt sich der entlastete Fuß, setzt um und auf. Ein Fuß bewegt sich nur, wenn
+  das andere Bein mindestens 70 % trägt.
+- Bewegungsprofil (`szenen/figuren/bewegungsprofil.gd`): fest aus Name, Alter, Geschlecht, Gewicht, Beruf.
+  Beckenkippen 0,05–0,16 rad (Frauen etwas mehr, Alte weniger), Gegenbewegung des Rumpfs, Knie (Alte gebeugter),
+  Armzugaben, Fingerlockerheit, Dauer und Höhe des Umsetzens (Alte langsamer und flacher), wie lange jemand auf
+  einem Bein bleibt (Kinder zappeln, Wachen halten aus), Lieblingsbein, Anteil kurz auf beiden Beinen, wohin der
+  Spielbeinfuß gestellt wird (vor oder zur Seite, Zehen auswärts).
+- Figuren (`figur.gd`, `_stand_steuern`): PulseStand sitzt gleich nach der Haltung, vor den Füßen auf dem Boden.
+  Im Stehen (auch beim Reden, mit Fackel oder Schwert) entscheidet die Figur nach ihrem Profil; beim Gehen,
+  Sitzen, Knien, Arbeiten und einmaligen Aktionen blendet die Schicht in 0,25 s aus, nach dem Anhalten steht sie
+  kurz auf beiden Beinen und verlagert dann. Familien mit gehaltenen Armen (Rücken, verschränkt, Hüften, Mönch),
+  Fackel, Schwert und Tragen lassen die Arme, wie die Aufnahme sie hält. Ab 50 m ist die Schicht aus.
+- Alte, Müde und Mönch stehen jetzt ebenfalls mit Standbein (vorher nur auf beiden Beinen).
+- Präsentationshaltung: `PersonaBau.praesentieren` nimmt `Idle` und stellt das Modell über PulseStand auf das
+  rechte Bein, Spielfuß 11 cm vor, auch außerhalb des Szenenbaums.
+- Tests: `stand_test.cpp` (Engine, 20 Prüfungen: neutral gleich der Animation, Hüfte und Schulter, Becken über dem
+  Standfuß, Knie, Füße flach, Kopf, Arme, Finger, Spiegelbild, Wechsel mit zwei Schritten ohne gleitenden
+  belasteten Fuß); `test_bewegungen` prüft im Spiel Standbein, Wechsel auf beide Seiten mit Umsetzen, Profile je
+  Person und das Ausblenden beim Gehen; `test_persona` die Präsentationshaltung mit vorgestelltem Spielfuß.
+- Als Nächstes: Stufe 3, Gang und Lauf je Person (Stile aus 100STYLE gemischt, Schrittlänge, Armschwung, Tempo nach
+  Profil); Stufe 4, Zustände aus ANIMA (Müdigkeit, Kälte, Last, Gegenüber) ins Profil.
 
 ## Nächste Schritte
 
