@@ -996,8 +996,13 @@ Offen: Nähte, Knöpfe und Säume als eigene Einzelheiten fehlen noch. Die Geste
   Rennen; `RUMPF_NEIGUNG`). Atmen, Wiegen und Drehen bleiben.
 - Arme im Stehen: Vorher hingen sie durchgestreckt und eng am Körper (Ellbogen 4°, wie beim Strammstehen), die
   Unterarme einwärts gedreht (von vorn sah man die Handrücken). Jetzt sind sie 6° abgespreizt, der Ellbogen ist 9°
-  gebeugt, und der Unterarm ist so gedreht, dass die Handfläche zum Oberschenkel zeigt (`ARM_HALTUNG`). Die Finger
-  sind lockerer gekrümmt. Mit und ohne PULSE ist die Haltung gleich; das Modul verbiegt nichts.
+  gebeugt, und der Unterarm ist so gedreht, dass die Handfläche zum Oberschenkel zeigt (`ARM_HALTUNG`). Mit und ohne
+  PULSE ist die Haltung gleich; das Modul verbiegt nichts.
+- Hände (Nahaufnahme): Die Finger waren als fester Anteil der Quaternius-Faust gebeugt. Das waren 39° an jedem Glied,
+  zusammen über 110° je Finger, also Krallenhände, die von der Seite wie ein abgeknicktes Handgelenk aussahen. Jetzt
+  beugt sich jedes Glied einzeln, wie bei einer locker hängenden Hand: Zeigefinger 10/14/8°, zum kleinen Finger hin
+  zunehmend bis 20/26/14° (`FINGER_BEUGUNG`). Der Daumen der T-Haltung stand weit ab und liegt nun 22° näher am
+  Zeigefinger (`DAUMEN_ANLEGEN`). Das gilt für alle Bewegungen.
 - Kragen: Die Kleidung erbte von der Halshaut Gewichte am Kopfknochen, und der Blick (dreht den Kopf bis 140°) nahm
   den Kragen mit. In `persona_kleidung.py` gehen diese Gewichte auf den Hals über; nur die Kapuze bleibt am Kopf.
 - Frisuren: `ponytail01` entfällt. Es war ein hoch angesetzter, abstehender Damenzopf unserer Zeit, starr am Kopf,

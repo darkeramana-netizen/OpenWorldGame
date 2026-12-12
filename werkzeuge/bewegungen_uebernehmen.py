@@ -47,7 +47,7 @@ import zipfile
 from pathlib import Path
 
 import numpy as np
-from scipy.spatial.transform import Rotation, Slerp
+from scipy.spatial.transform import Rotation
 
 PROJEKT = Path(__file__).resolve().parent.parent
 FIGUREN = PROJEKT / "modelle" / "figuren"
@@ -147,8 +147,13 @@ ARM_HALTUNG = {"Idle": (6.0, -1.0, 9.0)}
 RUMPF_NEIGUNG = {"Idle": 1.0, "Idle_Talking": 2.0, "Walk": 4.0, "Jog_Fwd": 8.0, "Sprint": 12.0}
 RUMPF_KNOCHEN = ("pelvis", "spine_01", "spine_02", "spine_03")
 ARM_KNOCHEN = ("upperarm_l", "lowerarm_l", "hand_l", "upperarm_r", "lowerarm_r", "hand_r")
-# Finger: Anteil der Faust (0 gestreckt, 1 Faust)
-FINGER_KRUEMMUNG = {"finger": 0.5, "thumb": 0.35}
+# Finger einer locker hängenden Hand: Beugung je Glied (Grundgelenk, Mittelgelenk, Endgelenk) in Grad, vom
+# Zeigefinger zum kleinen Finger zunehmend. Die Achse kommt aus der Quaternius-Faust (je Glied rund 78°; ein fester
+# Anteil davon, wie bis 12.12.2026, krümmte jedes Glied gleich stark und gab Krallenhände).
+FINGER_BEUGUNG = {"index": (10.0, 14.0, 8.0), "middle": (13.0, 18.0, 10.0), "ring": (16.0, 22.0, 12.0),
+                  "pinky": (20.0, 26.0, 14.0), "thumb": (4.0, 8.0, 10.0)}
+# Der Daumen der T-Haltung ist weit abgespreizt; locker liegt er näher am Zeigefinger (Grad zum Zeigefinger hin)
+DAUMEN_ANLEGEN = 22.0
 BILDRATE = 30.0
 
 
@@ -468,7 +473,8 @@ class Ziel:
         self.r_welt, self.t_welt = {}, {}
         for i in range(len(nodes)):
             self._welt(i)
-        # Finger: zwischen T-Haltung (gestreckt) und dem ersten Bild der Quaternius-Ruhe (Faust), FINGER_KRUEMMUNG
+        # Finger: T-Haltung (gestreckt), um FINGER_BEUGUNG gebeugt; Beugeachse aus dem ersten Bild der Quaternius-Ruhe
+        # (Faust)
         self.finger = {}
         idle = next(a for a in self.g["animations"] if a["name"] == "Idle_Loop")
         for ch in idle["channels"]:
@@ -478,9 +484,22 @@ class Ziel:
             if any(nm.startswith(f) for f in ("thumb", "index", "middle", "ring", "pinky")):
                 q = accessor(self.g, self.bin, idle["samplers"][ch["sampler"]]["output"])[0]
                 j = ch["target"]["node"]
-                beide = Rotation.from_matrix(np.stack([self.r_lokal[j], Rotation.from_quat(q).as_matrix()]))
-                anteil = FINGER_KRUEMMUNG["thumb" if nm.startswith("thumb") else "finger"]
-                self.finger[j] = Slerp([0.0, 1.0], beide)([anteil]).as_matrix()[0]
+                glied = int(nm.split("_")[1]) - 1
+                if glied > 2:
+                    continue
+                faust = (Rotation.from_matrix(self.r_lokal[j]).inv() * Rotation.from_quat(q)).as_rotvec()
+                achse = faust / max(np.linalg.norm(faust), 1e-9)
+                winkel = np.radians(FINGER_BEUGUNG[nm.split("_")[0]][glied])
+                ruhe = self.r_lokal[j]
+                if nm.startswith("thumb_01"):
+                    s_ = nm[-1]
+                    daumen = self.t_welt[self.knoten["thumb_02_" + s_]] - self.t_welt[j]
+                    zeige = self.t_welt[self.knoten["index_02_" + s_]] - self.t_welt[self.knoten["index_01_" + s_]]
+                    ach = np.cross(daumen, zeige)
+                    ach /= np.linalg.norm(ach)
+                    anlegen = Rotation.from_rotvec(ach * np.radians(DAUMEN_ANLEGEN)).as_matrix()
+                    ruhe = self.r_welt[self.eltern[j]].T @ anlegen @ self.r_welt[j]
+                self.finger[j] = ruhe @ Rotation.from_rotvec(achse * winkel).as_matrix()
         # Reihenfolge Eltern vor Kindern
         self.ordnung = sorted(self.gelenke, key=self._tiefe)
 
