@@ -19,6 +19,8 @@ import numpy as np
 from scipy.spatial import cKDTree
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import os  # noqa: E402
+os.environ["PERSONA_TEILKNOCHEN"] = "1"     # Teilknochen an Schulter und Armen (mensch_bauen.TEILE)
 import mensch_bauen as mb  # noqa: E402
 from persona_daten import schreibe_text  # noqa: E402
 

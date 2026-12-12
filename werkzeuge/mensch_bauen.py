@@ -481,7 +481,35 @@ def lies_material(datei):
 
 # ---------- Quaternius-Skelett ----------
 
+# Teilknochen (PERSONA, 12.12.2026, docs/persona-analyse.md U2): MakeHuman teilt Schulter, Ober- und Unterarm in mehrere
+# Knochen, das Animationsskelett nicht. Zusammengelegt verdrehte sich die Haut des ganzen Unterarms mit der Hand, und
+# die Schulterkappe fiel ein, wenn der Arm sank. Eingeschaltet (Umgebung PERSONA_TEILKNOCHEN=1; persona_daten.py und
+# persona_kleidung.py) bekommt das Skelett je Seite drei Knochen neben dem Hauptknochen (gleicher Elternknochen, gleiche
+# Lage und Bindung), auf die die Gewichte dieser MakeHuman-Knochen gehen. Im Spiel leitet PULSE (PulseTeilknochen) sie
+# je Bild anteilig aus dem Hauptknochen ab (szenen/figuren/persona_bau.gd, TEILKNOCHEN).
+# Teilknochen → (Hauptknochen ohne Seite, MakeHuman-Knochen ohne Seite)
+TEILE = {"clavicle_schulter": ("upperarm", "shoulder01"), "upperarm_oben": ("upperarm", "upperarm01"),
+         "lowerarm_oben": ("lowerarm", "lowerarm01")}
+TEIL_AN = os.environ.get("PERSONA_TEILKNOCHEN", "") == "1"
+
+
+def teilknochen():
+    """Teilknochen → Hauptknochen (mit Seite), leer wenn ausgeschaltet."""
+    if not TEIL_AN:
+        return {}
+    return {f"{t}_{s}": f"{q}_{s}" for t, (q, _) in TEILE.items() for s in "lr"}
+
+
 def lies_quaternius():
+    namen, eltern, welt = _lies_quaternius()
+    for t, q in teilknochen().items():
+        namen.append(t)
+        eltern[t] = eltern[q]
+        welt[t] = welt[q].copy()
+    return namen, eltern, welt
+
+
+def _lies_quaternius():
     g = json.loads(Q_KOERPER.read_text())
     roh = (Q_KOERPER.parent / g["buffers"][0]["uri"]).read_bytes()
     sk = g["skins"][0]
@@ -500,6 +528,8 @@ def lies_quaternius():
 
 # Quaternius-Knochen → MakeHuman-Gelenk (Kopf eines MH-Knochens, oder ("tail", Knochen), oder Mittel mehrerer)
 def mh_ort(qname, J):
+    if qname in teilknochen():
+        return mh_ort(teilknochen()[qname], J)
     s = "L" if qname.endswith("_l") else "R"
     basis = qname[:-2] if qname.endswith(("_l", "_r")) else qname
     finger = {"thumb": 1, "index": 2, "middle": 3, "ring": 4, "pinky": 5}
@@ -537,6 +567,10 @@ def mh_zu_q(mhname, mh_eltern):
              "upperarm01": "upperarm", "upperarm02": "upperarm", "lowerarm01": "lowerarm", "lowerarm02": "lowerarm",
              "wrist": "hand", "upperleg01": "thigh", "upperleg02": "thigh", "lowerleg01": "calf", "lowerleg02": "calf",
              "foot": "foot"}
+    if TEIL_AN:
+        for t, (_, mhb) in TEILE.items():
+            if b == mhb:
+                return t + s
     if b in feste:
         q = feste[b]
         return q if q in ("pelvis", "spine_01", "spine_02", "spine_03", "neck_01", "Head") else q + s
@@ -1528,16 +1562,19 @@ def main():
         lm = np.linalg.norm(MHP[n] - MHP[e])
         pos_t[n] = pos_t[e] + (dq * (lm / lq) if lq > 1e-5 and n not in ("pelvis",) else dq)
     korrektur = {}
+    teil_ = teilknochen()
     for n in qnamen:
         k = hauptkind(n, kinder)
-        if n in ("root", "pelvis", "spine_01", "spine_02", "spine_03", "neck_01", "Head"):
+        if n in teil_:
+            korrektur[n] = korrektur[teil_[n]]       # Bindung wie der Hauptknochen
+        elif n in ("root", "pelvis", "spine_01", "spine_02", "spine_03", "neck_01", "Head"):
             korrektur[n] = np.eye(3)      # Rumpf, Hals, Kopf: in A- und T-Haltung gleich
         elif k is None:
             korrektur[n] = korrektur[qeltern[n]]
         else:
             korrektur[n] = drehung_von_zu(QP[k] - QP[n], MHP[k] - MHP[n])
     for n in qnamen:   # Blätter erst nach den Eltern
-        if hauptkind(n, kinder) is None and n not in ("root", "Head"):
+        if hauptkind(n, kinder) is None and n not in ("root", "Head") and n not in teil_:
             korrektur[n] = korrektur[qeltern[n]]
 
     # Federknochen für den Rock (Kittelrock oder Kleid): eigene Ketten am Becken, die Rockecken hängen an ihnen

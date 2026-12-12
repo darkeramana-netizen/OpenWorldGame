@@ -182,7 +182,7 @@ starkem Wind, Leinen gegen Wolle.
 - Freie Bewegungsaufnahmen für Tragen, Heben und Arbeiten gibt es nur wenige. Haltungen dafür entstehen aus
   vorhandenen Aufnahmen plus Korrektur.
 
-## 5. Frage vor dem Start
+## 5. Entscheidung zur Zeit (12.12.2026)
 
-Der Auftrag sagt "mittelalterlich", die Vision und die bisherige Kleidung zielen auf 1750. Ich plane nach der Vision
-(1750). Wenn es Mittelalter sein soll, ändern sich vor allem die Schnitte in Phase 2.
+Grundlage bleibt 1750. "Mittelalterlich" meint bei uns eine Stilrichtung. Mittelalterliche Stücke sind bewusst erlaubt,
+wo sie passen: auf dem Land (Kittel, Gugel, Bundschuhe) und bei Rittern. Phase 1 ist freigegeben.

@@ -64,6 +64,16 @@ CMU = "http://mocap.cs.cmu.edu/subjects/"
 # einem Fenster von … bis … Sekunden; „einmal“: der ganze Teil einmal, ohne Schleife, auf der Stelle)
 BEWEGUNGEN = [
     ("Idle", "100style:Neutral/Neutral_ID.bvh", "ruhe", (6.0, 9.0)),
+    # Stehhaltungen (PERSONA Phase 1, 12.12.2026): Nicht alle Leute stehen gleich. figur.gd wählt je Figur eine davon
+    # (STEHEN), nach Beruf, Alter und Name.
+    ("Idle_Ruecken", "100style:ArmsBehindBack/ArmsBehindBack_ID.bvh", "ruhe", (6.0, 9.0)),
+    ("Idle_Verschraenkt", "100style:ArmsFolded/ArmsFolded_ID.bvh", "ruhe", (6.0, 9.0)),
+    ("Idle_Hueften", "100style:Akimbo/Akimbo_ID.bvh", "ruhe", (6.0, 9.0)),
+    ("Idle_Links", "100style:LeanLeft/LeanLeft_ID.bvh", "ruhe", (6.0, 9.0)),
+    ("Idle_Rechts", "100style:LeanRight/LeanRight_ID.bvh", "ruhe", (6.0, 9.0)),
+    ("Idle_Alt", "100style:Old/Old_ID.bvh", "ruhe", (6.0, 9.0)),
+    ("Idle_Muede", "100style:Depressed/Depressed_ID.bvh", "ruhe", (6.0, 9.0)),
+    ("Idle_Moench", "100style:Monk/Monk_ID.bvh", "ruhe", (6.0, 9.0)),
     ("Idle_Talking", "cmu:18_08", "ruhe", (6.0, 10.0)),
     ("Walk", "cmu:35_03", "gang", None),
     ("Jog_Fwd", "cmu:35_25", "gang", None),
@@ -134,17 +144,27 @@ DAEMPFUNG = {"Idle_Talking": 0.5, "Sitting_Talking": 0.6}
 # Blick (Rückmeldung 12.12.2026, "komische Haltung"): Die Aufnahmen senkten den Kopf um 15–20° (Blick auf den Boden);
 # die mittlere Neigung des Gesichts wird auf diese Grad unter die Waagerechte gelegt. Hocken und Aufheben schauen auf
 # die Arbeit und bleiben.
-KOPF_NEIGUNG = {"Idle": 3.0, "Idle_Talking": 3.0, "Sitting_Idle": 4.0, "Sitting_Talking": 3.0, "Walk": 7.0,
+KOPF_NEIGUNG = {"Idle": 3.0, "Idle_Ruecken": 3.0, "Idle_Verschraenkt": 3.0, "Idle_Hueften": 3.0, "Idle_Links": 3.0,
+                "Idle_Rechts": 3.0, "Idle_Alt": 10.0, "Idle_Muede": 14.0, "Idle_Moench": 12.0, "Idle_Talking": 3.0, "Sitting_Idle": 4.0, "Sitting_Talking": 3.0, "Walk": 7.0,
                 "Jog_Fwd": 8.0, "Sprint": 9.0}
 # Arme im Stehen: In der Aufnahme hingen sie durchgestreckt und eng am Körper (Ellbogen 4°, Strammstehen); locker
 # hängen sie etwas abgespreizt mit leicht gebeugtem Ellbogen. (Abspreizen, nach vorn, Ellbogen) in Grad, im Mittel.
-ARM_HALTUNG = {"Idle": (6.0, -1.0, 9.0)}
+# Beim Standbein hielten die Aufnahmen (übertriebenes Seitwärtslehnen) einen Arm 40° zur Seite, als Gegengewicht.
+ARM_HALTUNG = {"Idle": (6.0, -1.0, 9.0), "Idle_Links": (7.0, -1.0, 10.0), "Idle_Rechts": (7.0, -1.0, 10.0),
+               "Idle_Muede": (4.0, 3.0, 8.0)}
 # Rumpf (Rückmeldung 12.12.2026, "so steht doch kein Mensch"): Die Wirbel des Ziels liegen anatomisch anders als die
 # der Aufnahme (das unterste Glied zeigt in Ruhe 14,5° nach vorn, in der Aufnahme 7° zurück); die Übertragung nach
 # Richtungen bog den Rücken darum ins Hohlkreuz, Brust heraus, Gesäß hinaus. Becken und Wirbel bekommen im Mittel
 # die Ruhelage des Körpers (aufrecht), nur um diese Grad als Ganzes nach vorn geneigt; die Bewegung um das Mittel
 # (Atmen, Wiegen, Drehen beim Gehen) bleibt. Sitzen, Hocken und Aufheben behalten ihren Rumpf.
-RUMPF_NEIGUNG = {"Idle": 1.0, "Idle_Talking": 2.0, "Walk": 4.0, "Jog_Fwd": 8.0, "Sprint": 12.0}
+RUMPF_NEIGUNG = {"Idle": 1.0, "Idle_Ruecken": 0.0, "Idle_Verschraenkt": 0.0, "Idle_Hueften": 0.0, "Idle_Links": 1.0,
+                 "Idle_Rechts": 1.0, "Idle_Alt": 7.0, "Idle_Muede": 4.0, "Idle_Moench": 3.0,
+                 "Idle_Talking": 2.0, "Walk": 4.0, "Jog_Fwd": 8.0, "Sprint": 12.0}
+# Anteil der mittleren seitlichen Neigung von Becken und Wirbeln aus der Aufnahme, der bleibt (0: aufrecht wie die
+# Ruhelage). Beim Stehen mit Standbein sinkt die Hüfte auf der Spielbeinseite, die Wirbelsäule gleicht aus; das ist
+# das Wesen der Haltung. Die Aufnahmen "LeanLeft/Right" übertreiben es für den Gang, darum nur ein Teil.
+RUMPF_SEITE = {"Idle_Links": 0.5, "Idle_Rechts": 0.5, "Idle_Ruecken": 1.0, "Idle_Verschraenkt": 1.0,
+               "Idle_Hueften": 1.0, "Idle_Alt": 1.0, "Idle_Muede": 1.0, "Idle_Moench": 1.0}
 RUMPF_KNOCHEN = ("pelvis", "spine_01", "spine_02", "spine_03")
 ARM_KNOCHEN = ("upperarm_l", "lowerarm_l", "hand_l", "upperarm_r", "lowerarm_r", "hand_r")
 # Finger einer locker hängenden Hand: Beugung je Glied (Grundgelenk, Mittelgelenk, Endgelenk) in Grad, vom
@@ -666,7 +686,7 @@ def pruefe_zyklus(auf, lage, a, e):
 # ---------- Übertragen ----------
 
 def uebertrage(ziel, auf, dreh, lage, a, e, art, sitz=False, daempfung=None, kopf_neigung=None, arm_haltung=None,
-               rumpf_neigung=None):
+               rumpf_neigung=None, rumpf_seite=0.0):
     """Lokale Drehungen aller Gelenke und Beckenlage je Bild (Bilder a..e des Ausschnitts, auf BILDRATE)."""
     zuo = ZUORDNUNG[auf.art]
     schritt = max(1, int(round(1.0 / (BILDRATE * auf.dt))))
@@ -724,7 +744,11 @@ def uebertrage(ziel, auf, dreh, lage, a, e, art, sitz=False, daempfung=None, kop
                 # Rumpf gegen die Beine
                 v = (mitte * ruhe.inv()).apply([0.0, 0.0, 1.0])
                 gier = np.arctan2(v[0], v[2])
-                soll = Rotation.from_rotvec([0.0, gier, 0.0]) * Rotation.from_rotvec([np.radians(rumpf_neigung), 0.0, 0.0]) * ruhe
+                # seitliche Neigung im Mittel (um die Blickachse), davon bleibt der Anteil rumpf_seite
+                o = (Rotation.from_rotvec([0.0, -gier, 0.0]) * mitte * ruhe.inv()).apply([0.0, 1.0, 0.0])
+                seite = np.arctan2(-o[0], o[1]) * rumpf_seite
+                soll = (Rotation.from_rotvec([0.0, gier, 0.0]) * Rotation.from_rotvec([0.0, 0.0, seite]) *
+                        Rotation.from_rotvec([np.radians(rumpf_neigung), 0.0, 0.0]) * ruhe)
                 g = np.einsum("ij,fjk->fik", (soll * mitte.inv()).as_matrix(), g)
             if nm in HALTUNG:
                 g = haltung_ausgleichen(ziel, nm, g)
@@ -1018,7 +1042,8 @@ def main():
         zeiten, lokal, becken, tempo, k = uebertrage(ziel, auf, dreh, lage, a, e, art, sitz=name.startswith("Sitting"),
                                                     daempfung=DAEMPFUNG.get(name), kopf_neigung=KOPF_NEIGUNG.get(name),
                                                     arm_haltung=ARM_HALTUNG.get(name),
-                                                    rumpf_neigung=RUMPF_NEIGUNG.get(name))
+                                                    rumpf_neigung=RUMPF_NEIGUNG.get(name),
+                                                    rumpf_seite=RUMPF_SEITE.get(name, 0.0))
         if art != "einmal":
             schliessen(lokal, becken)
         ergebnisse[name] = (zeiten, lokal, becken, art != "einmal")

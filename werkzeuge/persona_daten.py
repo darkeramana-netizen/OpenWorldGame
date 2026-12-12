@@ -23,6 +23,8 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import os  # noqa: E402
+os.environ["PERSONA_TEILKNOCHEN"] = "1"     # Teilknochen an Schulter und Armen (mensch_bauen.TEILE)
 import mensch_bauen as mb  # noqa: E402
 
 REPO = Path(__file__).resolve().parent.parent
@@ -149,10 +151,12 @@ def main():
             r = qwelt[n][:3, :3] / np.linalg.norm(qwelt[n][:3, :3], axis=0)
             f.write(np.asarray(qwelt[n][:3, 3], "<f4").tobytes())
             f.write(np.asarray(r, "<f4").tobytes())          # zeilenweise
-            hk = mb.hauptkind(n, kinder)
+            # Teilknochen: Hauptkind und Gelenk wie ihr Hauptknochen (gleiche Lage und Bindung)
+            haupt = mb.teilknochen().get(n, n)
+            hk = mb.hauptkind(haupt, kinder)
             f.write(struct.pack("<i", qidx[hk] if hk else -1))
             f.write(struct.pack("<B", 1 if n in RUMPF else 0))
-            terme, versatz, art = gelenk_terme(n, skel, joints_v)
+            terme, versatz, art = gelenk_terme(haupt, skel, joints_v)
             f.write(struct.pack("<BI", art, len(terme)))
             for e, w in terme:
                 f.write(struct.pack("<If", e, w))
@@ -374,12 +378,14 @@ def main():
             k = mb.hauptkind(n, kinder)
             if n in RUMPF:
                 korrektur[n] = np.eye(3)
+            elif n in mb.teilknochen():
+                korrektur[n] = korrektur[mb.teilknochen()[n]]
             elif k is None:
                 korrektur[n] = korrektur[qeltern[n]]
             else:
                 korrektur[n] = mb.drehung_von_zu(QP[k] - QP[n], MHP[k] - MHP[n])
         for n in qnamen:
-            if mb.hauptkind(n, kinder) is None and n not in ("root", "Head"):
+            if mb.hauptkind(n, kinder) is None and n not in ("root", "Head") and n not in mb.teilknochen():
                 korrektur[n] = korrektur[qeltern[n]]
         anhang_probe = {}
         if sysa is not None:
