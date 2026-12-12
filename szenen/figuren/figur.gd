@@ -77,7 +77,12 @@ const SCHUHE := [Color(0.22, 0.15, 0.1), Color(0.15, 0.11, 0.08), Color(0.3, 0.2
 const SCHLEIFEN := ["Idle", "Idle_Talking", "Idle_Torch", "Walk", "Walk_Formal", "Jog_Fwd", "Sprint", "Sitting_Idle",
 	"Sitting_Talking", "Crouch_Idle", "Crouch_Fwd", "Sword_Idle", "Fixing_Kneeling", "Swim_Idle", "Swim_Fwd", "Push",
 	"Driving", "Dance", "Spell_Simple_Idle", "Pistol_Idle", "Idle_Ruecken", "Idle_Verschraenkt", "Idle_Hueften",
-	"Idle_Alt", "Idle_Muede", "Idle_Moench"]
+	"Idle_Alt", "Idle_Muede", "Idle_Moench", "Walk_Schwer", "Walk_Stolz", "Walk_Ruecken", "Walk_Verschraenkt",
+	"Walk_Moench"]
+## Gangarten (PERSONA Stufe 3): Wer im Stehen die Hände hält, hält sie auch beim Gehen; dazu schwerer und stolzer
+## Gang nach Körperbau und Beruf (gangart()). PULSE formt jeden Gang je Person weiter (PulseGangbild).
+const GANG_FAMILIEN := {"ruecken": "Walk_Ruecken", "verschraenkt": "Walk_Verschraenkt", "moench": "Walk_Moench"}
+const GAENGE := ["Walk", "Walk_Schwer", "Walk_Stolz", "Walk_Ruecken", "Walk_Verschraenkt", "Walk_Moench"]
 ## Stehhaltungen (PERSONA, aus 100STYLE, werkzeuge/bewegungen_uebernehmen.py) in Familien je Haltung der Arme. Jede
 ## Figur hat eine Familie, fest aus dem Namen (stehfamilie()). Die Aufnahmen stehen auf beiden Beinen; das Gewicht
 ## auf ein Standbein legt PULSE zur Laufzeit (PulseStand, _stand_steuern), je Person verschieden (Bewegungsprofil),
@@ -139,6 +144,11 @@ var _stand_uhr := -1.0     # Sekunden bis zum nächsten Gewichtswechsel
 var _stand_zufall: RandomNumberGenerator
 var _stand_arme := -1      # zuletzt an PulseStand gegebener Zustand der Arme (1 frei, 0 gehalten)
 const STAND_NAH := 50.0    # bis hier verlagern die Leute sichtbar das Gewicht
+## Eigener Gang (PulseGangbild, Engine-Modul PULSE): vor allen anderen Schichten
+var _gangbild: SkeletonModifier3D = null
+var _gangbild_clip := ""   # Gang, dessen Mittel das Gangbild gerade hat
+var _gangbild_arme := -1
+static var _gang_mittel := {}   # Gang → Mittel der Drehungen (PulseGangbild.mittel_aus), einmal je Gang
 var _alter_jahre := 38.0   # aus den Reglern der Person (persona_werte)
 var _blickziel: Marker3D
 var _anim_rest := 0.0      # noch nicht abgespielte Zeit (Animation in der Ferne seltener)
@@ -238,6 +248,7 @@ func _baue() -> void:
 	_anim = null
 	_pulse = null
 	_stand = null
+	_gangbild = null
 	_blick = null
 	_stoff = null
 	_stoff_echt = []
@@ -728,9 +739,18 @@ func _baue_mensch_fertig(w: bool, pfad: String, modell: Node3D, persona: bool) -
 		_stand = ClassDB.instantiate("PulseStand")
 		_stand.name = "PulseStand"
 		skelett.add_child(_stand)
-		skelett.move_child(_stand, 1)
+		skelett.move_child(_stand, haltung_mod.get_index() + 1)
 		_stand_arme = -1
 		_stand_zufall = null
+	# eigener Gang (PULSE, PulseGangbild) vor allem anderen: er formt die Aufnahme selbst um
+	if ClassDB.class_exists("PulseGangbild") and OS.get_environment("PULSE_AUS") == "" and skelett.find_bone("thigh_l") >= 0:
+		_gangbild = ClassDB.instantiate("PulseGangbild")
+		_gangbild.name = "PulseGangbild"
+		_gangbild.set("staerke", 0.0)
+		skelett.add_child(_gangbild)
+		skelett.move_child(_gangbild, 0)
+		_gangbild_clip = ""
+		_gangbild_arme = -1
 	# Füße auf den echten Boden, Becken, Neigung (Engine-Modul PULSE), gleich nach der Haltung
 	if ClassDB.class_exists("PulseKoerper") and OS.get_environment("PULSE_AUS") == "" and skelett.find_bone("thigh_l") >= 0:
 		_pulse = ClassDB.instantiate("PulseKoerper")
@@ -941,6 +961,55 @@ func _stand_steuern(delta: float, stehend: bool) -> void:
 		_stand_uhr = _stand_zufall.randf_range(float(p["wechsel_min"]), float(p["wechsel_max"]))
 	var platz := Bewegungsprofil.platz(p, _stand_zufall)
 	_stand.call("wuenschen", neu, platz[0], platz[1], platz[2])
+
+
+## Gangart der Person (GAENGE): Hände wie im Stehen gehalten (GANG_FAMILIEN), sonst nach Körperbau und Beruf fest
+## aus dem Namen: Schwere oft mit schwerem Gang, Ritter und Wachen unter 50 oft aufrecht und stolz; wer etwas trägt
+## oder ein Kind ist, geht gewöhnlich.
+func gangart() -> String:
+	var familie := stehfamilie()
+	if GANG_FAMILIEN.has(familie):
+		return GANG_FAMILIEN[familie]
+	if getragen != "" or beruf == "kind":
+		return "Walk"
+	var p := bewegungsprofil()
+	var z := RandomNumberGenerator.new()
+	z.seed = hash(_name_text + "gangart")
+	var r := z.randf()
+	if float(p.get("gewicht", 0.5)) > 0.7 and r < 0.7:
+		return "Walk_Schwer"
+	if beruf in ["ritter", "wache", "zeugwart"] and _alter_jahre < 50.0 and r < 0.5:
+		return "Walk_Stolz"
+	return "Walk"
+
+
+## Gehtempo der Person als Faktor (Bewegungsprofil): Person und Spielzüge multiplizieren ihr Tempo damit
+func gehtempo() -> float:
+	return Bewegungsprofil.tempo(bewegungsprofil(), stehfamilie())
+
+
+func _gangbild_werte() -> Dictionary:
+	return Bewegungsprofil.gang_werte(bewegungsprofil(), stehfamilie(), not GANG_FAMILIEN.has(stehfamilie()))
+
+
+## Eigener Gang (PERSONA Stufe 3): Das Gangbild wirkt beim Gehen (Gangarten GAENGE) und blendet beim Joggen, Rennen
+## und Stehen aus; das Mittel der laufenden Aufnahme bekommt es einmal je Gang.
+func _gangbild_steuern(delta: float, ziel: String) -> void:
+	if _gangbild == null:
+		return
+	var geht := ziel in GAENGE
+	var s := float(_gangbild.get("staerke"))
+	_gangbild.set("staerke", move_toward(s, 1.0 if geht else 0.0, delta / 0.3))
+	if not geht:
+		return
+	if _gangbild_arme < 0:
+		_gangbild_arme = 1
+		_gangbild.call("profil_setzen", _gangbild_werte())
+	if ziel != _gangbild_clip:
+		_gangbild_clip = ziel
+		if not _gang_mittel.has(ziel):
+			_gang_mittel[ziel] = ClassDB.class_call_static("PulseGangbild", "mittel_aus", _anim.get_animation(ziel))
+		_gangbild.call("mittel_setzen", _gang_mittel[ziel])
 
 
 ## Neues Standbein (+1 links, −1 rechts): meist das andere als jetzt; von beiden Beinen aus nach dem Lieblingsbein
@@ -2577,6 +2646,8 @@ func _spiele_animation(delta: float) -> void:
 			_pulse.active = nah
 		if _stand != null:
 			_stand.active = d < STAND_NAH
+		if _gangbild != null:
+			_gangbild.active = d < STAND_NAH
 		n = 0
 		for stufe: Array in ANIM_STUFEN:
 			if d < float(stufe[0]):
@@ -2742,10 +2813,15 @@ func _bewege_modell(delta: float, tempo: float) -> void:
 		ziel = "Jog_Fwd"
 		tempo_anim = _gang / float(_eigentempo["Jog_Fwd"])
 	elif _gang > 0.25:
-		ziel = "Walk"
-		tempo_anim = clampf(_gang / float(_eigentempo["Walk"]), 0.4, 1.8)
+		ziel = gangart()
+		if not _anim.has_animation(ziel):
+			ziel = "Walk"
+		# längere Schritte (Gangbild): entsprechend langsamer abspielen, sonst rutschen die Füße
+		var schritt := float(_gangbild_werte().get("schritt", 1.0)) if _gangbild != null else 1.0
+		tempo_anim = clampf(_gang / (float(_eigentempo.get(ziel, _eigentempo["Walk"])) * schritt), 0.4, 1.8)
 	elif haltung == "arbeiten":
 		tempo_anim = 0.8
+	_gangbild_steuern(delta, ziel)
 	if _anim.current_animation != ziel:
 		var stand := ziel in STEHHALTUNGEN and _anim.current_animation in STEHHALTUNGEN
 		_anim.play(ziel, STAND_UEBERGANG if stand else -1.0)

@@ -77,6 +77,13 @@ BEWEGUNGEN = [
     ("Walk", "cmu:35_03", "gang", None),
     ("Jog_Fwd", "cmu:35_25", "gang", None),
     ("Sprint", "cmu:16_46", "gang", None),
+    # Gangfamilien (PERSONA Stufe 3, 12.12.2026): Nicht alle Leute gehen gleich. figur.gd wählt je Person eine davon
+    # (GANGFAMILIEN, nach Stehfamilie, Alter, Körperbau, Beruf); PULSE (PulseGang) formt sie zur Laufzeit je Person
+    # weiter (Armschwung, Rumpf, Schrittlänge, Spur, Fußstellung; szenen/figuren/bewegungsprofil.gd).
+    # Die Gänge "Old", "Depressed" und "Monk" aus 100STYLE sind dafür zu langsam (0,2–0,6 m/s) und überzeichnet; Alte
+    # und Müde gehen den gewöhnlichen Gang, von PULSE umgeformt. Gehaltene Arme: siehe ZUSAMMEN.
+    ("Walk_Schwer", "100style:Heavyset/Heavyset_FW.bvh", "gang", None),
+    ("Walk_Stolz", "100style:Proud/Proud_FW.bvh", "gang", None),
     # Stufe 2 (10.12.2026): Sitzen auf einem Schemel (Hände im Schoß), Sitzen mit Gesten, Knien, vom Boden Aufheben.
     # Nicht übernommen: Schwerthieb (CMU 02_07 ist ein langsamer beidhändiger Hieb mit 0,75 s Ausholen, das Spiel
     # trifft beim Säbel nach 0,25 s, beim Gegner nach 0,8 s; die Quaternius-Bewegung ist darauf abgestimmt), Treffer
@@ -144,6 +151,8 @@ DAEMPFUNG = {"Idle_Talking": 0.5, "Sitting_Talking": 0.6}
 # die mittlere Neigung des Gesichts wird auf diese Grad unter die Waagerechte gelegt. Hocken und Aufheben schauen auf
 # die Arbeit und bleiben.
 KOPF_NEIGUNG = {"Idle": 3.0, "Idle_Ruecken": 3.0, "Idle_Verschraenkt": 3.0, "Idle_Hueften": 3.0, "Idle_Alt": 10.0, "Idle_Muede": 14.0, "Idle_Moench": 12.0, "Idle_Talking": 3.0, "Sitting_Idle": 4.0, "Sitting_Talking": 3.0, "Walk": 7.0,
+                "Walk_Alt": 10.0, "Walk_Muede": 14.0, "Walk_Schwer": 7.0, "Walk_Stolz": 3.0, "Walk_Ruecken": 7.0,
+                "Walk_Moench": 12.0,
                 "Jog_Fwd": 8.0, "Sprint": 9.0}
 # Arme im Stehen: In der Aufnahme hingen sie durchgestreckt und eng am Körper (Ellbogen 4°, Strammstehen); locker
 # hängen sie etwas abgespreizt mit leicht gebeugtem Ellbogen. (Abspreizen, nach vorn, Ellbogen) in Grad, im Mittel.
@@ -154,7 +163,8 @@ ARM_HALTUNG = {"Idle": (6.0, -1.0, 9.0), "Idle_Muede": (4.0, 3.0, 8.0)}
 # die Ruhelage des Körpers (aufrecht), nur um diese Grad als Ganzes nach vorn geneigt; die Bewegung um das Mittel
 # (Atmen, Wiegen, Drehen beim Gehen) bleibt. Sitzen, Hocken und Aufheben behalten ihren Rumpf.
 RUMPF_NEIGUNG = {"Idle": 1.0, "Idle_Ruecken": 0.0, "Idle_Verschraenkt": 0.0, "Idle_Hueften": 0.0, "Idle_Alt": 7.0, "Idle_Muede": 4.0, "Idle_Moench": 3.0,
-                 "Idle_Talking": 2.0, "Walk": 4.0, "Jog_Fwd": 8.0, "Sprint": 12.0}
+                 "Idle_Talking": 2.0, "Walk": 4.0, "Jog_Fwd": 8.0, "Sprint": 12.0, "Walk_Alt": 9.0, "Walk_Muede": 6.0,
+                 "Walk_Schwer": 3.0, "Walk_Stolz": 1.0, "Walk_Ruecken": 4.0, "Walk_Moench": 5.0}
 # Anteil der mittleren seitlichen Neigung von Becken und Wirbeln aus der Aufnahme, der bleibt (0: aufrecht wie die
 # Ruhelage).
 RUMPF_SEITE = {"Idle_Ruecken": 1.0, "Idle_Verschraenkt": 1.0,
@@ -171,6 +181,12 @@ LOT_KOPF = {"Idle": 0.0, "Idle_Ruecken": 0.0, "Idle_Verschraenkt": 0.0, "Idle_Hu
 # Knie wird auf höchstens diese Grad gebracht (die Bewegung um das Mittel bleibt).
 KNIE_STEHEN = {"Idle": 3.0, "Idle_Ruecken": 3.0, "Idle_Verschraenkt": 3.0, "Idle_Hueften": 3.0, "Idle_Alt": 8.0,
                "Idle_Muede": 5.0, "Idle_Moench": 3.0, "Idle_Talking": 3.0}
+# Gänge mit gehaltenen Armen (PERSONA Stufe 3): Beine, Becken und Rumpf vom gewöhnlichen Gang, die Arme (Schlüsselbein
+# bis Fingerspitzen, relativ zur Brust) aus der Stehhaltung derselben Familie. Wer die Hände auf dem Rücken hält, geht
+# mit gewöhnlichen Schritten; die Aufnahmen solcher Gänge in 100STYLE waren mit 0,6–0,8 m/s zu langsam.
+# Name → (Gang, Stehhaltung)
+ZUSAMMEN = {"Walk_Ruecken": ("Walk", "Idle_Ruecken"), "Walk_Verschraenkt": ("Walk", "Idle_Verschraenkt"),
+            "Walk_Moench": ("Walk", "Idle_Moench")}
 RUMPF_KNOCHEN = ("pelvis", "spine_01", "spine_02", "spine_03")
 ARM_KNOCHEN = ("upperarm_l", "lowerarm_l", "hand_l", "upperarm_r", "lowerarm_r", "hand_r")
 # Finger einer locker hängenden Hand: Beugung je Glied (Grundgelenk, Mittelgelenk, Endgelenk) in Grad, vom
@@ -635,7 +651,10 @@ def suche_doppelschritt(auf, dreh, lage):
     """Bester gerader Doppelschritt: Tempo nahe dem Mittel der geraden, dann kleinster Nahtfehler. Gibt es keinen
     ganzen zwischen zwei Aufsetzern (kurze Aufnahmen, Rennen), dann das Paar möglichst gleicher Haltungen im Abstand
     eines Zyklus (0,45 bis 1,4 s) mit geradem Weg."""
-    gerade = [k for k in doppelschritte(auf, dreh, lage) if k[3] < 0.05 and k[4] < np.radians(8)]
+    alle = doppelschritte(auf, dreh, lage)
+    gerade = [k for k in alle if k[3] < 0.05 and k[4] < np.radians(8)]
+    if not gerade:   # (100STYLE geht im Kreis: leichte Bögen zulassen)
+        gerade = [k for k in alle if k[3] < 0.08 and k[4] < np.radians(5)]
     if gerade:
         mittel = np.median([k[2] for k in gerade])
         passend = [k for k in gerade if abs(k[2] - mittel) < 0.12 * mittel]
@@ -1013,6 +1032,38 @@ def bodenausgleich(ziel, welt, becken):
     return -float(np.percentile(stand, 10))
 
 
+def arm_knochen(ziel):
+    """Gelenke der Arme: Schlüsselbeine und alles darunter (Finger)."""
+    erg = set()
+    for j in ziel.gelenke:
+        k = j
+        while k is not None and k in ziel.eltern:
+            if ziel.name[k] in ("clavicle_l", "clavicle_r"):
+                erg.add(j)
+                break
+            k = ziel.eltern[k]
+        if ziel.name[j] in ("clavicle_l", "clavicle_r"):
+            erg.add(j)
+    return erg
+
+
+def zusammensetzen(ziel, gang, stehen):
+    """Gang mit den Armen einer Stehhaltung (ZUSAMMEN): lokale Drehungen der Arme Bild für Bild aus der Stehhaltung
+    (deren Schleife läuft eigenständig weiter, in ihrem Takt), alles andere vom Gang."""
+    zeiten, lokal, becken, schleife = gang
+    lokal = {j: m.copy() for j, m in lokal.items()}
+    s_lokal = stehen[1]
+    n = len(zeiten)
+    arme = {}
+    for j in arm_knochen(ziel):
+        if j in lokal and j in s_lokal:
+            m = s_lokal[j]
+            arme[j] = m[np.arange(n) % (len(m) - 1)].copy()
+    schliessen(arme, np.zeros((n, 3)))      # Naht der Arme gleichmäßig verteilen
+    lokal.update(arme)
+    return zeiten, lokal, becken.copy(), schleife
+
+
 def schliessen(lokal, becken):
     """Schleife: Unterschied zwischen letztem und erstem Bild gleichmäßig verteilen."""
     f = len(becken)
@@ -1149,6 +1200,10 @@ def main():
         info[name] = {"quelle": quelle, "bilder": [von + a, von + e], "dauer": round(float(zeiten[-1]), 4),
                       "tempo": round(tempo, 4)}
         print("  Dauer %.2f s, Tempo %.2f m/s (Maßstab %.3f)" % (zeiten[-1], tempo, k))
+    for name, (gang, stehen) in ZUSAMMEN.items():
+        print(name, "←", gang, "+ Arme aus", stehen)
+        ergebnisse[name] = zusammensetzen(ziel, ergebnisse[gang], ergebnisse[stehen])
+        info[name] = dict(info[gang], quelle="%s + Arme aus %s" % (info[gang]["quelle"], info[stehen]["quelle"]))
     schreibe(ziel, ergebnisse)
     ZIEL_JSON.write_text(json.dumps(info, indent=1, ensure_ascii=False) + "\n")
     print("geschrieben:", ZIEL_GLB.relative_to(PROJEKT), "%.1f MB" % (ZIEL_GLB.stat().st_size / 1e6))

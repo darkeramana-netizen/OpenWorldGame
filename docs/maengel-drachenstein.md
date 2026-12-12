@@ -1110,6 +1110,28 @@ Wunsch: Die Figuren sollen ihre Haltung selbst bestimmen und dynamisch anpassen,
 - Als Nächstes: Stufe 3, Gang und Lauf je Person (Stile aus 100STYLE gemischt, Schrittlänge, Armschwung, Tempo nach
   Profil); Stufe 4, Zustände aus ANIMA (Müdigkeit, Kälte, Last, Gegenüber) ins Profil.
 
+## PERSONA Stufe 3: Gang je Person (12.12.2026)
+
+- Gangarten (`figur.gd`, `gangart()`): Wer im Stehen die Hände hält (Rücken, verschränkt, Mönch), hält sie auch beim
+  Gehen; diese Gänge setzt `bewegungen_uebernehmen.py` zusammen (`ZUSAMMEN`: Beine, Becken und Rumpf vom
+  gewöhnlichen Gang, die Arme aus der Stehhaltung), denn die passenden 100STYLE-Gänge waren mit 0,6–0,8 m/s zu langsam.
+  Dazu aus 100STYLE ein schwerer Gang (Heavyset, für schwere Leute) und ein aufrechter (Proud, für Ritter und Wachen
+  unter 50), je nach Name. "Old", "Depressed" und "Monk" aus 100STYLE (0,2–0,6 m/s, überzeichnet) sind nicht
+  übernommen: Alte und Müde gehen den gewöhnlichen Gang, von PULSE umgeformt.
+- Gangbild (Engine-Modul PULSE, `PulseGangbild`, vor allen anderen Schichten): formt jede Gangaufnahme je Person um,
+  ohne den Takt zu ändern. Armschwung je Seite (die meisten schwingen einen Arm mehr), Drehen des Rumpfs,
+  Beckenbewegung (Frauen etwas mehr), Schrittlänge, Rumpf vor (Alte bis rund 9°, der Kopf richtet sich wieder auf),
+  Kopfneigung, Schultern, Arme ab (Schwere), Ellbogen, Spurbreite, Füße auswärts. Längere Schritte spielen die
+  Aufnahme entsprechend langsamer ab (kein Rutschen der Füße). Beim Joggen, Rennen und Stehen blendet es aus.
+- Eigenes Gehtempo (`Bewegungsprofil`, `person.gd`): Faktor 0,72–1,15 auf das Tempo des Tagesablaufs; Alte und Müde
+  langsamer, Kinder etwas schneller.
+- Tests: `gangbild_test.cpp` (Engine, 15 Prüfungen: neutral unverändert, Armschwung je Seite, Mitte des Schwungs
+  bleibt, Schrittlänge, Rumpf vor mit aufgerichtetem Kopf, Spur und Füße flach, Füße auswärts, Schultern, Arme,
+  Ellbogen, Spiegelbild, Stärke); `test_bewegungen` prüft die neuen Gänge (Schleife, Füße, Becken, Aufsetzer, Tempo),
+  das Gangbild im Spiel (Stärke, Abspieltempo mit Schrittlänge, Armschwung zweier Profile) und die Unterschiede
+  über 60 Leute (Gangarten, Tempo, ungleiche Arme, Alte vorgeneigt, kürzer, langsamer).
+- Als Nächstes: Stufe 4, Zustände aus ANIMA (Müdigkeit, Kälte, Last, Eile, Gegenüber) verändern Stehen und Gehen.
+
 ## Nächste Schritte
 
 1. Neuer Rundgang (Hoch und Episch) zur Bestätigung von M1–M3, M9, M11, M22, M25–M29.

@@ -76,7 +76,56 @@ static func fuer(name: String, makro: Dictionary, beruf: String) -> Dictionary:
 	p["dreh"] = [z.randf_range(0.08, 0.15), z.randf_range(0.2, 0.32)]
 	p["seit_anteil"] = z.randf_range(0.1, 0.35)
 	p["seit"] = [z.randf_range(0.06, 0.09), z.randf_range(0.1, 0.15)]
+
+	# Gang (PERSONA Stufe 3, PulseGangbild): Armschwung je Seite (die meisten schwingen einen Arm etwas mehr), Drehen
+	# des Rumpfs, Beckenbewegung (Frauen etwas mehr), Schrittlänge, Haltung. Alte gehen vorgeneigt mit kurzen
+	# Schritten, wenig Armschwung, etwas breitbeiniger und auswärts; Schwere breitbeinig mit abgespreizten Armen.
+	var z2 := RandomNumberGenerator.new()
+	z2.seed = hash(name + "gang")
+	var arm := z2.randf_range(0.75, 1.3) - 0.35 * alt + 0.1 * locker
+	var ungleich := z2.randf_range(-0.15, 0.15)
+	var gang := {}
+	gang["arm_l"] = clampf(arm + ungleich, 0.35, 1.5)
+	gang["arm_r"] = clampf(arm - ungleich, 0.35, 1.5)
+	gang["rumpf"] = clampf(z2.randf_range(0.8, 1.2) - 0.2 * alt, 0.5, 1.3)
+	gang["becken"] = clampf(z2.randf_range(0.8, 1.2) + (0.12 if frau else 0.0) - 0.15 * alt, 0.5, 1.4)
+	gang["schritt"] = clampf(z2.randf_range(0.93, 1.06) - 0.12 * alt, 0.8, 1.08)
+	gang["rumpf_vor"] = z2.randf_range(0.0, 0.04) + 0.13 * alt
+	gang["kopf"] = z2.randf_range(-0.03, 0.05) + 0.05 * alt
+	gang["schultern"] = z2.randf_range(-0.03, 0.05) + 0.03 * maxf(locker, 0.0)
+	gang["arm_ab"] = z2.randf_range(0.0, 0.04) + 0.05 * gewicht + 0.02 * muskeln
+	gang["ellbogen"] = z2.randf_range(0.0, 0.2) + 0.08 * alt
+	gang["spur"] = z2.randf_range(0.0, 0.02) + 0.03 * gewicht + 0.02 * alt - (0.01 if frau else 0.0)
+	gang["zehen"] = z2.randf_range(0.02, 0.12) + (0.03 if not frau else 0.0) + 0.05 * alt
+	p["gang"] = gang
+	# eigenes Gehtempo (Faktor auf das Tempo, das der Tagesablauf vorgibt)
+	p["tempo"] = clampf(z2.randfn(1.0, 0.06) - 0.2 * alt + (0.05 if kind else 0.0), 0.72, 1.15)
+	p["gewicht"] = gewicht
 	return p
+
+
+## Werte für PulseGangbild je Gangfamilie: Wer die Hände hält (auf dem Rücken, verschränkt, gefaltet), schwingt die
+## Arme nicht; Müde lassen Kopf und Arme hängen und gehen kürzer.
+static func gang_werte(profil: Dictionary, familie: String, arme_frei: bool) -> Dictionary:
+	var g: Dictionary = profil["gang"].duplicate()
+	if familie == "muede":
+		g["kopf"] = float(g["kopf"]) + 0.08
+		g["rumpf_vor"] = float(g["rumpf_vor"]) + 0.04
+		g["schritt"] = float(g["schritt"]) - 0.05
+		g["arm_l"] = float(g["arm_l"]) * 0.7
+		g["arm_r"] = float(g["arm_r"]) * 0.7
+		g["schultern"] = float(g["schultern"]) + 0.05
+	if not arme_frei:
+		for k in ["arm_l", "arm_r"]:
+			g[k] = 1.0
+		for k in ["arm_ab", "ellbogen", "schultern"]:
+			g[k] = 0.0
+	return g
+
+
+## Gehtempo der Person als Faktor (Müde langsamer)
+static func tempo(profil: Dictionary, familie: String) -> float:
+	return float(profil["tempo"]) - (0.08 if familie == "muede" else 0.0)
 
 
 ## Werte für PulseStand je Zustand der Arme: frei hängende Arme folgen dem Lot und bekommen die Zugaben, gehaltene

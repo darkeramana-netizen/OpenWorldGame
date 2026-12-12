@@ -6,12 +6,14 @@ extends SceneTree
 ## Aufruf: godot --headless --path . --script res://tests/test_bewegungen.gd
 
 const NEU := ["Idle", "Idle_Talking", "Walk", "Jog_Fwd", "Sprint", "Sitting_Idle", "Sitting_Talking", "Crouch_Idle",
-	"Idle_Ruecken", "Idle_Verschraenkt", "Idle_Hueften", "Idle_Alt", "Idle_Muede", "Idle_Moench"]
+	"Idle_Ruecken", "Idle_Verschraenkt", "Idle_Hueften", "Idle_Alt", "Idle_Muede", "Idle_Moench", "Walk_Schwer",
+	"Walk_Stolz", "Walk_Ruecken", "Walk_Verschraenkt", "Walk_Moench"]
 const EINMAL := ["PickUp_Table"]
 ## Beckenhöhe (Knochen pelvis, m) je Bewegung, sonst stehend 0,6–1,1
 const BECKEN := {"Sitting_Idle": [0.5, 0.58], "Sitting_Talking": [0.5, 0.58], "Crouch_Idle": [0.35, 0.75],
 	"PickUp_Table": [0.35, 1.1]}
-const GANG := {"Walk": [1.0, 1.5], "Jog_Fwd": [2.8, 3.8], "Sprint": [3.6, 7.5]}
+const GANG := {"Walk": [1.0, 1.5], "Jog_Fwd": [2.8, 3.8], "Sprint": [3.6, 7.5], "Walk_Schwer": [0.8, 1.4],
+	"Walk_Stolz": [0.8, 1.4], "Walk_Ruecken": [1.0, 1.5], "Walk_Verschraenkt": [1.0, 1.5], "Walk_Moench": [1.0, 1.5]}
 
 var _ok := 0
 var _fehler := 0
@@ -205,10 +207,12 @@ func _pruefe_figur() -> void:
 	for i in 90:
 		f.position.x += v / 60.0
 		f._process(1.0 / 60.0)
-	pruefe(anim.current_animation == "Walk" and absf(anim.speed_scale - 1.0) < 0.15,
+	pruefe(anim.current_animation in Figur.GAENGE and anim.current_animation == f.gangart()
+		and absf(anim.speed_scale - 1.0) < 0.25,
 		"bei %.2f m/s geht die Figur mit Abspieltempo %.2f" % [v, anim.speed_scale])
 	pruefe(f._stand.influence == 0.0 and int(f._stand.call("seite")) == 0,
 		"beim Gehen ist das Standbein ausgeblendet (Einfluss %.2f)" % f._stand.influence)
+	await _pruefe_gangbild(f, anim, v)
 	f.free()
 
 
@@ -222,7 +226,7 @@ func _merke_lage(sk: Skeleton3D) -> void:
 ## Schulter tiefer, Becken näher am Standfuß); beim Wechsel setzt sie den Spielbeinfuß um, und mit der Zeit
 ## steht sie auf beiden Seiten.
 func _pruefe_standbein(f: Figur) -> void:
-	pruefe(f._stand != null and f._stand.get_index() == 1 and f._stand.influence == 1.0,
+	pruefe(f._stand != null and f._stand.get_index() == f._stand.get_parent().get_node("Haltung").get_index() + 1 and f._stand.influence == 1.0,
 		"PulseStand sitzt gleich nach der Haltung und wirkt im Stehen")
 	if f._stand == null:
 		return
@@ -275,3 +279,76 @@ func _pruefe_profile() -> void:
 		and float(alt["stand"]["schritt_dauer"]) > float(jung["stand"]["schritt_dauer"]),
 		"Bewegungsprofile je Person: Beckenkippen %.2f bis %.2f rad, beide Lieblingsbeine, Alte ruhiger"
 		% [kipp[0], kipp[-1]])
+
+
+var _haende := []
+func _merke_haende(sk: Skeleton3D) -> void:
+	var hl := sk.get_bone_global_pose(sk.find_bone("hand_l")).origin
+	var hr := sk.get_bone_global_pose(sk.find_bone("hand_r")).origin
+	_haende.append([hl.z, hr.z])
+
+
+## Eigener Gang (PERSONA Stufe 3, PulseGangbild): wirkt beim Gehen voll, gleich hinter der Animation; das Abspieltempo
+## berücksichtigt die Schrittlänge; die Armschwünge zweier Personen unterscheiden sich; Gangarten und Gehtempo je
+## Person verschieden.
+func _pruefe_gangbild(f: Figur, anim: AnimationPlayer, v: float) -> void:
+	pruefe(f._gangbild != null and f._gangbild.get_index() == 0 and is_equal_approx(float(f._gangbild.get("staerke")), 1.0)
+		and f._gangbild_clip == anim.current_animation,
+		"Gangbild wirkt beim Gehen (Stärke %.2f, Gang %s)" % [float(f._gangbild.get("staerke")) if f._gangbild else 0.0,
+		f._gangbild_clip])
+	if f._gangbild == null:
+		return
+	var schritt := float(f._gangbild_werte()["schritt"])
+	var soll := v / (float(Figur._eigentempo[anim.current_animation]) * schritt)
+	pruefe(absf(anim.speed_scale - soll) < 0.02, "Abspieltempo %.2f mit Schrittlänge %.2f" % [anim.speed_scale, schritt])
+	# Ausschlag der Hände je Seite über einen Zyklus mit zwei verschiedenen Profilen
+	var sk: Skeleton3D = f._gangbild.get_parent()
+	sk.skeleton_updated.connect(_merke_haende.bind(sk))
+	var ausschlag := func() -> Vector2:
+		_haende.clear()
+		for i in 70:
+			f.position.x += v / 60.0
+			f._process(1.0 / 60.0)
+			await process_frame
+		var lo := Vector2(1e9, 1e9)
+		var hi := -lo
+		for h: Array in _haende:
+			lo = Vector2(minf(lo.x, h[0]), minf(lo.y, h[1]))
+			hi = Vector2(maxf(hi.x, h[0]), maxf(hi.y, h[1]))
+		return hi - lo
+	f._gangbild.call("profil_setzen", {"arm_l": 1.4, "arm_r": 1.4})
+	var weit: Vector2 = await ausschlag.call()
+	f._gangbild.call("profil_setzen", {"arm_l": 0.5, "arm_r": 0.5})
+	var eng: Vector2 = await ausschlag.call()
+	sk.skeleton_updated.disconnect(_merke_haende)
+	pruefe(weit.x > eng.x * 1.6 and weit.y > eng.y * 1.6,
+		"Armschwung je Person: Hände schwingen %.0f/%.0f cm statt %.0f/%.0f cm" % [weit.x * 100, weit.y * 100, eng.x * 100,
+		eng.y * 100])
+	f._gangbild.call("profil_setzen", f._gangbild_werte())
+	# Gangarten und Tempo über viele Leute
+	var arten := {}
+	var tempo_min := 9.0
+	var tempo_max := 0.0
+	var arm_unterschied := 0.0
+	for i in 60:
+		var g := Figur.new()
+		g._name_text = "Probe %d" % i
+		g.beruf = ["", "wache", "koch", "knecht", "magd", "ritter"][i % 6]
+		arten[g.gangart()] = true
+		tempo_min = minf(tempo_min, g.gehtempo())
+		tempo_max = maxf(tempo_max, g.gehtempo())
+		var w := g._gangbild_werte()
+		arm_unterschied = maxf(arm_unterschied, absf(float(w["arm_l"]) - float(w["arm_r"])))
+		g.free()
+	var alt := Figur.new()
+	alt._name_text = "Probe 1"
+	alt._alter_jahre = 72.0
+	alt._bewegung = Bewegungsprofil.fuer("Probe 1", {"alter": 72.0}, "")
+	var jung := Bewegungsprofil.fuer("Probe 1", {"alter": 25.0}, "")
+	pruefe(arten.size() >= 3 and tempo_max - tempo_min > 0.15 and arm_unterschied > 0.1
+		and float(alt._bewegung["gang"]["rumpf_vor"]) > float(jung["gang"]["rumpf_vor"]) + 0.08
+		and float(alt._bewegung["gang"]["schritt"]) < float(jung["gang"]["schritt"])
+		and float(alt._bewegung["tempo"]) < float(jung["tempo"]),
+		"Gang je Person: Gangarten %s, Tempo %.2f–%.2f, Arme bis %.2f ungleich, Alte vorgeneigt, kürzer, langsamer"
+		% [arten.keys(), tempo_min, tempo_max, arm_unterschied])
+	alt.free()

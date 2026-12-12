@@ -98,6 +98,24 @@
   "dauer": 0.675,
   "tempo": 4.0911
  },
+ "Walk_Schwer": {
+  "quelle": "100style:Heavyset/Heavyset_FW.bvh",
+  "bilder": [
+   815,
+   892
+  ],
+  "dauer": 1.2834,
+  "tempo": 0.9256
+ },
+ "Walk_Stolz": {
+  "quelle": "100style:Proud/Proud_FW.bvh",
+  "bilder": [
+   733,
+   809
+  ],
+  "dauer": 1.2667,
+  "tempo": 1.0906
+ },
  "Sitting_Idle": {
   "quelle": "cmu:13_04@32.6-38.4",
   "bilder": [
@@ -133,5 +151,32 @@
   ],
   "dauer": 3.3917,
   "tempo": 0.0
+ },
+ "Walk_Ruecken": {
+  "quelle": "cmu:35_03 + Arme aus 100style:ArmsBehindBack/ArmsBehindBack_ID.bvh",
+  "bilder": [
+   53,
+   188
+  ],
+  "dauer": 1.125,
+  "tempo": 1.1954
+ },
+ "Walk_Verschraenkt": {
+  "quelle": "cmu:35_03 + Arme aus 100style:ArmsFolded/ArmsFolded_ID.bvh",
+  "bilder": [
+   53,
+   188
+  ],
+  "dauer": 1.125,
+  "tempo": 1.1954
+ },
+ "Walk_Moench": {
+  "quelle": "cmu:35_03 + Arme aus 100style:Monk/Monk_ID.bvh",
+  "bilder": [
+   53,
+   188
+  ],
+  "dauer": 1.125,
+  "tempo": 1.1954
  }
 }
