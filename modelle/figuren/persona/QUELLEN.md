@@ -7,8 +7,8 @@ Skelett und Gewichte `rigs/default.mhskel`, `rigs/default_weights.mhw`, Reglerde
 MakeHuman (AGPL) ist nicht übernommen; die Mischung der Ziele ist in `custodum-engine/src/persona` eigenständig umgesetzt.
 
 - `koerper.bin.gz`: Grundkörper (Ecken, Körperflächen mit UV, Knochengewichte auf das Animationsskelett), Gelenke
-- `ziele.bin.gz`: 1062 Ziele, dünn besetzt (Körper- und Gelenkecken, 16 Bit mit Maßstab)
-- `regler.json`: 235 Einzelregler und 11 Makro-Regler
+- `ziele.bin.gz`: 1108 Ziele (seit M1 mit Maßzielen und Genitalien), dünn besetzt (Körper- und Gelenkecken, 16 Bit mit Maßstab)
+- `regler.json`: 258 Einzelregler und 11 Makro-Regler
 - `probe.json`, `probe.txt`: Vergleichswerte aus `werkzeuge/mensch_bauen.py` für den Test des Engine-Moduls
 
 ## Groom-Frisuren (docs/persona-groom.md)
@@ -21,3 +21,9 @@ nur zur Lage der Stirn). Keine fremden Texturen: Strähnen, Karten, Atlas und Ko
 - `groom.json`: je Frisur Atlas, Kopfhautmaske und Werte des Haarshaders (aus `darstellung` der Beschreibung)
 - `groom/<name>_farbe.png`, `groom/<name>_daten.png`: Atlas aus echten Einzelhaaren (4096²)
 - `groom/<name>_kopfhaut.png`: Maske der Kopfhaut im UV der Haut (Wurzeln, Flaum, Schatten; 4096²)
+
+## Muskelrelief (Menschenmodell M2)
+
+- `haut_muskeln.png`: Höhenkarte im UV der Haut (R Mann, G Frau; 2048²), erzeugt mit `werkzeuge/persona_muskeln.py`.
+  Eigene Arbeit des Projekts (CC0): Muskeln als Formen in Lage und Segmentkoordinaten des MakeHuman-Grundkörpers
+  (CC0) beschrieben und ins UV gerastert; keine fremden Bilder.

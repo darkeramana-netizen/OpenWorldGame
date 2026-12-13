@@ -78,6 +78,15 @@ func _lauf() -> void:
 	var koerper: MeshInstance3D = skelett.get_node("Koerper")
 	pruefe(koerper.mesh != null and koerper.skin != null and koerper.skin.get_bind_count() == 71, "Körper mit Bindung an alle Knochen")
 	pruefe(ms < 60.0, "Ein Mensch in %.1f ms gebaut (Haut schon geladen)" % ms)
+	# Muskelrelief (Menschenmodell M2): im Hautshader je Figur nach Muskeln, Fett und Geschlecht
+	var hm: Material = koerper.mesh.surface_get_material(0)
+	var stark := PersonaBau.muskelrelief({"geschlecht": 1.0, "alter": 30, "muskeln": 0.9, "gewicht": 0.4})
+	var dick := PersonaBau.muskelrelief({"geschlecht": 1.0, "alter": 30, "muskeln": 0.5, "gewicht": 0.95})
+	var weib := PersonaBau.muskelrelief({"geschlecht": 0.0, "alter": 30, "muskeln": 0.6, "gewicht": 0.4})
+	var kl := PersonaBau.muskelrelief({"geschlecht": 1.0, "alter": 6, "muskeln": 0.9, "gewicht": 0.4})
+	pruefe(hm is ShaderMaterial and (hm as ShaderMaterial).get_shader_parameter("muskel_tex") != null
+		and stark.x > 0.8 and stark.y == 0.0 and dick.x < 0.1 and weib.x == 0.0 and weib.y > 0.3 and kl.x == 0.0,
+		"Muskelrelief in der Haut: kräftig %s, dick %s, Frau %s, Kind %s" % [stark, dick, weib, kl])
 	var h_mann := float(mann.get_meta("natur_hoehe"))
 	var frau := PersonaBau.baue({"geschlecht": 0.0, "alter": 30})
 	var kind := PersonaBau.baue({"geschlecht": 0.5, "alter": 8})

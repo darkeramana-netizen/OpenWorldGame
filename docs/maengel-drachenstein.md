@@ -1198,6 +1198,19 @@ Wunsch: Die Figuren sollen ihre Haltung selbst bestimmen und dynamisch anpassen,
 - Nächste Schritte M2–M6: Muskeln (Form und Normalenkarte), Körperbehaarung, Genitalien, Kleidung anpassen, Abschluss
   mit Vergleichsbildern.
 
+### M2 Muskeln (13.12.2026)
+
+- Der Grundkörper (rund 13 000 Ecken) trägt die großen Formen; Furchen zwischen den Muskeln sind dafür zu fein. Neu:
+  Muskelrelief `haut_muskeln.png` aus `werkzeuge/persona_muskeln.py`: Brustmuskel mit unterem Rand, Brustbein,
+  gerader Bauchmuskel mit Linea alba, seitlicher Rinne und drei Zwischensehnen, Leistenband („V“), schräge
+  Bauchmuskeln, Sägemuskel, Schlüsselbein, Kopfwender; hinten Wirbelrinne mit Rückenstreckern, Schulterblatt, großer
+  Rückenmuskel, Grübchen am Kreuz; Deltamuskel, Bizeps, Trizeps, Unterarm; Oberschenkel (Träne über dem Knie,
+  Iliotibialband, Schneidermuskel), Kniescheibe, Wade, Schienbein, Achillessehne. Frau eigener Kanal, weicher, ohne
+  Brust- und Bauchfelder.
+- Hautshader legt es als Höhe auf die Normale (wie die Falten, ohne Tangenten), bis 25 m sichtbar. Stärke je Figur
+  `PersonaBau.muskelrelief`: mit Muskeln mehr, unter Fett weniger, Kinder keins, Alte weniger. Test in `test_persona`.
+- Achselhöhle bleibt frei (harte Kanten zwischen Rumpf und Arm).
+
 ## Nächste Schritte
 
 1. Neuer Rundgang (Hoch und Episch) zur Bestätigung von M1–M3, M9, M11, M22, M25–M29.

@@ -120,7 +120,8 @@ static func haut_material(name_: String) -> Material:
 ## Haarfarbe (× bart_ton). frisur: "haarkarten/kurz_natur" oder ""; bart: "groombart/bart_stoppeln" oder "".
 ## wetter: {"braeune", "roete", "schmutz", "falten"} je 0–1 (falten bis 2); fehlende Werte aus dem Alter. Die Werte
 ## werden auf Zehntel gerundet, damit sich Figuren mit ähnlichen Werten ein Material teilen.
-static func haut_mit_groom(basis: Material, frisur: String, bart: String, haarfarbe: Color, wetter: Dictionary = {}) -> Material:
+static func haut_mit_groom(basis: Material, frisur: String, bart: String, haarfarbe: Color, wetter: Dictionary = {},
+		makro_: Dictionary = {}) -> Material:
 	var g: Dictionary = _haar.get("haarkarten/" + frisur.get_file(), {}) if frisur != "" else {}
 	var b: Dictionary = _haar.get(bart, {}) if bart != "" else {}
 	if not (basis is StandardMaterial3D):
@@ -128,8 +129,9 @@ static func haut_mit_groom(basis: Material, frisur: String, bart: String, haarfa
 	var w := {}
 	for k: String in ["braeune", "roete", "schmutz", "falten"]:
 		w[k] = snappedf(clampf(float(wetter.get(k, 0.5 if k == "falten" else 0.0)), 0.0, 2.0), 0.1)
-	var schl := "groomhaut:%d:%s:%s:%s:%s" % [basis.get_instance_id(), frisur.get_file(), bart.get_file(),
-		haarfarbe.to_html(false), str(w.values())]
+	var mr := muskelrelief(makro_)
+	var schl := "groomhaut:%d:%s:%s:%s:%s:%s" % [basis.get_instance_id(), frisur.get_file(), bart.get_file(),
+		haarfarbe.to_html(false), str(w.values()), str(mr)]
 	if not _materialien.has(schl):
 		var sm := basis as StandardMaterial3D
 		var m := ShaderMaterial.new()
@@ -142,6 +144,10 @@ static func haut_mit_groom(basis: Material, frisur: String, bart: String, haarfa
 			m.set_shader_parameter("zonen_tex", load(DATEN + "haut_zonen.png"))
 		for k: String in w:
 			m.set_shader_parameter(k, w[k])
+		if ResourceLoader.exists(DATEN + "haut_muskeln.png"):
+			m.set_shader_parameter("muskel_tex", load(DATEN + "haut_muskeln.png"))
+			m.set_shader_parameter("muskel_mann", mr.x)
+			m.set_shader_parameter("muskel_frau", mr.y)
 		if g.has("kopfhaut_maske"):
 			var ton := haarfarbe * float((g.get("darstellung", {}) as Dictionary).get("kopfhaut_ton", 0.6))
 			m.set_shader_parameter("kopfhaut_maske", load(DATEN + String(g["kopfhaut_maske"])))
@@ -152,6 +158,21 @@ static func haut_mit_groom(basis: Material, frisur: String, bart: String, haarfa
 			m.set_shader_parameter("bart_farbe", Color(ton.r, ton.g, ton.b))
 		_materialien[schl] = m
 	return _materialien[schl]
+
+
+## Muskelrelief der Haut (Menschenmodell M2, werkzeuge/persona_muskeln.py) aus den Makro-Reglern: x Mann, y Frau
+## (nach dem Geschlecht gemischt). Sichtbar wird es mit Muskeln und verschwindet unter Fett; Kinder und Alte
+## weniger. Auf Zehntel gerundet (Materialien werden geteilt).
+static func muskelrelief(makro_: Dictionary) -> Vector2:
+	if makro_.is_empty():
+		return Vector2.ZERO
+	var mu := float(makro_.get("muskeln", 0.5))
+	var fe := float(makro_.get("gewicht", 0.5))
+	var al := float(makro_.get("alter", 25.0))
+	var st := clampf(0.45 + 1.3 * (mu - 0.5) - 1.5 * (fe - 0.5), 0.0, 1.2)
+	st *= clampf((al - 10.0) / 8.0, 0.0, 1.0) * (1.0 - 0.4 * clampf((al - 50.0) / 30.0, 0.0, 1.0))
+	var g := clampf(float(makro_.get("geschlecht", 0.5)), 0.0, 1.0)
+	return Vector2(snappedf(st * g, 0.1), snappedf(st * (1.0 - g), 0.1))
 
 
 ## Wetter, Alter und Arbeit in der Haut aus Alter und Beruf (Werte für haut_mit_groom); fest je Name (z).
@@ -613,7 +634,7 @@ static func baue(makro_: Dictionary, ziele: Dictionary = {}, haut: Material = nu
 	for n: String in anhaenge_:
 		if n.begins_with("haarkarten/") and ist_groom(n):
 			groomfrisur = n
-	haut_mat = haut_mit_groom(haut_mat, groomfrisur, groombart, haarfarbe, wetter)
+	haut_mat = haut_mit_groom(haut_mat, groomfrisur, groombart, haarfarbe, wetter, makro_)
 	(koerper.mesh as ArrayMesh).surface_set_material(0, haut_mat)
 	skelett.add_child(koerper)
 	koerper.skeleton = NodePath("..")

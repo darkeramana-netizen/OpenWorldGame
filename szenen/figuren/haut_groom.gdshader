@@ -8,6 +8,9 @@
 //   falten          Relief aus der Haut selbst: die Hochpassanteile der Farbtextur (Falten, Poren der Vorlage) als
 //                   Höhen, über Bildschirmableitungen auf die Normale gelegt (keine Tangenten, keine eigene Karte);
 //                   bei Alten stärker
+//   muskel_tex      Muskelrelief im UV (werkzeuge/persona_muskeln.py): R Mann, G Frau, 0,5 = 0, ±1 = ±MUSKEL_H;
+//                   muskel_mann / muskel_frau: Stärke je Figur aus Muskeln, Fett und Geschlecht
+//                   (PersonaBau.muskelrelief), als Höhe wie die Falten auf die Normale gelegt
 //   kopfhaut_maske  Wurzeln und Flaum der Groom-Frisur (K5), Farbe = Haarfarbe × kopfhaut_ton
 //   bart_maske      Stoppeln und Kurzbart (B2): Schäfte auf der Haut und unter ihr, Farbe = Bartfarbe
 // Keine Schicht über der Haut, keine Versätze.
@@ -26,6 +29,10 @@ uniform float braeune : hint_range(0.0, 1.0) = 0.0;
 uniform float roete : hint_range(0.0, 1.0) = 0.0;
 uniform float schmutz : hint_range(0.0, 1.0) = 0.0;
 uniform float falten : hint_range(0.0, 2.0) = 0.0;
+uniform sampler2D muskel_tex : hint_default_white, filter_linear_mipmap_anisotropic;
+uniform float muskel_mann : hint_range(0.0, 1.5) = 0.0;
+uniform float muskel_frau : hint_range(0.0, 1.5) = 0.0;
+const float MUSKEL_H = 0.006;
 
 float _hash(vec2 p) {
 	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
@@ -70,19 +77,24 @@ void fragment() {
 	ALBEDO = a;
 	ROUGHNESS = clamp(rauheit - 0.16 * z.b + 0.15 * dreck, 0.3, 1.0);
 	// Relief aus dem Hochpass der Farbe (Falten dunkel = tiefer), Ableitung nach Mikkelsen (Bump ohne Tangenten)
-	if (falten > 0.0) {
+	if (falten > 0.0 || muskel_mann + muskel_frau > 0.0) {
 		// Höhe in Metern: ein Helligkeitsunterschied von 0,1 sind etwa 0,15 mm. Die feinste Stufe (Poren, Rauschen der
 		// Vorlage) bleibt draußen: sie machte die Haut im Bild körnig und rau wie Leder (X4c); nur Falten zählen
 		float h = (_hell(textureLod(albedo_tex, UV, 1.5).rgb) - _hell(textureLod(albedo_tex, UV, 4.0).rgb)) * 0.0015 * falten;
+		// Muskeln: große Formen, sie bleiben auch in der Ferne (eigene Ausblendung unten)
+		vec2 mk = texture(muskel_tex, UV).rg * 2.0 - 1.0;
+		float hm = (mk.r * muskel_mann + mk.g * muskel_frau) * MUSKEL_H;
 		vec3 dpdx = dFdx(VERTEX);
 		vec3 dpdy = dFdy(VERTEX);
 		vec3 r1 = cross(dpdy, NORMAL);
 		vec3 r2 = cross(NORMAL, dpdx);
 		float det = dot(dpdx, r1);
-		vec3 grad = sign(det) * (dFdx(h) * r1 + dFdy(h) * r2);
-		// in der Ferne (ein Bildpunkt deckt viele Texel) ausblenden, sonst flimmert es
+		// in der Ferne (ein Bildpunkt deckt viele Texel) ausblenden, sonst flimmert es; die Muskeln später
 		float nah = 1.0 - smoothstep(1.5, 5.0, -VERTEX.z);
-		NORMAL = normalize(abs(det) * NORMAL - grad * nah);
+		float nah_m = 1.0 - smoothstep(8.0, 25.0, -VERTEX.z);
+		float hg = h * nah + hm * nah_m;
+		vec3 grad = sign(det) * (dFdx(hg) * r1 + dFdy(hg) * r2);
+		NORMAL = normalize(abs(det) * NORMAL - grad);
 	}
 	// Haar streut das Licht nicht wie Haut: Wo die Masken Haar zeigen, weniger Subsurface Scattering (sonst verwischt
 	// die Streuung im Bild das Licht der Haut über die feinen Haare, und der Bart wirkt hautfarben)
