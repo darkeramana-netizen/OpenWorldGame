@@ -1157,6 +1157,27 @@ Wunsch: Die Figuren sollen ihre Haltung selbst bestimmen und dynamisch anpassen,
   Hitze (Schwitzen, langsamer) und Hunger fehlen noch, Rang des Gegenübers kennt ANIMA noch nicht (gilt für alle
   als Herr).
 
+## Rückmeldung 13.12.2026: Oberkörper vorgelehnt, Arme angepresst, starres Stehen
+
+- Ursache Oberkörper: Die Aufnahmen sind auf das Quaternius-Skelett übertragen, die Leute haben MakeHuman-Skelette
+  mit anderen Ruhelagen (Brustkorb 14°, Hals 17° anders). Gleiche lokale Drehungen beugten den Brustkorb rund 10°
+  vor. Neu: `PulseUebertragung` (Engine) gleicht das je Knochen aus (Rumpf gegen die eigene Ruhelage, Beine,
+  Schlüsselbeine in Weltlage).
+- Der erste Versuch stellte den Rumpf in die MakeHuman-Ruhelage; die hat aber selbst ein Hohlkreuz (Lende 18° vor,
+  Brustkorb 14° zurück, Hals 18° vor): Brust vorgestreckt, Hals vorgereckt (Rückmeldung „kein gerader Oberkörper,
+  was ist mit dem Hals“, Vorlagen: Menschen von der Seite). Darum zusätzlich eine Aufrichtung je Knochen
+  (`Figur.UEBERTRAGUNG_AUFRICHTEN`): jetzt Lende +6…9°, Brustkorb −1…−5° gegen das Lot; Ohr, Schulter, Hüfte und
+  Knöchel übereinander. Gilt auch im Gehen. Den Hals zuerst senkrecht gestellt (+6°): Kopf saß hinter den
+  Schultern, Nacken eingeknickt („der Hals passt noch nicht“); jetzt steigt er rund 20° vor aus den Schultern wie in
+  den Vorlagen, der Kopf bleibt waagerecht.
+- Arme: `haltung.gd` zog die Oberarme bis auf 1° an den Leib; jetzt wird nur zurückgenommen, was über ein freies
+  Abspreizen (10°) hinausgeht. Arme hängen 6–8° ab, Ellbogen leicht gebeugt.
+- Starr: neue Schicht `PulseRegung` (Engine) mit Atmen, Blickwechseln, Lot und Schwanken, wandernden Armen; Werte je
+  Person aus `Bewegungsprofil` (`regung`), verändert durch Müdigkeit, Kälte, Eile, Angst, Gegenüber.
+- Tests: `test_bewegungen` prüft Reihenfolge der Schichten, geraden Rücken (Lende, Brustkorb, Hals gegen das Lot),
+  Abstand der Arme, Kopf im Lot und Bewegung im Stehen; Engine `uebertragung_test` (11), `regung_test` (13).
+- Offen: Gesäß und Brust der Körperform selbst wirken im Profil noch kräftig (Form, nicht Haltung).
+
 ## Nächste Schritte
 
 1. Neuer Rundgang (Hoch und Episch) zur Bestätigung von M1–M3, M9, M11, M22, M25–M29.

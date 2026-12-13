@@ -98,6 +98,20 @@ static func fuer(name: String, makro: Dictionary, beruf: String) -> Dictionary:
 	gang["spur"] = z2.randf_range(0.0, 0.02) + 0.03 * gewicht + 0.02 * alt - (0.01 if frau else 0.0)
 	gang["zehen"] = z2.randf_range(0.02, 0.12) + (0.03 if not frau else 0.0) + 0.05 * alt
 	p["gang"] = gang
+	# kleine Bewegungen (PulseRegung): Atemrate, Blick, Lot, Schwanken, Arme
+	var z3 := RandomNumberGenerator.new()
+	z3.seed = hash(name + "regung")
+	var regung := {}
+	regung["atem_rate"] = z3.randf_range(0.2, 0.28) + (0.06 if kind else 0.0)   # Kinder atmen schneller
+	regung["atem_tiefe"] = z3.randf_range(0.8, 1.2)
+	regung["blick_weite"] = z3.randf_range(0.25, 0.45) - 0.08 * alt + (0.08 if kind else 0.0)
+	regung["blick_hoehe"] = z3.randf_range(0.06, 0.11)
+	regung["blick_ruhe"] = z3.randf_range(2.2, 4.5) * (0.6 if kind else 1.0) * (1.25 if beruf in ["wache", "ritter"] else 1.0)
+	regung["lot_kopf"] = z3.randf_range(0.015, 0.04) + 0.04 * alt
+	regung["schwanken"] = z3.randf_range(0.005, 0.009) + 0.006 * alt
+	regung["arm_unruhe"] = z3.randf_range(0.015, 0.035) * (0.6 if beruf in ["wache", "ritter"] else 1.0)
+	regung["saat"] = absi(hash(name + "saat")) % 100000
+	p["regung"] = regung
 	# eigenes Gehtempo (Faktor auf das Tempo, das der Tagesablauf vorgibt)
 	p["tempo"] = clampf(z2.randfn(1.0, 0.06) - 0.2 * alt + (0.05 if kind else 0.0), 0.72, 1.15)
 	p["gewicht"] = gewicht
@@ -183,6 +197,25 @@ static func steh_werte(zustand: Dictionary, arme_frei: bool) -> Dictionary:
 	if not arme_frei:
 		g["schultern"] = minf(float(g["schultern"]), 0.0)
 	return g
+
+
+## Werte für PulseRegung mit den Zuständen: Müde atmen tiefer und langsamer und schauen seltener umher; Frierende,
+## Ängstliche und Eilige atmen schneller; Angst lässt den Blick rasch wandern; vor dem Herrn ruhiger Blick und kaum
+## Unruhe in den Armen.
+static func regung_werte(profil: Dictionary, zustand: Dictionary) -> Dictionary:
+	var r: Dictionary = profil["regung"].duplicate()
+	var m := _z(zustand, "muedigkeit")
+	var k := _z(zustand, "kaelte")
+	var e := _z(zustand, "eile")
+	var a := _z(zustand, "angst")
+	var v := _z(zustand, "gegenueber")
+	r["atem_rate"] = float(r["atem_rate"]) * (1.0 - 0.1 * m + 0.15 * k + 0.6 * e + 0.4 * a)
+	r["atem_tiefe"] = float(r["atem_tiefe"]) * (1.0 + 0.4 * m + 0.8 * e)
+	r["blick_ruhe"] = float(r["blick_ruhe"]) * (1.0 + 0.5 * m + 0.6 * v) / (1.0 + 2.0 * a)
+	r["blick_weite"] = float(r["blick_weite"]) * (1.0 + 0.5 * a - 0.4 * v)
+	r["arm_unruhe"] = float(r["arm_unruhe"]) * (1.0 + 0.5 * k - 0.6 * v)
+	r["schwanken"] = float(r["schwanken"]) * (1.0 + 0.5 * m)
+	return r
 
 
 ## Faktor auf die Zeit, die jemand auf einem Bein bleibt: Müde und Frierende treten öfter um, vor dem Herrn hält

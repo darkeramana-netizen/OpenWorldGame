@@ -180,6 +180,7 @@ func _pruefe_figur() -> void:
 		"die Figur steht in ihrer Stehhaltung (%s, Familie %s)" % [anim.current_animation, f.stehfamilie()])
 	await _pruefe_standbein(f)
 	await _pruefe_zustaende(f)
+	await _pruefe_aufrecht(f)
 	var fest := Figur.new()
 	fest._stehen = "Idle_Muede"
 	pruefe(fest.stehhaltung() == "Idle_Muede", "eine von außen gesetzte Haltung bleibt")
@@ -219,7 +220,8 @@ func _pruefe_figur() -> void:
 
 var _lage := {}
 func _merke_lage(sk: Skeleton3D) -> void:
-	for n in ["thigh_l", "thigh_r", "upperarm_l", "upperarm_r", "foot_l", "foot_r", "pelvis"]:
+	for n in ["thigh_l", "thigh_r", "upperarm_l", "upperarm_r", "foot_l", "foot_r", "pelvis", "spine_01", "spine_03", "neck_01",
+			"lowerarm_l", "lowerarm_r", "Head"]:
 		_lage[n] = sk.get_bone_global_pose(sk.find_bone(n)).origin
 	_lage["kopf_vor"] = sk.get_bone_global_pose(sk.find_bone("Head")).basis.z.normalized() \
 		if sk.find_bone("Head") >= 0 else Vector3.ZERO
@@ -316,6 +318,58 @@ func _pruefe_zustaende(f: Figur) -> void:
 	pruefe(float(schlaefrig[1]) < float(neutral[1]) - 0.04,
 		"müde sinkt der Kopf (Blickrichtung %+.2f gegen %+.2f)" % [float(schlaefrig[1]), float(neutral[1])])
 	await create_timer(2.0).timeout
+
+
+## Aufrecht und lebendig (Rückmeldung 13.12.2026: Oberkörper vorgebeugt, Arme angepresst, starr): Die Aufnahmen
+## werden auf die Ruhelagen des Körpers übertragen (PulseUebertragung), der Brustkorb steht wie in Ruhe; die Arme
+## hängen etwas vom Leib ab; der Kopf steht im Lot vor den Knöcheln; Atmen und Blick bewegen die stehende Figur.
+func _pruefe_aufrecht(f: Figur) -> void:
+	var sk: Skeleton3D = f._stand.get_parent() if f._stand != null else null
+	if sk == null:
+		pruefe(false, "Figur mit Skelett")
+		return
+	var u := sk.get_node_or_null("Uebertragung")
+	var r := sk.get_node_or_null("PulseRegung")
+	pruefe(u != null and u.get_index() == f._gangbild.get_index() + 1 and r != null
+		and r.get_index() == f._stand.get_index() + 1 and f._pulse.get_index() == r.get_index() + 1,
+		"Reihenfolge: Gangbild, Übertragung, Haltung, Stand, Regung, Füße")
+	sk.skeleton_updated.connect(_merke_lage.bind(sk))
+	var vor := (sk.global_transform.basis * Vector3(0, 0, 1)).normalized()
+	var quer := (sk.global_transform.basis * Vector3(1, 0, 0)).normalized()
+	var brust := []
+	var arm := []
+	var kopf := []
+	var blick := []
+	for i in 40:
+		await create_timer(0.1).timeout
+		# Neigung der Glieder gegen das Lot (+ vorn): Lende, Brustkorb, Hals
+		var glied := func(a0: String, b0: String) -> float:
+			var a: Vector3 = sk.global_transform.basis * (_lage[b0] - _lage[a0])
+			return rad_to_deg(atan2(a.dot(vor), a.y))
+		brust.append(Vector3(glied.call("pelvis", "spine_01"), glied.call("spine_03", "neck_01"),
+			glied.call("neck_01", "Head")))
+		for s2 in ["l", "r"]:
+			var o: Vector3 = sk.global_transform.basis * (_lage["lowerarm_" + s2] - _lage["upperarm_" + s2])
+			arm.append(rad_to_deg(atan2(absf(o.dot(quer)), -o.y)))
+		var fuesse: Vector3 = (_lage["foot_l"] + _lage["foot_r"]) * 0.5
+		kopf.append((sk.global_transform.basis * (_lage["Head"] - fuesse)).dot(vor) * 100.0)
+		blick.append((_lage["kopf_vor"] as Vector3).x)
+	sk.skeleton_updated.disconnect(_merke_lage)
+	var mittel := func(w: Array) -> float:
+		var s3 := 0.0
+		for x: float in w:
+			s3 += x
+		return s3 / w.size()
+	var rumpf := Vector3.ZERO
+	for x: Vector3 in brust:
+		rumpf += x / brust.size()
+	# Rückmeldung 13.12.2026: kein Bogen im Rücken (Hohlkreuz, vorgestreckte Brust), Hals nicht vorgereckt
+	pruefe(rumpf.x < 13.0 and rumpf.y > -9.0 and rumpf.y < 4.0 and rumpf.z > 10.0 and rumpf.z < 26.0,
+		"Rücken gerade: Lende %+.1f°, Brustkorb %+.1f°, Hals %+.1f° gegen das Lot" % [rumpf.x, rumpf.y, rumpf.z])
+	pruefe(arm.min() > 3.5, "Arme hängen vom Leib ab (mindestens %.1f°)" % arm.min())
+	pruefe(mittel.call(kopf) > -4.0 and mittel.call(kopf) < 7.0, "Kopf im Lot vor den Knöcheln (%+.1f cm)" % mittel.call(kopf))
+	pruefe(absf(float(r.get("staerke")) - 1.0) < 0.01 and blick.max() - blick.min() > 0.03,
+		"die Figur steht nicht starr: Kopf und Blick bewegen sich (Spanne %.2f)" % (blick.max() - blick.min()))
 
 
 ## Bewegungsprofile (PERSONA Stufe 1): je Name verschieden, fest für denselben Namen; Alte kippen weniger und

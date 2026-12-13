@@ -139,6 +139,8 @@ var _blick: LookAtModifier3D
 var _stehen := ""          # gewählte Stehhaltung (stehhaltung())
 ## Standbein zur Laufzeit (PulseStand, Engine-Modul PULSE) und das Bewegungsprofil der Person (Bewegungsprofil)
 var _stand: SkeletonModifier3D = null
+var _regung: SkeletonModifier3D = null
+var _regung_art := ""
 var _bewegung := {}
 var _stand_uhr := -1.0     # Sekunden bis zum nächsten Gewichtswechsel
 var _stand_zufall: RandomNumberGenerator
@@ -547,6 +549,17 @@ static func _szene(pfad: String) -> PackedScene:
 	return _szenen[pfad]
 
 
+## Ruhelagen des Skeletts, für das die Aufnahmen gemacht sind (Quaternius, animationen.glb), für PulseUebertragung
+static var _quelle_ruhe := {}
+## Übertragung auf die Körper der Leute (PULSE, PulseUebertragung; Rückmeldung 13.12.2026, Oberkörper vorgebeugt):
+## Rumpf, Hals und Kopf folgen ihrer eigenen Ruhelage, Beine und Schlüsselbeine behalten die Weltdrehung der Aufnahme.
+const UEBERTRAGUNG_RUHE := ["pelvis", "spine_01", "spine_02", "spine_03", "neck_01", "Head"]
+const UEBERTRAGUNG_WELT := ["thigh_l", "thigh_r", "clavicle_l", "clavicle_r"]
+## Aufrichtung (Grad um die Querachse, + nach vorn): Die MakeHuman-Ruhelage hat ein Hohlkreuz (Lende 18° vor, Brustkorb
+## 14° zurück); gerade gestellt stehen Ohr, Schulter, Hüfte und Knöchel übereinander, der Hals steigt rund 20° vor
+## aus den Schultern (Rückmeldung 13.12.2026, Vorlagen: Menschen von der Seite, „da ist kein Bogen im Rücken“).
+const UEBERTRAGUNG_AUFRICHTEN := {"pelvis": -10.0, "spine_01": 9.6, "spine_02": 1.4, "spine_03": 8.5, "neck_01": -6.7,
+	"Head": -2.3}
 static func _animationen() -> AnimationLibrary:
 	if _bibliothek == null:
 		var s := _szene(MODELLE + "animationen.glb")
@@ -555,6 +568,9 @@ static func _animationen() -> AnimationLibrary:
 		var i := s.instantiate()
 		var ap: AnimationPlayer = i.get_node("AnimationPlayer")
 		_bibliothek = ap.get_animation_library("")
+		var q := i.find_children("*", "Skeleton3D", true, false)
+		if not q.is_empty() and ClassDB.class_exists("PulseUebertragung"):
+			_quelle_ruhe = ClassDB.class_call_static("PulseUebertragung", "ruhelagen", q[0])
 		i.free()
 		# Motion-Capture-Bewegungen (werkzeuge/bewegungen_uebernehmen.py) ersetzen gleichnamige Quaternius-Animationen
 		var b := _szene(MODELLE + "bewegungen.glb")
@@ -741,6 +757,15 @@ func _baue_mensch_fertig(w: bool, pfad: String, modell: Node3D, persona: bool) -
 		skelett.move_child(_stand, haltung_mod.get_index() + 1)
 		_stand_arme = -1
 		_stand_zufall = null
+	# kleine Bewegungen (PULSE, PulseRegung): Atmen, Blick, Lot und Schwanken, Arme; nach dem Stand, vor den Füßen
+	if ClassDB.class_exists("PulseRegung") and OS.get_environment("PULSE_AUS") == "" and skelett.find_bone("spine_03") >= 0:
+		_regung = ClassDB.instantiate("PulseRegung")
+		_regung.name = "PulseRegung"
+		_regung.set("staerke", 0.0)
+		_regung.set("stehen", 0.0)
+		skelett.add_child(_regung)
+		skelett.move_child(_regung, (_stand if _stand != null else haltung_mod).get_index() + 1)
+		_regung_art = ""
 	# eigener Gang (PULSE, PulseGangbild) vor allem anderen: er formt die Aufnahme selbst um
 	if ClassDB.class_exists("PulseGangbild") and OS.get_environment("PULSE_AUS") == "" and skelett.find_bone("thigh_l") >= 0:
 		_gangbild = ClassDB.instantiate("PulseGangbild")
@@ -750,12 +775,24 @@ func _baue_mensch_fertig(w: bool, pfad: String, modell: Node3D, persona: bool) -
 		skelett.move_child(_gangbild, 0)
 		_gangbild_clip = ""
 		_gangbild_art = ""
+	# die Aufnahmen auf die Ruhelagen dieses Körpers übertragen (gleich nach dem Gangbild)
+	_animationen()
+	if ClassDB.class_exists("PulseUebertragung") and OS.get_environment("PULSE_AUS") == "" and not _quelle_ruhe.is_empty() \
+			and skelett.find_bone("spine_03") >= 0:
+		var u: SkeletonModifier3D = ClassDB.instantiate("PulseUebertragung")
+		u.name = "Uebertragung"
+		u.call("quelle_setzen", _quelle_ruhe)
+		u.call("knochen_setzen", PackedStringArray(UEBERTRAGUNG_RUHE), PackedStringArray(UEBERTRAGUNG_WELT))
+		u.call("aufrichten_setzen", UEBERTRAGUNG_AUFRICHTEN)
+		skelett.add_child(u)
+		skelett.move_child(u, 1 if _gangbild != null else 0)
 	# Füße auf den echten Boden, Becken, Neigung (Engine-Modul PULSE), gleich nach der Haltung
 	if ClassDB.class_exists("PulseKoerper") and OS.get_environment("PULSE_AUS") == "" and skelett.find_bone("thigh_l") >= 0:
 		_pulse = ClassDB.instantiate("PulseKoerper")
 		_pulse.name = "Pulse"
 		skelett.add_child(_pulse)
-		skelett.move_child(_pulse, haltung_mod.get_index() + (2 if _stand != null else 1))
+		var davor: Node = _regung if _regung != null else (_stand if _stand != null else haltung_mod)
+		skelett.move_child(_pulse, davor.get_index() + 1)
 	# Teilknochen (PersonaBau) gleich danach: sie brauchen die fertige Armpose, der Stoff ihre Lage
 	var teil := skelett.get_node_or_null("Teilknochen")
 	if teil != null:
@@ -1043,6 +1080,7 @@ func _gangbild_steuern(delta: float, ziel: String) -> void:
 	var steht := not geht and _einmal == "" and _gang <= 0.25 and STAND_HALTUNGEN.has(haltung) \
 		and ziel == _ruhe_animation()
 	var neu := _zustand_steuern(delta)
+	_regung_steuern(delta, geht, steht, neu)
 	var s := float(_gangbild.get("staerke"))
 	_gangbild.set("staerke", move_toward(s, 1.0 if geht or steht else 0.0, delta / 0.3))
 	if not (geht or steht):
@@ -1068,6 +1106,16 @@ func _gangbild_steuern(delta: float, ziel: String) -> void:
 		if not _gang_mittel.has(ziel):
 			_gang_mittel[ziel] = ClassDB.class_call_static("PulseGangbild", "mittel_aus", _anim.get_animation(ziel))
 		_gangbild.call("mittel_setzen", _gang_mittel[ziel])
+## Kleine Bewegungen (PERSONA, PulseRegung): Im Stehen und Gehen atmet die Figur und schaut umher; Lot, Schwanken und
+## wandernde Arme nur im Stehen. Bei Arbeit, Sitzen und einmaligen Bewegungen blendet die Schicht aus.
+func _regung_steuern(delta: float, geht: bool, steht: bool, neu: bool) -> void:
+	if _regung == null:
+		return
+	_regung.set("staerke", move_toward(float(_regung.get("staerke")), 1.0 if geht or steht else 0.0, delta / 0.4))
+	_regung.set("stehen", move_toward(float(_regung.get("stehen")), 1.0 if steht else 0.0, delta / 0.4))
+	if neu or _regung_art == "":
+		_regung_art = "x"
+		_regung.call("profil_setzen", Bewegungsprofil.regung_werte(bewegungsprofil(), _zustand))
 var _gangbild_ziel := {}
 var _gangbild_ist := {}
 var _gangbild_art := ""
@@ -2721,6 +2769,8 @@ func _spiele_animation(delta: float) -> void:
 			_stand.active = d < STAND_NAH
 		if _gangbild != null:
 			_gangbild.active = d < STAND_NAH
+		if _regung != null:
+			_regung.active = d < STAND_NAH
 		n = 0
 		for stufe: Array in ANIM_STUFEN:
 			if d < float(stufe[0]):

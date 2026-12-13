@@ -690,6 +690,14 @@ static func praesentieren(modell: Node3D, animation := PRAESENTATION, zeit := 1.
 				skelett.set_bone_pose_rotation(i, an.rotation_track_interpolate(spur, t))
 			Animation.TYPE_POSITION_3D:
 				skelett.set_bone_pose_position(i, an.position_track_interpolate(spur, t))
+	# auf die Ruhelagen dieses Körpers übertragen (wie im Spiel, PulseUebertragung): Rumpf aufrecht
+	if ClassDB.class_exists("PulseUebertragung") and not Figur._quelle_ruhe.is_empty():
+		var u: Object = ClassDB.instantiate("PulseUebertragung")
+		u.call("quelle_setzen", Figur._quelle_ruhe)
+		u.call("knochen_setzen", PackedStringArray(Figur.UEBERTRAGUNG_RUHE), PackedStringArray(Figur.UEBERTRAGUNG_WELT))
+		u.call("aufrichten_setzen", Figur.UEBERTRAGUNG_AUFRICHTEN)
+		u.call("anwenden_auf", skelett)
+		u.free()
 	if standbein != 0 and ClassDB.class_exists("PulseStand"):
 		var st: Object = ClassDB.instantiate("PulseStand")
 		if not profil.is_empty():

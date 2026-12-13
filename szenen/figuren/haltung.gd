@@ -3,11 +3,16 @@ extends SkeletonModifier3D
 ## Schultern, kräftige Statur). Auf den schmaleren MakeHuman-Körpern standen die Arme darum seitlich ab und die Beine
 ## breit (Rückmeldung 27.11.2026: „Körperbau sieht komisch aus“). Hängende Oberarme werden hier zum Körper hin, die
 ## Oberschenkel etwas zusammen gedreht; je weniger ein Glied hängt (Hieb, Schritt nach vorn), desto weniger.
+## Nur was über das natürliche Abspreizen hinausgeht (arm_frei, bein_frei), wird zurückgenommen: Locker hängende
+## Arme stehen rund 10° vom Leib ab, sonst lägen sie am Rumpf an (Rückmeldung 13.12.2026, „Arme an den Körper
+## gepresst“: die Schicht zog die 7° der Stehaufnahme auf 1°).
 
 @export var arm_winkel := deg_to_rad(11.0)
 @export var bein_winkel := deg_to_rad(3.5)
+@export var arm_frei := deg_to_rad(10.0)
+@export var bein_frei := deg_to_rad(2.0)
 
-var _glieder: Array = []   # [Knochen, Kind, Winkel]
+var _glieder: Array = []   # [Knochen, Kind, höchstens zurück, frei]
 
 
 func _ready() -> void:
@@ -19,12 +24,13 @@ func _suche() -> void:
 	var s := get_skeleton()
 	if s == null:
 		return
-	for paar: Array in [["upperarm_l", "lowerarm_l", arm_winkel], ["upperarm_r", "lowerarm_r", arm_winkel],
-			["thigh_l", "calf_l", bein_winkel], ["thigh_r", "calf_r", bein_winkel]]:
+	for paar: Array in [["upperarm_l", "lowerarm_l", arm_winkel, arm_frei],
+			["upperarm_r", "lowerarm_r", arm_winkel, arm_frei], ["thigh_l", "calf_l", bein_winkel, bein_frei],
+			["thigh_r", "calf_r", bein_winkel, bein_frei]]:
 		var k := s.find_bone(paar[0])
 		var c := s.find_bone(paar[1])
 		if k >= 0 and c >= 0:
-			_glieder.append([k, c, paar[2]])
+			_glieder.append([k, c, paar[2], paar[3]])
 
 
 func _process_modification_with_delta(_delta: float) -> void:
@@ -46,7 +52,7 @@ func _process_modification_with_delta(_delta: float) -> void:
 			continue
 		seitlich = seitlich.normalized()
 		var abstand := seitlich.angle_to(Vector3.DOWN)
-		var winkel := minf(float(g[2]), abstand * 0.8) * smoothstep(0.5, 0.85, -d.y)
+		var winkel := clampf(abstand - float(g[3]), 0.0, float(g[2])) * smoothstep(0.5, 0.85, -d.y)
 		if winkel < 0.001:
 			continue
 		var achse := seitlich.cross(Vector3.DOWN)
