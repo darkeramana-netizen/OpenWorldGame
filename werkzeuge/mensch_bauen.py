@@ -1578,23 +1578,13 @@ def main():
         return j, ww
     ecken_jw = [vier(d) if d else ([qidx["pelvis"], 0, 0, 0], [1.0, 0, 0, 0]) for d in je_ecke]
 
-    # Knochen: Ruhelage wie Quaternius (T-Haltung), Längen vom MakeHuman-Körper; Bindung in der A-Haltung
+    # Knochen: Drehungen der Ruhelage wie Quaternius (T-Haltung), Lagen vom MakeHuman-Körper; Bindung in der A-Haltung
     kinder = {}
     for n in qnamen:
         if n in qeltern:
             kinder.setdefault(qeltern[n], []).append(n)
     R = {n: qwelt[n][:3, :3] / np.linalg.norm(qwelt[n][:3, :3], axis=0) for n in qnamen}
     QP = {n: qwelt[n][:3, 3] for n in qnamen}
-    pos_t = {}
-    for n in qnamen:
-        e = qeltern.get(n)
-        if e is None:
-            pos_t[n] = QP[n].copy()
-            continue
-        dq = QP[n] - QP[e]
-        lq = np.linalg.norm(dq)
-        lm = np.linalg.norm(MHP[n] - MHP[e])
-        pos_t[n] = pos_t[e] + (dq * (lm / lq) if lq > 1e-5 and n not in ("pelvis",) else dq)
     korrektur = {}
     teil_ = teilknochen()
     for n in qnamen:
@@ -1610,6 +1600,18 @@ def main():
     for n in qnamen:   # Blätter erst nach den Eltern
         if hauptkind(n, kinder) is None and n not in ("root", "Head") and n not in teil_:
             korrektur[n] = korrektur[qeltern[n]]
+    # Ruhelage: jeder Knochen sitzt gegenüber seinem Elternknochen wie in der Bindung (Versatz im Raum des Eltern-
+    # knochens gleich; für das Hauptkind die Richtung von Quaternius mit der Länge des Körpers). Sonst verschiebt das
+    # Skinning Hals, Schlüsselbeine und Oberschenkel gegen den Rumpf (Rückmeldung 13.12.2026; wie PERSONA im Kern).
+    pos_t = {}
+    for n in qnamen:
+        e = qeltern.get(n)
+        if e is None:
+            pos_t[n] = QP[n].copy()
+        elif n == "pelvis":
+            pos_t[n] = pos_t[e] + (QP[n] - QP[e])
+        else:
+            pos_t[n] = pos_t[e] + korrektur[e].T @ (MHP[n] - MHP[e])
 
     # Federknochen für den Rock (Kittelrock oder Kleid): eigene Ketten am Becken, die Rockecken hängen an ihnen
     kleidung = opt.get("kleidung", "kittel")

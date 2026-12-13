@@ -1178,6 +1178,26 @@ Wunsch: Die Figuren sollen ihre Haltung selbst bestimmen und dynamisch anpassen,
   Abstand der Arme, Kopf im Lot und Bewegung im Stehen; Engine `uebertragung_test` (11), `regung_test` (13).
 - Offen: Gesäß und Brust der Körperform selbst wirken im Profil noch kräftig (Form, nicht Haltung).
 
+## Rückmeldung 13.12.2026 (2): Hals weiter verbuggt, Rücken mit Beule nach innen — Menschenmodell M1
+
+- Ursache gefunden: nicht die Haltung und nicht das Netz. Das rohe MakeHuman-Netz steht im Profil gerade. Das
+  Skelett von PERSONA legte die Rumpfknochen in der Ruhelage aber auf die Richtungen der Quaternius-Figur, während
+  sie an die MakeHuman-Lage gebunden sind. Das Skinning verschob damit ganze Körperteile gegeneinander (Hals rund
+  11 cm gegen die Brust, Schlüsselbeine 4 cm): Kerbe im Nacken, eingedellter Rücken, vorgereckter Hals. Die
+  Aufrichtwinkel aus der ersten Rückmeldung hatten das nur verdeckt.
+- Behoben in PERSONA (Engine, `koerper.cpp`) und gleich im Bauskript (`mensch_bauen.py`, `persona_daten.py`): Jeder
+  Knochen sitzt in der Ruhelage gegenüber seinem Elternknochen wie in der Bindung. `Figur.UEBERTRAGUNG_AUFRICHTEN`
+  ist jetzt leer; die Wirbelsäule hat ihre natürliche Form (Lende −13°, Brustkorb +7°, Hals +18° gegen das Lot, die
+  Gelenke der Wirbelkörper), `test_bewegungen` prüft diese Bereiche.
+- Körperdaten: Maßziele (Hals-, Oberarm-, Wadenumfang, Schulterabstand …) und Genitalien von MakeHuman (CC0) sind
+  jetzt im Datenpaket (1108 Ziele, 258 Regler); Grundlage für M2–M4.
+- Neues Werkzeug `werkzeuge/messen/umriss_vergleich.py`: misst Umrisse (vorn, seitlich) einer Probe gegen die
+  Vorlagen des Entwicklers (Breiten und Tiefen je Höhe, Überlagerung).
+- Offen (M5): Ärmel stoßen an den Schultern durch die Weste; die Kleidungsproben im Engine-Test (`persona`,
+  2 Fehler: neutraler Körper 0,29 mm, Kittel des dicken Mannes) schlagen schon im vorigen Stand fehl.
+- Nächste Schritte M2–M6: Muskeln (Form und Normalenkarte), Körperbehaarung, Genitalien, Kleidung anpassen, Abschluss
+  mit Vergleichsbildern.
+
 ## Nächste Schritte
 
 1. Neuer Rundgang (Hoch und Episch) zur Bestätigung von M1–M3, M9, M11, M22, M25–M29.

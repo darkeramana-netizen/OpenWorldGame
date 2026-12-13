@@ -363,9 +363,11 @@ func _pruefe_aufrecht(f: Figur) -> void:
 	var rumpf := Vector3.ZERO
 	for x: Vector3 in brust:
 		rumpf += x / brust.size()
-	# Rückmeldung 13.12.2026: kein Bogen im Rücken (Hohlkreuz, vorgestreckte Brust), Hals nicht vorgereckt
-	pruefe(rumpf.x < 13.0 and rumpf.y > -9.0 and rumpf.y < 4.0 and rumpf.z > 10.0 and rumpf.z < 26.0,
-		"Rücken gerade: Lende %+.1f°, Brustkorb %+.1f°, Hals %+.1f° gegen das Lot" % [rumpf.x, rumpf.y, rumpf.z])
+	# Rückmeldung 13.12.2026: Wirbelsäule wie beim stehenden Menschen (Gelenke der Wirbelkörper): Lende in leichter
+	# Lordose (oben zurück), Brustkorb leicht vor, Hals rund 15–20° vor; kein Hohlkreuz, keine vorgestreckte Brust,
+	# kein vorgereckter Hals
+	pruefe(rumpf.x > -20.0 and rumpf.x < -4.0 and rumpf.y > 0.0 and rumpf.y < 15.0 and rumpf.z > 10.0 and rumpf.z < 26.0,
+		"Wirbelsäule natürlich: Lende %+.1f°, Brustkorb %+.1f°, Hals %+.1f° gegen das Lot" % [rumpf.x, rumpf.y, rumpf.z])
 	pruefe(arm.min() > 3.5, "Arme hängen vom Leib ab (mindestens %.1f°)" % arm.min())
 	pruefe(mittel.call(kopf) > -4.0 and mittel.call(kopf) < 7.0, "Kopf im Lot vor den Knöcheln (%+.1f cm)" % mittel.call(kopf))
 	pruefe(absf(float(r.get("staerke")) - 1.0) < 0.01 and blick.max() - blick.min() > 0.03,

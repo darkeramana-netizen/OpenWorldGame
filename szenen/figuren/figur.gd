@@ -555,11 +555,10 @@ static var _quelle_ruhe := {}
 ## Rumpf, Hals und Kopf folgen ihrer eigenen Ruhelage, Beine und Schlüsselbeine behalten die Weltdrehung der Aufnahme.
 const UEBERTRAGUNG_RUHE := ["pelvis", "spine_01", "spine_02", "spine_03", "neck_01", "Head"]
 const UEBERTRAGUNG_WELT := ["thigh_l", "thigh_r", "clavicle_l", "clavicle_r"]
-## Aufrichtung (Grad um die Querachse, + nach vorn): Die MakeHuman-Ruhelage hat ein Hohlkreuz (Lende 18° vor, Brustkorb
-## 14° zurück); gerade gestellt stehen Ohr, Schulter, Hüfte und Knöchel übereinander, der Hals steigt rund 20° vor
-## aus den Schultern (Rückmeldung 13.12.2026, Vorlagen: Menschen von der Seite, „da ist kein Bogen im Rücken“).
-const UEBERTRAGUNG_AUFRICHTEN := {"pelvis": -10.0, "spine_01": 9.6, "spine_02": 1.4, "spine_03": 8.5, "neck_01": -6.7,
-	"Head": -2.3}
+## Aufrichtung (Grad um die Querachse, + nach vorn) je Knochen. Seit die Ruhelage des Skeletts den Versatz der
+## Bindung hat (PERSONA, Rückmeldung 13.12.2026: Hals und Kopf waren gegen die Brust verschoben, Nacken eingekerbt,
+## Rücken eingedellt), steht der Rumpf in seiner Ruhelage gerade wie der MakeHuman-Körper; keine Aufrichtung nötig.
+const UEBERTRAGUNG_AUFRICHTEN := {}
 static func _animationen() -> AnimationLibrary:
 	if _bibliothek == null:
 		var s := _szene(MODELLE + "animationen.glb")

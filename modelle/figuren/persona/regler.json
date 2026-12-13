@@ -2197,6 +2197,213 @@
     "breast/nipple-point-incr"
    ],
    "zweiseitig": true
+  },
+  {
+   "name": "penis-length-decr|incr",
+   "gruppe": "genitals",
+   "ziele": [
+    "genitals/penis-length-decr",
+    "genitals/penis-length-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "penis-circ-decr|incr",
+   "gruppe": "genitals",
+   "ziele": [
+    "genitals/penis-circ-decr",
+    "genitals/penis-circ-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "penis-testicles-decr|incr",
+   "gruppe": "genitals",
+   "ziele": [
+    "genitals/penis-testicles-decr",
+    "genitals/penis-testicles-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "measure-neck-circ-decr|incr",
+   "gruppe": "measure",
+   "ziele": [
+    "measure/measure-neck-circ-decr",
+    "measure/measure-neck-circ-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "measure-neck-height-decr|incr",
+   "gruppe": "measure",
+   "ziele": [
+    "measure/measure-neck-height-decr",
+    "measure/measure-neck-height-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "measure-upperarm-circ-decr|incr",
+   "gruppe": "measure",
+   "ziele": [
+    "measure/measure-upperarm-circ-decr",
+    "measure/measure-upperarm-circ-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "measure-upperarm-length-decr|incr",
+   "gruppe": "measure",
+   "ziele": [
+    "measure/measure-upperarm-length-decr",
+    "measure/measure-upperarm-length-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "measure-lowerarm-length-decr|incr",
+   "gruppe": "measure",
+   "ziele": [
+    "measure/measure-lowerarm-length-decr",
+    "measure/measure-lowerarm-length-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "measure-wrist-circ-decr|incr",
+   "gruppe": "measure",
+   "ziele": [
+    "measure/measure-wrist-circ-decr",
+    "measure/measure-wrist-circ-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "measure-frontchest-dist-decr|incr",
+   "gruppe": "measure",
+   "ziele": [
+    "measure/measure-frontchest-dist-decr",
+    "measure/measure-frontchest-dist-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "measure-bust-circ-decr|incr",
+   "gruppe": "measure",
+   "ziele": [
+    "measure/measure-bust-circ-decr",
+    "measure/measure-bust-circ-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "measure-underbust-circ-decr|incr",
+   "gruppe": "measure",
+   "ziele": [
+    "measure/measure-underbust-circ-decr",
+    "measure/measure-underbust-circ-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "measure-waist-circ-decr|incr",
+   "gruppe": "measure",
+   "ziele": [
+    "measure/measure-waist-circ-decr",
+    "measure/measure-waist-circ-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "measure-napetowaist-dist-decr|incr",
+   "gruppe": "measure",
+   "ziele": [
+    "measure/measure-napetowaist-dist-decr",
+    "measure/measure-napetowaist-dist-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "measure-waisttohip-dist-decr|incr",
+   "gruppe": "measure",
+   "ziele": [
+    "measure/measure-waisttohip-dist-decr",
+    "measure/measure-waisttohip-dist-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "measure-shoulder-dist-decr|incr",
+   "gruppe": "measure",
+   "ziele": [
+    "measure/measure-shoulder-dist-decr",
+    "measure/measure-shoulder-dist-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "measure-hips-circ-decr|incr",
+   "gruppe": "measure",
+   "ziele": [
+    "measure/measure-hips-circ-decr",
+    "measure/measure-hips-circ-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "measure-upperleg-height-decr|incr",
+   "gruppe": "measure",
+   "ziele": [
+    "measure/measure-upperleg-height-decr",
+    "measure/measure-upperleg-height-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "measure-thigh-circ-decr|incr",
+   "gruppe": "measure",
+   "ziele": [
+    "measure/measure-thigh-circ-decr",
+    "measure/measure-thigh-circ-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "measure-lowerleg-height-decr|incr",
+   "gruppe": "measure",
+   "ziele": [
+    "measure/measure-lowerleg-height-decr",
+    "measure/measure-lowerleg-height-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "measure-calf-circ-decr|incr",
+   "gruppe": "measure",
+   "ziele": [
+    "measure/measure-calf-circ-decr",
+    "measure/measure-calf-circ-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "measure-knee-circ-decr|incr",
+   "gruppe": "measure",
+   "ziele": [
+    "measure/measure-knee-circ-decr",
+    "measure/measure-knee-circ-incr"
+   ],
+   "zweiseitig": true
+  },
+  {
+   "name": "measure-ankle-circ-decr|incr",
+   "gruppe": "measure",
+   "ziele": [
+    "measure/measure-ankle-circ-decr",
+    "measure/measure-ankle-circ-incr"
+   ],
+   "zweiseitig": true
   }
  ]
 }

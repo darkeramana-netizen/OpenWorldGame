@@ -29,9 +29,10 @@ import mensch_bauen as mb  # noqa: E402
 
 REPO = Path(__file__).resolve().parent.parent
 ZIEL = REPO / "modelle" / "figuren" / "persona"
-# Gruppen von Zielen, die der Baukasten nicht braucht (Gesichtsausdrücke kommen später gesondert; Maße und Asymmetrie
-# sind Werkzeuge von MakeHuman)
-OHNE = ("expression", "asym", "measure", "genitals")
+# Gruppen von Zielen, die der Baukasten nicht braucht (Gesichtsausdrücke kommen später gesondert; Asymmetrie ist ein
+# Werkzeug von MakeHuman). Maße (Hals-, Oberarm-, Wadenumfang, Schulterabstand …) und Genitalien sind seit dem
+# Menschenmodell nach Vorlagen (M1, 13.12.2026) dabei: ohne sie fehlten Nacken, Trapez und ein vollständiger Körper.
+OHNE = ("expression", "asym")
 # Knochen, deren Lage aus MakeHuman unverändert bleibt (Rumpf, Hals, Kopf: in A- und T-Haltung gleich)
 RUMPF = ("root", "pelvis", "spine_01", "spine_02", "spine_03", "neck_01", "Head")
 
@@ -316,7 +317,9 @@ def main():
     # Regler aus MakeHumans Reglerdefinitionen
     regler = []
     gesehen = set()
-    for gruppe in json.loads((mh / "modifiers" / "modeling_modifiers.json").read_text()):
+    gruppen = json.loads((mh / "modifiers" / "modeling_modifiers.json").read_text())
+    gruppen += json.loads((mh / "modifiers" / "measurement_modifiers.json").read_text())
+    for gruppe in gruppen:
         g = gruppe["group"]
         if g.startswith("macrodetails") or g in OHNE:
             continue
@@ -363,16 +366,6 @@ def main():
         MHP = {q: um(mb.mh_ort(q, J)) for q in qnamen}
         R = {n: qwelt[n][:3, :3] / np.linalg.norm(qwelt[n][:3, :3], axis=0) for n in qnamen}
         QP = {n: qwelt[n][:3, 3] for n in qnamen}
-        pos_t = {}
-        for n in qnamen:
-            e = qeltern.get(n)
-            if e is None:
-                pos_t[n] = QP[n].copy()
-                continue
-            dq = QP[n] - QP[e]
-            lq = np.linalg.norm(dq)
-            lm = np.linalg.norm(MHP[n] - MHP[e])
-            pos_t[n] = pos_t[e] + (dq * (lm / lq) if lq > 1e-5 and n not in ("pelvis",) else dq)
         korrektur = {}
         for n in qnamen:
             k = mb.hauptkind(n, kinder)
@@ -387,6 +380,16 @@ def main():
         for n in qnamen:
             if mb.hauptkind(n, kinder) is None and n not in ("root", "Head") and n not in mb.teilknochen():
                 korrektur[n] = korrektur[qeltern[n]]
+        # Ruhelage: Versatz zum Elternknochen wie in der Bindung (wie mensch_bauen.py und PERSONA)
+        pos_t = {}
+        for n in qnamen:
+            e = qeltern.get(n)
+            if e is None:
+                pos_t[n] = QP[n].copy()
+            elif n == "pelvis":
+                pos_t[n] = pos_t[e] + (QP[n] - QP[e])
+            else:
+                pos_t[n] = pos_t[e] + korrektur[e].T @ (MHP[n] - MHP[e])
         anhang_probe = {}
         if sysa is not None:
             for art_, name_ in (("haare", "short02"), ("brauen", "eyebrow001"), ("augen", "augen")):
