@@ -102,6 +102,7 @@ func _lauf() -> void:
 	var h_mann := float(mann.get_meta("natur_hoehe"))
 	var frau := PersonaBau.baue({"geschlecht": 0.0, "alter": 30})
 	var kind := PersonaBau.baue({"geschlecht": 0.5, "alter": 8})
+	_pruefe_genitalien(hm, frau, kind)
 	var h_frau := float(frau.get_meta("natur_hoehe"))
 	var h_kind := float(kind.get_meta("natur_hoehe"))
 	pruefe(h_mann > 1.65 and h_mann < 1.85 and h_frau < h_mann - 0.05 and h_kind < 1.35, "Natürliche Größe: Mann %.2f m, Frau %.2f m, Kind %.2f m" % [h_mann, h_frau, h_kind])
@@ -615,6 +616,42 @@ func _pruefe_atlas(sk: Skeleton3D) -> void:
 		for u in uv:
 			kraus += 1 if u.y >= 0.75 else 0
 	pruefe(alle > 0 and kraus > alle * 0.95, "Bartkarten aus der krausen Atlasreihe (%d von %d Ecken)" % [kraus, alle])
+
+
+## Genitalien (Menschenmodell M4): Netz beim nackten Mann, Vulva als Textur in der Haut der Frau, nichts bei Kindern
+func _pruefe_genitalien(haut_mann: Material, frau: Node3D, kind: Node3D) -> void:
+	var g_m := PersonaBau.genitalien({"geschlecht": 1.0, "alter": 30})
+	var g_w := PersonaBau.genitalien({"geschlecht": 0.0, "alter": 30})
+	var g_k := PersonaBau.genitalien({"geschlecht": 1.0, "alter": 9})
+	pruefe(g_m == ["genital/mann"] and g_w.is_empty() and g_k.is_empty(),
+		"Genitalien je Figur: Mann %s, Frau %s, Kind %s" % [g_m, g_w, g_k])
+	var nackt := PersonaBau.baue({"geschlecht": 1.0, "alter": 30}, {}, null, g_m)
+	var gn := nackt.get_node_or_null("Armature/Skeleton3D/Genital_mann") as MeshInstance3D
+	var gm: Material = gn.mesh.surface_get_material(0) if gn != null else null
+	var ok_m := gm is ShaderMaterial and (gm as ShaderMaterial).get_shader_parameter("genital_feld") is Vector4 \
+		and ((gm as ShaderMaterial).get_shader_parameter("genital_feld") as Vector4).z > 0.0 \
+		and ((gm as ShaderMaterial).get_shader_parameter("genital_tex") as Texture2D).resource_path.ends_with("genital_haut.png")
+	var ecken: int = gn.mesh.surface_get_array_len(0) if gn != null else 0
+	pruefe(ok_m and ecken > 5000, "Nackter Mann: Genitalnetz mit %d Ecken und Detailtextur im Hautshader" % ecken)
+	# Hautmaterial des Körpers beim Mann ohne Genitalfeld, bei der Frau mit der Vulva, beim Kind ohne
+	var feld := func(m: Material) -> float:
+		if not (m is ShaderMaterial):
+			return -1.0
+		var v: Variant = (m as ShaderMaterial).get_shader_parameter("genital_feld")
+		return (v as Vector4).z if v is Vector4 else 0.0
+	var hw: Material = (frau.get_node("Armature/Skeleton3D/Koerper") as MeshInstance3D).mesh.surface_get_material(0)
+	var hk: Material = (kind.get_node("Armature/Skeleton3D/Koerper") as MeshInstance3D).mesh.surface_get_material(0)
+	var vt: Variant = (hw as ShaderMaterial).get_shader_parameter("genital_tex") if hw is ShaderMaterial else null
+	pruefe(feld.call(haut_mann) == 0.0 and feld.call(hw) > 0.0 and feld.call(hk) == 0.0 and vt is Texture2D
+		and (vt as Texture2D).resource_path.ends_with("vulva_haut.png"),
+		"Genitalfeld in der Haut: Mann %.3f, Frau %.3f (Vulva), Kind %.3f" % [feld.call(haut_mann), feld.call(hw), feld.call(hk)])
+	# bei Frauen und Kindern wird das Netz nicht angehängt, auch wenn es verlangt wird
+	var f2 := PersonaBau.baue({"geschlecht": 0.0, "alter": 30}, {}, null, ["genital/mann"])
+	var k2 := PersonaBau.baue({"geschlecht": 1.0, "alter": 9}, {}, null, ["genital/mann"])
+	pruefe(f2.get_node_or_null("Armature/Skeleton3D/Genital_mann") == null
+		and k2.get_node_or_null("Armature/Skeleton3D/Genital_mann") == null, "Kein Genitalnetz bei Frau und Kind")
+	for n: Node3D in [nackt, f2, k2]:
+		n.free()
 
 
 func _ende() -> void:

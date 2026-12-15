@@ -1226,8 +1226,17 @@ Wunsch: Die Figuren sollen ihre Haltung selbst bestimmen und dynamisch anpassen,
 - Behaarung je Figur `PersonaBau.koerperhaar`: Anlage `behaarung` in den Makro-Werten (je Name fest, eigener Zufall
   in `figur.gd`, das Aussehen der Leute bleibt sonst gleich), Kinder keine, in der Pubertät wachsend, Frauen höchstens
   0,6. Farbe Haarfarbe × 0,85. Test in `test_persona`.
-- Offen: am Rücken eine waagrechte Naht des UV, an der Haare enden (nur bei sehr behaarten Männern sichtbar);
-  Genitalien folgen in M4.
+- Offen: am Rücken eine waagrechte Naht des UV, an der Haare enden (nur bei sehr behaarten Männern sichtbar).
+
+### M4 Genitalien (15.12.2026)
+
+- Mann: eigenes Netz `genital/mann` (eigene Arbeit, `werkzeuge/persona_genitalien.py`), Detailtextur im Hautshader,
+  Schamhaar läuft auf Wurzel und Sack weiter; nur bei unbekleideten Figuren (`PersonaBau.genitalien`), nie bei
+  Frauen oder Kindern. Frau: Vulva als Textur in der Haut ab 12 Jahren. Einzelheiten in `docs/persona-groom.md`.
+- Behoben auf dem Weg: verkehrter Drehsinn der Dreiecke (Inneres sichtbar), Aufreißen an der Mittellinie durch die
+  Bindung an den nächsten Hautpunkt, Sprünge im UV des Penis.
+- Offen: Oberkante der Penis-Wurzel noch leicht als Kante zu sehen; Sack etwas zu glatt und rund; Schamhaar aus
+  großer Nähe (unter 30 cm) blockig, weil die Maske dort nur rund 2 mm je Bildpunkt auflöst (schon seit M3).
 
 ## Nächste Schritte
 

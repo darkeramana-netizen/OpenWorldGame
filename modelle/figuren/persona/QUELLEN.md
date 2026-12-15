@@ -34,3 +34,11 @@ nur zur Lage der Stirn). Keine fremden Texturen: Strähnen, Karten, Atlas und Ko
   Frau), erzeugt mit `werkzeuge/persona_koerperhaar.py`. Eigene Arbeit des Projekts (CC0): Haarwurzeln auf dem
   MakeHuman-Grundkörper (CC0) gezogen, je Gegend Dichte, Länge, Richtung und Krause, jedes Haar als Strich ins UV
   gezeichnet; keine fremden Bilder.
+
+## Genitalien (Menschenmodell M4)
+
+- `genital.bin.gz` (Anhang `genital/mann`), `genital_haut.png`, `vulva_haut.png`, `genital.json`: erzeugt mit
+  `werkzeuge/persona_genitalien.py`. Eigene Arbeit des Projekts (CC0): Form als Abstandsfeld nach mittleren Maßen
+  Erwachsener, am MakeHuman-Grundkörper (CC0) gebunden, Details prozedural; keine fremden Modelle oder Bilder
+  (die Genitalmodelle für MakeHuman stammen von Dritten und werden nicht verwendet). scikit-image (BSD) dient nur
+  im Werkzeug für Marching Cubes.

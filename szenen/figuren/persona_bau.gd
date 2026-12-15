@@ -55,6 +55,11 @@ static func bereit() -> bool:
 		var gj: Variant = JSON.parse_string(FileAccess.get_file_as_string(DATEN + "groom.json"))
 		if gj is Dictionary:
 			_haar.merge(gj)
+	# Genitalien (Menschenmodell M4, werkzeuge/persona_genitalien.py): Anhang "genital/mann" in der Haut der Figur
+	if FileAccess.file_exists(DATEN + "genital.bin.gz"):
+		var ge := FileAccess.get_file_as_bytes(DATEN + "genital.bin.gz").decompress_dynamic(-1, FileAccess.COMPRESSION_GZIP)
+		if not ge.is_empty() and not k.lade_anhaenge(ge):
+			push_error("PERSONA: " + String(k.fehler()))
 	var kj: Variant = JSON.parse_string(FileAccess.get_file_as_string(DATEN + "kleidung.json"))
 	_kleidung = kj if kj is Dictionary else {}
 	_koerper = k
@@ -79,6 +84,15 @@ static func anhaenge(art := "") -> Array:
 			aus.append(n)
 	aus.sort()
 	return aus
+
+
+## Anhänge für eine unbekleidete Figur (Menschenmodell M4): beim erwachsenen Mann das Netz "genital/mann"; Frauen
+## tragen die Vulva als Textur in der Haut, Kinder bekommen nichts. Bekleidete Leute im Spiel brauchen das nicht.
+static func genitalien(makro_: Dictionary) -> Array:
+	if float(makro_.get("geschlecht", 0.5)) >= 0.5 and float(makro_.get("alter", 25.0)) >= 12.0 \
+			and not _genital_info("genital/mann").is_empty():
+		return ["genital/mann"]
+	return []
 
 
 ## Haut, die zu Alter, Geschlecht und Herkunft passt (MakeHuman-Häute: young/middleage/old, Herkunft, Geschlecht)
@@ -131,8 +145,11 @@ static func haut_mit_groom(basis: Material, frisur: String, bart: String, haarfa
 		w[k] = snappedf(clampf(float(wetter.get(k, 0.5 if k == "falten" else 0.0)), 0.0, 2.0), 0.1)
 	var mr := muskelrelief(makro_)
 	var kh := koerperhaar(makro_)
-	var schl := "groomhaut:%d:%s:%s:%s:%s:%s:%s" % [basis.get_instance_id(), frisur.get_file(), bart.get_file(),
-		haarfarbe.to_html(false), str(w.values()), str(mr), str(kh)]
+	# Vulva (M4) als Relief und Tönung in der Haut erwachsener Frauen; unter Kleidung unsichtbar
+	var vulva := not makro_.is_empty() and float(makro_.get("geschlecht", 0.5)) < 0.5 \
+		and float(makro_.get("alter", 25.0)) >= 12.0
+	var schl := "groomhaut:%d:%s:%s:%s:%s:%s:%s:%s" % [basis.get_instance_id(), frisur.get_file(), bart.get_file(),
+		haarfarbe.to_html(false), str(w.values()), str(mr), str(kh), str(vulva)]
 	if not _materialien.has(schl):
 		var sm := basis as StandardMaterial3D
 		var m := ShaderMaterial.new()
@@ -156,6 +173,8 @@ static func haut_mit_groom(basis: Material, frisur: String, bart: String, haarfa
 			m.set_shader_parameter("koerperhaar", kh.x)
 			m.set_shader_parameter("koerperhaar_geschlecht", kh.y)
 			m.set_shader_parameter("koerperhaar_farbe", Color(ton.r, ton.g, ton.b))
+		if vulva:
+			_genital_setzen(m, "genital/frau")
 		if g.has("kopfhaut_maske"):
 			var ton := haarfarbe * float((g.get("darstellung", {}) as Dictionary).get("kopfhaut_ton", 0.6))
 			m.set_shader_parameter("kopfhaut_maske", load(DATEN + String(g["kopfhaut_maske"])))
@@ -166,6 +185,42 @@ static func haut_mit_groom(basis: Material, frisur: String, bart: String, haarfa
 			m.set_shader_parameter("bart_farbe", Color(ton.r, ton.g, ton.b))
 		_materialien[schl] = m
 	return _materialien[schl]
+
+
+## Haut der Genitalien (Menschenmodell M4): das Hautmaterial der Figur mit der Detailtextur über ihrem Feld im UV
+## (werkzeuge/persona_genitalien.py, genital.json); geteilt je Hautmaterial
+static var _genital := {}
+static func genital_material(haut: Material, name_: String) -> Material:
+	if not (haut is ShaderMaterial):
+		return haut
+	if _genital_info(name_).is_empty():
+		return haut
+	var schl := "genital:%d:%s" % [haut.get_instance_id(), name_]
+	if not _materialien.has(schl):
+		var m := (haut as ShaderMaterial).duplicate() as ShaderMaterial
+		_genital_setzen(m, name_)
+		_materialien[schl] = m
+	return _materialien[schl]
+
+
+static func _genital_info(name_: String) -> Dictionary:
+	if _genital.is_empty():
+		var j: Variant = JSON.parse_string(FileAccess.get_file_as_string(DATEN + "genital.json")) \
+			if FileAccess.file_exists(DATEN + "genital.json") else null
+		_genital = j if j is Dictionary else {"_": {}}
+	return _genital.get(name_, {})
+
+
+## Detailtextur der Genitalien ins Material: beim Mann im Material des Anhangs, bei der Frau (Vulva, kein eigenes
+## Netz) gleich in der Haut des Körpers
+static func _genital_setzen(m: ShaderMaterial, name_: String) -> void:
+	var info := _genital_info(name_)
+	if info.is_empty():
+		return
+	var f: Array = info["feld"]
+	m.set_shader_parameter("genital_tex", load(DATEN + String(info["textur"])))
+	m.set_shader_parameter("genital_feld", Vector4(f[0], f[1], f[2], f[3]))
+	m.set_shader_parameter("genital_hoehe", float(info.get("hoehe", 0.0012)))
 
 
 ## Muskelrelief der Haut (Menschenmodell M2, werkzeuge/persona_muskeln.py) aus den Makro-Reglern: x Mann, y Frau
@@ -580,6 +635,8 @@ static func baue(makro_: Dictionary, ziele: Dictionary = {}, haut: Material = nu
 	var flaechen := PackedStringArray()
 	var groombart := ""
 	for n: String in anhaenge_:
+		if n.begins_with("genital/") and not genitalien(makro_).has(n):
+			continue               # nie bei Frauen oder Kindern
 		if n.begins_with("groombart/"):
 			groombart = n
 		else:
@@ -692,6 +749,8 @@ static func baue(makro_: Dictionary, ziele: Dictionary = {}, haut: Material = nu
 			mat = haar_unterlage(n, haarfarbe)
 		elif n.begins_with("brauen/"):
 			mat = brauen_material(n, haarfarbe)
+		elif n.begins_with("genital/"):
+			mat = genital_material(haut_mat, n)
 		else:
 			mat = anhang_material(n, augenfarbe)
 		(mi.mesh as ArrayMesh).surface_set_material(0, mat)

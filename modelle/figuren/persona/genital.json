@@ -1,0 +1,22 @@
+{
+ "genital/mann": {
+  "textur": "genital_haut.png",
+  "feld": [
+   0.012,
+   0.485,
+   0.096,
+   0.135
+  ],
+  "hoehe": 0.0018
+ },
+ "genital/frau": {
+  "textur": "vulva_haut.png",
+  "feld": [
+   0.33,
+   0.53,
+   0.1,
+   0.11
+  ],
+  "hoehe": 0.0035
+ }
+}

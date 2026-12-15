@@ -640,7 +640,8 @@ Offen:
 ## M3 Körperbehaarung (15.12.2026)
 
 Gleiches Verfahren wie B2, aber für den ganzen Körper und mit Rang je Haar (`werkzeuge/persona_koerperhaar.py`,
-Aufruf `python3 werkzeuge/persona_koerperhaar.py MH_DATA [vorschau.png]`, rund 30 s).
+Aufruf `python3 werkzeuge/persona_koerperhaar.py MH_DATA SYSASSETS [vorschau.png]`, rund 30 s; seit M4 mit den
+Systemdateien, weil es das Genitalnetz mitbaut).
 
 - Wurzeln: gleichmäßig auf den Körperdreiecken mit 70 je cm² gezogen und nach der Dichte der Gegend ausgedünnt.
   Gegenden in Segmentkoordinaten (`Segment` aus `persona_muskeln.py`: Lage längs des Glieds, Winkel um das Glied)
@@ -654,3 +655,31 @@ Aufruf `python3 werkzeuge/persona_koerperhaar.py MH_DATA [vorschau.png]`, rund 3
 - Maske `haut_koerperhaar.png` (R/G Mann, B/A Frau), BC7 mit Mipmaps.
 - Shader: `koerperhaar` (Behaarung der Figur), `koerperhaar_geschlecht`, `koerperhaar_farbe`; Deckung × 1,2, nur
   Haare mit Rang unter `koerperhaar` (weicher Übergang ±0,04), weniger Subsurface Scattering unter Haar.
+
+## M4 Genitalien (15.12.2026)
+
+MakeHuman hat an dieser Stelle nur ein Hilfsgerüst; die Genitalmodelle dazu waren Beiträge Dritter und gehören nicht
+zu den freien Systemdateien. Darum eigene Arbeit (CC0), `werkzeuge/persona_genitalien.py`, Aufruf
+`python3 werkzeuge/persona_genitalien.py MH_DATA SYSASSETS`.
+
+- Mann, eigenes Netz (Anhang `genital/mann`, rund 10 000 Ecken, 19 500 Dreiecke): Abstandsfeld aus einem gebogenen
+  Schlauch (Penis im Ruhezustand, rund 9 cm, Wurzel verbreitert, Eichel unter der Vorhaut mit Kranz) und weich
+  vereinigten Ellipsoiden (Hoden, der linke tiefer; Sack mit Mittelnaht), weich mit der Haut vereinigt; Marching
+  Cubes (scikit-image, nur Werkzeug) auf 2,1 mm, Taubin-Glättung. Drehsinn der Dreiecke wie der Körper (vorher
+  verkehrt herum: man sah das Innere, „durchsichtiger Sack“).
+- UV in einem leeren, gleichfarbigen Feld der Hauttextur (`FELD`): Penis längs der Mittellinie abgewickelt (Lage
+  nur aus der Projektion auf die Kurve, sonst springt sie), Sack zylindrisch; jedes Dreieck ganz in einer
+  Abwicklung, an Nähten verdoppelte Ecken.
+- Detailtextur `genital_haut.png` (RGB Tönung, A Höhe): unregelmäßige Querfalten, Rückenvene, Eichel und Öffnung,
+  Raphe und Falten am Sack. Im Hautshader (`haut_groom.gdshader`) über `genital_tex`, `genital_feld`,
+  `genital_hoehe`, Stärke je Ecke aus `COLOR.r` (zur Haut hin 0, so geht das Netz übergangslos in den Körper).
+- Bindung: an einen Ankerfleck der Schamhaut (Beckengewicht ≥ 0,5) statt an den nächsten Hautpunkt, der an der
+  Mittellinie zwischen den Oberschenkeln sprang und das Netz aufriss; nahe der Haut deren Gewichte, weiter außen
+  das Becken, die Seiten des Sacks zum Teil am Oberschenkel.
+- Schamhaar: `persona_koerperhaar.py` zieht Wurzeln auch auf dem Netz (Dichte zur Haut hin, dünn auf dem Sack) und
+  zeichnet sie in das Feld der Maske; die Dichte richtet sich nach der Normale des Körpers, nicht des Netzes.
+- Frau: kein eigenes Netz; `vulva_haut.png` legt Schamspalte und Schamlippen als Tönung und Höhe in das UV des
+  Körpers (`VULVA_FELD`), gleicher Shaderzweig mit Prüfung, ob das UV im Feld liegt.
+- Einbindung: `PersonaBau.genitalien(makro)` gibt bei erwachsenen Männern `["genital/mann"]`; nur für unbekleidete
+  Figuren gedacht, die Leute im Spiel sind angezogen. `baue()` lässt das Netz bei Frauen und Kindern weg, die Vulva
+  bekommen Frauen ab 12 Jahren in der Haut. Test in `test_persona`.

@@ -17,13 +17,17 @@ und Scham dicht, lang und gekräuselt. Frauen: Achseln, Scham, feiner und heller
 Schreibt modelle/figuren/persona/haut_koerperhaar.png (4096², RGBA): R Deckung Mann, G Rang Mann, B Deckung Frau,
 A Rang Frau (Rang 1 = kein Haar).
 
-Aufruf aus dem Projektordner:  python3 werkzeuge/persona_koerperhaar.py MH_DATA [vorschau.png]
+Beim Mann laufen die Schamhaare über den Ansatz von Penis und Sack weiter: Die Wurzeln werden auch auf dem Netz der
+Genitalien (werkzeuge/persona_genitalien.py) gezogen und in dessen eigenem Feld der Maske gezeichnet.
+
+Aufruf aus dem Projektordner:  python3 werkzeuge/persona_koerperhaar.py MH_DATA SYSASSETS [vorschau.png]
 """
 import json, sys
 from pathlib import Path
 
 import numpy as np
 from PIL import Image
+from scipy.spatial import cKDTree
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import mensch_bauen as mb  # noqa: E402
@@ -33,6 +37,8 @@ REPO = Path(__file__).resolve().parent.parent
 ZIEL = REPO / "modelle" / "figuren" / "persona" / "haut_koerperhaar.png"
 GROESSE = 4096
 UEBER = 2              # überabgetastet gezeichnet
+K_UV_GENITAL = 0.5     # UV je Meter im Feld der Genitalien (persona_genitalien.K_UV)
+SACK_V = 0.551         # UV-v, ab dem das Feld dem Sack gehört (persona_genitalien.SACK_URSPRUNG)
 D_MAX = 70.0           # höchste Dichte (Haare je cm²) für das Ziehen der Wurzeln
 
 
@@ -136,7 +142,7 @@ def gegenden(P, N, gew, J, frau):
     return dichte, laenge, dm, rang0, spanne, krause, richtung
 
 
-def haare(mh, geschlecht, zufall):
+def haare(mh, geschlecht, zufall, genital=None):
     v, vt, flaechen = mb.baue_koerper(mh, geschlecht, 30.0, 0.5, 0.5, 0.5)
     skel = json.loads((mh / "rigs" / "default.mhskel").read_text())
     V = v * 0.1
@@ -156,10 +162,31 @@ def haare(mh, geschlecht, zufall):
     A, B, C = map(np.array, (A, B, C))
     UA, UB, UC = (np.array(u, float) * np.array([1.0, -1.0]) + np.array([0.0, 1.0]) for u in (UA, UB, UC))
     pa, pb, pc = V[A], V[B], V[C]
+    ga, gb, gc = gew_e[A], gew_e[B], gew_e[C]
+    ids_a = np.array(ids)
+    n_koerper = len(A)
+    anschluss, im_sack = np.full(n_koerper, -1.0), np.zeros(n_koerper, bool)
+    texel = float(np.sqrt(0.5 * np.linalg.norm(np.cross(pb - pa, pc - pa), axis=1).sum() /
+                          (0.5 * np.abs((UB - UA)[:, 0] * (UC - UA)[:, 1] - (UB - UA)[:, 1] * (UC - UA)[:, 0])).sum())) \
+        / GROESSE
+    if geschlecht > 0.5 and genital is not None:
+        # Netz der Genitalien (eigenes UV-Feld): die Schamhaare laufen über den Ansatz von Penis und Sack weiter,
+        # statt an der Kante zur Haut abzubrechen; Gewichte der nächsten Körperecke
+        g_kopf, gE, gF, gUV, g_haut = genital
+        X = np.c_[g_kopf.V[ids_a], np.ones(len(ids_a))]
+        T, *_ = np.linalg.lstsq(X, V[ids_a], rcond=None)            # Kopf-Raum → Körper hier (affin)
+        gV = np.c_[gE, np.ones(len(gE))] @ T
+        _, nb = cKDTree(V[ids_a]).query(gV)
+        gG = gew_e[ids_a[nb]]
+        pa, pb, pc = (np.concatenate([p_, gV[gF[:, k]]]) for k, p_ in enumerate((pa, pb, pc)))
+        UA, UB, UC = (np.concatenate([u_, gUV[gF[:, k]]]) for k, u_ in enumerate((UA, UB, UC)))
+        ga, gb, gc = (np.concatenate([g_, gG[gF[:, k]]]) for k, g_ in enumerate((ga, gb, gc)))
+        anschluss = np.r_[np.full(n_koerper, -1.0), g_haut[gF].mean(1)]     # Abstand zur Haut je Dreieck (m)
+        im_sack = np.r_[np.zeros(n_koerper, bool), gUV[gF].mean(1)[:, 1] > SACK_V]
     fl = 0.5 * np.linalg.norm(np.cross(pb - pa, pc - pa), axis=1)
     # Wurzeln gleichmäßig mit D_MAX ziehen, dann nach der Dichte der Gegend ausdünnen
     zahl = zufall.poisson(fl * 1e4 * D_MAX)
-    tri = np.repeat(np.arange(len(A)), zahl)
+    tri = np.repeat(np.arange(len(pa)), zahl)
     r1, r2 = zufall.random(len(tri)), zufall.random(len(tri))
     s1 = np.sqrt(r1)
     b = np.stack([1 - s1, s1 * (1 - r2), s1 * r2], 1)
@@ -167,16 +194,35 @@ def haare(mh, geschlecht, zufall):
     fn = np.cross(pb - pa, pc - pa)
     fn /= np.maximum(np.linalg.norm(fn, axis=1, keepdims=True), 1e-12)
     N = fn[tri]
-    G = b[:, :1] * gew_e[A[tri]] + b[:, 1:2] * gew_e[B[tri]] + b[:, 2:] * gew_e[C[tri]]
+    G = b[:, :1] * ga[tri] + b[:, 1:2] * gb[tri] + b[:, 2:] * gc[tri]
     links = P.copy()
     Nl = N.copy()
+    if len(pa) > n_koerper:
+        # für die Gegend zählt auf den Genitalien die Ausrichtung der Haut darunter (die Wurzel des Penis zeigt oben
+        # nach oben, gehört aber zur Scham)
+        kn = np.zeros_like(V)
+        for k_ in (A, B, C):
+            np.add.at(kn, k_, fn[:n_koerper])
+        kn /= np.maximum(np.linalg.norm(kn, axis=1, keepdims=True), 1e-12)
+        gen = tri >= n_koerper
+        Nl[gen] = kn[ids_a[cKDTree(V[ids_a]).query(P[gen])[1]]]
     rechts = P[:, 0] < 0
     links[rechts, 0] *= -1
     Nl[rechts, 0] *= -1
     dichte, laenge, dm, rang0, spanne, krause, ri = gegenden(links, Nl, G, J, 1.0 - geschlecht)
     ri[rechts, 0] *= -1
+    # Genitalien: die Scham nur nahe am Ansatz (in 1,5 cm ausklingend), auf dem Sack dazu wenige kurze Haare
+    gen = tri >= n_koerper
+    if gen.any():
+        he = anschluss[tri[gen]]
+        dichte[gen] *= np.clip(1.25 - he / 0.024, 0.0, 1.0)
+        sack = im_sack[tri[gen]]
+        dichte[gen] += np.where(sack, 3.0 * np.clip(1.0 - he / 0.05, 0.2, 1.0), 0.0) * (geschlecht > 0.5)
+        laenge[gen] = np.where(sack & (he > 0.012), 0.012, laenge[gen])
     behalten = zufall.random(len(P)) < dichte / D_MAX
     P, N, tri, ri = P[behalten], N[behalten], tri[behalten], ri[behalten]
+    # Meter je Bildpunkt der Maske an der Wurzel: im Feld der Genitalien gilt ihr eigener Maßstab
+    px = np.where(tri >= n_koerper, 1.0 / (K_UV_GENITAL * GROESSE), texel)
     laenge, dm, rang0, spanne, krause = (a_[behalten] for a_ in (laenge, dm, rang0, spanne, krause))
     k = len(P)
     # Richtung in die Haut legen, je Haar gestreut
@@ -195,8 +241,7 @@ def haare(mh, geschlecht, zufall):
     uv0 = b[behalten, :1] * UA[tri] + b[behalten, 1:2] * UB[tri] + b[behalten, 2:] * UC[tri]
     return dict(P=P, N=N, ri=ri, q=np.cross(N, ri), e1=e1, e2=e2, f1=f1, f2=f2, uv0=uv0, sichtbar=sichtbar,
                 dm=dm, rang=rang, krause=krause * np.exp(zufall.normal(0, 0.4, k)) * np.sign(zufall.random(k) - 0.5),
-                texel=float(np.sqrt((fl.sum()) / (0.5 * np.abs((UB - UA)[:, 0] * (UC - UA)[:, 1]
-                                                               - (UB - UA)[:, 1] * (UC - UA)[:, 0])).sum())) / GROESSE)
+                texel=texel, px=px, gen=tri >= n_koerper)
 
 
 def nach_uv(h, d3):
@@ -217,7 +262,6 @@ def zufall_t(n):
 def maske(h):
     """Deckung und Rang [G, G] (Rang 1 ohne Haar)"""
     G = GROESSE * UEBER
-    px = h["texel"] / UEBER                         # Meter je Bildpunkt
     schritte = 5
     # gekrümmte Striche in der Haut: die Richtung dreht mit der Krause um die Normale
     L = h["sichtbar"]
@@ -229,9 +273,10 @@ def maske(h):
         uv.append(uv[0] + nach_uv(h, p3) * G)
     uv = np.stack(uv, 1)                            # [k, schritte + 1, 2]
     # Haare über UV-Nähte hinweg (Strich viel länger als erwartet) weglassen
-    strich = np.linalg.norm(uv[:, -1] - uv[:, 0], axis=1) * px
-    gut = (L > px) & (strich < 3.0 * L)
-    uv, dm, rg = uv[gut], h["dm"][gut], h["rang"][gut]
+    m_px = h["px"] / UEBER
+    strich = np.linalg.norm(uv[:, -1] - uv[:, 0], axis=1) * m_px
+    gut = (L > m_px) & (strich < np.where(h["gen"], 1.6, 3.0) * L)
+    uv, dm, rg, m_px = uv[gut], h["dm"][gut], h["rang"][gut], m_px[gut]
     # entlang jedes Strichs etwa ein Punkt je Bildpunkt; jeder Punkt deckt dm/px des Bildpunkts, Deckungen addieren
     # sich (dichte Gegenden wie die Scham decken die Haut ganz), der Rang ist das Minimum im Bildpunkt
     seg = np.linalg.norm(np.diff(uv, axis=1), axis=2)                     # [k, schritte]
@@ -244,7 +289,7 @@ def maske(h):
     ix = np.clip(pkt[:, 0].astype(int), 0, G - 1)
     iy = np.clip(pkt[:, 1].astype(int), 0, G - 1)
     lin = iy * G + ix
-    gewicht = dm[hi] / px * np.repeat((seg / n).ravel(), n.ravel())       # Strichlänge je Punkt in Bildpunkten
+    gewicht = dm[hi] / m_px[hi] * np.repeat((seg / n).ravel(), n.ravel())       # Strichlänge je Punkt in Bildpunkten
     summe = np.bincount(lin, weights=gewicht, minlength=G * G).reshape(G, G)
     rang = np.ones(G * G)
     np.minimum.at(rang, lin, rg[hi])
@@ -277,10 +322,13 @@ def auffuellen(r, d):
 
 def main():
     mh = Path(sys.argv[1])
+    sysa = Path(sys.argv[2])
+    import persona_genitalien as pg
+    g_kopf, _, gE, gF, gUV, _, g_haut, _ = pg.bauen(mh, sysa)
     zufall = np.random.default_rng(17)
     kanaele = []
     for geschlecht in (1.0, 0.0):
-        h = haare(mh, geschlecht, zufall)
+        h = haare(mh, geschlecht, zufall, (g_kopf, gE, gF, gUV, g_haut))
         d, r = maske(h)
         print("Geschlecht", geschlecht, "Haare", len(h["P"]), "Texel %.3f mm" % (h["texel"] * 1000),
               "bedeckt %.2f %%" % (100 * float((d > 0.02).mean())))
@@ -288,8 +336,8 @@ def main():
     bild = (np.stack(kanaele, 2) * 255 + 0.5).astype(np.uint8)
     Image.fromarray(bild, "RGBA").save(ZIEL, optimize=True)
     print("geschrieben:", ZIEL, round(ZIEL.stat().st_size / 1e6, 1), "MB")
-    if len(sys.argv) > 2:
-        Image.fromarray(bild[..., 0]).resize((2048, 2048)).save(sys.argv[2])
+    if len(sys.argv) > 3:
+        Image.fromarray(bild[..., 0]).resize((2048, 2048)).save(sys.argv[3])
 
 
 if __name__ == "__main__":

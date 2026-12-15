@@ -11,6 +11,9 @@
 //   muskel_tex      Muskelrelief im UV (werkzeuge/persona_muskeln.py): R Mann, G Frau, 0,5 = 0, ±1 = ±MUSKEL_H;
 //                   muskel_mann / muskel_frau: Stärke je Figur aus Muskeln, Fett und Geschlecht
 //                   (PersonaBau.muskelrelief), als Höhe wie die Falten auf die Normale gelegt
+//   genital_tex     Genitalien (Menschenmodell M4, werkzeuge/persona_genitalien.py): RGB Tönung, A Höhe (±genital_hoehe)
+//                   über dem Feld genital_feld (Ursprung, Größe) im UV; nur im Material des Anhangs gesetzt, Stärke
+//                   über die Eckfarbe R; Eckfarbe A: Körperhaar erlaubt (der Körper hat keine Eckfarben: weiß)
 //   kopfhaut_maske  Wurzeln und Flaum der Groom-Frisur (K5), Farbe = Haarfarbe × kopfhaut_ton
 //   bart_maske      Stoppeln und Kurzbart (B2): Schäfte auf der Haut und unter ihr, Farbe = Bartfarbe
 //   koerperhaar_maske  Körperbehaarung (Menschenmodell M3, werkzeuge/persona_koerperhaar.py), jedes Haar gezeichnet:
@@ -41,6 +44,9 @@ uniform sampler2D muskel_tex : hint_default_white, filter_linear_mipmap_anisotro
 uniform float muskel_mann : hint_range(0.0, 1.5) = 0.0;
 uniform float muskel_frau : hint_range(0.0, 1.5) = 0.0;
 const float MUSKEL_H = 0.006;
+uniform sampler2D genital_tex : source_color, hint_default_white, filter_linear_mipmap_anisotropic;
+uniform vec4 genital_feld = vec4(0.0);
+uniform float genital_hoehe = 0.0012;
 
 float _hash(vec2 p) {
 	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
@@ -60,6 +66,17 @@ float _hell(vec3 c) {
 
 void fragment() {
 	vec3 a = texture(albedo_tex, UV).rgb;
+	// Genitalien (M4): Detailtextur über ihrem Feld im UV, Stärke aus der Eckfarbe R (am Übergang zur Haut 0)
+	float gh = 0.0;
+	if (genital_feld.z > 0.0) {
+		// beim Netz der Genitalien liegt das UV ganz im Feld; am Körper (Vulva) nur die Schamgegend
+		vec2 gu = (UV - genital_feld.xy) / genital_feld.zw;
+		if (gu.x >= 0.0 && gu.y >= 0.0 && gu.x <= 1.0 && gu.y <= 1.0) {
+			vec4 gt = texture(genital_tex, gu);
+			a *= mix(vec3(1.0), gt.rgb, COLOR.r);
+			gh = (gt.a * 2.0 - 1.0) * genital_hoehe * COLOR.r;
+		}
+	}
 	vec4 z = texture(zonen_tex, UV);
 	float fleck = _rauschen(UV * 38.0) * 0.6 + _rauschen(UV * 110.0) * 0.4;
 	// Wetter: gebräunt (dunkler, wärmer), fleckig
@@ -82,7 +99,7 @@ void fragment() {
 		vec4 km = texture(koerperhaar_maske, UV);
 		float sm = km.r * (1.0 - smoothstep(koerperhaar - 0.04, koerperhaar + 0.04, km.g));
 		float sf = km.b * (1.0 - smoothstep(koerperhaar - 0.04, koerperhaar + 0.04, km.a));
-		kk = clamp(mix(sf, sm, koerperhaar_geschlecht) * 1.2, 0.0, 1.0);
+		kk = clamp(mix(sf, sm, koerperhaar_geschlecht) * 1.2, 0.0, 1.0) * COLOR.a;
 		a = mix(a, koerperhaar_farbe, kk);
 	}
 	// Sättigung deckeln: Hautfarben bleiben bei Tageslicht gedämpft (MakeHuman-Vorlagen und Wetter zusammen trieben
@@ -94,7 +111,7 @@ void fragment() {
 	ALBEDO = a;
 	ROUGHNESS = clamp(rauheit - 0.16 * z.b + 0.15 * dreck, 0.3, 1.0);
 	// Relief aus dem Hochpass der Farbe (Falten dunkel = tiefer), Ableitung nach Mikkelsen (Bump ohne Tangenten)
-	if (falten > 0.0 || muskel_mann + muskel_frau > 0.0) {
+	if (falten > 0.0 || muskel_mann + muskel_frau > 0.0 || genital_feld.z > 0.0) {
 		// Höhe in Metern: ein Helligkeitsunterschied von 0,1 sind etwa 0,15 mm. Die feinste Stufe (Poren, Rauschen der
 		// Vorlage) bleibt draußen: sie machte die Haut im Bild körnig und rau wie Leder (X4c); nur Falten zählen
 		float h = (_hell(textureLod(albedo_tex, UV, 1.5).rgb) - _hell(textureLod(albedo_tex, UV, 4.0).rgb)) * 0.0015 * falten;
@@ -109,7 +126,7 @@ void fragment() {
 		// in der Ferne (ein Bildpunkt deckt viele Texel) ausblenden, sonst flimmert es; die Muskeln später
 		float nah = 1.0 - smoothstep(1.5, 5.0, -VERTEX.z);
 		float nah_m = 1.0 - smoothstep(8.0, 25.0, -VERTEX.z);
-		float hg = h * nah + hm * nah_m;
+		float hg = h * nah + hm * nah_m + gh * (1.0 - smoothstep(2.0, 8.0, -VERTEX.z));
 		vec3 grad = sign(det) * (dFdx(hg) * r1 + dFdy(hg) * r2);
 		NORMAL = normalize(abs(det) * NORMAL - grad);
 	}
