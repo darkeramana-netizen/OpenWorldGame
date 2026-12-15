@@ -130,8 +130,9 @@ static func haut_mit_groom(basis: Material, frisur: String, bart: String, haarfa
 	for k: String in ["braeune", "roete", "schmutz", "falten"]:
 		w[k] = snappedf(clampf(float(wetter.get(k, 0.5 if k == "falten" else 0.0)), 0.0, 2.0), 0.1)
 	var mr := muskelrelief(makro_)
-	var schl := "groomhaut:%d:%s:%s:%s:%s:%s" % [basis.get_instance_id(), frisur.get_file(), bart.get_file(),
-		haarfarbe.to_html(false), str(w.values()), str(mr)]
+	var kh := koerperhaar(makro_)
+	var schl := "groomhaut:%d:%s:%s:%s:%s:%s:%s" % [basis.get_instance_id(), frisur.get_file(), bart.get_file(),
+		haarfarbe.to_html(false), str(w.values()), str(mr), str(kh)]
 	if not _materialien.has(schl):
 		var sm := basis as StandardMaterial3D
 		var m := ShaderMaterial.new()
@@ -148,6 +149,13 @@ static func haut_mit_groom(basis: Material, frisur: String, bart: String, haarfa
 			m.set_shader_parameter("muskel_tex", load(DATEN + "haut_muskeln.png"))
 			m.set_shader_parameter("muskel_mann", mr.x)
 			m.set_shader_parameter("muskel_frau", mr.y)
+		if kh.x > 0.0 and ResourceLoader.exists(DATEN + "haut_koerperhaar.png"):
+			# Körperhaar etwas dunkler als das Kopfhaar
+			var ton := haarfarbe * 0.85
+			m.set_shader_parameter("koerperhaar_maske", load(DATEN + "haut_koerperhaar.png"))
+			m.set_shader_parameter("koerperhaar", kh.x)
+			m.set_shader_parameter("koerperhaar_geschlecht", kh.y)
+			m.set_shader_parameter("koerperhaar_farbe", Color(ton.r, ton.g, ton.b))
 		if g.has("kopfhaut_maske"):
 			var ton := haarfarbe * float((g.get("darstellung", {}) as Dictionary).get("kopfhaut_ton", 0.6))
 			m.set_shader_parameter("kopfhaut_maske", load(DATEN + String(g["kopfhaut_maske"])))
@@ -173,6 +181,23 @@ static func muskelrelief(makro_: Dictionary) -> Vector2:
 	st *= clampf((al - 10.0) / 8.0, 0.0, 1.0) * (1.0 - 0.4 * clampf((al - 50.0) / 30.0, 0.0, 1.0))
 	var g := clampf(float(makro_.get("geschlecht", 0.5)), 0.0, 1.0)
 	return Vector2(snappedf(st * g, 0.1), snappedf(st * (1.0 - g), 0.1))
+
+
+## Körperbehaarung der Haut (Menschenmodell M3, werkzeuge/persona_koerperhaar.py) aus den Makro-Reglern: x Behaarung
+## (0 … 1, Rang der sichtbaren Haare), y Geschlecht (1 Mann). Erwachsene Männer 0,35 … 0,95 je Person (fest aus
+## "behaarung" in makro_, sonst aus Alter und Muskeln), Frauen weniger; Kinder keine, in der Pubertät wachsend, im
+## Alter etwas dichter an Brust und Rücken. Auf Zehntel gerundet (Materialien werden geteilt).
+static func koerperhaar(makro_: Dictionary) -> Vector2:
+	if makro_.is_empty():
+		return Vector2.ZERO
+	var al := float(makro_.get("alter", 25.0))
+	var g := clampf(float(makro_.get("geschlecht", 0.5)), 0.0, 1.0)
+	var anlage := float(makro_.get("behaarung", 0.45 + 0.3 * (float(makro_.get("muskeln", 0.5)) - 0.5)))
+	var reife := clampf((al - 11.0) / 9.0, 0.0, 1.0)
+	var st := anlage * reife * (1.0 + 0.15 * clampf((al - 30.0) / 30.0, 0.0, 1.0))
+	if g < 0.5:
+		st = minf(st, 0.6)
+	return Vector2(snappedf(clampf(st, 0.0, 1.0), 0.1), 1.0 if g >= 0.5 else 0.0)
 
 
 ## Wetter, Alter und Arbeit in der Haut aus Alter und Beruf (Werte für haut_mit_groom); fest je Name (z).

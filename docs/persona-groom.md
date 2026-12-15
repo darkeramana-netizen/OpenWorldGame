@@ -636,3 +636,21 @@ Offen:
 - Am oberen Rand des Schnurrbarts stehen einzelne Karten etwas auf (Krause).
 - Die Karten haben noch keine Bewegung (Kartenphysik wie beim Kopfhaar), etwa beim Sprechen.
 
+
+## M3 Körperbehaarung (15.12.2026)
+
+Gleiches Verfahren wie B2, aber für den ganzen Körper und mit Rang je Haar (`werkzeuge/persona_koerperhaar.py`,
+Aufruf `python3 werkzeuge/persona_koerperhaar.py MH_DATA [vorschau.png]`, rund 30 s).
+
+- Wurzeln: gleichmäßig auf den Körperdreiecken mit 70 je cm² gezogen und nach der Dichte der Gegend ausgedünnt.
+  Gegenden in Segmentkoordinaten (`Segment` aus `persona_muskeln.py`: Lage längs des Glieds, Winkel um das Glied)
+  und Rumpfmarken (Kehle, Schwertfortsatz, Nabel, Scham); rechts auf links gespiegelt.
+- Haare: Wuchsrichtung in der Hautebene je Gegend, gestreut (14°), Länge log-normal, flach anliegend (22°),
+  Krause als Drehung um die Normale längs des Haars (Scham und Achseln stark). Über die lineare Abbildung jedes
+  Wurzeldreiecks ins UV gelegt; Haare über UV-Nähte hinweg (Strich viel länger als das Haar) fallen weg.
+- Zeichnen: Punkte entlang jedes Strichs auf 8192², jeder deckt Durchmesser/Bildpunkt, Deckungen addieren sich
+  (1 − e^−Summe), Rang = Minimum; auf 4096² gemittelt bzw. Minimum. Zwischen den Haaren wird der Rang aus der
+  Umgebung aufgefüllt, sonst mitteln die Mipmaps ihn mit der 1 der kahlen Haut, und die Haare verschwinden in der Ferne.
+- Maske `haut_koerperhaar.png` (R/G Mann, B/A Frau), BC7 mit Mipmaps.
+- Shader: `koerperhaar` (Behaarung der Figur), `koerperhaar_geschlecht`, `koerperhaar_farbe`; Deckung × 1,2, nur
+  Haare mit Rang unter `koerperhaar` (weicher Übergang ±0,04), weniger Subsurface Scattering unter Haar.

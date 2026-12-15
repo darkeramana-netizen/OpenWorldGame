@@ -1144,6 +1144,10 @@ func persona_werte(w: bool) -> Dictionary:
 		makro["muskeln"] = z.randf_range(0.6, 0.85)
 	if beruf == "koch":
 		makro["gewicht"] = z.randf_range(0.65, 0.9)
+	# Anlage zur Körperbehaarung (M3), eigener Zufall: die Folge von z bleibt, die Leute sehen aus wie bisher
+	var zh := RandomNumberGenerator.new()
+	zh.seed = hash(_name_text + "behaarung")
+	makro["behaarung"] = clampf(zh.randfn(0.3, 0.12), 0.05, 0.6) if w else clampf(zh.randfn(0.55, 0.2), 0.2, 1.0)
 	var regler := {}
 	var alle: Array = PersonaBau.regler()
 	for r: Dictionary in alle:

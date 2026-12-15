@@ -13,6 +13,10 @@
 //                   (PersonaBau.muskelrelief), als Höhe wie die Falten auf die Normale gelegt
 //   kopfhaut_maske  Wurzeln und Flaum der Groom-Frisur (K5), Farbe = Haarfarbe × kopfhaut_ton
 //   bart_maske      Stoppeln und Kurzbart (B2): Schäfte auf der Haut und unter ihr, Farbe = Bartfarbe
+//   koerperhaar_maske  Körperbehaarung (Menschenmodell M3, werkzeuge/persona_koerperhaar.py), jedes Haar gezeichnet:
+//                   R Deckung Mann, G Rang Mann, B Deckung Frau, A Rang Frau. Sichtbar sind die Haare mit Rang unter
+//                   koerperhaar (Behaarung der Figur, PersonaBau.koerperhaar); koerperhaar_geschlecht mischt Mann
+//                   und Frau, Farbe = Haarfarbe × Ton
 // Keine Schicht über der Haut, keine Versätze.
 shader_type spatial;
 render_mode sss_mode_skin;
@@ -24,6 +28,10 @@ uniform sampler2D kopfhaut_maske : hint_default_black, filter_linear_mipmap;
 uniform vec3 kopfhaut_farbe : source_color = vec3(0.0);
 uniform sampler2D bart_maske : hint_default_black, filter_linear_mipmap;
 uniform vec3 bart_farbe : source_color = vec3(0.0);
+uniform sampler2D koerperhaar_maske : hint_default_black, filter_linear_mipmap_anisotropic;
+uniform float koerperhaar : hint_range(0.0, 1.0) = 0.0;
+uniform float koerperhaar_geschlecht : hint_range(0.0, 1.0) = 1.0;
+uniform vec3 koerperhaar_farbe : source_color = vec3(0.0);
 uniform sampler2D zonen_tex : hint_default_black, filter_linear_mipmap;
 uniform float braeune : hint_range(0.0, 1.0) = 0.0;
 uniform float roete : hint_range(0.0, 1.0) = 0.0;
@@ -68,6 +76,15 @@ void fragment() {
 	float bm = texture(bart_maske, UV).r;
 	a = mix(a, kopfhaut_farbe, kh);
 	a = mix(a, bart_farbe, bm);
+	// Körperhaar: nur Haare mit Rang unter der Behaarung der Figur (weicher Übergang, damit die Dichte stetig wächst)
+	float kk = 0.0;
+	if (koerperhaar > 0.0) {
+		vec4 km = texture(koerperhaar_maske, UV);
+		float sm = km.r * (1.0 - smoothstep(koerperhaar - 0.04, koerperhaar + 0.04, km.g));
+		float sf = km.b * (1.0 - smoothstep(koerperhaar - 0.04, koerperhaar + 0.04, km.a));
+		kk = clamp(mix(sf, sm, koerperhaar_geschlecht) * 1.2, 0.0, 1.0);
+		a = mix(a, koerperhaar_farbe, kk);
+	}
 	// Sättigung deckeln: Hautfarben bleiben bei Tageslicht gedämpft (MakeHuman-Vorlagen und Wetter zusammen trieben
 	// sie ins Orange, X4c)
 	float l = _hell(a);
@@ -98,5 +115,5 @@ void fragment() {
 	}
 	// Haar streut das Licht nicht wie Haut: Wo die Masken Haar zeigen, weniger Subsurface Scattering (sonst verwischt
 	// die Streuung im Bild das Licht der Haut über die feinen Haare, und der Bart wirkt hautfarben)
-	SSS_STRENGTH = sss_staerke * (1.0 - kh) * (1.0 - bm);
+	SSS_STRENGTH = sss_staerke * (1.0 - kh) * (1.0 - bm) * (1.0 - kk);
 }

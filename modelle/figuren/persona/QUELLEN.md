@@ -27,3 +27,10 @@ nur zur Lage der Stirn). Keine fremden Texturen: Strähnen, Karten, Atlas und Ko
 - `haut_muskeln.png`: Höhenkarte im UV der Haut (R Mann, G Frau; 2048²), erzeugt mit `werkzeuge/persona_muskeln.py`.
   Eigene Arbeit des Projekts (CC0): Muskeln als Formen in Lage und Segmentkoordinaten des MakeHuman-Grundkörpers
   (CC0) beschrieben und ins UV gerastert; keine fremden Bilder.
+
+## Körperbehaarung (Menschenmodell M3)
+
+- `haut_koerperhaar.png`: Maske im UV der Haut (4096², RGBA: R Deckung Mann, G Rang Mann, B Deckung Frau, A Rang
+  Frau), erzeugt mit `werkzeuge/persona_koerperhaar.py`. Eigene Arbeit des Projekts (CC0): Haarwurzeln auf dem
+  MakeHuman-Grundkörper (CC0) gezogen, je Gegend Dichte, Länge, Richtung und Krause, jedes Haar als Strich ins UV
+  gezeichnet; keine fremden Bilder.

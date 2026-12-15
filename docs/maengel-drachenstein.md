@@ -802,7 +802,7 @@ Musterecke (Oberburg-Hof), Mauern und Flächen:
 - Höfe bleiben überwiegend gepflastert (`tests/test_terrain3d.gd`: 71 % reines Pflaster, der Rest Pflaster mit Erde
   darüber); der Mauerfuß aus F1 (Erde, Schutt) gilt weiter nur außerhalb des Pflasters, auf dem Pflaster liegt ein
   leichter Schmutzsaum an Wänden. Auf Pflaster wächst nichts, auch unter Erde (`bewuchs.gd`).
-- Prüfen (Absturz): Im zweiten vollen Testlauf stürzte `test_landwege` einmal beim Einhängen von Terrain3D ab
+- Prüfen (Absturz, zuletzt wieder am 15.12.2026 im vollen Testlauf, einzeln grün): Im zweiten vollen Testlauf stürzte `test_landwege` einmal beim Einhängen von Terrain3D ab
   (Signal 11 in `gelaende_terrain3d.gd`, `add_child`); zwei Wiederholungen fehlerfrei, Ursache im Addon vermutet.
 Zweite Stufe der Musterecke (11.12.2026): Leben auf dem Boden.
 - Unkraut in den Burghöfen (`teil_natur.py`, Abschnitt „Unkraut in den Burghöfen“): am Fuß der Hofmauern (innere
@@ -1210,6 +1210,24 @@ Wunsch: Die Figuren sollen ihre Haltung selbst bestimmen und dynamisch anpassen,
 - Hautshader legt es als Höhe auf die Normale (wie die Falten, ohne Tangenten), bis 25 m sichtbar. Stärke je Figur
   `PersonaBau.muskelrelief`: mit Muskeln mehr, unter Fett weniger, Kinder keins, Alte weniger. Test in `test_persona`.
 - Achselhöhle bleibt frei (harte Kanten zwischen Rumpf und Arm).
+
+### M3 Körperbehaarung (15.12.2026)
+
+- Wie Stoppeln und Kurzbart (B2) als Maske im Hautmaterial, jedes Haar einzeln gezeichnet, keine Zusatzgeometrie:
+  `haut_koerperhaar.png` aus `werkzeuge/persona_koerperhaar.py` (Mann rund 130 000, Frau rund 45 000 Haare). Je
+  Gegend Dichte, Länge, Wuchsrichtung und Krause: Unterschenkel (zum Fuß, am Knöchel auslaufend), Oberschenkel vorn
+  und außen, Unterarm Streckseite (zur Hand), Oberarm wenig, Handrücken und Zehen kurz, Brust um Brustbein und
+  Warzen, Bauchstreifen Nabel–Scham, Scham (Dreieck, beim Mann breiter) und Achseln dicht und gekräuselt, Rücken,
+  Schultern und Gesäß spät. Frau: Flaum an Armen und Beinen, Achseln, Scham (im 17. Jahrhundert unrasiert).
+- Jedes Haar hat einen Rang; der Hautshader zeigt nur Haare mit Rang unter der Behaarung der Figur. Ränge je Gegend
+  verschoben: Scham, Achseln, Unterschenkel und Unterarme früh, Brust und Bauch mittel, Rücken zuletzt.
+  Deckungen überlappender Haare addieren sich (dichte Gegenden decken die Haut ganz). Der Rang ist zwischen den Haaren
+  aufgefüllt, damit die Mipmaps die Haare in der Ferne nicht verlieren.
+- Behaarung je Figur `PersonaBau.koerperhaar`: Anlage `behaarung` in den Makro-Werten (je Name fest, eigener Zufall
+  in `figur.gd`, das Aussehen der Leute bleibt sonst gleich), Kinder keine, in der Pubertät wachsend, Frauen höchstens
+  0,6. Farbe Haarfarbe × 0,85. Test in `test_persona`.
+- Offen: am Rücken eine waagrechte Naht des UV, an der Haare enden (nur bei sehr behaarten Männern sichtbar);
+  Genitalien folgen in M4.
 
 ## Nächste Schritte
 

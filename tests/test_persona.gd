@@ -87,6 +87,18 @@ func _lauf() -> void:
 	pruefe(hm is ShaderMaterial and (hm as ShaderMaterial).get_shader_parameter("muskel_tex") != null
 		and stark.x > 0.8 and stark.y == 0.0 and dick.x < 0.1 and weib.x == 0.0 and weib.y > 0.3 and kl.x == 0.0,
 		"Muskelrelief in der Haut: kräftig %s, dick %s, Frau %s, Kind %s" % [stark, dick, weib, kl])
+	# Körperbehaarung (Menschenmodell M3): Maske mit Rang je Haar, Behaarung je Figur
+	var kh_m := PersonaBau.koerperhaar({"geschlecht": 1.0, "alter": 35, "behaarung": 0.9})
+	var kh_w := PersonaBau.koerperhaar({"geschlecht": 0.0, "alter": 30, "behaarung": 0.9})
+	var kh_j := PersonaBau.koerperhaar({"geschlecht": 1.0, "alter": 15, "behaarung": 0.9})
+	var kh_k := PersonaBau.koerperhaar({"geschlecht": 1.0, "alter": 9, "behaarung": 0.9})
+	var maske_ok := false
+	if hm is ShaderMaterial and (hm as ShaderMaterial).get_shader_parameter("koerperhaar_maske") is Texture2D:
+		maske_ok = ((hm as ShaderMaterial).get_shader_parameter("koerperhaar_maske") as Texture2D).resource_path.ends_with(
+			"haut_koerperhaar.png") and float((hm as ShaderMaterial).get_shader_parameter("koerperhaar")) > 0.0
+	pruefe(maske_ok and kh_m.x > 0.85 and kh_m.y == 1.0 and kh_w.x < 0.65 and kh_w.y == 0.0
+		and kh_j.x > 0.0 and kh_j.x < kh_m.x and kh_k.x == 0.0,
+		"Körperbehaarung: Mann %s, Frau %s, Junge 15 %s, Kind %s" % [kh_m, kh_w, kh_j, kh_k])
 	var h_mann := float(mann.get_meta("natur_hoehe"))
 	var frau := PersonaBau.baue({"geschlecht": 0.0, "alter": 30})
 	var kind := PersonaBau.baue({"geschlecht": 0.5, "alter": 8})
