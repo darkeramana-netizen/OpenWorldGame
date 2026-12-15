@@ -125,21 +125,37 @@ def naechster_punkt_dreieck(p, a, b, c):
 
 
 class Flaeche:
-    """Haut und Hilfsflächen eines neutralen Körpers (Meter) zum Befestigen."""
+    """Haut und Hilfsflächen eines neutralen Körpers (Meter) zum Befestigen. haut: Maske der Dreiecke der Haut. Eine
+    Ecke wird an die Haut gebunden, solange die Haut höchstens VORZUG_HAUT weiter weg ist als die nächste Hilfsfläche
+    (Strumpfhose, Rock): Die Hilfsflächen folgen der Form nur grob; die Weste hing an der Taille ganz an ihnen und
+    blieb beim dicken Mann am Rücken zurück (M5, 15.12.2026). Rocksäume und Schritt (weit weg von der Haut) bleiben an
+    den Hilfsflächen."""
+    VORZUG_HAUT = 0.03
 
-    def __init__(self, V, tri):
+    def __init__(self, V, tri, haut=None):
         self.V, self.tri = V, tri
         self.mitte = V[tri].mean(1)
         self.baum = cKDTree(self.mitte)
+        self.haut_t = np.flatnonzero(haut) if haut is not None else None
+        self.baum_haut = cKDTree(self.mitte[self.haut_t]) if self.haut_t is not None and len(self.haut_t) else None
 
-    def binde(self, p):
-        _, kand = self.baum.query(p, k=12)
-        beste = (1e9, None, None)
+    def _naechst(self, p, kand):
+        beste = (1e9, None, None, None)
         for t in kand:
             q, w = naechster_punkt_dreieck(p, *self.V[self.tri[t]])
             d = float(np.linalg.norm(p - q))
             if d < beste[0]:
                 beste = (d, t, w, q)
+        return beste
+
+    def binde(self, p):
+        _, kand = self.baum.query(p, k=12)
+        beste = self._naechst(p, kand)
+        if self.baum_haut is not None:
+            _, kand_h = self.baum_haut.query(p, k=12)
+            haut_b = self._naechst(p, self.haut_t[np.atleast_1d(kand_h)])
+            if haut_b[0] <= beste[0] + self.VORZUG_HAUT:
+                beste = haut_b
         _, t, w, q = beste
         return self.tri[t], w, p - q
 
@@ -151,6 +167,8 @@ def main():
     qnamen, qeltern, qwelt = mb.lies_quaternius()
     gruppen = ("body", "helper-tights", "helper-skirt")
     tri_all = np.array(mb.dreiecke([e for g, e, _ in flaechen if g in gruppen]))
+    tri_haut = np.concatenate([np.full(len(mb.dreiecke([e])), g == "body", bool)
+                               for g, e, _ in flaechen if g in gruppen])
     koerper_ids = sorted({i for g, e, _ in flaechen if g == "body" for i in e})
     stuecke, info = [], {}
     verdeckt = {}   # Stück → Ecken des Grundkörpers, deren Haut es verdeckt
@@ -170,9 +188,9 @@ def main():
         geschl = float(opt.split("geschlecht=")[1].split()[0])
         vv, _, _ = mb.baue_koerper(mh, geschl, 25, 0.5, 0.5, 0.5)
         boden = vv[koerper_ids, 1].min()
-        s = float(mensch["massstab"])
+        s = float(mensch["massstab"])     # volle Genauigkeit (gerundet lagen die Proben 0.3 mm daneben)
         Vm = (vv + np.array([0.0, -boden, 0.0])) * s
-        flaeche = Flaeche(Vm, tri_all)
+        flaeche = Flaeche(Vm, tri_all, tri_haut)
         masse = {k: abs(vv[a][ax] - vv[b][ax]) for k, (a, b, ax) in MASSE.items()}
         # Knochen der Haut: Namen und Bindungen (Zusatzknochen: Ketten)
         sk = g["skins"][0]

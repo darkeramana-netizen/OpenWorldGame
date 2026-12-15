@@ -1238,6 +1238,28 @@ Wunsch: Die Figuren sollen ihre Haltung selbst bestimmen und dynamisch anpassen,
 - Offen: Oberkante der Penis-Wurzel noch leicht als Kante zu sehen; Sack etwas zu glatt und rund; Schamhaar aus
   großer Nähe (unter 30 cm) blockig, weil die Maske dort nur rund 2 mm je Bildpunkt auflöst (schon seit M3).
 
+### M5 Kleidung an den neuen Körper (15.12.2026)
+
+- Alle Kleidungssätze (`werkzeuge/persona_kleidung.py`) neu auf dem Körper aus M1–M4 gebunden; Bindungen und
+  `kleidung_probe.txt` neu gebaut, Engine-Test PERSONA 20 OK.
+- Hemdkragen: der Stehkragen des MakeHuman-Hemds ragte bei Frauen als Spitzen über den Hals. Kragenschnitt am Hals
+  (`mensch_bauen.py`, Rolle Hemd) samt Nachbarring, danach kleine Reste entfernt (`inseln_weg`).
+- Schnittkanten: unter anderen Lagen weggeschnittene Flächen ließen Treppenkanten stehen (Ausschnitt Schmied, Saum
+  Weste). Neu `glatte_schnittkante` (Taubin-Glättung nur entlang der Schnittkante, höchstens 1,5 cm Verschiebung).
+- Rock unter geschlossenem Mieder: Bund stach durch das Mieder (Satz Kleid, schon in den alten Daten). Rockteile
+  zwischen Miedersaum und Miederoberkante gelten jetzt als bedeckt; offene Westen sind ausgenommen.
+- Hautbindung bevorzugt: die Weste hing an Hilfsnetzen (Rock, Strumpfhose) und blieb beim dicken Mann zurück. Ein
+  Hautdreieck gewinnt, solange es höchstens 3 cm weiter weg liegt (`Flaeche` in `persona_kleidung.py`).
+- Verdeckte Haut: die geometrische Regel zählt nur noch Flächen, die nach dem Schnitt stehen bleiben (vorher Löcher
+  neben dem Hals der Magd).
+- Maßstab mit voller Genauigkeit in `mensch.json` (vorher 4 Stellen; Fehler wuchs mit der Körperhöhe, Probe jetzt
+  0,007 mm statt 0,33 mm).
+- Mönchskutte: Spitzen an den Schultern, weil das Anheben großer Dreiecke über die Achselnormalen Ecken bis 18 cm
+  verschob. Anheben je Ecke jetzt höchstens 3 cm.
+- Offen: Ausschnitt der Kutte unter der Gugel unruhig, dunkle Flecken durch die doppelte Hülle der Kutte, einzelne
+  Splitterkanten an den Schultern; Halsband der Schürze steht vom Hals ab; kleine weiße Hemdreste an der oberen
+  Hinterkante des Mieders; Frauenärmel etwas weit; Umhang der Wache (X2) und flacher Wappenrock.
+
 ## Nächste Schritte
 
 1. Neuer Rundgang (Hoch und Episch) zur Bestätigung von M1–M3, M9, M11, M22, M25–M29.

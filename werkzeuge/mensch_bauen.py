@@ -191,6 +191,71 @@ def geschlossene_schale(obj, anteil=0.9):
     return aussen.mean() >= anteil
 
 
+def glatte_schnittkante(p, flaechen_alle, flaechen_bleiben, schritte=12, hoechstens=0.15):
+    """Glättet die Kante, die das Weglassen bedeckter Flächen hinterlässt: sie folgt sonst dem groben Netz des Stücks in
+    Treppen und Zacken (Halsausschnitt des Hemds, Saum unter der Weste; M5, 15.12.2026). Nur Ecken auf Schnittkanten
+    (Kanten, die vorher innen lagen, jetzt am Rand) wandern, entlang der Kante (Taubin: abwechselnd glätten und
+    zurückdehnen, die Schleife zieht sich nicht zusammen), höchstens um hoechstens (MakeHuman-Einheiten).
+    Eigene Ränder des Stücks (Saum, Ärmelende) bleiben, wie sie sind. Gibt die neuen Ecken zurück."""
+    def kanten(fl):
+        z = {}
+        for f in fl:
+            for a, b in zip(f, list(f[1:]) + [f[0]]):
+                k = (min(a, b), max(a, b))
+                z[k] = z.get(k, 0) + 1
+        return z
+    k_alle, k_bleib = kanten(flaechen_alle), kanten(flaechen_bleiben)
+    schnitt = [k for k, c in k_bleib.items() if c == 1 and k_alle.get(k, 0) > 1]
+    if not schnitt:
+        return p
+    nachbarn = {}
+    for a, b in schnitt:
+        nachbarn.setdefault(a, []).append(b)
+        nachbarn.setdefault(b, []).append(a)
+    # nur Ecken mitten auf einer Kante (zwei Nachbarn); Enden und Kreuzungen bleiben fest
+    idx = np.array([e for e, nb in nachbarn.items() if len(nb) == 2], np.int64)
+    if not len(idx):
+        return p
+    n1 = np.array([nachbarn[e][0] for e in idx])
+    n2 = np.array([nachbarn[e][1] for e in idx])
+    q, start = p.copy(), p[idx].copy()
+    for s_ in range(2 * schritte):
+        f_ = 0.5 if s_ % 2 == 0 else -0.53
+        q[idx] += f_ * (0.5 * (q[n1] + q[n2]) - q[idx])
+    weg = q[idx] - start
+    lang = np.linalg.norm(weg, axis=1)
+    q[idx] = start + weg * np.minimum(1.0, hoechstens / np.maximum(lang, 1e-9))[:, None]
+    return q
+
+
+def inseln_weg(tri, bedeckt):
+    """Nach dem Wegschneiden: was von einem Stück als kleine Insel übrig bleibt (unter 60 Ecken oder 3 % des Rests) und
+    an den Schnitt grenzt, fällt mit weg (Fetzen des Stehkragens neben dem Kinn, Zacken am Ausschnitt; M5,
+    15.12.2026). Eigene Teile eines Stücks (Taschenklappen, Schnüre) berühren keinen Schnitt und bleiben."""
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+    bedeckt = np.asarray(bedeckt, bool).copy()
+    if len(tri) == 0 or not bedeckt.any():
+        return bedeckt
+    weg_f = bedeckt[tri].all(axis=1)
+    bleibt = tri[~weg_f]
+    if not len(bleibt):
+        return bedeckt
+    am_schnitt = np.zeros(len(bedeckt), bool)
+    am_schnitt[tri[weg_f].ravel()] = True
+    a_ = np.concatenate([bleibt[:, 0], bleibt[:, 1], bleibt[:, 2]])
+    b_ = np.concatenate([bleibt[:, 1], bleibt[:, 2], bleibt[:, 0]])
+    g_ = coo_matrix((np.ones(len(a_)), (a_, b_)), shape=(len(bedeckt), len(bedeckt)))
+    _, lab = connected_components(g_, directed=False)
+    lab_f = lab[bleibt[:, 0]]
+    groesse = np.bincount(lab_f)
+    for c in np.unique(lab_f):
+        ecken_c = np.unique(bleibt[lab_f == c])
+        if groesse[c] < max(60, 0.03 * len(bleibt)) and am_schnitt[ecken_c].any():
+            bedeckt[ecken_c] = True
+    return bedeckt
+
+
 def lege_lagen(stuecke, haut, meter, haut_tri=None, arm_haut=None, hals_haut=None, schulter_haut=None, lose=None):
     """Kleidungsstücke in Lagen: die Reihenfolge ist von innen nach außen (Hemd, Hose, Weste).
     Abstände zur Haut werden entlang der Hautnormalen gemessen (der Abstand zur nächsten Hautecke ist bei Ecken im
@@ -252,6 +317,21 @@ def lege_lagen(stuecke, haut, meter, haut_tri=None, arm_haut=None, hals_haut=Non
             anteil = schulter_haut[nachbarn].mean(axis=1)
             neu_d = np.where(d_ > frei, frei + (d_ - frei) * stauch, d_)
             ecken[k] = ecken[k] - nach_aussen(ecken[k], h_) * ((d_ - neu_d) * anteil)[:, None]
+    # Aufliegen: Stoff schwebt nicht über Flächen, deren Haut nach oben zeigt (Schulterhöhe, Nacken, Oberseite der
+    # Brust), er liegt dort auf. Die Schnitte des Bestands halten überall 1-2 cm Abstand; auf den Schultern wirkte
+    # das Hemd so wie gepolstert, bei schlanken Frauen breitschultrig (M5, 15.12.2026). Abstand über dem
+    # Mindestabstand auf ein Fünftel, je nach Neigung der Haut (Normale 15° bis 50° über der Waagrechten),
+    # über die Nachbarn weich auslaufend; den Abstand je Lage stellt heben() danach wieder her.
+    if n_haut is not None:
+        neigung = np.clip((n_haut[:, 1] - 0.25) / 0.5, 0.0, 1.0)
+        for k in range(n):
+            if not len(ecken[k]):
+                continue
+            d_, h_ = abstand(ecken[k])
+            _, nachbarn = baum_haut.query(ecken[k], k=12)
+            a_ = neigung[nachbarn].mean(axis=1) * 0.8
+            neu_d = np.where(d_ > mindest, d_ - (d_ - mindest) * a_, d_)
+            ecken[k] = ecken[k] - nach_aussen(ecken[k], h_) * (d_ - neu_d)[:, None]
     # Fußpunkte der Abtastpunkte je Stück (in der Ausgangslage; geschoben wird zur Haut hin, die Fußpunkte bleiben)
     fuss = [baum_haut.query(abgetastet(ecken[k], dreiecke_je[k]))[1] if len(ecken[k]) else np.zeros(0, np.int64)
             for k in range(n)]
@@ -263,6 +343,10 @@ def lege_lagen(stuecke, haut, meter, haut_tri=None, arm_haut=None, hals_haut=Non
         if len(tri) == 0:
             return
         soll = soll_je_probe.reshape(len(tri), -1)
+        # höchstens 3 cm je Ecke insgesamt: In der Achsel (zwischen Arm und Rumpf) zeigt die Normale der nächsten
+        # Hautecke nicht vom Körper weg, Abtastpunkte großer Dreiecke (weite Ärmel der Kutte) lagen dort scheinbar
+        # tief unter der Haut, und die Ecken flogen bis 18 cm hinaus (Zacken an den Schultern, M5 15.12.2026)
+        rest = np.full(len(p), 0.03 * meter)
         for _ in range(4):
             d_s, _ = abstand(abgetastet(p, tri))
             fehl = np.maximum(soll - d_s.reshape(len(tri), -1), 0.0).max(axis=1)
@@ -270,6 +354,8 @@ def lege_lagen(stuecke, haut, meter, haut_tri=None, arm_haut=None, hals_haut=Non
                 break
             hub = np.zeros(len(p))
             np.maximum.at(hub, tri.ravel(), np.repeat(fehl, 3))
+            hub = np.minimum(hub, rest)
+            rest -= hub
             _, h_e = abstand(p)
             p += nach_aussen(p, h_e) * hub[:, None]
 
@@ -355,6 +441,14 @@ def lege_lagen(stuecke, haut, meter, haut_tri=None, arm_haut=None, hals_haut=Non
             if len(fuss[i]):
                 teilweise = ~probe_bedeckt.reshape(len(tri), -1).all(axis=1)
                 bedeckt[i][tri[teilweise].ravel()] = False
+    # Nahe den Armen (bis 5 cm von deren Haut) nichts wegschneiden: in der Achsel verschieben sich Arm und Rumpf beim
+    # Senken der Arme gegeneinander, unter dem Armloch der Weste klaffte sonst ein Loch bis auf die Haut (M5)
+    if arm_haut is not None and arm_haut.any():
+        nahe_arm = cKDTree(haut[arm_haut]).query(haut, distance_upper_bound=0.05 * meter)[0] < 0.05 * meter
+        for i in range(n):
+            if len(ecken[i]) and bedeckt[i].any():
+                _, h_i = abstand(ecken[i])
+                bedeckt[i] &= ~nahe_arm[h_i]
     # Rand der verdeckten Fläche drei Ringe nach innen ziehen: dort wird nur untergeschoben, nicht weggeschnitten,
     # sonst bleiben am Kragen ausgefranste Reste stehen (11.12.2026)
     for i in range(n):
@@ -402,6 +496,9 @@ def lege_lagen(stuecke, haut, meter, haut_tri=None, arm_haut=None, hals_haut=Non
                 if len(tri):
                     weg[tri[weg[tri].any(axis=1)].ravel()] = True
                 bedeckt[i] |= weg
+    # Inseln nach dem Wegschneiden (Fetzen des Stehkragens neben dem Kinn, Zacken am Ausschnitt; M5, 15.12.2026)
+    for i in range(n):
+        bedeckt[i] = inseln_weg(dreiecke_je[i], bedeckt[i])
     return ecken, bedeckt
 
 
@@ -2226,8 +2323,17 @@ def main():
         haut_bedeckt = sorted(int(i) for i in bedeckt)
     # Haut unter MakeHuman-Kleidungsstücken (mhkleid): deren Liste delete_verts nennt die verdeckten Ecken
     mh_weg = set()
+    hals_ecken = [i for i in koerper_ids
+                  if qnamen[ecken_jw[i][0][int(np.argmax(ecken_jw[i][1]))]].lower().startswith(("neck", "head"))]
     for mh_pfad in [x for x in opt.get("mhkleid", "").split(",") if x]:
-        mh_weg |= mh_verdeckt(Path(mh_pfad.split("|")[0]))
+        weg_i = mh_verdeckt(Path(mh_pfad.split("|")[0]))
+        if mh_pfad.split("|")[-1] == "Hemd" and weg_i and hals_ecken:
+            # dem Hemd fehlt der Stehkragen (siehe unten): die Haut am Halsansatz (bis 5 cm vom Hals) ist zu sehen,
+            # sonst sah man durch Löcher neben dem Hals in das Hemd hinein (Magd, M5 15.12.2026)
+            liste = sorted(weg_i)
+            d_hals = cKDTree(V[hals_ecken]).query(V[liste])[0]
+            weg_i = {i for i, dd in zip(liste, d_hals) if dd >= 0.05}
+        mh_weg |= weg_i
     if mh_weg:
         koerper_fl = [(e, t) for e, t in koerper_fl if not all(i in mh_weg for i in e)]
         haut_bedeckt = sorted(set(haut_bedeckt) | {int(i) for i in mh_weg if i in set(koerper_ids)})
@@ -2403,7 +2509,11 @@ def main():
         if ecken is not None:
             pe = ecken
         if bedeckt is not None:     # Flächen unter einer äußeren Lage (lege_lagen) weglassen
+            pf_alle = pf
             pf = [f for f in pf if not all(bedeckt[i] for i in f[1])]
+            if len(pf) < len(pf_alle):
+                pe = glatte_schnittkante(np.array(pe, np.float64), [f[1] for f in pf_alle], [f[1] for f in pf],
+                                         hoechstens=0.015 / s)
         pjw = []
         if rock:
             # Anteil des linken Beins je Ecke aus der Lage quer zum Körper: außen ganz am eigenen Bein, in der Mitte
@@ -2549,7 +2659,8 @@ def main():
     arm_haut = np.array([k_.startswith(("upperarm", "lowerarm", "hand")) for k_ in haupt_knochen], bool)
     hals_haut = np.array([k_.startswith(("neck", "head")) for k_ in haupt_knochen], bool)
     schulter_haut = arm_haut | np.array([k_.startswith("clavicle") for k_ in haupt_knochen], bool)
-    lagen, lagen_bedeckt = lege_lagen([passe_proxy(Path(x.split("|")[0]), v) for x in eintraege], v[koerper_ids],
+    passungen = [passe_proxy(Path(x.split("|")[0]), v) for x in eintraege]
+    lagen, lagen_bedeckt = lege_lagen(passungen, v[koerper_ids],
                                       1.0 / s, haut_tri, arm_haut, hals_haut, schulter_haut,
                                       [x.split("|")[-1] in ("Schuerze", "Lederbahn") for x in eintraege])
     # Das Hemd steckt im Rock: unter einem Rock (oder Kleid) entfällt, was unterhalb seines Bunds liegt. Hemdsaum und
@@ -2564,6 +2675,52 @@ def main():
             if not len(lagen[k_]) or lagen[k_][:, 1].min() < fuss_y + 0.36 * (kopf_y - fuss_y):
                 continue
             lagen_bedeckt[k_] = np.asarray(lagen_bedeckt[k_], bool) | (lagen[k_][:, 1] < bund)
+    # Der Rock unter dem Mieder: was mehr als 4 cm über dessen Saum liegt (je Fach von 10° um die Mitte des Mieders),
+    # ist nie zu sehen. Der gereihte Bund des Rocks stach mit seinen Falten sonst fleckig durch das Mieder (Kleid,
+    # Magd, M5 15.12.2026); die Lagenregel schiebt nur Ecken, die groben Falten liegen dazwischen. Nur unter
+    # geschlossenen Stücken (der Saum reicht in jedem Fach herum), nicht unter der vorn offenen Weste.
+    fach_r = np.radians(10.0)
+    for k_, eintrag_k in enumerate(eintraege):
+        if eintrag_k.split("|")[-1] != "Kittel" or not len(lagen[k_]):
+            continue
+        M_ = np.asarray(lagen[k_], np.float64)
+        mitte_m = M_[:, [0, 2]].mean(0)
+        def fach_von(P_):
+            q_ = P_[:, [0, 2]] - mitte_m
+            return np.floor((np.arctan2(q_[:, 0], q_[:, 1]) + np.pi) / fach_r).astype(np.int64)
+        f_m = fach_von(M_)
+        anzahl = int(np.ceil(2 * np.pi / fach_r))
+        saum = np.full(anzahl + 1, np.inf)
+        np.minimum.at(saum, f_m, M_[:, 1])
+        if not np.isfinite(saum[:anzahl]).all():
+            continue
+        for j_, eintrag_j in enumerate(eintraege[:k_]):
+            if not any(w in Path(eintrag_j.split("|")[0]).stem.lower() for w in ("skirt", "dress")) \
+                    or not len(lagen[j_]):
+                continue
+            R_ = np.asarray(lagen[j_], np.float64)
+            unter_mieder = (R_[:, 1] > saum[fach_von(R_)] + 0.04 / s) & (R_[:, 1] < M_[:, 1].max())
+            tri_j = np.array(dreiecke([e for _, e, _ in passungen[j_][3]]), np.int64)
+            lagen_bedeckt[j_] = inseln_weg(tri_j, np.asarray(lagen_bedeckt[j_], bool) | unter_mieder)
+    # Hemd ohne Stehkragen: der Kragen des MakeHuman-Hemds steht mit Spitzen vorn auf, legte sich auf schmalem Hals in
+    # Zacken (Magd, M5 15.12.2026) und passt nicht zum Leinenhemd um 1750 (runder, gereihter Halsausschnitt). Weg
+    # fällt bis 8 cm um die Haut von Hals und Kopf, was am Hals liegt (bis 2.5 cm) oder von der Haut absteht (über
+    # 2 cm: Kragenspitzen, Kragensteg); der Ausschnitt liegt damit am Halsansatz.
+    baum_haut = cKDTree(v[koerper_ids])
+    hals_k = np.array([k_.lower().startswith(("neck", "head")) for k_ in haupt_knochen], bool)
+    baum_hals = cKDTree(v[koerper_ids][hals_k])
+    for j_, eintrag_j in enumerate(eintraege):
+        if eintrag_j.split("|")[-1] != "Hemd" or not len(lagen[j_]):
+            continue
+        d_hals = baum_hals.query(lagen[j_])[0] * s
+        d_haut = baum_haut.query(lagen[j_])[0] * s
+        kragen = (d_hals < 0.08) & ((d_hals < 0.025) | (d_haut > 0.02))
+        tri_j = np.array(dreiecke([e for _, e, _ in passungen[j_][3]]), np.int64)
+        # mit den Dreiecken darum: weggelassen wird nur ein Dreieck aus lauter bedeckten Ecken, die halb erfassten
+        # Dreiecke der Kragenspitzen standen sonst als Zacken
+        if len(tri_j):
+            kragen[tri_j[kragen[tri_j].any(axis=1)].ravel()] = True
+        lagen_bedeckt[j_] = inseln_weg(tri_j, np.asarray(lagen_bedeckt[j_], bool) | kragen)
     # Unter einer Schürze liegen Rock und Mieder hinter deren innersten Faltentälern: die Rüsche am Saum ist tief
     # gefaltet, der Rock lief durch die Täler und war zwischen den Falten zu sehen, das dunkle Mieder stach fleckig
     # durch (Magd, 11./12.12.2026). Gemessen radial um die Mitte des Stücks, in Fächern von 4° und Schichten von 1 cm;
@@ -2628,6 +2785,51 @@ def main():
             R_[:, 0] = mitte[0] + (R_[:, 0] - mitte[0]) * faktor
             R_[:, 2] = mitte[1] + (R_[:, 2] - mitte[1]) * faktor
             lagen[j_] = R_
+    # Haut unter anliegender Kleidung ausblenden (für den Figurenbaukasten, haut_bedeckt): Die Listen der Schnitte
+    # (delete_verts) sind vorsichtig und lassen Schulter und Achsel frei; dort stieß die Haut beim Senken der Arme
+    # durch Hemd und Weste (M5, 15.12.2026). Weg fällt Haut an Schulter und Achsel, über der (bis 3 cm, außen) ein
+    # Stück liegt, dessen Rand mindestens 4 cm entfernt ist (Säume, Ärmelenden und Ausschnitte bleiben offen). Nicht
+    # unter losen Stücken (Schürze, Lederbahn) und nicht an Kopf, Hals (bis 6 cm darum) und Händen.
+    if eintraege:
+        H_k = v[koerper_ids]
+        n_k = normalen(np.asarray(H_k, np.float64), np.asarray(haut_tri, np.int64))
+        frei_k = np.array([k_.lower().startswith(("head", "neck", "hand", "thumb", "index", "middle", "ring", "pinky"))
+                           for k_ in haupt_knochen], bool)
+        if frei_k.any():      # um den Hals (bis 6 cm) bleibt die Haut: man sieht in Kragen und Ausschnitt hinein
+            hals_k = np.array([k_.lower().startswith(("neck", "head")) for k_ in haupt_knochen], bool)
+            frei_k |= cKDTree(H_k[hals_k]).query(H_k, distance_upper_bound=0.06 / s)[0] < 0.06 / s
+        # nur an Schulter und Achsel (bis 8 cm von der Haut der Arme): anderswo verschieben sich die Lagen nicht so
+        # stark, und unter durchbrochenem Stoff (Schnürung des Hemds, Alphamaske) sähe man sonst in das Stück hinein
+        frei_k |= ~(cKDTree(H_k[arm_haut]).query(H_k, distance_upper_bound=0.08 / s)[0] < 0.08 / s)
+        weg_k = np.zeros(len(koerper_ids), bool)
+        for j_, eintrag_j in enumerate(eintraege):
+            if eintrag_j.split("|")[-1] in ("Schuerze", "Lederbahn") or not len(lagen[j_]):
+                continue
+            P_ = np.asarray(lagen[j_], np.float64)
+            tri_ = np.array(dreiecke([e for _, e, _ in passungen[j_][3]]), np.int64)
+            if len(tri_) and lagen_bedeckt[j_] is not None:
+                # nur die bleibenden Flächen: weggeschnittene (Stehkragen des Hemds, Teile unter der Weste) decken
+                # nichts, ihr Schnitt ist ein Rand (sonst Löcher neben dem Hals, Magd, M5 15.12.2026)
+                tri_ = tri_[~np.asarray(lagen_bedeckt[j_], bool)[tri_].all(axis=1)]
+            if not len(tri_):
+                continue
+            kanten = np.sort(np.concatenate([tri_[:, [0, 1]], tri_[:, [1, 2]], tri_[:, [2, 0]]]), axis=1)
+            kk, anz = np.unique(kanten, axis=0, return_counts=True)
+            rand = np.unique(kk[anz == 1])
+            genutzt = np.unique(tri_)
+            if len(rand):
+                d_rand, _ = cKDTree(P_[rand]).query(P_[genutzt])
+                innen = genutzt[d_rand > 0.04 / s]
+            else:
+                innen = genutzt
+            if not len(innen):
+                continue
+            d_, nr_ = cKDTree(P_[innen]).query(H_k, distance_upper_bound=0.03 / s)
+            ok_ = np.isfinite(d_)
+            vor_ = np.zeros(len(H_k), bool)
+            vor_[ok_] = np.einsum("ij,ij->i", P_[innen[nr_[ok_]]] - H_k[ok_], n_k[ok_]) > 0
+            weg_k |= ok_ & vor_ & ~frei_k
+        haut_bedeckt = sorted(set(haut_bedeckt) | {int(koerper_ids[i]) for i in np.flatnonzero(weg_k)})
     if verdeckungs_daten and eintraege:
         # Verdeckung mit allen Lagen in ihrer endgültigen Lage (ohne die Flächen, die unter einer äußeren entfallen)
         sichtbar = [um(np.asarray(l_))[~np.asarray(b_, bool)] if b_ is not None else um(np.asarray(l_))
@@ -2679,7 +2881,7 @@ def main():
 
     gl.schreibe(ziel / f"{name}.gltf")
     info = {"quelle": "MakeHuman 1.x (CC0)", "geschlecht": geschlecht, "alter": alter, "muskeln": muskeln,
-            "gewicht": gewicht, "groesse": groesse, "haut": haut, "haare": haare, "massstab": round(float(s), 4),
+            "gewicht": gewicht, "groesse": groesse, "haut": haut, "haare": haare, "massstab": round(float(s), 9),
             "hoehe_m": round(float((v[koerper_ids, 1].max() - boden) * s), 3), "haut_merkmale": haut_info,
             "kleidung": kleidung, "ueber": ueber, "bart": bart_art, "panzer": opt.get("panzer", ""),
             "straehnen": straehnen_info, "haut_bedeckt": haut_bedeckt}
