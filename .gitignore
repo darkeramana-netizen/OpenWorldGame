@@ -15,3 +15,6 @@ __pycache__/
 # Vorübergehende Hilfsskripte (Fotos, Proben), gehören nicht ins Repository
 tests/_*
 werkzeuge/godot_pfad.txt
+
+# Zwischenstände des Kleidungsbaus (persona_kleidung.py mit PERSONA_BEHALTEN=1)
+modelle/figuren/menschen/_persona_*/
