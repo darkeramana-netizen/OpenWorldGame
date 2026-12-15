@@ -328,7 +328,9 @@ def lege_lagen(stuecke, haut, meter, haut_tri=None, arm_haut=None, hals_haut=Non
                     seitlich = np.linalg.norm(v_ - nn * s_[:, None], axis=1)
                     m_ = (s_ > -lage) & (seitlich < 0.025 * meter)
                     if arm_haut is not None:
-                        m_ &= ~arm_haut[h_p[ok]]
+                        # an den Armen nur, was genau unter dem äußeren Stück liegt (Ärmelkopf unter dem Armloch
+                        # der Weste); daneben bleibt der Ärmel, wie er ist
+                        m_ &= ~arm_haut[h_p[ok]] | (seitlich < 0.010 * meter)
                     p[ok[m_]] -= nn[m_] * (s_[m_] + lage)[:, None]
         # Verschiebung ausbreiten: Ecken neben geschobenen Ecken gehen mit, nach außen abnehmend. Sonst stehen am
         # Rand eines äußeren Stücks einzelne Ecken über und das innere stößt ausgefranst hindurch (Hemd am Hals-
@@ -2394,7 +2396,7 @@ def main():
              "foot_l": ("calf_l", "calf_r"), "foot_r": ("calf_l", "calf_r"),
              "ball_l": ("calf_l", "calf_r"), "ball_r": ("calf_l", "calf_r")}
 
-    def proxy(datei, teilname, mat, ecken=None, bedeckt=None, rock=False, abnutzung=None):
+    def proxy(datei, teilname, mat, ecken=None, bedeckt=None, rock=False, abnutzung=None, haut_gew=False):
         if not datei.exists():
             print("fehlt:", datei); return
         pe, bezug, pvt, pf, _ = passe_proxy(datei, v)
@@ -2431,6 +2433,40 @@ def main():
             p = sorted(zusammenlegen(d, qnamen, qidx).items(), key=lambda kv: -kv[1])[:4]
             sm = sum(x for _, x in p) or 1.0
             pjw.append(([k for k, _ in p] + [0] * (4 - len(p)), [x / sm for _, x in p] + [0.0] * (4 - len(p))))
+        if haut_gew and len(pjw):
+            # Anliegende Kleidung (Hemd, Weste, Mieder): Gewichte von der Haut unter der endgültigen Lage, nicht von
+            # den Bezugsecken des Schnitts. Die Schnitte binden jede Ecke an Ecken, die der Zeichner wählte; Weste und
+            # Hemd hingen an der Schulter so an verschiedenen Hautstellen, beim Senken der Arme blieb die Kante der
+            # Weste waagrecht stehen und der Ärmel stieß hindurch (M5, 15.12.2026). Je Ecke die nächsten Hautecken,
+            # deren Normale zu ihr zeigt (an der Achsel nicht der Oberarm für die Seite der Weste), dann 2 cm geglättet.
+            P_ = um(pe)
+            H_ = um(v[koerper_ids])
+            n_h = normalen(np.asarray(H_, np.float64), np.asarray(haut_tri, np.int64))
+            abst_, kand_ = cKDTree(H_).query(P_, k=16)
+            vor_ = np.einsum("ekd,ekd->ek", P_[:, None, :] - H_[kand_], n_h[kand_]) > -0.004
+            gew_ = np.where(vor_, 1.0 / np.maximum(abst_, 0.003) ** 2, 0.0)
+            gew_[np.arange(len(P_)), np.argmax(vor_, axis=1)] += 1e-6      # mindestens eine
+            gew_ *= (np.argsort(np.argsort(-gew_, axis=1), axis=1) < 6)
+            gew_ /= gew_.sum(axis=1, keepdims=True)
+            dicht = np.zeros((len(P_), len(qnamen)))
+            for kk_ in range(kand_.shape[1]):
+                for e_ in np.flatnonzero(gew_[:, kk_] > 0):
+                    js_, ws_ = ecken_jw[koerper_ids[kand_[e_, kk_]]]
+                    for j_, w_ in zip(js_, ws_):
+                        dicht[e_, j_] += gew_[e_, kk_] * w_
+            paare_ = cKDTree(P_).query_pairs(0.02, output_type="ndarray")
+            if len(paare_):
+                g_ = np.clip(1.0 - np.linalg.norm(P_[paare_[:, 0]] - P_[paare_[:, 1]], axis=1) / 0.02, 0.0, 1.0)
+                glatt = dicht.copy()
+                np.add.at(glatt, paare_[:, 0], g_[:, None] * dicht[paare_[:, 1]])
+                np.add.at(glatt, paare_[:, 1], g_[:, None] * dicht[paare_[:, 0]])
+                dicht = glatt
+            pjw = []
+            for zeile_ in dicht:
+                d_ = zusammenlegen({int(j): float(w) for j, w in enumerate(zeile_) if w > 0}, qnamen, qidx)
+                p_ = sorted(d_.items(), key=lambda kv: -kv[1])[:4]
+                sm_ = sum(x for _, x in p_) or 1.0
+                pjw.append(([k for k, _ in p_] + [0] * (4 - len(p_)), [x / sm_ for _, x in p_] + [0.0] * (4 - len(p_))))
         if rock and len(pjw):
             # Gewichte räumlich glätten (3 cm): Rüschen und Falten sind übereinanderliegende Lappen, die ihre Gewichte
             # von verschiedenen Hautstellen erben; in anderer Beinstellung klafften sie auseinander, man sah den Rock
@@ -2638,6 +2674,7 @@ def main():
                               normal_uri=mh_bild("normalmapTexture", "normal"), alpha=alpha_k)
         proxy(mhclo, f"Kleid_{stamm}", m_k, ecken_lage, bedeckt_lage,
               rock=any(w in stamm for w in ("skirt", "robe", "apron", "dress")),
+              haut_gew=rolle in ("Hemd", "Kittel"),
               abnutzung=("leder" if stoff == "leder" else "stoff") if stoff in STOFFE else None)
 
     gl.schreibe(ziel / f"{name}.gltf")

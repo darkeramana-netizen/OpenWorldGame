@@ -244,7 +244,8 @@ def main():
             bindung = [flaeche.binde(pos[i]) for i in eindeutig]
             tabelle, lokal, ketten = knochen_tabelle(joints, gewichte)
             schluessel = f"kleidung/{satz}/{teil}"
-            if teil in ("Kittel", "Kittelrock", "Wappenrock", "Umhang", "Schuerze"):
+            # Vergleichswerte für den Test von PERSONA (Engine): drei Ecken je Stück, dazu die Kettenknochen
+            if not teil.endswith("_fern"):
                 for i in (0, len(pos) // 3, len(pos) - 1):
                     probe.append("K %s %s %d %.9g %.9g %.9g" % (geschl, schluessel, i, *pos[i]))
                 for z in ketten[:3]:
@@ -352,7 +353,8 @@ def main():
             for st in eigene:
                 if st[0] not in verdeckt:
                     verdeckt[st[0]] = verdeckt.get(st[0].removesuffix("_fern").removesuffix("_voll"), np.zeros(0, np.int64))
-        shutil.rmtree(ordner)
+        if not os.environ.get("PERSONA_BEHALTEN"):      # Zwischenstand zum Untersuchen behalten
+            shutil.rmtree(ordner)
         print(satz, "ok", len([k for k in info if info[k]["satz"] == satz]), "Stücke,", len(zusatz), "Zusatzknochen")
 
     def schreibe_bindung(f, idx, w, off_mh):
