@@ -1154,6 +1154,27 @@
   "verschleiss": true,
   "gebacken": false
  },
+ "kleidung/wache/Wappenrock_fern": {
+  "satz": "wache",
+  "teil": "Wappenrock_fern",
+  "material": "Wappen",
+  "farbe": [
+   0.55,
+   0.1,
+   0.08,
+   1.0
+  ],
+  "rauheit": 0.9,
+  "metall": 0.0,
+  "textur": "res://modelle/figuren/menschen/stoffe/kittel_farbe.jpg",
+  "normal": "res://modelle/figuren/menschen/stoffe/kittel_normal.jpg",
+  "rau_textur": "res://modelle/figuren/menschen/stoffe/kittel_rau.jpg",
+  "alpha": "OPAQUE",
+  "beidseitig": true,
+  "fern": true,
+  "verschleiss": true,
+  "gebacken": false
+ },
  "kleidung/wache/Wappenrock_hinten": {
   "satz": "wache",
   "teil": "Wappenrock_hinten",
@@ -1172,6 +1193,27 @@
   "alpha": "OPAQUE",
   "beidseitig": true,
   "fern": false,
+  "verschleiss": true,
+  "gebacken": false
+ },
+ "kleidung/wache/Wappenrock_hinten_fern": {
+  "satz": "wache",
+  "teil": "Wappenrock_hinten_fern",
+  "material": "Wappen",
+  "farbe": [
+   0.55,
+   0.1,
+   0.08,
+   1.0
+  ],
+  "rauheit": 0.9,
+  "metall": 0.0,
+  "textur": "res://modelle/figuren/menschen/stoffe/kittel_farbe.jpg",
+  "normal": "res://modelle/figuren/menschen/stoffe/kittel_normal.jpg",
+  "rau_textur": "res://modelle/figuren/menschen/stoffe/kittel_rau.jpg",
+  "alpha": "OPAQUE",
+  "beidseitig": true,
+  "fern": true,
   "verschleiss": true,
   "gebacken": false
  },
@@ -1448,6 +1490,27 @@
   "verschleiss": true,
   "gebacken": false
  },
+ "kleidung/wache_frau/Wappenrock_fern": {
+  "satz": "wache_frau",
+  "teil": "Wappenrock_fern",
+  "material": "Wappen",
+  "farbe": [
+   0.55,
+   0.1,
+   0.08,
+   1.0
+  ],
+  "rauheit": 0.9,
+  "metall": 0.0,
+  "textur": "res://modelle/figuren/menschen/stoffe/kittel_farbe.jpg",
+  "normal": "res://modelle/figuren/menschen/stoffe/kittel_normal.jpg",
+  "rau_textur": "res://modelle/figuren/menschen/stoffe/kittel_rau.jpg",
+  "alpha": "OPAQUE",
+  "beidseitig": true,
+  "fern": true,
+  "verschleiss": true,
+  "gebacken": false
+ },
  "kleidung/wache_frau/Wappenrock_hinten": {
   "satz": "wache_frau",
   "teil": "Wappenrock_hinten",
@@ -1466,6 +1529,27 @@
   "alpha": "OPAQUE",
   "beidseitig": true,
   "fern": false,
+  "verschleiss": true,
+  "gebacken": false
+ },
+ "kleidung/wache_frau/Wappenrock_hinten_fern": {
+  "satz": "wache_frau",
+  "teil": "Wappenrock_hinten_fern",
+  "material": "Wappen",
+  "farbe": [
+   0.55,
+   0.1,
+   0.08,
+   1.0
+  ],
+  "rauheit": 0.9,
+  "metall": 0.0,
+  "textur": "res://modelle/figuren/menschen/stoffe/kittel_farbe.jpg",
+  "normal": "res://modelle/figuren/menschen/stoffe/kittel_normal.jpg",
+  "rau_textur": "res://modelle/figuren/menschen/stoffe/kittel_rau.jpg",
+  "alpha": "OPAQUE",
+  "beidseitig": true,
+  "fern": true,
   "verschleiss": true,
   "gebacken": false
  },

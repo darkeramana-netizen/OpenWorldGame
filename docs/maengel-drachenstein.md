@@ -1300,13 +1300,22 @@ Wunsch: Die Figuren sollen ihre Haltung selbst bestimmen und dynamisch anpassen,
   - `PersonaBau.umhang_lotrecht`: In der Präsentationshaltung drehten die Ketten jede Rumpfneigung mit, bei der Frau
     stand der Umhang unten 20–30 cm nach hinten ab. Die Kettenwurzeln hängen jetzt lotrecht wie in der Bindung; im
     Spiel übernimmt das die Stoffrechnung.
+- Zweite Rückmeldung „Wache sieht schrecklich aus“: Waffenrock und Umhang waren geometrisch gesetzte Bahnen
+  (Platte bzw. Kasten). Neu: `drapiere()` in `mensch_bauen.py`, eine kleine Stoffrechnung (Position Based Dynamics)
+  beim Bau: Schnittmuster, Schwerkraft, Kollision je Schicht von innen nach außen (Körper ohne Arme, Waffenrock,
+  Säulen für die im Stand hängenden Arme), Dehnungsgrenze, zum Schluss jede Spalte genau auf ihre Länge.
+  - Waffenrock: feineres Gitter (15 × 26), unten 40 % weiter als der Körper, am Gürtel auf seiner Höhe gerafft;
+    der Gürtel liegt jetzt darüber (6,2 cm statt 3 cm über dem Körper).
+  - Umhang: 29 × 28, oben an den Schultern angeheftet, nach unten 40 % weiter geschnitten, fällt über Rücken und
+    Waffenrock; der in der Bindung abstehende Kettenhemdschoß zählt für ihn nicht.
 - Genitalien (`persona_genitalien.py`): Hodensack als ein Beutel (Hals am Damm, zwei Hoden darin, links tiefer),
   Penis davor mit Kranzfurche, Eichel und Vorhaut, Falte zwischen Penis und Sack; Färbung bräunlich-dunkler mit
   weichem Übergang (1 cm) zur Haut. Danach Körperhaar neu gebacken.
 - Gefunden: Nach geänderten PNG-Texturen muss Godot neu importieren (`--headless --import`), sonst zeigen
   Probebilder ohne Editor die alte `.ctex` aus `.godot/imported`. Frühere Genital-Proben waren dadurch irreführend.
 - Prüfung: `test_persona` 96 OK, Engine-Test PERSONA 20 OK.
-- Offen: Am Umhang der Frau steht seitlich oben an der Schulter noch ein kleiner Zipfel; die Genitalform ist ohne
+- Offen: Unter dem Gürtel fallen beim Waffenrock nur flache Falten; der Umhang der Frau steht seitlich gesehen
+  unten noch etwas nach hinten ab; die Genitalform ist ohne
   Fotovorlage nach anatomischem Wissen gebaut (Wikimedia war von hier aus gesperrt).
 
 ## Nächste Schritte
