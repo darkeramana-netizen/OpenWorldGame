@@ -1,0 +1,316 @@
+"""Kleidung aus Schnittmustern, in Blender gefallen (werkzeuge/stoff_blender.py).
+
+Statt eine Bahn in ihre Lage zu rechnen und zu glätten (sah aus wie eine Abdeckplane, Rückmeldung 16.12.2026),
+wird hier der Stoff wie beim Schneider zugeschnitten und fällt dann mit Blenders Stoffsimulation auf den Körper in der
+Standhaltung:
+
+* Wappenrock: eine Stoffbahn vorn und eine hinten, an den Schultern zusammengenäht (die Ecken dort sind dieselben),
+  mit Halsausschnitt, seitlich offen; am Gürtel gerafft und dort festgehalten. Die Ruheform ist das flache
+  Schnittmuster: Über und unter dem Gürtel wirft der Stoff seine Falten selbst.
+* Umhang: ein Halbkreis, der Kragen gerafft an einen Ring um den Hals (hinten und an den Seiten), über die Schultern
+  geworfen; er beginnt hinter den Armen und fällt von dort.
+
+Gitter: Zeilen von oben nach unten, Spalten von links (-x) nach rechts (+x); so passen sie zu den Bahnen in
+mensch_bauen.py (Gewichte, Kettenknochen, Dreiecke). Blender (GPL) ist nur Werkzeug; die Ergebnisse gehören dem Spiel.
+"""
+import os
+import shutil
+import subprocess
+import tempfile
+from pathlib import Path
+
+import numpy as np
+from scipy.spatial import cKDTree
+
+HIER = Path(__file__).resolve().parent
+
+# Stoffwerte für Blender: Masse je Ecke, Zug, Druck, Scherung, Biegung, Dämpfung, Reibung, Dicke, Güte, Luftdämpfung.
+# Schwere Wolle (Wappenrock, Umhang): in Blenders Maß zwischen Baumwolle und Jeans. Biegung: mit 0,1/0,3 warf der
+# Umhang viele dünne Grate wie Folie; mit 1/6 breite, ruhige Falten (Vergleich 16.12.2026). Viel Luftdämpfung: Es geht um die Ruhelage,
+# ohne sie schwang der Umhang nach 200 Bildern noch schräg nach hinten aus. Die Luftdämpfung ist in Blender 4.0
+# gedeckelt; deshalb zusätzlich Etappen zu 12 Bildern, nach denen die Geschwindigkeit null wird (sonst pendelte der
+# Umhang zur Seite und wickelte sich um sich selbst).
+WOLLE_WAPPENROCK = [0.5, 30.0, 30.0, 10.0, 1.0, 5.0, 5.0, 0.004, 8, 5.0, 12]
+WOLLE_UMHANG = [0.5, 30.0, 30.0, 10.0, 6.0, 5.0, 5.0, 0.005, 8, 8.0, 12]
+
+
+def blender_pfad():
+    pfad = os.environ.get("BLENDER") or shutil.which("blender")
+    if not pfad:
+        raise RuntimeError("Blender fehlt (frei, GPL): apt-get install blender python3-numpy, oder BLENDER=<Pfad>")
+    return pfad
+
+
+def blender_fallen(auftrag, bilder):
+    """Auftrag (Schlüssel wie in stoff_blender.py) in Blender fallen lassen; gibt {stoff_<n>_p: Ecken} zurück.
+    STOFF_CACHE=<Ordner> (Fehlersuche): Ergebnisse nach dem Inhalt des Auftrags und der beiden Skripte aufheben und bei
+    gleichem Auftrag wiederverwenden (eine Wache fällt sonst je Bau rund eine Viertelstunde)."""
+    cache = None
+    if os.environ.get("STOFF_CACHE"):
+        import hashlib
+        h = hashlib.sha256(str(int(bilder)).encode())
+        for k in sorted(auftrag):
+            h.update(k.encode()); h.update(np.ascontiguousarray(auftrag[k]).tobytes())
+        for skript in ("stoff_blender.py",):
+            h.update((HIER / skript).read_bytes())
+        cache = Path(os.environ["STOFF_CACHE"]) / (h.hexdigest()[:24] + ".npz")
+        if cache.exists():
+            return dict(np.load(cache))
+    with tempfile.TemporaryDirectory() as tmp:
+        ein, aus = Path(tmp) / "auftrag.npz", Path(tmp) / "ergebnis.npz"
+        np.savez(ein, bilder=np.array(int(bilder)), **auftrag)
+        if os.environ.get("STOFF_AUFTRAG"):          # Fehlersuche: Auftrag aufheben
+            shutil.copy(ein, os.environ["STOFF_AUFTRAG"])
+        lauf = subprocess.run([blender_pfad(), "-b", "--factory-startup", "--python", str(HIER / "stoff_blender.py"),
+                               "--", str(ein), str(aus)], capture_output=True, text=True)
+        if lauf.returncode != 0 or not aus.exists():
+            raise RuntimeError("Blender-Stoff fehlgeschlagen:\n" + lauf.stdout[-3000:] + lauf.stderr[-3000:])
+        erg = dict(np.load(aus))
+    for k, v in erg.items():
+        if not np.isfinite(v).all():
+            raise RuntimeError(f"Blender-Stoff: {k} enthält ungültige Werte (Simulation explodiert)")
+    if cache is not None:
+        cache.parent.mkdir(parents=True, exist_ok=True)
+        np.savez(cache, **erg)
+    return erg
+
+
+def kollider(auftrag, nr, punkte, dreiecke, abstand):
+    """Starrer Körper für Blender (Dreiecke im Uhrzeigersinn wie in Godot; stoff_blender dreht sie um)."""
+    auftrag[f"kollider_{nr}_p"] = np.asarray(punkte, float)
+    auftrag[f"kollider_{nr}_t"] = np.asarray(dreiecke, int)
+    auftrag[f"kollider_{nr}_abstand"] = np.array(float(abstand))
+
+
+class Rumpf:
+    """Maße des Rumpfs in der Standhaltung: Achse, Gürtel, Schultern, Hülle je Richtung und Höhe."""
+
+    def __init__(self, rumpf, alle, arme, guertel_y, schulter_y, achse):
+        self.rumpf, self.alle, self.arme = rumpf, alle, arme
+        self.hx, self.hz = achse
+        self.guertel_y, self.schulter_y = guertel_y, schulter_y
+        self.w_a = np.arctan2(alle[:, 0] - self.hx, alle[:, 2] - self.hz)
+        self.r_a = np.hypot(alle[:, 0] - self.hx, alle[:, 2] - self.hz)
+        self.baum_xy = cKDTree(rumpf[:, [0, 1]])
+
+    def huelle(self, phi, y, dy=0.03, dphi=0.1):
+        """größter Abstand von der Achse in Richtung phi (0 vorn = +z) auf Höhe y"""
+        sel = (np.abs(np.angle(np.exp(1j * (self.w_a - phi)))) < dphi) & (np.abs(self.alle[:, 1] - y) < dy)
+        return float(self.r_a[sel].max()) if sel.any() else 0.0
+
+    def profil(self, x, y, seite, luft=0.02):
+        """vorderste (seite 1) bzw. hinterste (-1) Stelle des Rumpfs bei (x, y), mit Luft"""
+        idx = self.baum_xy.query_ball_point([x, y], 0.03)
+        if not idx:
+            return None
+        z = self.rumpf[idx, 2]
+        return float(z.max() + luft) if seite > 0 else float(z.min() - luft)
+
+    def arm_hinten(self, y):
+        sel = np.abs(self.arme[:, 1] - y) < 0.05
+        return float(self.arme[sel, 2].min() - 0.03) if sel.any() else self.hz - 0.05
+
+
+def wappenrock(rumpf, guertel, breite=0.36, saum_y=0.45, masche=0.02, halsloch=(0.11, 0.11, 0.07), raffung=0.8):
+    """Wappenrock aus zwei Bahnen (vorn, hinten), an den Schultern vernäht.
+
+    rumpf: Rumpf; guertel: Punkte des Gürtels im Stand (Höhe und Innenmaß je Richtung, er ist mit dem Becken geneigt).
+    halsloch: halbe Breite, Tiefe vorn, Tiefe hinten. raffung: halber Winkel (rad) um die Taille, auf den die
+    Gürtelreihe jeder Bahn gerafft wird.
+    Gibt (stoff, zerlegen, gz) zurück: stoff = Schlüssel für den Auftrag ohne Nummer (p, ruhe, f, fest),
+    zerlegen(ecken) -> (vorn, hinten) als Gitter [Zeilen, Spalten, 3], gz = Gürtelzeile.
+    """
+    hx, hz = rumpf.hx, rumpf.hz
+    spalten = int(round(breite / masche)) + 1
+    xs = np.linspace(-breite / 2, breite / 2, spalten)
+    oben_y = rumpf.schulter_y + 0.015
+    # Kasten um den Rumpf über dem Gürtel: vorn und hinten lotrecht vor der weitesten Stelle (Brust, Schulterblätter)
+    hoehen = np.arange(rumpf.guertel_y, oben_y, 0.03)
+    zf = max(rumpf.profil(hx + x, y, 1) or -9 for x in xs for y in hoehen)
+    zb = min(rumpf.profil(hx + x, y, -1) or 9 for x in xs for y in hoehen)
+    z_first = 0.5 * (zf + zb)                      # Schulternaht auf dem First
+    # Länge der Bahn vom First bis zum Saum, bis zum Gürtel
+    platte = {1: zf - z_first, -1: z_first - zb}
+    L = {s: platte[s] + (oben_y - saum_y) for s in (1, -1)}
+    s_g = {s: platte[s] + (oben_y - rumpf.guertel_y) for s in (1, -1)}
+    zeilen_o = max(4, int(round(max(s_g.values()) / masche)))
+    zeilen_u = max(4, int(round((rumpf.guertel_y - saum_y) / masche)))
+    zeilen = zeilen_o + zeilen_u + 1
+    gz = zeilen_o
+
+    def tiefe(x, seite):
+        a, t = halsloch[0], (halsloch[1] if seite > 0 else halsloch[2])
+        return t * np.sqrt(max(0.0, 1 - (x / a) ** 2)) if abs(x) < a else 0.0
+
+    def lage(x, s, seite):
+        """Anfangslage im Stand: über den First, lotrecht vor der Brust, unten dem Schoß folgend."""
+        if s <= platte[seite]:
+            return np.array([hx + x, oben_y, z_first + seite * s])
+        y = oben_y - (s - platte[seite])
+        z_oben = zf if seite > 0 else zb
+        zz = [v for v in (rumpf.profil(hx + x, yy, seite) for yy in
+                          np.arange(min(y, rumpf.guertel_y - 0.06), rumpf.guertel_y - 0.05, 0.03)) if v is not None]
+        z_unten = (max(zz) if seite > 0 else min(zz)) if zz else z_oben
+        a = np.clip((y - (rumpf.guertel_y - 0.20)) / 0.25, 0, 1)
+        a = a * a * (3 - 2 * a)
+        return np.array([hx + x, y, a * z_oben + (1 - a) * z_unten])
+
+    gw = np.arctan2(guertel[:, 0] - hx, guertel[:, 2] - hz)
+    gr = np.hypot(guertel[:, 0] - hx, guertel[:, 2] - hz)
+
+    def guertel_punkt(phi):
+        sel = np.abs(np.angle(np.exp(1j * (gw - phi)))) < 0.12
+        r = np.percentile(gr[sel], 30) - 0.004
+        return np.array([hx + r * np.sin(phi), float(np.mean(guertel[sel, 1])), hz + r * np.cos(phi)])
+
+    gitter, ruhe = {}, {}
+    for seite in (1, -1):
+        G = np.zeros((zeilen, spalten, 3)); R = np.zeros_like(G)
+        for c, x in enumerate(xs):
+            s_oben = tiefe(x, seite)
+            s_werte = np.concatenate([np.linspace(s_oben, s_g[seite], zeilen_o + 1),
+                                      np.linspace(s_g[seite], L[seite], zeilen_u + 1)[1:]])
+            for r, s in enumerate(s_werte):
+                G[r, c] = lage(x, s, seite)
+                R[r, c] = [x, -seite * s, 0.0]         # flach: vorn nach -y, hinten nach +y aufgeklappt
+            # Gürtelreihe gerafft unter den Gürtel, Nachbarreihen weich mitgezogen (sonst Sprünge in der Anfangslage)
+            u = c / (spalten - 1) - 0.5
+            ziel = guertel_punkt((0.0 if seite > 0 else np.pi) + seite * u * 2 * raffung)
+            delta = ziel - G[gz, c]
+            dy = np.abs(G[:, c, 1] - G[gz, c, 1])
+            g = 0.5 + 0.5 * np.cos(np.pi * np.minimum(1.0, dy / 0.25))
+            G[:, c] += g[:, None] * delta[None, :]
+        gitter[seite], ruhe[seite] = G, R
+
+    # ein Netz: vorn alle Ecken, hinten alle außer der Schulternaht (dort dieselben Ecken wie vorn)
+    nv = zeilen * spalten
+    naht = np.array([abs(x) >= halsloch[0] for x in xs])
+    nummer_h = np.full((zeilen, spalten), -1)
+    weiter = nv
+    for r in range(zeilen):
+        for c in range(spalten):
+            if r == 0 and naht[c]:
+                nummer_h[r, c] = c                       # vordere Ecke r=0, c
+            else:
+                nummer_h[r, c] = weiter
+                weiter += 1
+    nummer_v = np.arange(nv).reshape(zeilen, spalten)
+    P = np.zeros((weiter, 3)); RU = np.zeros((weiter, 3))
+    P[:nv] = gitter[1].reshape(-1, 3); RU[:nv] = ruhe[1].reshape(-1, 3)
+    eigen = nummer_h >= nv
+    P[nummer_h[eigen]] = gitter[-1][eigen]; RU[nummer_h[eigen]] = ruhe[-1][eigen]
+    # an der Naht beide Lagen gemittelt (vorn und hinten liegen dort ohnehin gleich auf dem First)
+    P[np.flatnonzero(naht)] = 0.5 * (gitter[1][0, naht] + gitter[-1][0, naht])
+    # hinten gegenläufig umlaufen: aufgeklappt liegt die hintere Bahn gespiegelt (Zeilen laufen nach +y), sonst
+    # zeigen die Flächen an der Schulternaht gegeneinander, die Biegefedern kämpfen, und die vordere Bahn knüllte hoch
+    flaechen = []
+    for num, gegen in ((nummer_v, False), (nummer_h, True)):
+        for r in range(zeilen - 1):
+            for c in range(spalten - 1):
+                q = [num[r, c], num[r, c + 1], num[r + 1, c + 1], num[r + 1, c]]
+                flaechen.append(q[::-1] if gegen else q)
+    fest = np.zeros(weiter)
+    fest[nummer_v[gz]] = 1.0
+    fest[nummer_h[gz]] = 1.0
+
+    def zerlegen(ecken):
+        return ecken[nummer_v], ecken[nummer_h]
+
+    return {"p": P, "ruhe": RU, "f": np.array(flaechen), "fest": fest}, zerlegen, gz
+
+
+def umhang(rumpf, saum_y, kragen=0.20, spalten=97, zeilen=48, phimax=np.radians(115), oeffnung=np.pi, fibel=(4, 7)):
+    """Halbkreis-Umhang: Kragen (Radius kragen im Schnitt) gerafft an einen Ring um den Hals, der phimax zu beiden
+    Seiten der Rückenmitte reicht; Länge von der Schulter bis saum_y. Die Anfangslage ist der auf einen Kegel gerollte
+    Halbkreis, unterhalb der Schultern hinter die Arme gelegt.
+
+    Gibt (stoff, zerlegen) zurück; zerlegen(ecken) -> Gitter [Zeilen, Spalten, 3] (Zeile 0 = Kragen; Spalten von der
+    linken Kante (-x) zur rechten)."""
+    hx, hz = rumpf.hx, rumpf.hz
+    ring_y = rumpf.schulter_y + 0.025
+    laenge = ring_y - saum_y
+    kragen = kragen * np.pi / oeffnung             # Kragenlänge bleibt π·kragen
+    rho = kragen + np.linspace(0, laenge, zeilen)
+    th = np.linspace(0, oeffnung, spalten)
+    W = 2 * phimax
+    k = oeffnung / W
+    U = np.zeros((zeilen, spalten, 3)); RU = np.zeros_like(U); fest = np.zeros((zeilen, spalten))
+    for j, t in enumerate(th):
+        phi = np.pi - phimax + t / oeffnung * W       # Richtung um die Achse: 0 vorn (+z), π hinten
+        r_ring = rumpf.huelle(phi, ring_y, 0.02, 0.15) + 0.012
+        for i, rh in enumerate(rho):
+            RU[i, j] = [rh * np.cos(t), rh * np.sin(t), 0.0]
+            rr = k * rh
+            yy = ring_y - (rh - kragen) * np.sqrt(1 - k * k)
+            rr = max(rr, rumpf.huelle(phi, yy, 0.03, 0.12) + 0.04)
+            if i == 0:
+                rr = r_ring; fest[i, j] = 1.0
+            elif i < 4:
+                a = i / 4
+                rr = (1 - a) * r_ring + a * rr
+            q = np.array([hx + rr * np.sin(phi), yy, hz + rr * np.cos(phi)])
+            g = np.clip((rumpf.schulter_y - 0.03 - yy) / 0.25, 0, 1) * np.clip((abs(q[0] - hx) - 0.08) / 0.06, 0, 1)
+            if g > 0 and i > 0:
+                q[2] = min(q[2], (1 - g) * q[2] + g * rumpf.arm_hinten(yy))
+                ph = np.arctan2(q[0] - hx, q[2] - hz); rq = np.hypot(q[0] - hx, q[2] - hz)
+                rq = max(rq, rumpf.huelle(ph, yy, 0.03, 0.12) + 0.03)
+                q = np.array([hx + rq * np.sin(ph), yy, hz + rq * np.cos(ph)])
+            U[i, j] = q
+    U = entspannen(U, RU, rumpf.alle)
+    # Fibeln: die vorderen Kanten auf beiden Schultern festhalten. Nur am Kragen gehalten rutscht der Umhang über die
+    # Schulter, die in der Standhaltung ein wenig weiter vorsteht (Probe 16.12.2026: immer zur selben Seite, gespiegelt
+    # zur anderen).
+    if fibel:
+        fs, fz = fibel
+        fest[:fz, :fs] = 1.0
+        fest[:fz, -fs:] = 1.0
+    # Spalten für das Spiel von -x nach +x
+    umkehren = U[0, 0, 0] > U[0, -1, 0]
+    idx = np.arange(zeilen * spalten).reshape(zeilen, spalten)
+    f = [[idx[i, j], idx[i, j + 1], idx[i + 1, j + 1], idx[i + 1, j]] for i in range(zeilen - 1)
+         for j in range(spalten - 1)]
+
+    def zerlegen(ecken):
+        g = ecken.reshape(zeilen, spalten, 3)
+        return g[:, ::-1] if umkehren else g
+
+    return {"p": U.reshape(-1, 3), "ruhe": RU.reshape(-1, 3), "f": np.array(f), "fest": fest.ravel()}, zerlegen
+
+
+def entspannen(U, RU, koerper, zeilen_max=1.1, spalten_max=1.3, luft=0.02, runden=40):
+    """Anfangslage eines Gitters (Zeile 0 fest) so verschieben, dass keine Kante weit über ihre Ruhelänge gedehnt ist:
+    Zeilen von oben nach unten auf höchstens zeilen_max der Ruhelänge an die Zeile darüber ziehen, Nachbarn in der
+    Zeile auf spalten_max zueinander ziehen, dann aus dem Körper schieben (luft zum nächsten Körperpunkt). Blender
+    holt starke Dehnung nicht mehr heraus: Wo der Umhang vorn an der Schulter hinter die Arme sprang (bis 8-fach),
+    blieben Kanten bis 14 cm statt 2,7 cm (Test test_persona, 16.12.2026)."""
+    from scipy.spatial import cKDTree
+    U = U.copy()
+    lz = np.linalg.norm(np.diff(RU, axis=0), axis=2)
+    ls = np.linalg.norm(np.diff(RU, axis=1), axis=2)
+    baum = cKDTree(koerper)
+    for _ in range(runden):
+        for i in range(1, len(U)):
+            d = U[i] - U[i - 1]
+            L = np.linalg.norm(d, axis=1)
+            zu = L > zeilen_max * lz[i - 1]
+            U[i, zu] = U[i - 1, zu] + d[zu] / L[zu, None] * (zeilen_max * lz[i - 1, zu])[:, None]
+        d = U[1:, 1:] - U[1:, :-1]
+        L = np.linalg.norm(d, axis=2)
+        ueber = np.maximum(L - spalten_max * ls[1:], 0.0) / np.maximum(L, 1e-9)
+        k = d * (0.5 * ueber)[..., None]
+        U[1:, :-1] += k
+        U[1:, 1:] -= k
+        q = U[1:].reshape(-1, 3)
+        dist, j = baum.query(q)
+        innen = dist < luft
+        if innen.any():
+            r = q[innen] - koerper[j[innen]]
+            q[innen] = koerper[j[innen]] + r / np.maximum(np.linalg.norm(r, axis=1, keepdims=True), 1e-9) * luft
+            U[1:] = q.reshape(U[1:].shape)
+    return U
+
+
+def eintragen(auftrag, nr, stoff, werte):
+    for k, v in stoff.items():
+        auftrag[f"stoff_{nr}_{k}"] = v
+    auftrag[f"stoff_{nr}_werte"] = np.array(werte, float)

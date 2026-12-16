@@ -1874,115 +1874,237 @@ def lade_stoffe(ordner):
 SCHUH_RAND = 0.1      # Oberkante der Schuhe (knapp über dem Knöchel)
 
 
-def wendeschuhe(V, ids, ecken_jw, mitte_x, dicke=0.006):
-    """Wendeschuhe als eigenes, glattes Netz (der Fuß des Grundkörpers hat Zehen, die sich in jeder Verformung
-    wieder abzeichneten). Je Seite: konvexe Hülle des Fußes (oben bei SCHUH_RAND abgeschnitten), eine Achse von der
-    Ferse zu den Zehen durch die Mitte des Querschnitts, darum ein regelmäßiges Gitter von Strahlen (Fersenkappe,
-    Mittelteil, Zehenkappe), jeder bis zur Hülle. Was auf dem Deckel der Hülle landet, bleibt offen (Öffnung für das
-    Bein, gerader Rand). Dann runden, Sohle flach, um die Lederdicke nach außen, der Schaft steht oben etwas ab.
-    Gewichte: von der nächsten Fußecke, über das Gitter geglättet (der Schuh biegt sich als Ganzes).
-    Rückgabe: Ecken, Flächen (Indizes in diese Ecken), Gewichte je Ecke."""
-    from scipy.spatial import ConvexHull, cKDTree
-    alle_pos, alle_fl, alle_jw = [], [], []
+def wendeschuhe(V, ids, ecken_jw, mitte_x):
+    """Wendeschuhe (13./14. Jh.) als eigenes Netz über einem Leisten aus den Fußmaßen. Bisher war es die konvexe
+    Hülle des Fußes, gerundet: ein glänzender Klumpen ohne Sohle und Spitze (Rückmeldung 16.12.2026).
+    Je Seite: Achse Ferse–Zehen aus den Fußecken in Bodennähe; je Station längs der Achse Breite, Mitte und Höhe des
+    Fußes (plus Leder). Daraus
+      Oberleder: Querschnitte (unten flach, oben rund), Ferse halbrund, Spitze 1,5 cm über die Zehen hinaus
+                 leicht spitz zulaufend; hinten und an den Seiten bis unter den Knöchel, vorn der Einschlupf
+                 bis zum Rist (offen; Kante mit Lederdicke durch saum_rand),
+      Sohle:     5 mm dick, 1,5 mm über das Oberleder hinaus, mit scharfen Kanten (eigene Ecken je Fläche),
+      Riemen:    über den Rist vor dem Knöchel (Knebel- oder Schnallenriemen der Zeit).
+    Gewichte: von der nächsten Fußecke, über Nachbarn im Raum geglättet (der Schuh biegt sich als Ganzes).
+    Rückgabe: Ecken, Flächen, Gewichte je Ecke, Helligkeit je Ecke (Sohle und Riemen dunkler, Eckfarbe)."""
+    from scipy.spatial import cKDTree
+    alle_pos, alle_fl, alle_ton = [], [], []
+    basis = 0
+
+    def glatt(x, n=2):
+        for _ in range(n):
+            x = np.concatenate([[x[0]], (x[:-2] + 2 * x[1:-1] + x[2:]) / 4, [x[-1]]])
+        return x
+
     for seite in (-1, 1):
         s_ids = [i for i in ids if (V[i][0] - mitte_x) * seite > 0]
         if len(s_ids) < 8:
             continue
-        p = V[s_ids].copy()
-        p[:, 1] = np.minimum(p[:, 1], SCHUH_RAND)
-        gl_ = ConvexHull(p).equations       # a·x + d <= 0 innen
-        z0, z1 = p[:, 2].min() + 0.045, p[:, 2].max() - 0.045
-        stufen = np.linspace(z0, z1, 24)
-        mitten = []
-        for zs in stufen:
-            q = p[(np.abs(p[:, 2] - zs) < 0.012) & (p[:, 1] < 0.07)]
-            mitten.append([(q[:, 0].min() + q[:, 0].max()) / 2, min((q[:, 1].min() + q[:, 1].max()) / 2, 0.04)]
-                          if len(q) else [np.nan, np.nan])
-        mitten = np.array(mitten)
-        for k_ in (0, 1):
-            ok_ = ~np.isnan(mitten[:, k_])
-            mitten[:, k_] = np.interp(stufen, stufen[ok_], mitten[ok_, k_])
-        achse = lambda z: np.array([np.interp(z, stufen, mitten[:, 0]), np.interp(z, stufen, mitten[:, 1]), z])
-        def treffer(o, r):
-            r = r / np.linalg.norm(r)
-            nenner = gl_[:, :3] @ r
-            zaehler = -(gl_[:, :3] @ o + gl_[:, 3])
-            t_ = np.where(nenner > 1e-9, zaehler / np.maximum(nenner, 1e-9), np.inf).min()
-            return o + r * t_
-        RING, KAPPE, MITTE = 28, 7, 22
-        zeilen = []           # je Zeile: Ursprung, Längsrichtung, Anteil quer (cos) und längs (sin)
-        for k in range(KAPPE, 0, -1):
-            al = np.pi / 2 * k / KAPPE
-            zeilen.append((z0, -1.0, np.cos(al), np.sin(al)))
-        for k in range(MITTE):
-            zeilen.append((z0 + (z1 - z0) * k / (MITTE - 1), 0.0, 1.0, 0.0))
-        for k in range(1, KAPPE + 1):
-            al = np.pi / 2 * k / KAPPE
-            zeilen.append((z1, 1.0, np.cos(al), np.sin(al)))
-        netz = np.zeros((len(zeilen), RING, 3))
-        for zi, (z, laengs, quer, sl) in enumerate(zeilen):
-            o = achse(z)
-            for ri in range(RING):
-                ph = 2 * np.pi * ri / RING
-                r = np.array([np.cos(ph) * quer, np.sin(ph) * quer, laengs * sl if laengs else 0.0])
-                if quer < 1e-6:
-                    r = np.array([0.0, 0.0, laengs])
-                netz[zi, ri] = treffer(o, r)
-        oben = netz[:, :, 1] > SCHUH_RAND - 1e-4
-        # runden (Taubin über das Gitter, schrumpft nicht); der Rand an der Öffnung bleibt auf seiner Höhe
-        for k in range(10):
-            f = 0.5 if k % 2 == 0 else -0.53
-            m = netz.copy()
-            m[1:-1] = (netz[:-2] + netz[2:] + np.roll(netz[1:-1], 1, axis=1) + np.roll(netz[1:-1], -1, axis=1)) / 4
-            neu = netz + f * (m - netz)
-            neu[0] = netz[0]; neu[-1] = netz[-1]
-            neu[oben] = netz[oben]
-            netz = neu
-        netz[:, :, 1] = np.clip(netz[:, :, 1], 0.0, SCHUH_RAND)
-        basis = sum(len(x) for x in alle_pos)
-        pos = netz.reshape(-1, 3)
-        idx = lambda zi, ri: basis + zi * RING + ri % RING
-        fl = []
-        for zi in range(len(zeilen) - 1):
-            for ri in range(RING):
-                q = [idx(zi, ri), idx(zi + 1, ri), idx(zi + 1, ri + 1), idx(zi, ri + 1)]
-                ecken = [(zi, ri), (zi + 1, ri), (zi + 1, (ri + 1) % RING), (zi, (ri + 1) % RING)]
-                if all(oben[a_, b_] for a_, b_ in ecken):
-                    continue                       # Öffnung für das Bein
-                fl.append(q)
-        # Gewichte von der nächsten Fußecke, dann über das Gitter glätten
-        baum = cKDTree(V[s_ids])
-        _, naechste = baum.query(pos)
-        dicht = [{j: w_ for j, w_ in zip(*ecken_jw[s_ids[n_]]) if w_ > 0} for n_ in naechste]
-        for _ in range(8):
-            neu_d = []
-            for zi in range(len(zeilen)):
-                for ri in range(RING):
-                    nb = [(zi, (ri + 1) % RING), (zi, (ri - 1) % RING)] + \
-                         ([(zi - 1, ri)] if zi > 0 else []) + ([(zi + 1, ri)] if zi < len(zeilen) - 1 else [])
-                    d_ = {j: 0.5 * w_ for j, w_ in dicht[zi * RING + ri].items()}
-                    for a_, b_ in nb:
-                        for j, w_ in dicht[a_ * RING + b_].items():
-                            d_[j] = d_.get(j, 0.0) + 0.5 * w_ / len(nb)
-                    neu_d.append(d_)
-            dicht = neu_d
-        for d_ in dicht:
-            p_ = sorted(d_.items(), key=lambda kv: -kv[1])[:4]
-            sm = sum(x for _, x in p_)
-            alle_jw.append(([j for j, _ in p_] + [0] * (4 - len(p_)), [x / sm for _, x in p_] + [0.0] * (4 - len(p_))))
-        # Umlaufsinn: die Normalen sollen nach außen zeigen (vom Schwerpunkt dieses Schuhs weg)
-        lokal = np.array(dreiecke([[i - basis for i in f_] for f_ in fl]))
-        n_l = normalen(pos, lokal)
-        if np.mean(np.sum(n_l * (pos - pos.mean(0)), axis=1)) < 0:
-            fl = [f_[::-1] for f_ in fl]
+        P = V[s_ids]
+        y0 = float(P[:, 1].min())
+        unten = P[P[:, 1] < y0 + 0.03][:, [0, 2]]
+        m_ = unten.mean(0)
+        _, _, vt = np.linalg.svd(unten - m_)
+        d = vt[0] if vt[0][1] > 0 else -vt[0]          # zu den Zehen (+z)
+        e = np.array([d[1], -d[0]])                     # quer (Hand: rechts von der Laufrichtung)
+        tief = P[P[:, 1] < SCHUH_RAND]
+        u_p = (tief[:, [0, 2]] - m_) @ d
+        v_p = (tief[:, [0, 2]] - m_) @ e
+        u0, u1 = u_p.min(), u_p.max()
+        L = u1 - u0
+        # Stationen: 4 mm hinter der Ferse bis 15 mm vor den Zehen, an den Enden dichter (die Rundungen von Ferse
+        # und Spitze waren sonst an der Sohlenkante stufig)
+        N = 56
+        us = u0 - 0.004 + (L + 0.019) * (0.5 - 0.5 * np.cos(np.pi * np.linspace(0, 1, N)))
+        vmin, vmax, ytop = np.full(N, np.nan), np.full(N, np.nan), np.full(N, np.nan)
+        wo_min, wo_max = np.full(N, np.nan), np.full(N, np.nan)     # ganze Höhe (Knöchel)
+        for k, u in enumerate(us):
+            sel = np.abs(u_p - min(max(u, u0 + 0.004), u1 - 0.004)) < 0.008
+            sel_u = sel & (tief[:, 1] < y0 + 0.04)                     # Fuß am Boden: Grundriss der Sohle
+            if sel.any():
+                wo_min[k], wo_max[k], ytop[k] = v_p[sel].min(), v_p[sel].max(), tief[sel, 1].max()
+            if sel_u.any():
+                vmin[k], vmax[k] = v_p[sel_u].min(), v_p[sel_u].max()
+        for a in (vmin, vmax, ytop, wo_min, wo_max):
+            ok = ~np.isnan(a)
+            a[:] = glatt(np.interp(us, us[ok], a[ok]))
+        c = (vmin + vmax) / 2
+        W = (vmax - vmin) / 2 + 0.004
+        # oben (am Rand) so weit, dass der Knöchel Platz hat, auf die Mitte unten bezogen
+        W_o = glatt(np.maximum(wo_max - c, c - wo_min) + 0.005, 4)
+        # Grundriss: Ferse rund (Radius ihrer halben Breite), Spitze über die letzten 5 cm elliptisch, leicht spitz
+        rf = float(np.clip(np.mean(W[(us > u0 + 0.03) & (us < u0 + 0.05)]), 0.025, 0.05))   # Ferse halbrund
+        t_f = np.clip((us[0] + rf - us) / rf, 0, 1)
+        W *= np.sqrt(np.clip(1 - t_f ** 2, 0, 1))
+        a_s = u1 + 0.015 - 0.055
+        t_s = np.clip((us - a_s) / (us[-1] - a_s), 0, 1)
+        W *= np.clip(1 - t_s ** 2.2, 0, 1) ** 0.6
+        W = np.maximum(W, 0.0015)
+        W_o = np.maximum(W_o * np.sqrt(np.clip(1 - t_f ** 2, 0, 1)), W)   # die Ferse hinten auch oben rund
+        H = np.maximum(ytop + 0.006, y0 + 0.03)
+        H = H - (H - (y0 + 0.026)) * t_s ** 3               # Spitze flacher auslaufend
+        H = y0 + 0.001 + (H - y0 - 0.001) * np.sqrt(np.clip(1 - t_s ** 6, 0.05, 1))   # vorn rund, keine Klinge
+        # Einschlupf: hinten 8,5 cm über dem Boden, an den Seiten 7,5, vorn bis an den Rist
+        u_th = u0 + 0.52 * L
+        rand = y0 + np.interp(us, [us[0], u0 + 0.25 * L, u_th - 0.03], [0.085, 0.075, 0.07])
+        uebergang = np.clip((us - (u_th - 0.03)) / 0.03, 0, 1)
+        rand = np.where(us <= u_th, rand * (1 - uebergang) + (H - 0.002) * uebergang, np.inf)
+        # Im Einschlupf steile Wände bis zum Rand (Querschnitt hoch angesetzt, oben offen); zum Rist hin auf H
+        H_r = np.where(us <= u_th, H + (np.maximum(H, y0 + 0.16) - H) * (1 - uebergang), H)
+        yb = y0 + 0.001
+
+        def punkt(k, a_, w_=None, h_=None):
+            """Querschnitt bei Station k, Winkel a_ (0 außen, π/2 oben, π innen, 3π/2 unten)"""
+            w_u = W[k] if w_ is None else w_
+            h_ = H_r[k] if h_ is None else h_
+            ca, sa = np.cos(a_), np.sin(a_)
+            if sa >= 0:
+                y = yb + (h_ - yb) * sa ** (2 / 2.2)
+                # zur Kante des Einschlupfs hin auf die Knöchelbreite (sonst drückte der Knöchel durch)
+                w_o = w_u + (W_o[k] - W[k]) if np.isfinite(rand[k]) else w_u
+                t_ = np.clip((y - yb) / max(min(rand[k], h_) - yb, 1e-4), 0, 1) if np.isfinite(rand[k]) else 0.0
+                v = (w_u + (w_o - w_u) * t_ ** 1.5) * np.sign(ca) * abs(ca) ** (2 / 2.4)
+            else:
+                v = w_u * np.sign(ca) * abs(ca) ** (2 / 10)
+                y = yb - 0.002 * abs(sa) ** (2 / 10)
+            xz = m_ + d * us[k] + e * (c[k] + v)
+            return np.array([xz[0], y, xz[1]])
+
+        # Je Station ein Bogen von oben außen über die Sohle nach oben innen (RING Ecken, im Uhrzeigersinn von
+        # vorn gesehen). Geschlossen (vor dem Einschlupf): ganzer Umlauf von der Mitte oben. Offen: von der Kante
+        # außen bis zur Kante innen, die Lücke oben ist der Einschlupf; seine Kante liegt genau auf dem Rand.
+        RING = 36
+        offen_k = np.isfinite(rand)
+        netz = np.zeros((N, RING, 3))
+        for k in range(N):
+            if offen_k[k]:
+                q_ = np.clip((rand[k] - yb) / max(H_r[k] - yb, 1e-4), 0, 1) ** (2.2 / 2)
+                a_o = np.arcsin(min(q_, 1.0))
+                winkel = a_o - (np.pi + 2 * a_o) * np.arange(RING) / (RING - 1)
+            else:
+                winkel = np.pi / 2 - 2 * np.pi * np.arange(RING) / RING
+            netz[k] = [punkt(k, a_) for a_ in winkel]
+            if offen_k[k]:
+                netz[k, [0, -1], 1] = rand[k]
+        pos_o = netz.reshape(-1, 3)
+        fl_o = []
+        idx = lambda k, r: k * RING + r % RING
+        for k in range(N - 1):
+            for r in range(RING):
+                if r == RING - 1 and (offen_k[k] or offen_k[k + 1]):
+                    continue                       # Einschlupf
+                fl_o.append([idx(k, r), idx(k + 1, r), idx(k + 1, r + 1), idx(k, r + 1)])
+        # Kappen an Ferse und Spitze (Fächer zur Mitte des Rings; offen: zur Mitte der Lücke oben, sonst liefe der
+        # Rand des Einschlupfs als Schlitz die Ferse hinab)
+        kappen = []
+        for k in (0, N - 1):
+            mitte = len(pos_o)
+            pos_o = np.vstack([pos_o, (netz[k][0] + netz[k][-1]) / 2 if offen_k[k] else netz[k].mean(0)])
+            for r in range(RING):
+                if r == RING - 1 and offen_k[k]:
+                    continue
+                kappen.append([mitte, idx(k, r), idx(k, r + 1)])
+
+        ton_o = np.ones(len(pos_o))
+        # Rand des Einschlupfs eingefasst (dunkler Lederstreifen, 6 mm)
+        for k in range(N):
+            if np.isfinite(rand[k]):
+                ton_o[k * RING:(k + 1) * RING] *= np.where(netz[k, :, 1] > rand[k] - 0.006, 0.72, 1.0)
+        ton_o[:N * RING] *= np.where(pos_o[:N * RING, 1] < y0 + 0.008, 0.85, 1.0)   # über der Sohle angeschmutzt
+        # Sohle: oben (y0+1 mm), Seitenwand, unten (y0-4 mm), je mit eigenen Ecken (scharfe Kanten)
+        RAND_S = 28
+        ws = W + 0.0015
+        # Umriss: je Station die beiden Außenpunkte; als geschlossene Linie Ferse → außen → Spitze → innen
+        aussen = [m_ + d * us[k] + e * (c[k] + ws[k]) for k in range(N)]
+        innen_l = [m_ + d * us[k] + e * (c[k] - ws[k]) for k in range(N)]
+        umriss = np.array(aussen + innen_l[::-1])
+        U_ = len(umriss)
+        y_o, y_u = y0 + 0.001, y0 - 0.004
+        s_pos, s_fl = [], []
+        o_ = len(pos_o)
+        # Deckfläche und Bodenfläche: Streifen zwischen außen und innen je Station
+        for y_, umk in ((y_o, False), (y_u, True)):
+            b0 = o_ + len(s_pos)
+            for k in range(N):
+                s_pos.append([aussen[k][0], y_, aussen[k][1]])
+                s_pos.append([innen_l[k][0], y_, innen_l[k][1]])
+            for k in range(N - 1):
+                f_ = [b0 + 2 * k, b0 + 2 * k + 1, b0 + 2 * k + 3, b0 + 2 * k + 2]
+                s_fl.append(f_[::-1] if umk else f_)
+        b0 = o_ + len(s_pos)
+        for j in range(U_):
+            s_pos.append([umriss[j][0], y_o, umriss[j][1]])
+            s_pos.append([umriss[j][0], y_u, umriss[j][1]])
+        for j in range(U_):
+            j2 = (j + 1) % U_
+            s_fl.append([b0 + 2 * j, b0 + 2 * j + 1, b0 + 2 * j2 + 1, b0 + 2 * j2])
+        pos_s = np.array(s_pos)
+        ton_s = np.full(len(pos_s), 0.5)
+        # Riemen über den Rist: Band knapp 2 cm breit am Ende des Einschlupfs, über dem Fuß (nur wo der Fuß dort
+        # nicht höher als 1,5 cm über dem Rand steht; sonst liefe er das Schienbein hinauf)
+        r_pos, r_fl = [], []
+        b_r = o_ + len(pos_s)
+        ks = [k for k in range(N) if u_th - 0.026 <= us[k] <= u_th - 0.006 and ytop[k] < rand[k] + 0.015]
+        if len(ks) >= 2:
+            BOG = 18
+            for k in ks:
+                h_k = ytop[k] + 0.005
+                for j in range(BOG + 1):
+                    a_ = np.radians(25) + (np.pi - 2 * np.radians(25)) * j / BOG
+                    q = punkt(k, a_, W[k] + 0.0025, max(h_k, rand[k] + 0.004))
+                    q[1] = min(q[1], max(h_k, rand[k] + 0.004))
+                    r_pos.append(q)
+            for a in range(len(ks) - 1):
+                for j in range(BOG):
+                    r_fl.append([b_r + a * (BOG + 1) + j, b_r + (a + 1) * (BOG + 1) + j,
+                                 b_r + (a + 1) * (BOG + 1) + j + 1, b_r + a * (BOG + 1) + j + 1])
+        pos_r = np.array(r_pos).reshape(-1, 3)
+        ton_r = np.full(len(pos_r), 0.62)
+        pos = np.vstack([pos_o, pos_s, pos_r])
+        fl = fl_o + s_fl + r_fl
+        ton = np.concatenate([ton_o, ton_s, ton_r])
+        # Umlauf je Teil nach außen (vom Schwerpunkt des Schuhs weg)
+        schwer = pos_o.mean(0)
+        for von, bis in ((0, len(fl_o)), (len(fl_o), len(fl_o) + len(s_fl)), (len(fl_o) + len(s_fl), len(fl))):
+            if bis <= von:
+                continue
+            t_ = np.array(dreiecke(fl[von:bis]))
+            a, b, c3 = pos[t_[:, 0]], pos[t_[:, 1]], pos[t_[:, 2]]
+            fn = np.cross(b - a, c3 - a)
+            r_ = (a + b + c3) / 3 - schwer
+            r_[:, 1] *= 0.3
+            if np.sum(np.einsum("ij,ij->i", fn, r_)) < 0:
+                fl[von:bis] = [f_[::-1] for f_ in fl[von:bis]]
+        # Kappendreiecke einzeln nach außen (längs der Achse weg von der Schuhmitte): im Spiel werden Rückseiten
+        # weggeschnitten, an der Ferse klaffte sonst ein Spalt
+        mitte_s = pos_o[:N * RING].mean(0)
+        for f_ in kappen:
+            a3, b3, c3 = pos[f_[0]], pos[f_[1]], pos[f_[2]]
+            fl.append(f_[::-1] if np.dot(np.cross(b3 - a3, c3 - a3), (a3 + b3 + c3) / 3 - mitte_s) < 0 else f_)
         alle_pos.append(pos)
-        alle_fl += fl
+        alle_fl += [[i + basis for i in f_] for f_ in fl]
+        alle_ton.append(ton)
+        basis += len(pos)
     pos = np.vstack(alle_pos)
-    tri = np.array(dreiecke(alle_fl))
-    n = normalen(pos, tri)
-    t = np.clip((pos[:, 1] - (SCHUH_RAND - 0.03)) / 0.03, 0.0, 1.0)
-    pos = pos + n * (dicke + 0.005 * t * t * (3 - 2 * t))[:, None]
-    return pos, alle_fl, alle_jw
+    # Gewichte: nächste Fußecke, dann über die 10 nächsten Schuhecken geglättet
+    baum = cKDTree(V[ids])
+    _, naechste = baum.query(pos)
+    dicht = [{j: w_ for j, w_ in zip(*ecken_jw[ids[n_]]) if w_ > 0} for n_ in naechste]
+    _, nb = cKDTree(pos).query(pos, k=10)
+    for _ in range(6):
+        neu_d = []
+        for i in range(len(pos)):
+            d_ = {}
+            for n_ in nb[i]:
+                for j, w_ in dicht[n_].items():
+                    d_[j] = d_.get(j, 0.0) + w_ / len(nb[i])
+            neu_d.append(d_)
+        dicht = neu_d
+    jw = []
+    for d_ in dicht:
+        p_ = sorted(d_.items(), key=lambda kv: -kv[1])[:4]
+        sm = sum(x for _, x in p_)
+        jw.append(([j for j, _ in p_] + [0] * (4 - len(p_)), [x / sm for _, x in p_] + [0.0] * (4 - len(p_))))
+    return pos, alle_fl, jw, np.concatenate(alle_ton)
 
 
 def zerlege_kasten(pos_alle, nor_alle, flaechen, gewichte_je_ecke, kachel):
@@ -2221,13 +2343,21 @@ def main():
     # Waffenrock unten 15 cm vor den Schenkeln (Rückmeldung 16.12.2026, Messung werkzeuge/stand_messen.py).
     stand_k = json.loads(Path(opt["stand"]).read_text())["knochen"] if opt.get("stand") else None
 
+    umhang_lotrecht = {}   # Kettenknochen des Umhangs → Verschiebung im Stand (wie PersonaBau.umhang_lotrecht)
+
     def stand_matrizen():
         """Je Knochen (qnamen + zusatz, in dieser Reihenfolge) die 3x4-Matrix Bindung → Stand. Kettenknochen (Rock,
-        Waffenrock, Umhang) haben im Stand keine eigene Bewegung: Sie folgen starr ihrer Wurzel (Becken, Brust)."""
+        Waffenrock) haben im Stand keine eigene Bewegung: Sie folgen starr ihrer Wurzel (Becken). Die Ketten des Umhangs
+        hängen lotrecht wie in der Bindung (persona_bau.gd, umhang_lotrecht): ohne Drehung, nur um den Weg ihrer Wurzel
+        verschoben. Starr gerechnet stand der Umhang im Spiel unten bis 4 cm anders als beim Bau gegen den Wappenrock
+        gelegt, und der Rock stach durch (Stand-Messung 16.12.2026)."""
         namen_ = qnamen + [z[0] for z in zusatz]
         eltern_ = {z[0]: z[1] for z in zusatz}
         m_ = np.zeros((len(namen_), 3, 4))
         for j_, n_ in enumerate(namen_):
+            if n_ in umhang_lotrecht:
+                m_[j_] = np.column_stack([np.eye(3), umhang_lotrecht[n_]])
+                continue
             while n_ in eltern_:
                 n_ = eltern_[n_]
             m_[j_] = np.array(stand_k[n_], float).reshape(3, 4)
@@ -2341,11 +2471,95 @@ def main():
         arm_ab = arme_abspreizen()
         print(f"Arme abgespreizt: {np.degrees(arm_ab):.1f}° (Hände außen am Rock)")
 
+    def blender_wache(mit_umhang, saum_y):
+        """Wappenrock (und Umhang) im Stand aus Schnittmustern in Blender fallen lassen (werkzeuge/stoff_schnitt.py).
+        Bisher wurden die Bahnen in ihre Lage gerechnet und geglättet: Sie standen wie Abdeckplanen um den Körper
+        (Rückmeldung 16.12.2026). Kollision: Rumpf mit Kittel und Kettenhemd 4 cm, Arme 2,5 cm (je Arm ein Körper,
+        sonst zeigen ihre Innenseiten zur Mitte und Blender hielte den Stoff auf der falschen Seite), Kopf und Hals
+        1 cm, Kettenhemdschoß 2 cm. Gibt {"wvorn", "whinten", "gz", ["umhang", "kante"]} im Stand zurück."""
+        import stoff_schnitt as ss
+        Vp = posieren(V, ecken_jw)
+        hals_y = MHP["neck_01"][1]
+        armj = {qidx[n] for n in qnamen if n.startswith(ARMKNOCHEN)}
+
+        def arm_seite(i_):
+            j_, w_ = ecken_jw[i_]
+            if sum(wv for jv, wv in zip(j_, w_) if jv in armj) <= 0.5:
+                return 0
+            return 1 if V[i_][0] > MHP["pelvis"][0] else -1
+        seite_von = {i: arm_seite(i) for i in koerper_ids}
+        koerper_fl = [e for g_, e, _ in flaechen if g_ == "body"]
+        gruppen = {"rumpf": [], "arm_l": [], "arm_r": [], "kopf": []}
+        for e in koerper_fl:
+            s_ = [seite_von[i] for i in e]
+            if all(x == 1 for x in s_):
+                gruppen["arm_l"].append(e)
+            elif all(x == -1 for x in s_):
+                gruppen["arm_r"].append(e)
+            elif max(V[i][1] for i in e) > hals_y - 0.03:
+                # Hals ab seinem Ansatz dünn: mit den 4 cm des Rumpfs war er 10 cm dick und steckte im Halsausschnitt
+                # des Wappenrocks; der Stoff wurde vorn bis über das Kinn geschoben
+                gruppen["kopf"].append(e)
+            elif not any(s_) and min(V[i][1] for i in e) > MHP["thigh_l"][1] - 0.25:
+                gruppen["rumpf"].append(e)
+        auftrag = {}
+        tri_alle = np.array(dreiecke(koerper_fl + [e for g_, e, _ in flaechen if g_ == "helper-skirt"]))
+        Np = normalen(Vp, tri_alle)
+        zp = float(np.median(Vp[[i for i in koerper_ids if seite_von[i] == 0], 2]))
+        dicke = {"rumpf": 0.04, "arm_l": 0.025, "arm_r": 0.025, "kopf": 0.01}
+        punkte = {}
+        for nr, (name_, fl_) in enumerate(gruppen.items()):
+            tri_ = np.array(dreiecke(fl_))
+            ids_ = np.unique(tri_)                # nur benutzte Ecken mitschicken
+            neu_ = np.full(len(Vp), -1); neu_[ids_] = np.arange(len(ids_))
+            p_, n_, _ = kollider(Vp[ids_], Np[ids_], 0.0, zp)
+            punkte[name_] = p_ + n_ * dicke[name_]
+            # die versetzte Fläche selbst als Körper mit dünner Haut: eine dicke Kollisionshaut (thickness_outer 4 cm)
+            # schob den Stoff an Hals und Achsel, wo sich die Häute überlagern, nach oben über das Kinn
+            ss.kollider(auftrag, nr, punkte[name_], neu_[tri_], 0.005)
+        rock_fl = [e for g_, e, _ in flaechen if g_ == "helper-skirt"]
+        rock_p = np.zeros((0, 3))
+        if rock_fl:
+            tri_ = np.array(dreiecke(rock_fl)); ids_ = np.unique(tri_)
+            neu_ = np.full(len(Vp), -1); neu_[ids_] = np.arange(len(ids_))
+            p_, n_, _ = kollider(Vp[ids_], Np[ids_], 0.0, zp)
+            rock_p = p_ + n_ * 0.02
+            ss.kollider(auftrag, len(gruppen), rock_p, neu_[tri_], 0.005)
+        arme = np.vstack([punkte["arm_l"], punkte["arm_r"]])
+        # Hals und Kopf gehören dazu: um sie liegt der Kragenring des Umhangs (ohne sie lag er im Hals)
+        rumpf = np.vstack([punkte["rumpf"], punkte["kopf"], rock_p])
+        achse = np.median(rumpf[(rumpf[:, 1] > MHP["spine_01"][1]) & (rumpf[:, 1] < MHP["spine_03"][1])][:, [0, 2]],
+                          axis=0)
+        band = np.abs(punkte["rumpf"][:, 0] - achse[0])
+        schulter_y = float(punkte["rumpf"][(band > 0.10) & (band < 0.22), 1].max())
+        # Gürtel: wie das Stück „Guertel“ (unten) um die Taille, 6,2 cm über dem Körper, mit dem Becken geneigt
+        g_ids = [i for i in koerper_ids if seite_von[i] == 0 and abs(V[i][1] - MHP["spine_01"][1]) < 0.025]
+        p_, n_, _ = kollider(Vp[g_ids], Np[g_ids], 0.0, zp)
+        guertel = p_ + n_ * 0.062
+        rumpf_m = ss.Rumpf(rumpf, np.vstack([rumpf, arme]), arme, float(np.median(guertel[:, 1])), schulter_y, achse)
+        stoff_w, zerlegen_w, gz_w = ss.wappenrock(rumpf_m, guertel, saum_y=saum_y)
+        ss.eintragen(auftrag, 0, stoff_w, ss.WOLLE_WAPPENROCK)
+        if mit_umhang:
+            stoff_u, zerlegen_u = ss.umhang(rumpf_m, MHP["calf_l"][1] - 0.05, phimax=np.radians(120), oeffnung=np.radians(120))
+            ss.eintragen(auftrag, 1, stoff_u, ss.WOLLE_UMHANG)
+        erg = ss.blender_fallen(auftrag, 250)
+        vorn, hinten = zerlegen_w(erg["stoff_0_p"])
+        aus = {"wvorn": vorn, "whinten": hinten, "gz": gz_w}
+        if mit_umhang:
+            g_u = zerlegen_u(erg["stoff_1_p"])
+            # auf Schultern und Rücken (folgt dem Körper): bis 12 cm unter die Schulter, mindestens der Kragen
+            kante = np.array([max(1, int(np.sum(g_u[:, c, 1] > schulter_y - 0.12)) - 1) for c in range(g_u.shape[1])])
+            aus["umhang"], aus["kante"] = g_u, kante
+        print(f"Blender-Stoff: Wappenrock {vorn.shape[0]}x{vorn.shape[1]} (Gürtelzeile {gz_w})"
+              + (f", Umhang {aus['umhang'].shape[0]}x{aus['umhang'].shape[1]}" if mit_umhang else ""))
+        return aus
+
     # Überkleidung als schwingende Stoffbahnen: Schürze (Leinen), Lederschürze (Schmied), Wappenrock (vorn und hinten)
     ueber = opt.get("ueber", "")
     bahnen = []        # (Teilname, Materialschlüssel, Gitter, Gewichte je Ecke)
     stand_gitter = {}  # gefallene Bahnen in der Standhaltung (für den Umhang)
     verdecker = []     # (Seite, unten, oben, halbe Breite oben, unten): dahinter fällt der Rock weg
+    stoff_bl = None    # Wache: Wappenrock und Umhang aus Blender (blender_wache)
     if ueber and kleidung != "keine" and rock_ids:
         tights_ids = sorted({e for g_, ecken, _ in flaechen if g_ == "helper-tights" for e in ecken})
         oberflaeche = np.vstack([V[[i for i in tights_ids if V[i][1] > taille_ - 0.05]], V[rock_ids]])
@@ -2384,6 +2598,9 @@ def main():
             dreh_ = 1.0 if float(stoff_kollision[0][1][0] @ Np_[rumpf_ids[0]]) > 0 else -1.0
             stoff_kollision[2] = (stoff_kollision[2][0], Np_[arm_ids_] * dreh_, stoff_kollision[2][2])
             baum_op = cKDTree(Vp_[ober_ids])
+        # Wache: Wappenrock (und Umhang) aus Schnittmustern in Blender (PERSONA_BLENDER=0: alte gerechnete Bahnen)
+        if stand_k is not None and ueber == "wappenrock" and os.environ.get("PERSONA_BLENDER", "1") != "0":
+            stoff_bl = blender_wache(opt.get("umhang", "0") == "1", plaene[0][4])
 
         def waffenrock_schnitt(g, gz, seite, k_rumpf, abstand=0.042, loch_x=0.10, loch_z=0.09):
             """Obere Kante des Waffenrocks im Stand wie geschnitten: ein Halsloch (Ellipse um den Hals) und daneben bis
@@ -2540,9 +2757,15 @@ def main():
                 # 29 Spalten (1,5 cm): fein genug für die Raffung über dem Gürtel
                 spalten, zeilen = 29 if stand_k is not None else 15, 26
                 b_o, b_u = b_o * 1.0, b_u * 1.4
-            g, gz = bahn_flaeche(oberflaeche, MHP["pelvis"][2], seite, y_o, y_u, b_o, b_u, taille_, spalten, zeilen,
-                                 0.045 if praefix == "lederschuerze" else 0.04, 0.012)
-            if faellt:
+            if faellt and stoff_bl is not None:
+                g, gz = stoff_bl[praefix], stoff_bl["gz"]
+                zeilen, spalten = g.shape[:2]
+            else:
+                g, gz = bahn_flaeche(oberflaeche, MHP["pelvis"][2], seite, y_o, y_u, b_o, b_u, taille_, spalten,
+                                     zeilen, 0.045 if praefix == "lederschuerze" else 0.04, 0.012)
+            if faellt and stoff_bl is not None:
+                pass                          # schon im Stand gefallen
+            elif faellt:
                 for zi in range(gz + 1, zeilen):     # Anstoß für die Falten
                     g[zi, :, 2] += seite * 0.02 * np.sin(g[zi, :, 0] / 0.08 * 2 * np.pi)
                 fest_ = np.zeros((zeilen, spalten), bool); fest_[0] = True
@@ -2731,33 +2954,40 @@ def main():
             if rock_ids:
                 teile_k.append(kollider(Vp_[rock_ids], Np_[rock_ids], 0.03, zc_p))
             zc_u = zc_p
-            # neue Anfangslage: Kragen um den Hals, über die Schultern, von der Schulterkante lotrecht
-            j_hals = qidx["neck_01"]
-            hals_p = posieren(np.array([MHP["neck_01"]]), [([j_hals, 0, 0, 0], [1.0, 0, 0, 0])])[0]
-            k_ids = [i for i in koerper_ids if Vp_[i][1] < hals_p[1] + 0.03]
-            # was darunter liegt, mit seinem Abstand: Körper mit Armen 3,5 cm (Kittel, Kettenhemd), Waffenrock dicht
-            # abgetastet 1,5 cm, Gürtel (6,2 cm über dem Körper, wo der Waffenrock gerafft ist) 8 cm, Kettenhemdschoß 3 cm
-            lagen_u = [(Vp_[k_ids], 0.035)]
-            for pf_ in ("wvorn", "whinten"):
-                if pf_ in stand_gitter:
-                    gg_ = stand_gitter[pf_]
-                    fein_ = (gg_[:-1, :-1] + gg_[1:, :-1] + gg_[:-1, 1:] + gg_[1:, 1:]) / 4.0
-                    lagen_u += [(gg_.reshape(-1, 3), 0.022), (fein_.reshape(-1, 3), 0.022)]
-            # am Oberkörper mehr: Kittel und Kettenhemd stehen dort bis 3,9 cm (90 %, stand_messen.py)
-            lagen_u[0] = (Vp_[k_ids], np.where(Vp_[k_ids, 1] > hals_p[1] - 0.25, 0.045, 0.035))
-            if ueber == "wappenrock":
-                guertel_ids = [i for i in koerper_ids if abs(V[i][1] - MHP["spine_01"][1]) < 0.03 and not am_arm(i)]
-                lagen_u.append((Vp_[guertel_ids], 0.08))
-            if rock_ids:
-                lagen_u.append((Vp_[rock_ids], 0.03))
-            p_u = np.vstack([a_ for a_, _ in lagen_u])
-            ab_u = np.concatenate([np.broadcast_to(np.asarray(o_, float), (len(a_),)) for a_, o_ in lagen_u])
-            spalten = 49
-            huelle_u = huelle_radial(p_u, ab_u, hals_p[[0, 2]], y_u - 0.1, hals_p[1] + 0.1, haengend=True, quer=True)
-            g, kante_u = umhang_im_stand(p_u, p_u, hals_p, spalten, zeilen, y_u, np.radians(112), ab_u, ab_u + 0.01,
-                                         huelle=huelle_u)
-            gz = int(np.median(kante_u))
-            laenge0 = np.linalg.norm(np.diff(g, axis=1), axis=2).sum(axis=1)
+            if stoff_bl is not None and "umhang" in stoff_bl:
+                # aus dem Schnittmuster in Blender gefallen (blender_wache): Kragen am Hals, über die Schultern
+                g, kante_u = stoff_bl["umhang"].copy(), stoff_bl["kante"]
+                zeilen, spalten = g.shape[:2]
+                gz = int(np.median(kante_u))
+                laenge0 = np.linalg.norm(np.diff(g, axis=1), axis=2).sum(axis=1)
+            else:
+                # neue Anfangslage: Kragen um den Hals, über die Schultern, von der Schulterkante lotrecht
+                j_hals = qidx["neck_01"]
+                hals_p = posieren(np.array([MHP["neck_01"]]), [([j_hals, 0, 0, 0], [1.0, 0, 0, 0])])[0]
+                k_ids = [i for i in koerper_ids if Vp_[i][1] < hals_p[1] + 0.03]
+                # was darunter liegt, mit seinem Abstand: Körper mit Armen 3,5 cm (Kittel, Kettenhemd), Waffenrock dicht
+                # abgetastet 1,5 cm, Gürtel (6,2 cm über dem Körper, wo der Waffenrock gerafft ist) 8 cm, Kettenhemdschoß 3 cm
+                lagen_u = [(Vp_[k_ids], 0.035)]
+                for pf_ in ("wvorn", "whinten"):
+                    if pf_ in stand_gitter:
+                        gg_ = stand_gitter[pf_]
+                        fein_ = (gg_[:-1, :-1] + gg_[1:, :-1] + gg_[:-1, 1:] + gg_[1:, 1:]) / 4.0
+                        lagen_u += [(gg_.reshape(-1, 3), 0.022), (fein_.reshape(-1, 3), 0.022)]
+                # am Oberkörper mehr: Kittel und Kettenhemd stehen dort bis 3,9 cm (90 %, stand_messen.py)
+                lagen_u[0] = (Vp_[k_ids], np.where(Vp_[k_ids, 1] > hals_p[1] - 0.25, 0.045, 0.035))
+                if ueber == "wappenrock":
+                    guertel_ids = [i for i in koerper_ids if abs(V[i][1] - MHP["spine_01"][1]) < 0.03 and not am_arm(i)]
+                    lagen_u.append((Vp_[guertel_ids], 0.08))
+                if rock_ids:
+                    lagen_u.append((Vp_[rock_ids], 0.03))
+                p_u = np.vstack([a_ for a_, _ in lagen_u])
+                ab_u = np.concatenate([np.broadcast_to(np.asarray(o_, float), (len(a_),)) for a_, o_ in lagen_u])
+                spalten = 49
+                huelle_u = huelle_radial(p_u, ab_u, hals_p[[0, 2]], y_u - 0.1, hals_p[1] + 0.1, haengend=True, quer=True)
+                g, kante_u = umhang_im_stand(p_u, p_u, hals_p, spalten, zeilen, y_u, np.radians(112), ab_u, ab_u + 0.01,
+                                             huelle=huelle_u)
+                gz = int(np.median(kante_u))
+                laenge0 = np.linalg.norm(np.diff(g, axis=1), axis=2).sum(axis=1)
         else:
             teile_k = [kollider(V[rumpf_k], N_u[rumpf_k], 0.04, zc_u)]
         # der Rock (Kettenhemdschoß) zählt nicht: In der Bindung steht er als A-Linie weit ab, im Stand hängt er an
@@ -2796,7 +3026,7 @@ def main():
             fest_u = np.arange(zeilen)[:, None] <= kante_u[None, :]
             if os.environ.get("UMHANG_KOLL") is not None:     # Fehlersuche: nur diese Schichten
                 teile_k = [teile_k[int(i_)] for i_ in os.environ["UMHANG_KOLL"].split(",") if i_]
-            if not os.environ.get("UMHANG_ROH"):
+            if not os.environ.get("UMHANG_ROH") and stoff_bl is None:
                 g = drapiere(g, laenge0 * (1.0 + 0.3 * t_z ** 1.3), fest_u, [], biegung=0.5, je_spalte=True,
                              schritte=240, aussen=huelle_u)
                 # Glätten unter der Schulterauflage: Die Schulterkante liegt je Spalte in einer anderen Reihe; wo eine
@@ -2859,9 +3089,39 @@ def main():
                 p_ = sorted(d.items(), key=lambda kv: -kv[1])[:4]
                 sm = sum(x for _, x in p_)
                 gewichte.append(([j for j, _ in p_] + [0] * (4 - len(p_)), [x / sm for _, x in p_] + [0.0] * (4 - len(p_))))
+        # Gewichte des hängenden Teils über das Gitter glätten: Mit der nächsten Hautecke folgte die Bahn an der
+        # Rückenmitte links dem linken, rechts dem rechten Bein; in der Bindung (Beine weiter gespreizt) riss der Saum
+        # dort auf Kanten bis 17 cm auf (test_persona, 16.12.2026). Geglättet geht der Wechsel über die Breite.
+        n_kn = len(qnamen) + len(zusatz)
+        dicht = np.zeros((zeilen, spalten, n_kn))
+        for idx_, (j_, w_) in enumerate(gewichte):
+            for jv, wv in zip(j_, w_):
+                dicht[idx_ // spalten, idx_ % spalten, jv] += wv
+        haengt_ = np.arange(zeilen)[:, None] > np.asarray(gz_s)[None, :]
+        for _ in range(12):
+            q_ = np.pad(dicht, ((0, 0), (1, 1), (0, 0)), mode="edge")
+            dicht = np.where(haengt_[:, :, None], 0.5 * dicht + 0.25 * (q_[:, :-2] + q_[:, 2:]), dicht)
+        for zi in range(zeilen):
+            for si in range(spalten):
+                if not haengt_[zi, si]:
+                    continue
+                w_ = dicht[zi, si]
+                j_ = np.argsort(-w_)[:4]
+                sm = w_[j_].sum()
+                gewichte[zi * spalten + si] = ([int(j) for j in j_], [float(x / sm) for x in w_[j_]])
         if stand_k is not None:
             stand_gitter["umhang"] = g.copy()
-            g = entposieren(g.reshape(-1, 3), gewichte).reshape(g.shape)
+            # Ketten lotrecht (stand_matrizen): Ihre Verschiebung hängt an der Lage der Wurzel in der Bindung, die erst
+            # aus dem Zurückrechnen folgt; wenige Durchgänge (die Wurzelreihe hängt zum größten Teil am Körper)
+            g_s = g.copy()
+            m_sp = stand_matrizen()[qnamen.index("spine_03")]
+            for _ in range(4):
+                g = entposieren(g_s.reshape(-1, 3), gewichte).reshape(g.shape)
+                for c, sk in enumerate(spalten_k):
+                    ort = g[reihen[0], sk]
+                    t_ = m_sp[:, :3] @ ort + m_sp[:, 3] - ort
+                    for k in range(glieder):
+                        umhang_lotrecht[f"umhang_{c}_{k}"] = t_
         for c, sk in enumerate(spalten_k):
             for k, zr in enumerate(reihen):
                 ort = g[zr, sk]
@@ -2933,10 +3193,13 @@ def main():
 
     verdeckungs_daten = []    # Gitter für verdeckung(): Körper, mit MakeHuman-Kleidung auch alle Lagen
     FERN_ANTEIL = 0.22        # ferne Fassung (ab 20 m in figur.gd): etwa ein Fünftel der Dreiecke
-    def teil(teilname, pos, tex, jw, tri, mat, nor=None, abnutzung=None, fern=True, saum=True):
+    def teil(teilname, pos, tex, jw, tri, mat, nor=None, abnutzung=None, fern=True, saum=True, ton=None):
+        """ton: Helligkeit je Ecke (multipliziert die Eckfarbe; Schuhe: Sohle, Riemen und Einfassung dunkler)"""
         if nor is None:
             nor = normalen(pos, tri)
         farben = verschleiss(pos, nor, abnutzung, zufall_) if abnutzung else None
+        if farben is not None and ton is not None:
+            farben[:, :3] *= np.asarray(ton)[:, None]
         if farben is not None and verdeckungs_daten:
             vd = verdeckung(pos, nor, verdeckungs_daten[0])
             farben[:, :3] *= (1.0 - 0.62 * vd)[:, None]
@@ -3283,13 +3546,15 @@ def main():
         schuh_fl = [(e, t) for g_, e, t in flaechen if g_ == "body" and all(ist_schuh(i) for i in e)
                     and min(V[i][1] for i in e) < SCHUH_RAND]
         if schuh_fl:
-            pos_s, fl_s, jw_s = wendeschuhe(V, sorted({i for e, _ in schuh_fl for i in e}), ecken_jw,
-                                            MHP["pelvis"][0])
+            pos_s, fl_s, jw_s, ton_s = wendeschuhe(V, sorted({i for e, _ in schuh_fl for i in e}), ecken_jw,
+                                                   MHP["pelvis"][0])
             n_s = normalen(pos_s, np.array(dreiecke(fl_s)))
-            m_schuh = gl.material("Schuhleder", rel("leder_farbe.jpg"), (0.36, 0.26, 0.19, 1.0), rau=0.62,
+            # matt (rau 1,0 mal Rauheitsbild im Mittel 0,66): mit 0,62 glänzte das Leder wie lackiert (16.12.2026)
+            m_schuh = gl.material("Schuhleder", rel("leder_farbe.jpg"), (0.33, 0.24, 0.17, 1.0), rau=1.0,
                                   normal_uri=rel("leder_normal.jpg"), rau_uri=rel("leder_rau.jpg"))
             pos, nor, tex, jw, tri = zerlege_kasten(pos_s, n_s, fl_s, jw_s, 4.0)
-            teil("Schuhe", pos, tex, jw, tri, m_schuh, nor, "leder")
+            _, wo_ = cKDTree(pos_s).query(pos)
+            teil("Schuhe", pos, tex, jw, tri, m_schuh, nor, "leder", ton=ton_s[wo_])
         def ueber_kettenhemd(g, gewichte, mind=0.012):
             """Waffenrock über das fertige Kettenhemd heben (im Stand, wenn dort gefallen; dann zurück in die Bindung).
             Gefallen wird er nur gegen die Haut mit 4 cm Abstand; das Geflecht steht an den Brustseiten und unter den
@@ -3323,7 +3588,11 @@ def main():
             n_ = nk[j_].mean(axis=1); n_ /= np.linalg.norm(n_, axis=1, keepdims=True) + 1e-12
             d_ = np.einsum("ij,ij->i", gp - p_, n_)
             seit_ = np.linalg.norm((gp - p_) - d_[:, None] * n_, axis=1)    # neben dem Gürtel (in seiner Fläche)
-            senken = np.where(seit_ < 0.02, np.maximum(d_ + mind, 0.0), 0.0).reshape(g.shape[:2])
+            # Neben dem Gürtel (über und unter ihm) darf der Stoff je cm Abstand 1 cm weiter hinaus: Nur im Gürtel selbst
+            # gezogen, bauschte der in Blender gefallene Rock über der Oberkante bis 3 cm über den Gürtel (Wache, Stand-
+            # Messung 16.12.2026: 33 % der Proben an der Rückbahn)
+            senken = np.where(seit_ < 0.06, np.maximum(d_ + mind - np.maximum(seit_ - 0.015, 0.0), 0.0),
+                              0.0).reshape(g.shape[:2])
             for _ in range(2):
                 q_ = np.pad(senken, 1, mode="edge")
                 senken = np.maximum(senken, 0.5 * (q_[:-2, 1:-1] + q_[2:, 1:-1] + q_[1:-1, :-2] + q_[1:-1, 2:]) / 2)

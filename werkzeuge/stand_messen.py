@@ -17,6 +17,7 @@ STUFE = {"Koerper": 0, "Koerper_voll": 0, "Kittel": 1, "Beinlinge": 1, "Schuhe":
 EINLAGIG = {"Wappenrock", "Wappenrock_hinten", "Umhang"}
 # Lagen nur am Rumpf: Arme hängen außen daran (Ärmel und Hände außen am Gürtel sind kein Durchstich)
 NUR_RUMPF = {"Guertel", "Wappenrock", "Wappenrock_hinten", "Kettenhemd_rock"}
+BAND = {"Guertel"}   # schmale Bänder um den Leib: als äußere Lage zählen nur ihre Seitenflächen
 ARM_X = 0.25   # in der Bindlage (A-Haltung) liegen Arme seitlich weiter außen, die Hüfte reicht bis 0,22 m
 
 
@@ -71,6 +72,11 @@ def messen(f):
         if n in EINLAGIG:
             nn = nach_aussen(q, nn, haut_baum, haut_n)
         arm = np.abs(x["b"][x["d"][idx]].mean(axis=1)[:, 0]) > ARM_X
+        if n in BAND:
+            # nur die Seitenflächen: Ober- und Unterkante eines Bands sind 4 mm schmal; Stoff, der über ihnen liegt
+            # (Falten des gerafften Rocks auf dem Gürtel), stand „vor“ ihnen und zählte als Durchstich (Wache 16.12.2026)
+            seite = np.abs(nn[:, 1]) < 0.7
+            q, nn, idx, arm = q[seite], nn[seite], idx[seite], arm[seite]
         lagen[n] = (q, nn, cKDTree(q), arm)
     ergebnis = {}
     for n, x in f.items():

@@ -1423,6 +1423,49 @@ und Lappen. Jetzt wird gemessen, nicht nur angesehen.
     über dem Kettenhemd erst mit 2,5 cm Abstand. Alle Regler sollten im Stand mitgeprüft werden.
   - Messung: Haut durch Beinlinge (43–83 %) ist noch unerklärt (in den Bildern nicht zu sehen); ausgenommen.
 
+### Rückmeldung 16.12.2026 (4): Umhang und Wappenrock „wie Abdeckplanen“, Schuhe „braun glänzende Masse“
+
+Umhang und Wappenrock waren gerechnete und geglättete Bahnen; sie hingen steif wie Planen. Die Schuhe waren die
+konvexe Hülle des Fußes, gerundet und glänzend, ohne Sohle und Spitze.
+
+- Stoff fällt jetzt in Blender (frei, GPL; nur Werkzeug: `apt install blender python3-numpy`, für Prüfbilder auch
+  `libegl1 libegl-mesa0 libgl1-mesa-dri`). `werkzeuge/stoff_schnitt.py` legt Schnittmuster an (Wappenrock: Vorder-
+  und Rückbahn mit Schulternaht und Halsausschnitt, Gürtelreihe gerafft festgehalten; Umhang: Halbkreis, Kragen
+  um den Hals gerafft, 2 × 140°, bis unter das Knie), `werkzeuge/stoff_blender.py` lässt sie fallen (Ruheform =
+  flaches Muster, Anfangslage um den Körper; Wappenrock zuerst, danach ist er Kollider für den Umhang). Der Umhang
+  ist ein Kreissegment mit 120° Öffnung (Kragen gleich lang wie beim Halbkreis, Saum nicht sechsfach so weit),
+  am Hals über 2 × 120° gerafft und an beiden Schultern mit Fibeln festgehalten.
+  `mensch_bauen.py` (`blender_wache`) nutzt das für die Wache im Stand; `PERSONA_BLENDER=0` nimmt den alten Weg.
+- Gelernt beim Einbau:
+  - Kollider als versetzte Flächen mit dünner Haut (5 mm), nicht der Körper mit dicker Haut (4 cm): An Hals und
+    Achsel überlagerten sich die dicken Häute und schoben den Wappenrock vorn über das Kinn.
+  - Blender 4.0 hat keine Geschwindigkeitsdämpfung, die Luftdämpfung ist gedeckelt: Der Umhang pendelte zur
+    Seite und wickelte sich auf. Jetzt in Etappen zu 12 Bildern, nach jeder Etappe Geschwindigkeit null.
+  - Biegung (Blender-Maß) Wappenrock 1, Umhang 6: mit 0,1/0,3 warf der Umhang viele dünne Grate wie Folie.
+  - Anfangslage entspannen (`entspannen`): Wo der Umhang vorn an der Schulter hinter die Arme sprang, war das Gitter
+    bis 8-fach gedehnt; Blender holte das nicht zurück, Kanten bis 17 cm (Test: längste Kante < 16 cm). Jetzt höchstens
+    1,4-fach, Kanten nach dem Fall unter 8 cm.
+  - Fertig gefallener Stoff als Kollider muss zweiseitig und ohne Innenhaut sein (`duenn`): Mit Blenders Vorgabe
+    (einseitig, Innenhaut 0,2 m) drückte die offene Seitenkante des Wappenrocks den Umhang nach vorn über einen
+    Arm – immer zur selben Seite, im gespiegelten Auftrag zur anderen.
+  - Im Spiel hängen die Ketten des Umhangs lotrecht (`PersonaBau.umhang_lotrecht`), das Bauskript rechnete sie starr
+    mit dem Rücken: Unten stand der Umhang im Spiel bis 4 cm anders, als er gegen den Wappenrock gefallen war
+    (Durchstiche 7,6 %). `stand_matrizen` bildet das jetzt nach (nur verschoben, nicht gedreht): 0,4 %.
+  - Gürtel: Oberhalb darf der geraffte Rock je cm Abstand 1 cm weiter hinaus (Kegel), sonst bauschte er über die
+    Oberkante. `stand_messen.py` zählt beim Gürtel nur die Seitenflächen; Falten, die auf seiner 4 mm schmalen
+    Oberkante liegen, galten als Durchstich.
+  - `STOFF_CACHE=<Ordner>` hebt Blender-Ergebnisse nach Inhalt auf (Fehlersuche: Wache in 30 s statt 15 min).
+- Schuhe (`wendeschuhe`): Wendeschuh über einem Leisten aus den Fußmaßen – Sohle 5 mm mit scharfer Kante und
+  dunkler, Oberleder mit halbrunder Ferse, Spitze 1,5 cm über die Zehen leicht spitz, Einschlupf bis zum Rist
+  (Kante dunkel eingefasst), Riemen über den Rist. Mattes Leder (Rauheit 1,0 × Rauheitsbild statt 0,62).
+- Offen:
+  - Wappenrock der Frau wölbt sich über der Brust etwas auf.
+  - Vorn unter dem Gürtel legt sich der Wappenrock zu einem waagrechten Wulst (aus der Raffung in Blender; echte
+    Raffung wirft senkrechte Falten). Schnitt/Anfangslage unter dem Gürtel überarbeiten.
+  - Die Fibel-Ecken des Umhangs stehen an den Schultern etwas hoch.
+  - Die Sätze mit MakeHuman-Schuhen (Kittel, Kleid, Mönch …) haben noch das alte glänzende Leder (Rauheit
+    0,7 × Bild); sie folgen, wenn die Wache abgenommen ist (ebenso Blender-Stoff für Umhänge anderer Sätze).
+
 ## Nächste Schritte
 
 1. Neuer Rundgang (Hoch und Episch) zur Bestätigung von M1–M3, M9, M11, M22, M25–M29.
