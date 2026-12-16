@@ -1282,6 +1282,33 @@ Wunsch: Die Figuren sollen ihre Haltung selbst bestimmen und dynamisch anpassen,
   Gesäß seitlich rund 12 % flacher, Knöchel seitlich deutlich dicker als in den Vorlagen; die Frau hat eine
   kleinere Brust. Kopfhaar fehlt in den Proben absichtlich (Haar kommt aus dem eigenen Strähnenbau).
 
+### Rückmeldung 16.12.2026: Mönchshals, Umhang, Genitalien
+
+- Mönch, Haut am Hals: Die Kapuze reicht mit ihrem Halsteil nur knapp unter das Kinn, die Lagenregel schnitt den
+  Stehkragen der Kutte darunter als „verdeckt“ weg. Die Kapuze zählt jetzt wie die Schürzen als lose Lage
+  (`mensch_bauen.py`, `lege_lagen`); zusätzlich deckt ein äußeres Stück an seinem Rand (zwei Ringe) nichts mehr ab.
+  Hals geschlossen.
+- Umhang der Wache (stand hinten wie ein Brett ab, unten schräg vom Körper weg):
+  - Der hängende Teil fällt wie ein Vorhang: jede Spalte in festem Winkel um die Körperachse, unten bis 75° um die
+    Mitte; er legt sich über Gesäß, Kettenhemd und Waffenrock, weiter als Rumpf plus 5 cm wird er nicht. Weiche,
+    nach unten tiefere Falten nur nach außen.
+  - Die Arme (A-Haltung der Bindung) und der in der Bindung abstehende Kettenhemdsaum drückten die Seiten auf über
+    60 cm Breite; beide zählen für die Form nicht mehr.
+  - Oben nur bis zur Schulterecke und 4 cm statt 5 cm über dem Körper; gebunden an Rumpf und Schlüsselbein, nicht an
+    die Oberarme (die Bahn knitterte beim Senken der Arme und stand als Zipfel ab). Unter dem haftenden Teil gibt der
+    Körper über fünf Reihen an die Ketten ab (vorher eine Kante in Ellbogenhöhe).
+  - `PersonaBau.umhang_lotrecht`: In der Präsentationshaltung drehten die Ketten jede Rumpfneigung mit, bei der Frau
+    stand der Umhang unten 20–30 cm nach hinten ab. Die Kettenwurzeln hängen jetzt lotrecht wie in der Bindung; im
+    Spiel übernimmt das die Stoffrechnung.
+- Genitalien (`persona_genitalien.py`): Hodensack als ein Beutel (Hals am Damm, zwei Hoden darin, links tiefer),
+  Penis davor mit Kranzfurche, Eichel und Vorhaut, Falte zwischen Penis und Sack; Färbung bräunlich-dunkler mit
+  weichem Übergang (1 cm) zur Haut. Danach Körperhaar neu gebacken.
+- Gefunden: Nach geänderten PNG-Texturen muss Godot neu importieren (`--headless --import`), sonst zeigen
+  Probebilder ohne Editor die alte `.ctex` aus `.godot/imported`. Frühere Genital-Proben waren dadurch irreführend.
+- Prüfung: `test_persona` 96 OK, Engine-Test PERSONA 20 OK.
+- Offen: Am Umhang der Frau steht seitlich oben an der Schulter noch ein kleiner Zipfel; die Genitalform ist ohne
+  Fotovorlage nach anatomischem Wissen gebaut (Wikimedia war von hier aus gesperrt).
+
 ## Nächste Schritte
 
 1. Neuer Rundgang (Hoch und Episch) zur Bestätigung von M1–M3, M9, M11, M22, M25–M29.

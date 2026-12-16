@@ -109,14 +109,14 @@ class Form:
         # Penis: Wurzel unter dem Schambein, etwas in die Haut gesenkt; hängt nach vorn unten über den Sack
         # (tief genug in der Haut, dass sie auch bei gekipptem Becken in der Haltung nicht heraustritt)
         w = np.array([0.0, y0 + 0.052, vorn(y0 + 0.050) - 0.026])
-        self.kurve = bezier([w, w + [0, -0.010, 0.042], w + [0, -0.060, 0.046], w + [0, -0.096, 0.038]],
+        self.kurve = bezier([w, w + [0, -0.010, 0.042], w + [0, -0.060, 0.050], w + [0, -0.096, 0.043]],
                             np.linspace(0.0, 1.0, 48))
         t = np.linspace(0.0, 1.0, 48)
         # Schaft zur Mitte etwas schlanker, Eichel unter der Vorhaut deutlich dicker (Kranz bei t 0,8), die Vorhaut
         # läuft vor der Eichel kegelig zu einer kleinen Kuppe zusammen (vorher ein gleich dicker Schlauch)
         r = 0.0146 - 0.0006 * np.exp(-((t - 0.45) / 0.2) ** 2)
-        r += 0.0022 * np.exp(-((t - 0.84) / 0.07) ** 2)                    # Eichel
-        r -= 0.0006 * np.exp(-((t - 0.73) / 0.025) ** 2)                   # Furche hinter dem Kranz
+        r += 0.0030 * np.exp(-((t - 0.85) / 0.06) ** 2)                    # Eichel
+        r -= 0.0012 * np.exp(-((t - 0.74) / 0.022) ** 2)                   # Furche hinter dem Kranz
         r *= np.where(t > 0.9, np.clip(1.0 - ((t - 0.9) / 0.11) ** 1.6, 0.18, 1.0), 1.0)   # Vorhaut läuft zu
         r *= 1.0 + 0.22 * np.clip(1.0 - t / 0.12, 0.0, 1.0) ** 2           # Wurzel weitet sich zur Haut hin
         self.radius = r
@@ -210,7 +210,7 @@ def netz(kopf, form, zufall):
     gx, gy, gz = (lo[i] + np.arange(n[i]) * SCHRITT for i in range(3))
     X = np.stack(np.meshgrid(gx, gy, gz, indexing="ij"), -1).reshape(-1, 3)
     phase = zufall.uniform(0, 6.28, 2)
-    org = smin(form.penis(X), form.hodensack(X, phase) + 0.0004, 0.005)
+    org = smin(form.penis(X), form.hodensack(X, phase) + 0.0004, 0.0015)   # Furche zwischen Penis und Sack
     ecken, flaechen, _, _ = marching_cubes(org.reshape(n), 0.0, spacing=(SCHRITT,) * 3)
     ecken += lo
     # Teile tief im Körper fallen weg (unsichtbar); die Wurzeln von Penis und Sack stecken in der Haut, die Kante
@@ -275,7 +275,7 @@ def uv_und_farben(form, E, F, haut_e):
     F2 = rueck.reshape(-1, 3)
     E2, haut2 = E[alt], haut_e[alt]
     farbe = np.ones((len(E2), 4))
-    farbe[:, 0] = np.clip(haut2 / 0.002, 0.0, 1.0)
+    farbe[:, 0] = np.clip(haut2 / 0.012, 0.0, 1.0)   # über gut 1 cm in die Haut auslaufend (vorher 2 mm: harte Kante)
     farbe[:, 3] = 1.0          # Körperhaar zugelassen: die Maske hat im FELD die Schamhaare über den Ansatz
     print("UV-Nähte:", len(E2) - len(E), "Ecken verdoppelt")
     return E2, F2, UV, farbe, haut2
@@ -325,8 +325,10 @@ def detailtextur(form, zufall):
     hp = 0.35 * vene + 0.12 * quer * (1 - vorhaut) + 0.35 * quer * vorhaut * (1 - spitze) \
         + 0.5 * falten_spitze - 1.0 * oeffnung + 0.25 * naht
     fleck_p = rauschen(pu + 0.7, pv, 0.007, zufall)
-    tp_farbe = np.stack([0.74 - 0.08 * vorhaut + 0.04 * fleck_p, 0.55 - 0.08 * vorhaut + 0.03 * fleck_p,
-                         0.46 - 0.06 * vorhaut + 0.03 * fleck_p], -1)
+    # deutlich dunkler und brauner als die Haut ringsum: dem Netz fehlt die Bräune der Wettermaske (ihr Feld im UV ist
+    # leer), es wirkte sonst hell und rosig (Rückmeldung 16.12.2026)
+    tp_farbe = np.stack([0.70 - 0.07 * vorhaut + 0.04 * fleck_p, 0.51 - 0.06 * vorhaut + 0.03 * fleck_p,
+                         0.42 - 0.04 * vorhaut + 0.03 * fleck_p], -1)
     tp_farbe *= (1.0 - 0.10 * (1 - quer) * vorhaut - 0.35 * oeffnung - 0.08 * naht)[..., None]
     tp_farbe *= (1.0 - 0.06 * vene)[..., None] * np.array([0.97, 0.97, 1.03])
     # --- Sack
@@ -339,7 +341,7 @@ def detailtextur(form, zufall):
     raphe = np.exp(-(su / 0.0010) ** 2)
     hs = (falte - 0.6) * 1.2 * huelle * (0.6 + 0.6 * rauschen(su + 0.5, sv, 0.008, zufall)) + 0.45 * raphe
     flecken = rauschen(su, sv, 0.006, zufall)
-    ts = np.stack([0.60 + 0.05 * flecken, 0.43 + 0.04 * flecken, 0.35 + 0.03 * flecken], -1)
+    ts = np.stack([0.62 + 0.05 * flecken, 0.45 + 0.04 * flecken, 0.36 + 0.03 * flecken], -1)
     ts *= (1.0 - 0.16 * (1 - falte) * huelle - 0.12 * raphe)[..., None]
     hoehe = np.where(im_penis, hp, hs)
     farbe = np.where(im_penis[..., None], tp_farbe, ts)

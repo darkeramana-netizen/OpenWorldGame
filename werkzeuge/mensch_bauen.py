@@ -1869,41 +1869,75 @@ def main():
         teile_u = [V[quellen_u]] + [g_.reshape(-1, 3) for _, pf_, g_, _ in bahnen if pf_ == "whinten"]
         oberflaeche_u = np.vstack(teile_u)
         baum_u = cKDTree(V[quellen_u])
-        schulter_b = abs(MHP["upperarm_l"][0] - MHP["upperarm_r"][0]) + 0.14
+        # oben nur bis an die Schulterecke: weiter über die Oberarme gelegt, klappte die Bahn mit den sinkenden Armen
+        # zu Falten und Flügeln auf (Rückmeldung 16.12.2026)
+        schulter_b = abs(MHP["upperarm_l"][0] - MHP["upperarm_r"][0]) + 0.06
         y_o = MHP["neck_01"][1] - 0.03
         y_u = (MHP["calf_l"][1] + MHP["foot_l"][1]) / 2 + 0.06
         haengt = MHP["spine_03"][1] - 0.08
         spalten, zeilen, ketten, glieder = 25, 18, 5, 4
         UMHANG_KOERPER = 0.25     # Anteil, mit dem der hängende Teil dem Körper (Beine) folgt; der Rest an den Ketten
         g, gz = bahn_flaeche(oberflaeche_u, MHP["pelvis"][2], -1, y_o, y_u, schulter_b, schulter_b * 1.4, haengt,
-                             spalten, zeilen, 0.05, 0.0)
-        # Der hängende Teil legt sich als Bogen um Rücken und Seiten (bis 70° um die Mitte), die Kanten kommen neben
-        # den Armen nach vorn; die Breite der Bahn steckt in senkrechten Falten, die nach unten tiefer werden. Vorher
-        # stand eine flache Trapezbahn unten seitlich ab wie ein Brett (Rückmeldung 16.12.2026 „Umhang sieht komisch
-        # aus“).
+                             spalten, zeilen, 0.04, 0.0)    # 4 cm: Hemd, Kettenhemd, Waffenrock darunter
+        # Der hängende Teil fällt wie ein Vorhang: jede senkrechte Spalte liegt in einem festen Winkel um die
+        # Körperachse; ihr Abstand geht vom Ansatz am Rücken auf höchstens die Rumpfweite über, und sie legt sich über
+        # alles, was weiter oben oder auf ihrer Höhe vorsteht (Gesäß, Kettenhemd, Waffenrock). Unten reicht
+        # der Bogen bis 75° um die Mitte, die Kanten bleiben hinter den hängenden Armen. Breite steckt in weichen,
+        # nach unten tieferen Falten, die nur nach außen gehen (kein Einschnitt in den Körper). Vorher: Trapezbahn wie
+        # ein Brett, danach ein fester Kreisbogen, der unten weit abstand und Zacken in der Silhouette hatte
+        # (Rückmeldung 16.12.2026 „Umhang sieht komisch aus“).
+        zc_u = float(MHP["pelvis"][2])
+        # ohne Arme und Hände: In der Bindung (A-Haltung) hängen sie schräg neben dem Rumpf in der Höhe des Umhangs
+        # und drückten seine Seiten weit nach außen
+        arm_j = {qidx[n] for n in qnamen if any(n.startswith(a) for a in ("upperarm", "lowerarm", "hand", "thumb",
+                                                                          "index", "middle", "ring", "pinky"))}
+        def am_arm(i_):
+            j_, w_ = ecken_jw[i_]
+            return sum(wv for jv, wv in zip(j_, w_) if jv in arm_j) > 0.5
+        ohne_arm = np.ones(len(oberflaeche_u), bool)
+        ohne_arm[:len(quellen_u)] = [not am_arm(i_) for i_ in quellen_u]
+        drape_u = oberflaeche_u[ohne_arm]
+        th_p = np.arctan2(drape_u[:, 0], -(drape_u[:, 2] - zc_u))
+        r_p = np.hypot(drape_u[:, 0], drape_u[:, 2] - zc_u)
+        th_0 = np.arctan2(g[gz, :, 0], -(g[gz, :, 2] - zc_u))
+        r_start = np.hypot(g[gz, :, 0], g[gz, :, 2] - zc_u)
+        # Weiter als der Rumpf (ohne Arme) plus Spielraum fällt er nicht: In der Bindung stehen die Schultern mit den
+        # waagrechten Armen hoch und breit; mit hängenden Armen stand der Umhang unten dann stufig breiter als oben.
+        # Grenze aus dem Körper allein: Der Saum des Kettenhemds steht in der Bindung weit ab (er hängt erst im Stand an
+        # seinen Ketten) und drückte den Umhang unten seitlich auf über 60 cm Breite
+        k_ = V[list(koerper_ids)]
+        k_ = k_[ohne_arm[:len(koerper_ids)] & (k_[:, 1] < haengt) & (k_[:, 1] > y_u)]
+        r_grenze = (float(np.percentile(np.hypot(k_[:, 0], k_[:, 2] - zc_u), 99)) + 0.05 if len(k_)
+                    else float(r_start.max()))
+        r_ende = np.minimum(r_start, r_grenze)
+        r_koerper = np.zeros(spalten)
+        th_ziel = np.linspace(-1.0, 1.0, spalten) * np.radians(75.0)
         zufall_u = np.random.default_rng(17)
         phase_u = zufall_u.uniform(0, 2 * np.pi, 3)
         for zi in range(gz + 1, zeilen):
             t_ = (zi - gz) / (zeilen - 1 - gz)
-            uebergang = min(1.0, (zi - gz) / 4.0)
-            laenge = np.linalg.norm(np.diff(g[zi, :, [0, 2]].T, axis=0), axis=1).sum()
-            bogen = np.radians(70.0) * uebergang
-            u_ = np.linspace(-laenge / 2, laenge / 2, spalten)
-            hinten = g[zi, spalten // 2, 2]
-            if bogen > 1e-3:
-                r_ = laenge / (2 * bogen)
-                x_b, z_b = r_ * np.sin(u_ / r_), hinten + r_ * (1.0 - np.cos(u_ / r_))
-            else:
-                x_b, z_b = u_, np.full(spalten, hinten)
-            falte = (0.010 + 0.030 * t_) * (np.sin(u_ / 0.11 * 2 * np.pi + phase_u[0])
-                                            + 0.35 * np.sin(u_ / 0.047 * 2 * np.pi + phase_u[1]))
-            # Falten radial (zur Bogenmitte hin bzw. von ihr weg); am Rand flacher, damit die Kante ruhig fällt
-            winkel = u_ / r_ if bogen > 1e-3 else np.zeros(spalten)
-            rand_ab = np.clip((laenge / 2 - np.abs(u_)) / 0.08, 0.3, 1.0)
-            x_b += np.sin(winkel) * falte * rand_ab
-            z_b -= np.cos(winkel) * falte * rand_ab
-            g[zi, :, 0] = g[zi, :, 0] * (1 - uebergang) + x_b * uebergang
-            g[zi, :, 2] = g[zi, :, 2] * (1 - uebergang) + z_b * uebergang
+            u_ = min(1.0, t_ * 2.5)
+            u_ = u_ * u_ * (3.0 - 2.0 * u_)
+            th = th_0 * (1.0 - u_) + th_ziel * u_
+            y_r = float(g[zi, :, 1].mean())
+            band = np.abs(drape_u[:, 1] - y_r) < 0.04
+            r_k = np.zeros(spalten)
+            for si in range(spalten):
+                m_ = band & (np.abs(np.angle(np.exp(1j * (th_p - th[si])))) < 0.10)
+                if m_.any():
+                    r_k[si] = r_p[m_].max() + 0.035
+            r_koerper = np.maximum(r_koerper, r_k)
+            r_neu = np.minimum(np.maximum(r_start * (1.0 - u_) + r_ende * u_, r_koerper),
+                               np.maximum(r_start * (1.0 - u_) + r_grenze * u_, r_ende))
+            for _ in range(2):                    # glätten, damit die Kante nicht den Körperzacken folgt
+                r_neu[1:-1] = np.maximum(r_neu[1:-1], 0.25 * r_neu[:-2] + 0.5 * r_neu[1:-1] + 0.25 * r_neu[2:])
+            s_ = th * float(r_neu.mean())         # Bogenlänge um die Mitte
+            rand_ab = np.clip((th_ziel[-1] * float(r_neu.mean()) - np.abs(s_)) / 0.10, 0.2, 1.0)
+            welle = 0.5 + 0.5 * (0.75 * np.sin(s_ / 0.15 * 2 * np.pi + phase_u[0])
+                                 + 0.25 * np.sin(s_ / 0.07 * 2 * np.pi + phase_u[1]))
+            r_f = r_neu + (0.004 + 0.030 * t_) * welle * rand_ab
+            g[zi, :, 0] = r_f * np.sin(th)
+            g[zi, :, 2] = zc_u - r_f * np.cos(th)
         reihen = [gz + int(round((zeilen - 1 - gz) * k / (glieder - 1))) for k in range(glieder)]
         spalten_k = [int(round((spalten - 1) * c / (ketten - 1))) for c in range(ketten)]
         erster = len(qnamen) + len(zusatz)
@@ -1916,14 +1950,26 @@ def main():
                 zb = np.cross(xb, yb)
                 b = np.eye(4); b[:3, 0] = xb; b[:3, 1] = yb; b[:3, 2] = zb; b[:3, 3] = ort
                 zusatz.append((f"umhang_{c}_{k}", "spine_03" if k == 0 else f"umhang_{c}_{k - 1}", b))
+        # Der hängende Teil folgt dem Körper ohne Arme (sonst zöge jede Armbewegung die Bahn mit); gleich unter dem
+        # haftenden Teil überwiegt der Körper noch und gibt über fünf Reihen an die Ketten ab, sonst stand dort eine
+        # Kante, wo der obere Teil mit den sinkenden Schultern nach innen ging und der untere stehen blieb.
+        ohne_arm_q = [q_ for q_, o_ in zip(quellen_u, ohne_arm[:len(quellen_u)]) if o_]
+        baum_rumpf = cKDTree(V[ohne_arm_q])
         gewichte = []
         for zi in range(zeilen):
             for si in range(spalten):
                 _, naechste = baum_u.query(g[zi, si])
                 unter = ecken_jw[quellen_u[naechste]]
                 if zi <= gz:                  # auf Schultern und Rücken: folgt dem Körper
+                    # nur dem Rumpf (bis zum Schlüsselbein), nicht den Oberarmen: an sie gebunden, knitterte die Bahn
+                    # neben den Achseln beim Senken der Arme zusammen, und die Ecke auf der Schulter stand als Zipfel ab
+                    _, naechste = baum_rumpf.query(g[zi, si])
+                    unter = ecken_jw[ohne_arm_q[naechste]]
                     gewichte.append(unter)
                     continue
+                _, naechste = baum_rumpf.query(g[zi, si])
+                unter = ecken_jw[ohne_arm_q[naechste]]
+                anteil_k = UMHANG_KOERPER + (1.0 - UMHANG_KOERPER) * max(0.0, 1.0 - (zi - gz) / 5.0)
                 cf = si / (spalten - 1) * (ketten - 1)
                 c0 = min(int(cf), ketten - 2); fc = cf - c0
                 tf = (zi - gz) / (zeilen - 1 - gz) * (glieder - 1)
@@ -1933,10 +1979,10 @@ def main():
                 for c, wc in ((c0, 1.0 - fc), (c0 + 1, fc)):
                     for k, wk in gk.items():
                         j = erster + c * glieder + k
-                        d[j] = d.get(j, 0.0) + wc * wk * (1.0 - UMHANG_KOERPER)
+                        d[j] = d.get(j, 0.0) + wc * wk * (1.0 - anteil_k)
                 for j, wv in zip(*unter):
                     if wv > 0:
-                        d[j] = d.get(j, 0.0) + wv * UMHANG_KOERPER
+                        d[j] = d.get(j, 0.0) + wv * anteil_k
                 p_ = sorted(d.items(), key=lambda kv: -kv[1])[:4]
                 sm = sum(x for _, x in p_)
                 gewichte.append(([j for j, _ in p_] + [0] * (4 - len(p_)), [x / sm for _, x in p_] + [0.0] * (4 - len(p_))))
@@ -2714,7 +2760,11 @@ def main():
     passungen = [passe_proxy(Path(x.split("|")[0]), v) for x in eintraege]
     lagen, lagen_bedeckt = lege_lagen(passungen, v[koerper_ids],
                                       1.0 / s, haut_tri, arm_haut, hals_haut, schulter_haut,
-                                      [x.split("|")[-1] in ("Schuerze", "Lederbahn") for x in eintraege])
+                                      # lose: Schürzen und die Kapuze des Mönchs (ihr Halsteil reicht nur knapp
+                                      # unter das Kinn; der Stehkragen der Kutte darunter wurde als verdeckt
+                                      # weggeschnitten, am Hals lag die Haut frei, Rückmeldung 16.12.2026)
+                                      [x.split("|")[-1] in ("Schuerze", "Lederbahn")
+                                       or "hood" in Path(x.split("|")[0]).stem.lower() for x in eintraege])
     # Das Hemd steckt im Rock: unter einem Rock (oder Kleid) entfällt, was unterhalb seines Bunds liegt. Hemdsaum und
     # Rock stehen dort beide lose ab (weiter als die Lagenregel reicht), der Saum stach sonst durch den Rock
     # (Magd, 11.12.2026). Nicht für Beinkleider (reichen unter das Knie), die unter der geschlitzten Kutte zu sehen sind.

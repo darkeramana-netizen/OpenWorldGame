@@ -811,7 +811,34 @@ static func praesentieren(modell: Node3D, animation := PRAESENTATION, zeit := 1.
 		st.call("sofort", standbein, platz[0], platz[1], platz[2])
 		st.call("anwenden_auf", skelett)
 		st.free()
+	umhang_lotrecht(skelett)
 	return true
+
+
+## Der Umhang hängt an Ketten umhang_<Kette>_<Glied> mit der Wurzel am Rücken (spine_03). Ohne Stoffrechnung (Vorschau,
+## Bilder) drehte er jede Neigung des Rumpfs mit und stand unten schräg vom Körper ab (Rückmeldung 16.12.2026 „Umhang
+## sieht komisch aus“). Die Kettenwurzeln bekommen die Drehung, mit der sie wie in der Bindung lotrecht hängen; im Spiel
+## übernimmt das die Stoffrechnung mit der Schwerkraft.
+static func umhang_lotrecht(skelett: Skeleton3D) -> void:
+	var c := 0
+	while skelett.find_bone("umhang_%d_0" % c) >= 0:
+		var i := skelett.find_bone("umhang_%d_0" % c)
+		var eltern := skelett.get_bone_parent(i)
+		if eltern >= 0:
+			# Lagen selbst aus den Posen zusammensetzen: außerhalb des Szenenbaums sind die zwischengespeicherten
+			# globalen Posen nicht aktuell
+			var b_eltern := _kette_welt(skelett, eltern, true).basis.orthonormalized()
+			var b_ziel := _kette_welt(skelett, i, false).basis.orthonormalized()
+			skelett.set_bone_pose_rotation(i, (b_eltern.inverse() * b_ziel).get_rotation_quaternion())
+		c += 1
+
+
+static func _kette_welt(skelett: Skeleton3D, i: int, pose: bool) -> Transform3D:
+	var t := Transform3D.IDENTITY
+	while i >= 0:
+		t = (skelett.get_bone_pose(i) if pose else skelett.get_bone_rest(i)) * t
+		i = skelett.get_bone_parent(i)
+	return t
 
 
 ## Teilknochen (PERSONA Phase 1): Hilfsknochen neben Ober- und Unterarm mit den Gewichten von Schulter, oberem Oberarm
