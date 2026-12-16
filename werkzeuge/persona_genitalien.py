@@ -109,19 +109,26 @@ class Form:
         # Penis: Wurzel unter dem Schambein, etwas in die Haut gesenkt; hängt nach vorn unten über den Sack
         # (tief genug in der Haut, dass sie auch bei gekipptem Becken in der Haltung nicht heraustritt)
         w = np.array([0.0, y0 + 0.052, vorn(y0 + 0.050) - 0.026])
-        self.kurve = bezier([w, w + [0, -0.010, 0.042], w + [0, -0.060, 0.050], w + [0, -0.094, 0.042]],
+        self.kurve = bezier([w, w + [0, -0.010, 0.042], w + [0, -0.060, 0.046], w + [0, -0.096, 0.038]],
                             np.linspace(0.0, 1.0, 48))
         t = np.linspace(0.0, 1.0, 48)
-        r = 0.0150 + 0.0007 * np.exp(-((t - 0.78) / 0.035) ** 2)          # Kranz der Eichel unter der Vorhaut
-        r -= 0.0005 * np.exp(-((t - 0.72) / 0.03) ** 2)                    # Furche hinter dem Kranz
-        r *= np.where(t > 0.9, np.sqrt(np.clip(1.0 - ((t - 0.9) / 0.13) ** 2, 0.15, 1.0)), 1.0)   # Vorhaut läuft zu
+        # Schaft zur Mitte etwas schlanker, Eichel unter der Vorhaut deutlich dicker (Kranz bei t 0,8), die Vorhaut
+        # läuft vor der Eichel kegelig zu einer kleinen Kuppe zusammen (vorher ein gleich dicker Schlauch)
+        r = 0.0146 - 0.0006 * np.exp(-((t - 0.45) / 0.2) ** 2)
+        r += 0.0022 * np.exp(-((t - 0.84) / 0.07) ** 2)                    # Eichel
+        r -= 0.0006 * np.exp(-((t - 0.73) / 0.025) ** 2)                   # Furche hinter dem Kranz
+        r *= np.where(t > 0.9, np.clip(1.0 - ((t - 0.9) / 0.11) ** 1.6, 0.18, 1.0), 1.0)   # Vorhaut läuft zu
         r *= 1.0 + 0.22 * np.clip(1.0 - t / 0.12, 0.0, 1.0) ** 2           # Wurzel weitet sich zur Haut hin
         self.radius = r
         self.spitze = self.kurve[-1]
         # Hoden (der linke, +x, hängt tiefer) und der Sack darüber
-        self.hoden = [(np.array([0.0185, y0 - 0.016, 0.094]), np.array([0.0215, 0.029, 0.024])),
-                      (np.array([-0.0180, y0 - 0.007, 0.092]), np.array([0.0210, 0.028, 0.023]))]
-        self.sack = (np.array([0.0, y0 + 0.004, 0.074]), np.array([0.024, 0.026, 0.026]))
+        # Ein Beutel, kein Kugelpaar (Rückmeldung 16.12.2026): der Sack hängt birnenförmig, oben am Damm schmal
+        # angewachsen, unten breit; die Hoden (rund 4,5 × 3 × 2,5 cm, der linke tiefer) liegen darin und zeichnen sich
+        # nur als zwei weiche Wölbungen ab. Er sitzt zwischen den Schenkeln hinter dem Penis, der vorn über ihm hängt.
+        self.hoden = [(np.array([0.0165, y0 - 0.024, 0.080]), np.array([0.0185, 0.025, 0.020])),
+                      (np.array([-0.0160, y0 - 0.014, 0.079]), np.array([0.0180, 0.024, 0.0195]))]
+        self.sack = (np.array([0.0, y0 - 0.016, 0.077]), np.array([0.031, 0.034, 0.026]))
+        self.hals = (np.array([0.0, y0 + 0.010, 0.068]), np.array([0.019, 0.026, 0.020]))
 
     @staticmethod
     def ellipsoid(X, c, a):
@@ -155,9 +162,9 @@ class Form:
         return phi * R_PENIS, t * laenge + weiter
 
     def hodensack(self, X, zufall_phase=None):
-        d = self.ellipsoid(X, *self.sack)
+        d = smin(self.ellipsoid(X, *self.sack), self.ellipsoid(X, *self.hals), 0.015)
         for c, a in self.hoden:
-            d = smin(d, self.ellipsoid(X, c, a), 0.012)
+            d = smin(d, self.ellipsoid(X, c, a) + 0.002, 0.016)
         return d
 
     def sack_karte(self, X):
@@ -318,8 +325,8 @@ def detailtextur(form, zufall):
     hp = 0.35 * vene + 0.12 * quer * (1 - vorhaut) + 0.35 * quer * vorhaut * (1 - spitze) \
         + 0.5 * falten_spitze - 1.0 * oeffnung + 0.25 * naht
     fleck_p = rauschen(pu + 0.7, pv, 0.007, zufall)
-    tp_farbe = np.stack([0.80 - 0.08 * vorhaut + 0.04 * fleck_p, 0.63 - 0.09 * vorhaut + 0.03 * fleck_p,
-                         0.58 - 0.07 * vorhaut + 0.03 * fleck_p], -1)
+    tp_farbe = np.stack([0.74 - 0.08 * vorhaut + 0.04 * fleck_p, 0.55 - 0.08 * vorhaut + 0.03 * fleck_p,
+                         0.46 - 0.06 * vorhaut + 0.03 * fleck_p], -1)
     tp_farbe *= (1.0 - 0.10 * (1 - quer) * vorhaut - 0.35 * oeffnung - 0.08 * naht)[..., None]
     tp_farbe *= (1.0 - 0.06 * vene)[..., None] * np.array([0.97, 0.97, 1.03])
     # --- Sack
@@ -332,7 +339,7 @@ def detailtextur(form, zufall):
     raphe = np.exp(-(su / 0.0010) ** 2)
     hs = (falte - 0.6) * 1.2 * huelle * (0.6 + 0.6 * rauschen(su + 0.5, sv, 0.008, zufall)) + 0.45 * raphe
     flecken = rauschen(su, sv, 0.006, zufall)
-    ts = np.stack([0.68 + 0.05 * flecken, 0.51 + 0.04 * flecken, 0.46 + 0.03 * flecken], -1)
+    ts = np.stack([0.60 + 0.05 * flecken, 0.43 + 0.04 * flecken, 0.35 + 0.03 * flecken], -1)
     ts *= (1.0 - 0.16 * (1 - falte) * huelle - 0.12 * raphe)[..., None]
     hoehe = np.where(im_penis, hp, hs)
     farbe = np.where(im_penis[..., None], tp_farbe, ts)

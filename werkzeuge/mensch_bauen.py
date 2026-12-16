@@ -228,6 +228,16 @@ def glatte_schnittkante(p, flaechen_alle, flaechen_bleiben, schritte=12, hoechst
     return q
 
 
+def kanten_zahl(tri):
+    """Kante (a, b) mit a < b → Zahl der Dreiecke daran (1: Randkante)"""
+    z = {}
+    for f in tri:
+        for a, b in ((f[0], f[1]), (f[1], f[2]), (f[2], f[0])):
+            k = (min(a, b), max(a, b))
+            z[k] = z.get(k, 0) + 1
+    return z
+
+
 def inseln_weg(tri, bedeckt):
     """Nach dem Wegschneiden: was von einem Stück als kleine Insel übrig bleibt (unter 60 Ecken oder 3 % des Rests) und
     an den Schnitt grenzt, fällt mit weg (Fetzen des Stehkragens neben dem Kinn, Zacken am Ausschnitt; M5,
@@ -480,6 +490,18 @@ def lege_lagen(stuecke, haut, meter, haut_tri=None, arm_haut=None, hals_haut=Non
                 n_q = abgetastet(normalen(ecken[j], dreiecke_je[j]), dreiecke_je[j])
                 n_q /= np.maximum(np.linalg.norm(n_q, axis=1), 1e-9)[:, None]
                 n_q *= np.sign(np.einsum("ij,ij->i", n_q, n_haut[fuss[j]]) + 1e-9)[:, None]
+                # Der Rand des äußeren Stücks (zwei Ringe) deckt nicht: unter dem Saum kommt das innere hervor. Die
+                # Kutte wurde sonst unter dem kurzen Halsteil der Kapuze bis auf die Haut ausgeschnitten (Mönch,
+                # Rückmeldung 16.12.2026)
+                tri_j = dreiecke_je[j]
+                rand = np.zeros(len(ecken[j]), bool)
+                rand[np.array([k_ for k_, c_ in kanten_zahl(tri_j).items() if c_ == 1], np.int64).ravel()] = True
+                for _ in range(2):
+                    rand[tri_j[rand[tri_j].any(axis=1)].ravel()] = True
+                innen_q = np.repeat(~rand[tri_j].any(axis=1), len(q) // len(tri_j))
+                if not innen_q.any():
+                    continue
+                q, n_q = q[innen_q], n_q[innen_q]
                 abst3, kk = cKDTree(q).query(p, distance_upper_bound=0.04 * meter)
                 ok = np.flatnonzero(np.isfinite(abst3))
                 if len(ok) == 0:
@@ -1851,10 +1873,37 @@ def main():
         y_o = MHP["neck_01"][1] - 0.03
         y_u = (MHP["calf_l"][1] + MHP["foot_l"][1]) / 2 + 0.06
         haengt = MHP["spine_03"][1] - 0.08
-        spalten, zeilen, ketten, glieder = 11, 18, 5, 4
+        spalten, zeilen, ketten, glieder = 25, 18, 5, 4
         UMHANG_KOERPER = 0.25     # Anteil, mit dem der hängende Teil dem Körper (Beine) folgt; der Rest an den Ketten
-        g, gz = bahn_flaeche(oberflaeche_u, MHP["pelvis"][2], -1, y_o, y_u, schulter_b, schulter_b * 1.75, haengt,
-                             spalten, zeilen, 0.05, 0.02)
+        g, gz = bahn_flaeche(oberflaeche_u, MHP["pelvis"][2], -1, y_o, y_u, schulter_b, schulter_b * 1.4, haengt,
+                             spalten, zeilen, 0.05, 0.0)
+        # Der hängende Teil legt sich als Bogen um Rücken und Seiten (bis 70° um die Mitte), die Kanten kommen neben
+        # den Armen nach vorn; die Breite der Bahn steckt in senkrechten Falten, die nach unten tiefer werden. Vorher
+        # stand eine flache Trapezbahn unten seitlich ab wie ein Brett (Rückmeldung 16.12.2026 „Umhang sieht komisch
+        # aus“).
+        zufall_u = np.random.default_rng(17)
+        phase_u = zufall_u.uniform(0, 2 * np.pi, 3)
+        for zi in range(gz + 1, zeilen):
+            t_ = (zi - gz) / (zeilen - 1 - gz)
+            uebergang = min(1.0, (zi - gz) / 4.0)
+            laenge = np.linalg.norm(np.diff(g[zi, :, [0, 2]].T, axis=0), axis=1).sum()
+            bogen = np.radians(70.0) * uebergang
+            u_ = np.linspace(-laenge / 2, laenge / 2, spalten)
+            hinten = g[zi, spalten // 2, 2]
+            if bogen > 1e-3:
+                r_ = laenge / (2 * bogen)
+                x_b, z_b = r_ * np.sin(u_ / r_), hinten + r_ * (1.0 - np.cos(u_ / r_))
+            else:
+                x_b, z_b = u_, np.full(spalten, hinten)
+            falte = (0.010 + 0.030 * t_) * (np.sin(u_ / 0.11 * 2 * np.pi + phase_u[0])
+                                            + 0.35 * np.sin(u_ / 0.047 * 2 * np.pi + phase_u[1]))
+            # Falten radial (zur Bogenmitte hin bzw. von ihr weg); am Rand flacher, damit die Kante ruhig fällt
+            winkel = u_ / r_ if bogen > 1e-3 else np.zeros(spalten)
+            rand_ab = np.clip((laenge / 2 - np.abs(u_)) / 0.08, 0.3, 1.0)
+            x_b += np.sin(winkel) * falte * rand_ab
+            z_b -= np.cos(winkel) * falte * rand_ab
+            g[zi, :, 0] = g[zi, :, 0] * (1 - uebergang) + x_b * uebergang
+            g[zi, :, 2] = g[zi, :, 2] * (1 - uebergang) + z_b * uebergang
         reihen = [gz + int(round((zeilen - 1 - gz) * k / (glieder - 1))) for k in range(glieder)]
         spalten_k = [int(round((spalten - 1) * c / (ketten - 1))) for c in range(ketten)]
         erster = len(qnamen) + len(zusatz)
