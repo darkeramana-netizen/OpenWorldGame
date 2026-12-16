@@ -198,6 +198,7 @@ func _lauf() -> void:
 	_pruefe_wetterhaut()
 	_pruefe_gebrauch()
 	_pruefe_kleidung_passung()
+	_pruefe_stand_wache()
 	_ende()
 
 
@@ -753,3 +754,30 @@ func _pruefe_kleidung_passung() -> void:
 ## Längste Dreieckskante je Satz (Meter): Kutte mit großen Dreiecken der weiten Ärmel; der gezackte Rocksaum (M6)
 ## hatte 20 cm, die Spitzen der Kutte vor M5 69 cm
 const GRENZE_KANTE := {"moench": 0.22}
+
+
+## Wache im Stand (werkzeuge/stand_ausgabe.gd, dann werkzeuge/stand_messen.py --grenzen): Durchstiche zwischen den
+## Kleidungsstücken und die Luft des Waffenrocks über dem Bauch (Rückmeldung 16.12.2026: Kettenhemd durch den Waffenrock,
+## Waffenrock durch den Umhang, Ballon über dem Gürtel). Braucht python3 mit numpy und scipy (wie die Bauskripte).
+func _pruefe_stand_wache() -> void:
+	var ordner := OS.get_user_data_dir().path_join("stand_test")
+	DirAccess.make_dir_recursive_absolute(ordner)
+	for fall: Array in [["wache", "1"], ["wache_frau", "0"]]:
+		var ziel := ordner.path_join("%s.json" % fall[0])
+		DirAccess.remove_absolute(ziel)
+		var ausgabe: Array = []
+		var code := OS.execute(OS.get_executable_path(), ["--headless", "--path", ProjectSettings.globalize_path("res://"),
+			"--script", "res://werkzeuge/stand_ausgabe.gd", "--", fall[0], fall[1], ziel], ausgabe, true)
+		if code != 0 or not FileAccess.file_exists(ziel):
+			pruefe(false, "Stand der %s herausgeschrieben (Rückgabe %d)" % [fall[0], code])
+			continue
+		ausgabe.clear()
+		code = OS.execute("python3", [ProjectSettings.globalize_path("res://werkzeuge/stand_messen.py"), ziel, "--grenzen"],
+			ausgabe, true)
+		var zeilen := PackedStringArray()
+		for z: String in "".join(PackedStringArray(ausgabe)).split("\n"):
+			if z.begins_with("GRENZE") or z.contains("Wappenrock  ") or z.contains("Umhang  "):
+				zeilen.append(z.strip_edges())
+		pruefe(code == 0, "Stand %s: Kleidung ohne Durchstiche über den Grenzen (Rückgabe %d)\n    %s" % [fall[0], code,
+			"\n    ".join(zeilen)])
+

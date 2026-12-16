@@ -1370,14 +1370,36 @@ und Lappen. Jetzt wird gemessen, nicht nur angesehen.
     (`ueber_kettenhemd`); gefallen wird er nur gegen die Haut mit 4 cm Abstand.
   - Gemessen (neutraler Körper, Mann/Frau): Kettenhemd durch Waffenrock 0,27/0,00 % → 0,02/0,10 %; Luft unter dem
     Waffenrock an der Brust beim Mann 2,5 → 2,9 cm im Mittel (jetzt über den Schultern liegend, 90 %: 5,0 → 5,4).
+- Zweiter Nachtrag (16.12.2026, weiter abgearbeitet):
+  - Waffenrock der Frau ohne Ballon: Er stand über dem Gürtel bis 10 cm neben der Taille (x ±0,25 m bei einer Taille
+    von ±0,16 m), breiter als die Schultern. Ursachen: (1) Die Gürtelreihe wurde erst beim Fallen auf die nächsten
+    Hautpunkte gezogen und staute sich seitlich ungleich; jetzt liegt sie vorher mit ihrer Stoffbreite auf der
+    geglätteten Taillenkontur 4,5 cm über der Haut (`guertel_reihe`). (2) Der Schnitt legte die Reihen zwischen Brust
+    und Gürtel tief um die Seiten der Taille; jetzt überbrücken sie die Taille wie ein Zelt (Überblendung der Brust-
+    bzw. Schulterblattreihe mit der Gürtelreihe, außen um die Haut), und was die gerade geschnittene Bahn weiter ist,
+    geht in senkrechte Falten zum Gürtel (`waffenrock_raffen`). (3) Mit 10 Federiterationen dehnte sich die Bahn unter
+    der harten Kollision um 12 % und stand seitlich ab; der Waffenrock fällt jetzt mit 30. Dazu 29 statt 15 Spalten
+    (1,5 cm), fein genug für die Falten (auch unter dem Gürtel sichtbar feiner). Frau: Luft über Brust und Bauch im
+    Mittel 5,5 → 3,6 cm.
+  - Umhang über dem Waffenrock: Der Kragen rückte nach außen, wo darunter etwas höher stand (gegen Zacken); seit der
+    Schulternaht am Hals lag er so 5 cm darunter, und die Schulterteile standen über dem Umhang. Jetzt bleibt er dicht
+    am Hals, wird über das Darunterliegende gehoben und die Kragenhöhe über die Spalten geglättet. Nach dem Anheben
+    des Waffenrocks über das Kettenhemd wird auch der Umhang über den gehobenen Waffenrock gehoben (`heben_ueber`,
+    gemeinsam mit dem Anheben über das Kettenhemd). Waffenrock durch Umhang: Mann 1,7 → 0,8 %, Frau 27 → 0,5 %.
+  - Messung berichtigt (`stand_messen.py`): Ärmel und Hände, die außen an Gürtel, Waffenrock und Kettenhemdschoß
+    hängen, zählen dort nicht mehr als Durchstich („Kittel und Kettenhemd über dem Gürtel“ bei der Frau, 83–90 %, waren
+    die Ärmel der hängenden Arme). Einlagige Bahnen (Waffenrock, Umhang) werden nach der Hautnormale ausgerichtet; die
+    hintere Bahn ist umgekehrt gewickelt und zählte innen am Gürtel als Durchstich.
+  - Prüfung: `test_persona.gd` schreibt die Wache (Mann und Frau) im Stand heraus und misst mit
+    `stand_messen.py --grenzen` (Durchstiche zwischen Kleidungsstücken höchstens 5 %, Waffenrock über Brust und Bauch
+    im Mittel höchstens 5 cm Luft). Jetzt höchstens 3 %.
 - Offen:
-  - Waffenrock: noch ohne eingelegte Falten über dem Gürtel; bei der Frau bauscht er über der schmalen Taille glatt
-    über den Gürtel (gerader Schnitt, vom Gürtel gerafft). Unten steht er 13 cm ab (zwischen den Beinen gemessen).
-  - Hinten ist das Schulterteil des Waffenrocks über dem Kragen des Umhangs zu sehen (vorher an derselben Stelle das
-    Kettenhemd); der Umhang sitzt am Rücken etwa 5 cm unter der Schulternaht.
-  - Frau: Kittel und Kettenhemd liegen an der hinteren Hüfte über dem Gürtel (vom Umhang verdeckt).
+  - Unten steht der Waffenrock 12–13 cm ab (zwischen den Beinen gemessen); die Falten über dem Gürtel sind flach.
+  - Am Hals sind neben dem Kragen des Umhangs noch schmale Ränder des Waffenrocks zu sehen; an den Schulterecken
+    des Umhangs kleine Spitzen.
   - Die Hände stecken im Kettenhemdschoß.
   - Der Umhang ist recht glatt, die Falten sind schwach.
+  - Messung: Haut durch Beinlinge (43–83 %) ist noch unerklärt (in den Bildern nicht zu sehen); ausgenommen.
 
 ## Nächste Schritte
 
