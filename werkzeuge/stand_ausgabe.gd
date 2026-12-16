@@ -14,6 +14,7 @@ var _nackt: Node3D             # derselbe Körper ohne Kleidung: unter der Kleid
 var _n := 0
 var _fertig := false
 var _nur_knochen := false
+var _nackt_matrizen: Array[Transform3D] = []   # Haut des nackten Körpers, im Signal seines Skeletts gelesen
 
 
 func _initialize() -> void:
@@ -35,11 +36,28 @@ func _initialize() -> void:
 	_nackt = PersonaBau.baue(makro, {}, null, [])
 	root.add_child(_nackt)
 	PersonaBau.praesentieren(_nackt)
+	# Die Posen erst im Signal skeleton_updated lesen: nur dort enthalten sie die Modifikatoren (Teilknochen an Schulter
+	# und Armen). Aus _process gelesen fehlten sie, und Körper, Kittel und Kettenhemd standen an Schultern und Armen
+	# bis 8,6 cm anders als im Bild (Rückmeldung 16.12.2026: Kettenhemd stach im Bild durch den Waffenrock, gemessen nicht).
+	var sk: Skeleton3D = _modell.get_node("Armature/Skeleton3D")
+	sk.skeleton_updated.connect(func() -> void: _aktualisiert(sk))
+	var skn: Skeleton3D = _nackt.get_node("Armature/Skeleton3D")
+	skn.skeleton_updated.connect(func() -> void: _nackt_lesen(skn))
+
+
+func _nackt_lesen(skn: Skeleton3D) -> void:
+	if _n < 3:
+		return
+	var kn: MeshInstance3D = skn.get_node("Koerper")
+	_nackt_matrizen = []
+	for k in kn.skin.get_bind_count():
+		_nackt_matrizen.append(skn.get_bone_global_pose(skn.find_bone(String(kn.skin.get_bind_name(k))))
+			* kn.skin.get_bind_pose(k))
 
 
 func _aktualisiert(sk: Skeleton3D) -> void:
 	# nach den Modifikatoren (Teilknochen) dieses Bilds: Posen und gebackene Flächen passen zusammen
-	if _n < 3 or _fertig:
+	if _n < 4 or _fertig or (_nackt_matrizen.is_empty() and not _nur_knochen):
 		return
 	_fertig = true
 	var aus := {"knochen": {}, "flaechen": {}}
@@ -84,13 +102,9 @@ func _aktualisiert(sk: Skeleton3D) -> void:
 		aus.erase("flaechen")
 		_schreiben(aus)
 		return
-	var skn: Skeleton3D = _nackt.get_node("Armature/Skeleton3D")
-	var kn: MeshInstance3D = skn.get_node("Koerper")
-	var mn: Array[Transform3D] = []
-	for k in kn.skin.get_bind_count():
-		mn.append(skn.get_bone_global_pose(skn.find_bone(String(kn.skin.get_bind_name(k)))) * kn.skin.get_bind_pose(k))
+	var kn: MeshInstance3D = _nackt.get_node("Armature/Skeleton3D/Koerper")
 	var rn := kn.mesh.surface_get_arrays(0)
-	aus["flaechen"]["Koerper_voll"] = {"bind": _flach(rn[Mesh.ARRAY_VERTEX]), "stand": _flach(_skinnen(rn, mn)),
+	aus["flaechen"]["Koerper_voll"] = {"bind": _flach(rn[Mesh.ARRAY_VERTEX]), "stand": _flach(_skinnen(rn, _nackt_matrizen)),
 		"dreiecke": Array(rn[Mesh.ARRAY_INDEX])}
 	_schreiben(aus)
 
@@ -135,6 +149,7 @@ func _flach(p: PackedVector3Array) -> Array:
 
 func _process(_d: float) -> bool:
 	_n += 1
-	if _n == 5:
-		_aktualisiert(_modell.get_node("Armature/Skeleton3D"))
+	if _n > 60 and not _fertig:
+		push_error("Standhaltung: kein Skelett-Update erhalten")
+		quit(1)
 	return _fertig

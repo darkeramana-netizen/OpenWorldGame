@@ -1353,9 +1353,28 @@ und Lappen. Jetzt wird gemessen, nicht nur angesehen.
 - Gemessen (neutraler Körper, Mann/Frau): Durchstiche durch den Umhang unter 0,5 %; Luft unter dem Umhang am Rücken
   im Mittel 5,6/6,0 cm. Bilder vorn, seitlich, hinten für den Bildkörper, den neutralen und einen schweren Körper
   (Gewicht 0,95): keine Stufen, Zacken oder Durchstiche am Umhang.
+- Nachtrag (Mängelliste abgearbeitet, 16.12.2026):
+  - Standhaltung falsch ausgelesen: `stand_ausgabe.gd` las die Knochen in `_process`, also ohne die Modifikatoren.
+    Die Teilknochen an Schulter und Oberarm (`clavicle_schulter_*`, `upperarm_oben_*`) standen in den Daten noch in
+    der Bindung, mit Abweichungen bis 1,9 in den Matrixeinträgen. Körper, Kittel und Kettenhemd lagen an den Schultern
+    bis 8,6 cm anders als im Bild, und Waffenrock und Umhang wurden gegen diese falsche Lage gefallen. Daher stach das
+    Kettenhemd im Nahbild an der Brust durch den Waffenrock, während die Messung nichts fand. Gelesen wird jetzt im
+    Signal `skeleton_updated` beider Skelette (mit und ohne Kleidung); `persona_stand/stand_m.json` und `stand_w.json`
+    sind neu geschrieben.
+  - Waffenrock mit Schnitt: Halsloch (Ellipse 10 × 9 cm um den Hals) und daneben die Schulternaht auf dem First der
+    Schulter, wo vorderes und hinteres Teil gleich liegen (`waffenrock_schnitt`). Vorher lag die Oberkante waagrecht
+    auf der Brust, sackte mit den Schultern an den Ecken ab, und in den Kerben sah das Kettenhemd hervor. Die Zeilen
+    bis zum Gürtel werden je Spalte zwischen Naht und Gürtel neu verteilt und gefallen (Längen je Spalte, bis zum
+    Gürtel um 4 % gespannt, sonst sammelte sich der Überschuss über dem Gürtel).
+  - Nach dem Bau des Kettenhemds wird der Waffenrock im Stand mindestens 1,2 cm über dessen wirkliche Fläche gehoben
+    (`ueber_kettenhemd`); gefallen wird er nur gegen die Haut mit 4 cm Abstand.
+  - Gemessen (neutraler Körper, Mann/Frau): Kettenhemd durch Waffenrock 0,27/0,00 % → 0,02/0,10 %; Luft unter dem
+    Waffenrock an der Brust beim Mann 2,5 → 2,9 cm im Mittel (jetzt über den Schultern liegend, 90 %: 5,0 → 5,4).
 - Offen:
-  - Waffenrock vorn: steht unten 11–13 cm vom Körper ab (im Mittel), ist noch eine glatte Bahn ohne Schulternaht
-    und Falten.
+  - Waffenrock: noch ohne eingelegte Falten über dem Gürtel; bei der Frau bauscht er über der schmalen Taille glatt
+    über den Gürtel (gerader Schnitt, vom Gürtel gerafft). Unten steht er 13 cm ab (zwischen den Beinen gemessen).
+  - Hinten ist das Schulterteil des Waffenrocks über dem Kragen des Umhangs zu sehen (vorher an derselben Stelle das
+    Kettenhemd); der Umhang sitzt am Rücken etwa 5 cm unter der Schulternaht.
   - Frau: Kittel und Kettenhemd liegen an der hinteren Hüfte über dem Gürtel (vom Umhang verdeckt).
   - Die Hände stecken im Kettenhemdschoß.
   - Der Umhang ist recht glatt, die Falten sind schwach.
