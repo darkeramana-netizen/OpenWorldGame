@@ -1393,12 +1393,34 @@ und Lappen. Jetzt wird gemessen, nicht nur angesehen.
   - Prüfung: `test_persona.gd` schreibt die Wache (Mann und Frau) im Stand heraus und misst mit
     `stand_messen.py --grenzen` (Durchstiche zwischen Kleidungsstücken höchstens 5 %, Waffenrock über Brust und Bauch
     im Mittel höchstens 5 cm Luft). Jetzt höchstens 3 %.
+- Dritter Nachtrag (16.12.2026, Hände, Stand, Gürtel):
+  - Standhaltung in Bildern und Standdaten berichtigt: `PersonaBau.praesentieren` stellt die Figur mit PulseStand auf
+    das Standbein, doch außerhalb des Szenenbaums (Bilder und `stand_ausgabe.gd` aus `_initialize`) rechnete Godot die
+    globalen Posen nicht neu, sobald das Skelett sie einmal gerechnet hatte (PulseStand liest die globale Ruhe). Bilder
+    und `persona_stand/stand_m.json`, `stand_w.json` zeigten so die Aufnahme ohne Standbein, ohne gekipptes Becken und
+    ohne die Arme aus PULSE; im Spiel (PulseStand als Modifikator) stand die Figur anders. Jetzt markiert
+    `praesentieren` am Ende die Wurzelknochen als geändert (`set_bone_rest`, wirkt auch außerhalb des Baums); die
+    Standdaten sind neu geschrieben, Waffenrock und Umhang fallen in der Haltung, die das Spiel zeigt.
+  - Hände nicht mehr im Kettenhemdschoß: Mit dickem Rock hängen die Arme leicht abgespreizt. `mensch_bauen.py`
+    (`arme_abspreizen`) sucht den kleinsten Winkel, bei dem Unterarme und Hände außen um den Schoß samt Stoffdicke
+    liegen, dreht damit im Stand den ganzen Arm um die Schulter und schreibt ihn nach `mensch.json`; er reist über
+    `kleidung.json` (`arm_ab`, Zusatzstücke wie die Gugel ohne) an `PersonaBau.baue` (Meta `arm_ab`) und als Profilwert
+    an PulseStand (`praesentieren`, `figur.gd` bei freien Armen). PULSE (Engine): neues Profilfeld `arm_ab`, der ganze
+    Arm starr um die Schulter (Test in `tests/pulse/stand_test.cpp`). Wache 3,4°, Wache Frau 7,7°; die Hand liegt
+    4–6 cm außerhalb des Schoßes.
+  - Gürtel: Der Waffenrock wird unter den Gürtel gezogen (`unter_guertel`; mit gekippter Hüfte stand er bei der Frau
+    an Seite und Rücken über den Gürtel, 7,6 und 9,3 %), der Umhang über Gürtel und Kettenhemd gehoben (am Rücken
+    schimmerte der Gürtel durch, seitlich drückte der Ellbogen im Ärmel durch). Jetzt höchstens 2,7 %.
+  - Schulterecken des Umhangs: In der Anfangslage spannte sich vorn eine Spalte waagrecht über den Arm, die nächste
+    folgte ihm hinab (Vierecke bis 12 cm, bei der dicken Frau Kanten über 16 cm). Überlange Kanten werden vor dem
+    Fallen zum Mittel der Nachbarn gezogen (`umhang_im_stand`); längste Kante jetzt 7,7 cm.
 - Offen:
   - Unten steht der Waffenrock 12–13 cm ab (zwischen den Beinen gemessen); die Falten über dem Gürtel sind flach.
-  - Am Hals sind neben dem Kragen des Umhangs noch schmale Ränder des Waffenrocks zu sehen; an den Schulterecken
-    des Umhangs kleine Spitzen.
-  - Die Hände stecken im Kettenhemdschoß.
+  - Am Hals sind neben dem Kragen des Umhangs noch schmale Ränder des Waffenrocks zu sehen; vorn an der Schulter
+    läuft der Umhang noch in einen Zipfel aus.
   - Der Umhang ist recht glatt, die Falten sind schwach.
+  - Probebilder und Messung nutzen verschiedene Körpermaße (Bild: kräftiger); auf kräftigen Armen hält der Umhang
+    über dem Kettenhemd erst mit 2,5 cm Abstand. Alle Regler sollten im Stand mitgeprüft werden.
   - Messung: Haut durch Beinlinge (43–83 %) ist noch unerklärt (in den Bildern nicht zu sehen); ausgenommen.
 
 ## Nächste Schritte

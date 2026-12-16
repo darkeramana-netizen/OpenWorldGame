@@ -314,6 +314,9 @@ def main():
                 "alpha": mat.get("alphaMode", "OPAQUE"), "beidseitig": mat.get("doubleSided", False),
                 "fern": teil.endswith("_fern"), "verschleiss": farben is not None,
                 "gebacken": bool(mat.get("extras", {}).get("gebacken", False)),
+                # Abspreizen der Arme im Stand, mit dem das Stück gefallen ist (mensch_bauen.arme_abspreizen); PulseStand
+                # stellt die Figur ebenso (PersonaBau.baue, Profil arm_ab); Zusatzstücke (NUR) tragen nichts dazu bei
+                "arm_ab": 0.0 if satz in NUR else float(mensch.get("arm_ab", 0.0)),
             }
         # Lagen gemeinsam binden: Eine Ecke eines inneren Stücks, neben der bis 2 cm entfernt ein äußeres Stück liegt,
         # hängt an denselben Hautpunkten wie die nächste Ecke des äußeren Stücks (mit ihrem Abstand zu ihr). Sonst hängt

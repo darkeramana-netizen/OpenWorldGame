@@ -1201,6 +1201,24 @@ def umhang_im_stand(P_ober, P_alles, hals, spalten, zeilen, y_unten, phi_max, ab
         g, kante, r_kante, y_kante = _umhang_spalten(phis, r_mind, g, kante, r_kante, hx, hy, hz, baum_o, P_ober,
                                                      P_alles, w_a, r_a, w_h, r_h, ab_oben, ab_seite, y_unten, zeilen,
                                                      falten, phase)
+    # Ausreißer zwischen Nachbarspalten: Vorn an der Schulter spannte sich eine Spalte waagrecht über den
+    # abgespreizten Arm, die nächste folgte ihm hinab; dazwischen standen Vierecke bis 12 cm lang (Zacken an der
+    # Schulterecke, Wache 16.12.2026). Ecken an Kanten über dem 1,8-fachen ihrer Zeile zum Mittel der Nachbarn ziehen
+    # (vor dem Fallen; der Kragen bleibt), bis keine mehr übersteht.
+    zeilen_, spalten_ = g.shape[:2]
+    q_mitte = np.median(np.linalg.norm(np.diff(g, axis=1), axis=2), axis=1)
+    l_mitte = np.median(np.linalg.norm(np.diff(g, axis=0), axis=2), axis=1)
+    for _ in range(60):
+        du_ = np.linalg.norm(np.diff(g, axis=1), axis=2) > 1.8 * q_mitte[:, None]
+        dv_ = np.linalg.norm(np.diff(g, axis=0), axis=2) > 1.8 * l_mitte[:, None]
+        lang_ = np.zeros((zeilen_, spalten_), bool)
+        lang_[:, :-1] |= du_; lang_[:, 1:] |= du_; lang_[:-1] |= dv_; lang_[1:] |= dv_
+        lang_[:2] = False
+        if not lang_.any():
+            break
+        q_ = np.pad(g, ((1, 1), (1, 1), (0, 0)), mode="edge")
+        m_ = 0.25 * (q_[:-2, 1:-1] + q_[2:, 1:-1] + q_[1:-1, :-2] + q_[1:-1, 2:])
+        g = np.where(lang_[:, :, None], m_, g)
     return g, kante
 
 
@@ -2241,6 +2259,88 @@ def main():
               f"Stand {np.median(d_s) * 1000:.2f}/{np.percentile(d_s, 99) * 1000:.2f} mm (Mittel/99 %)")
         sys.exit(0)
 
+    def arme_abspreizen():
+        """Mit dickem Rock (Kettenhemdschoß, Kittelrock) hängen die Arme leicht abgespreizt, die Hände liegen außen auf
+        dem Stoff. In der Präsentationshaltung lagen sie an den Schenkeln, und der Schoß schnitt durch Hand und
+        Unterarm (Wache, Rückmeldung 16.12.2026). Sucht den kleinsten Winkel (um die Vorwärtsachse am Schultergelenk,
+        beide Seiten gleich), bei dem Unterarme und Hände außen um den Rock samt Stoffdicke liegen, dreht die
+        Standmatrizen der Armknochen damit (den Schulterteilknochen zur Hälfte, wie PulseTeilknochen mit Anteil 0,5)
+        und gibt ihn zurück. Im Spiel setzt PulseStand denselben Winkel (Profil arm_ab, persona_bau.gd)."""
+        rock_l = list(rock_ids)
+        jw_r = [ecken_jw[i] for i in rock_l]
+        p_r = posieren(V[rock_l], jw_r)
+        fl_r = np.array(dreiecke([e for g_, e, _ in flaechen if g_ == "helper-skirt"]))
+        n_r = normalen(V, fl_r)[rock_l]
+        n_r = np.einsum("nab,nb->na", skin_matrizen(jw_r)[:, :, :3], n_r)
+        n_r /= np.linalg.norm(n_r, axis=1, keepdims=True) + 1e-12
+        mitte_r = np.median(p_r[:, [0, 2]], axis=0)
+        rad_ = p_r[:, [0, 2]] - mitte_r
+        if np.mean(n_r[:, 0] * rad_[:, 0] + n_r[:, 2] * rad_[:, 1]) < 0:
+            n_r = -n_r
+        y_b = V[rock_l, 1]
+        if opt.get("panzer", "") == "kettenhemd":
+            # wie der Schoß des Kettenhemds über dem Rock liegt (stueck ... "Kettenhemd_rock"), dazu Geflecht und Spiel
+            dicke = 0.011 + 0.022 * np.clip((y_b - (taille_ - 0.14)) / 0.10, 0.0, 1.0) + 0.012
+        else:
+            dicke = np.full(len(rock_l), 0.006 + 0.010)
+        aussen_r = p_r + n_r * dicke[:, None]
+        baum_r = cKDTree(aussen_r)
+        unter_j = {qidx[n] for n in qnamen if n.startswith(("lowerarm", "hand", "thumb", "index", "middle", "ring",
+                                                            "pinky"))}
+        hand_ids = [i for i in koerper_ids
+                    if sum(w_ for j_, w_ in zip(*ecken_jw[i]) if j_ in unter_j) > 0.5]
+        if not hand_ids:
+            return 0.0
+        p_h = posieren(V[hand_ids], [ecken_jw[i] for i in hand_ids])
+        y_lo, y_hi = aussen_r[:, 1].min(), aussen_r[:, 1].max()
+        winkel = 0.0
+        for seite_ in ("l", "r"):
+            m_s = np.array(stand_k["upperarm_" + seite_], float).reshape(3, 4)
+            s_ = m_s[:, :3] @ MHP["upperarm_" + seite_] + m_s[:, 3]
+            auf_ = np.sign(s_[0] - mitte_r[0])
+            ph_ = p_h[(np.sign(p_h[:, 0] - mitte_r[0]) == auf_) & (p_h[:, 1] > y_lo) & (p_h[:, 1] < y_hi)]
+            if not len(ph_):
+                continue
+            for a_ in np.arange(0.0, 0.2001, 0.005):
+                c_, sn_ = np.cos(auf_ * a_), np.sin(auf_ * a_)
+                rz_ = np.array([[c_, -sn_, 0.0], [sn_, c_, 0.0], [0.0, 0.0, 1.0]])
+                q_ = (ph_ - s_) @ rz_.T + s_
+                _, j_ = baum_r.query(q_, k=3)
+                n_ = n_r[j_].mean(axis=1)
+                d_ = np.einsum("ij,ij->i", q_ - aussen_r[j_].mean(axis=1), n_)
+                nah_ = np.linalg.norm(q_ - aussen_r[j_].mean(axis=1), axis=1) < 0.05
+                if (nah_ & (d_ < 0)).sum() <= 0.01 * len(q_):
+                    break
+            winkel = max(winkel, float(a_))
+        if winkel <= 0.0:
+            return 0.0
+        for seite_ in ("l", "r"):
+            m_s = np.array(stand_k["upperarm_" + seite_], float).reshape(3, 4)
+            s_ = m_s[:, :3] @ MHP["upperarm_" + seite_] + m_s[:, 3]
+            auf_ = np.sign(s_[0] - mitte_r[0])
+            for n_k in list(stand_k):
+                if not n_k.endswith("_" + seite_):
+                    continue
+                if n_k.startswith(("upperarm", "lowerarm", "hand", "thumb", "index", "middle", "ring", "pinky")):
+                    a_ = winkel
+                elif n_k.startswith("clavicle_schulter"):
+                    a_ = 0.5 * winkel
+                else:
+                    continue
+                c_, sn_ = np.cos(auf_ * a_), np.sin(auf_ * a_)
+                rz_ = np.array([[c_, -sn_, 0.0], [sn_, c_, 0.0], [0.0, 0.0, 1.0]])
+                m_ = np.array(stand_k[n_k], float).reshape(3, 4)
+                neu_ = np.zeros((3, 4))
+                neu_[:, :3] = rz_ @ m_[:, :3]
+                neu_[:, 3] = rz_ @ (m_[:, 3] - s_) + s_
+                stand_k[n_k] = neu_.reshape(-1).tolist()
+        return winkel
+
+    arm_ab = 0.0
+    if stand_k is not None and kleidung != "keine" and rock_ids:
+        arm_ab = arme_abspreizen()
+        print(f"Arme abgespreizt: {np.degrees(arm_ab):.1f}° (Hände außen am Rock)")
+
     # Überkleidung als schwingende Stoffbahnen: Schürze (Leinen), Lederschürze (Schmied), Wappenrock (vorn und hinten)
     ueber = opt.get("ueber", "")
     bahnen = []        # (Teilname, Materialschlüssel, Gitter, Gewichte je Ecke)
@@ -3194,14 +3294,43 @@ def main():
             """Waffenrock über das fertige Kettenhemd heben (im Stand, wenn dort gefallen; dann zurück in die Bindung).
             Gefallen wird er nur gegen die Haut mit 4 cm Abstand; das Geflecht steht an den Brustseiten und unter den
             Achseln bis 3,9 cm ab und stach an den oberen Ecken fleckig durch (Rückmeldung 16.12.2026, Nahbilder)."""
-            lage_k, n_k, ids_k = lagen_["Kettenhemd"]
+            pk, nk = lage_posiert("Kettenhemd")
+            return heben_ueber(g, gewichte, pk, nk, mind)
+
+        def lage_posiert(name_):
+            """Ecken und Normalen eines fertigen Stücks (lagen_), im Stand posiert."""
+            lage_k, n_k, ids_k = lagen_[name_]
             ids_k = np.array(sorted(ids_k))
             pk, nk = lage_k[ids_k], n_k[ids_k]
             if stand_k is not None:
                 jw_k = [ecken_jw[i] for i in ids_k]
                 nk = np.einsum("nab,nb->na", skin_matrizen(jw_k)[:, :, :3], nk)
                 pk = posieren(pk, jw_k)
-            return heben_ueber(g, gewichte, pk, nk, mind)
+            return pk, nk
+
+        def unter_guertel(g, gewichte, mind=0.012):
+            """Waffenrock unter den Gürtel ziehen: Der Gürtel liegt fest um den Leib über dem Rock und rafft ihn. Mit
+            der Hüfte im Standbein gekippt (PULSE, PulseStand) stand der Rock an Seite und Rücken bis 3 cm über den
+            Gürtel hinaus und stach durch (stand_messen.py, Wache 16.12.2026). Wo die Bahn näher als mind unter dem
+            Gürtel oder außen liegt, wird sie entlang dessen Normale hineingezogen, sanft auslaufend."""
+            pk, nk = lage_posiert("Guertel")
+            gp = g.reshape(-1, 3)
+            if stand_k is not None:
+                gp = posieren(gp, gewichte)
+            nk = nk / (np.linalg.norm(nk, axis=1, keepdims=True) + 1e-12)
+            _, j_ = cKDTree(pk).query(gp, k=4)
+            p_ = pk[j_].mean(axis=1)
+            n_ = nk[j_].mean(axis=1); n_ /= np.linalg.norm(n_, axis=1, keepdims=True) + 1e-12
+            d_ = np.einsum("ij,ij->i", gp - p_, n_)
+            seit_ = np.linalg.norm((gp - p_) - d_[:, None] * n_, axis=1)    # neben dem Gürtel (in seiner Fläche)
+            senken = np.where(seit_ < 0.02, np.maximum(d_ + mind, 0.0), 0.0).reshape(g.shape[:2])
+            for _ in range(2):
+                q_ = np.pad(senken, 1, mode="edge")
+                senken = np.maximum(senken, 0.5 * (q_[:-2, 1:-1] + q_[2:, 1:-1] + q_[1:-1, :-2] + q_[1:-1, 2:]) / 2)
+            gp = gp - n_ * senken.reshape(-1)[:, None]
+            if stand_k is not None:
+                gp = entposieren(gp, gewichte)
+            return gp.reshape(g.shape)
 
         def gitter_lage(g, gewichte, mitte_xz):
             """Ecken und nach außen gerichtete Normalen einer Bahn (im Stand posiert), als Lage für heben_ueber."""
@@ -3251,6 +3380,8 @@ def main():
                 zeilen, spalten = g.shape[:2]
                 if praefix in ("wvorn", "whinten") and "Kettenhemd" in lagen_:
                     g = ueber_kettenhemd(g, gewichte)
+                if praefix in ("wvorn", "whinten") and "Guertel" in lagen_:
+                    g = unter_guertel(g, gewichte)
                 if praefix in ("wvorn", "whinten"):
                     waffenrock_lagen.append((g, gewichte))
                 if praefix == "umhang" and waffenrock_lagen:
@@ -3261,6 +3392,13 @@ def main():
                     lagen_w = [gitter_lage(gw_, jw_, mitte_w) for gw_, jw_ in waffenrock_lagen]
                     g = heben_ueber(g, gewichte, np.vstack([a_ for a_, _ in lagen_w]),
                                     np.vstack([n_ for _, n_ in lagen_w]), 0.015)
+                if praefix == "umhang" and "Kettenhemd" in lagen_:
+                    # über das Kettenhemd: mit abgespreizten Armen (arme_abspreizen) drückte der Ellbogen im Ärmel
+                    # seitlich durch den Umhang; 2,5 cm, damit es auch auf kräftigeren Armen hält (PERSONA-Regler)
+                    g = heben_ueber(g, gewichte, *lage_posiert("Kettenhemd"), 0.025)
+                if praefix == "umhang" and "Guertel" in lagen_:
+                    # über den Gürtel (am Rücken stach er bei gekippter Hüfte durch den Umhang)
+                    g = heben_ueber(g, gewichte, *lage_posiert("Guertel"), 0.022)
                 pos = g.reshape(-1, 3)
                 tex = np.column_stack([pos[:, 0] * 2.5, pos[:, 1] * 2.5])
                 tri = []
@@ -3852,7 +3990,7 @@ def main():
 
     gl.schreibe(ziel / f"{name}.gltf")
     info = {"quelle": "MakeHuman 1.x (CC0)", "geschlecht": geschlecht, "alter": alter, "muskeln": muskeln,
-            "gewicht": gewicht, "groesse": groesse, "haut": haut, "haare": haare, "massstab": round(float(s), 9),
+            "gewicht": gewicht, "groesse": groesse, "haut": haut, "haare": haare, "massstab": round(float(s), 9), "arm_ab": round(float(arm_ab), 4),
             "hoehe_m": round(float((v[koerper_ids, 1].max() - boden) * s), 3), "haut_merkmale": haut_info,
             "kleidung": kleidung, "ueber": ueber, "bart": bart_art, "panzer": opt.get("panzer", ""),
             "straehnen": straehnen_info, "haut_bedeckt": haut_bedeckt}

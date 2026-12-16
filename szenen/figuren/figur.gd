@@ -972,7 +972,10 @@ func _stand_steuern(delta: float, stehend: bool) -> void:
 	if arme != _stand_arme or _stand_zustand_neu:
 		_stand_arme = arme
 		_stand_zustand_neu = false
-		_stand.call("profil_setzen", Bewegungsprofil.stand_werte(p, arme == 1, _zustand))
+		var werte: Dictionary = Bewegungsprofil.stand_werte(p, arme == 1, _zustand)
+		# Arme abgespreizt über dickem Rock, wie die Kleidung gefallen ist (PersonaBau.baue); nur mit freien Armen
+		werte["arm_ab"] = float(_modell.get_meta("arm_ab", 0.0)) if arme == 1 and _modell != null else 0.0
+		_stand.call("profil_setzen", werte)
 	_stand.influence = 1.0      # (beim Anhalten steht die Schicht auf beiden Beinen, das ist die Animation selbst)
 	if _stand_zufall == null:
 		# erstes Stehen: gleich auf dem Bein, das der Name will, ohne Umsetzen

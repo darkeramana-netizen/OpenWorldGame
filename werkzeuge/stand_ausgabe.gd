@@ -35,6 +35,7 @@ func _initialize() -> void:
 	PersonaBau.praesentieren(_modell)
 	_nackt = PersonaBau.baue(makro, {}, null, [])
 	root.add_child(_nackt)
+	_nackt.set_meta("arm_ab", _modell.get_meta("arm_ab", 0.0))   # gleiche Haltung der Arme wie bekleidet
 	PersonaBau.praesentieren(_nackt)
 	# Die Posen erst im Signal skeleton_updated lesen: nur dort enthalten sie die Modifikatoren (Teilknochen an Schulter
 	# und Armen). Aus _process gelesen fehlten sie, und Körper, Kittel und Kettenhemd standen an Schultern und Armen

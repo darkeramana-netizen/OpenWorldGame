@@ -763,6 +763,13 @@ static func baue(makro_: Dictionary, ziele: Dictionary = {}, haut: Material = nu
 		skelett.add_child(mi)
 		mi.skeleton = NodePath("..")
 	_teilknochen_einrichten(skelett, bind_welt)
+	# Mit dickem Rock (Kettenhemdschoß) hängen die Arme leicht abgespreizt, die Hände liegen außen auf dem Stoff; die
+	# Stücke sind in dieser Haltung gefallen (werkzeuge/mensch_bauen.py, arme_abspreizen). PulseStand stellt sie so.
+	var arm_ab := 0.0
+	for n: String in anh:
+		if _kleidung.has(n):
+			arm_ab = maxf(arm_ab, float((_kleidung[n] as Dictionary).get("arm_ab", 0.0)))
+	modell.set_meta("arm_ab", arm_ab)
 	modell.scale = Vector3.ONE * float(e["figur_skala"])
 	modell.set_meta("natur_hoehe", e["natur_hoehe"])
 	return modell
@@ -805,13 +812,20 @@ static func praesentieren(modell: Node3D, animation := PRAESENTATION, zeit := 1.
 		u.free()
 	if standbein != 0 and ClassDB.class_exists("PulseStand"):
 		var st: Object = ClassDB.instantiate("PulseStand")
-		if not profil.is_empty():
-			st.call("profil_setzen", profil)
+		var pr := profil.duplicate()
+		pr["arm_ab"] = float(modell.get_meta("arm_ab", 0.0))
+		st.call("profil_setzen", pr)
 		var platz := PRAESENTATION_PLATZ
 		st.call("sofort", standbein, platz[0], platz[1], platz[2])
 		st.call("anwenden_auf", skelett)
 		st.free()
 	umhang_lotrecht(skelett)
+	# Globale Posen neu rechnen lassen: Außerhalb des Szenenbaums (Bilder, Standausgabe aus _initialize) markiert Godot
+	# gesetzte Posen nicht als geändert; hatte das Skelett seine globalen Lagen schon einmal gerechnet (PulseStand liest
+	# die globale Ruhe), blieben sie stehen. Bilder und Standdaten zeigten so die Aufnahme ohne Standbein und Arme aus
+	# PULSE. set_bone_rest markiert den ganzen Teilbaum, auch außerhalb des Baums.
+	for i in skelett.get_parentless_bones():
+		skelett.set_bone_rest(i, skelett.get_bone_rest(i))
 	return true
 
 
