@@ -1318,6 +1318,48 @@ Wunsch: Die Figuren sollen ihre Haltung selbst bestimmen und dynamisch anpassen,
   unten noch etwas nach hinten ab; die Genitalform ist ohne
   Fotovorlage nach anatomischem Wissen gebaut (Wikimedia war von hier aus gesperrt).
 
+### Dritte Rückmeldung 16.12.2026: Kleidung der Wache seitlich „schlecht und verbuggt“
+
+Die beiden Durchgänge oben waren nach kleinen Bildern beurteilt und nicht gut: Der Umhang stand hinten ab, Kittel und
+Kettenhemd stachen am Trapezmuskel durch den Umhang, an Hals und Nacken standen Zacken, an den Armen kantige Stufen
+und Lappen. Jetzt wird gemessen, nicht nur angesehen.
+
+- Messung im Stand: `werkzeuge/stand_ausgabe.gd` schreibt Knochen und geskinnte Flächen der Präsentationshaltung aus
+  Godot (jede Fläche mit ihrer eigenen Haut), dazu den nackten Körper; `werkzeuge/stand_messen.py` misst je Stück den
+  Abstand zur Lage darunter (nach Höhenband) und Durchstiche zwischen den Lagen. Die Standhaltungen für den Bau liegen
+  in `werkzeuge/persona_stand/stand_m.json` und `stand_w.json` (Satz „-“: nur Knochen).
+- Waffenrock und Umhang fallen im Stand (`mensch_bauen.py`, Option `stand=`): Körper und Lagen werden in die
+  Standhaltung gebracht, dort wird drapiert und das Ergebnis über die Gewichte in die Bindung zurückgerechnet
+  (`posieren`/`entposieren`). Godot gibt den Bau auf 4 mm genau wieder.
+- Umhang (`umhang_im_stand`): Kragen um den Hals, über Schultern und Arme auf der Kugelhülle mit Abstand je Punkt
+  (4,5 cm am Oberkörper), ab der Schulterkante wie eine Schnur von Anlage zu Anlage. Die Außenhülle
+  (`huelle_radial`) ist je Spalte hängend und je Höhe quer gespannt (konvexe Hülle über der Mulde zwischen Arm und
+  Rücken). Steht dort etwas höher, rückt der Kragen nach außen statt nach oben (vorher Zacken an Hals und Nacken).
+  49 Spalten, Falten von gut 15 cm Breite; die kürzere Faltenwelle lag am Spaltenabstand und gab Zickzack.
+- Die Stufen und Lappen an den Armen waren Lichtkanten: Umhang-Ecken trugen Oberarm- und Teilknochengewichte von
+  Rumpfecken neben der Achsel. Mit dem im Stand gesenkten Arm zurückgerechnet knitterte der Umhang in der Bindung,
+  und die Normalen, die der Kern dort berechnet, waren nach dem Skinnen falsch. Der Umhang hängt jetzt nur an
+  Schultern, Rücken, Becken, Beinen und den Ketten. In `persona_kleidung.py` wird er auch nur an Rumpf und Beine
+  gebunden, nicht an die Arme. Dasselbe beim Waffenrock (`ohne_armknochen`): Der hintere war in der Bindung bis auf
+  40 cm lange Kanten zerrissen (`test_persona`, Prüfung der längsten Kante).
+- Vorderkante des Umhangs: Die vorderste Spalte endete schon am Schlüsselbein, die Reihe darunter sprang 11 cm hinaus
+  vor den Oberarm (Kanten bis 16 cm, ein Zipfel vorn an der Schulter). Die Schulterauflage reicht jetzt mindestens bis
+  an die Hülle und bis zur Kante der Nachbarspalten (weniger 3 cm je Spalte); über die steil abfallende Brust wird
+  gespannt. Längste Kante im Stand jetzt 12 cm.
+- Kettenhemd: liegt 7 mm über dem Kittel, der nicht mehr durchscheint (Kittel durch Kettenhemd 10 % → unter 1 %);
+  der Schoß ist geschlossen (kein Ausschnitt hinten), mit mehr Abstand oben.
+- Fallstrick beim Untersuchen: `persona_kleidung.py` baut mit `PERSONA_TEILKNOCHEN=1`; ein Bau ohne diese Umgebung
+  liegt im Stand bis 9 cm anders und taugt nicht zum Vergleich.
+- Gemessen (neutraler Körper, Mann/Frau): Durchstiche durch den Umhang unter 0,5 %; Luft unter dem Umhang am Rücken
+  im Mittel 5,6/6,0 cm. Bilder vorn, seitlich, hinten für den Bildkörper, den neutralen und einen schweren Körper
+  (Gewicht 0,95): keine Stufen, Zacken oder Durchstiche am Umhang.
+- Offen:
+  - Waffenrock vorn: steht unten 11–13 cm vom Körper ab (im Mittel), ist noch eine glatte Bahn ohne Schulternaht
+    und Falten.
+  - Frau: Kittel und Kettenhemd liegen an der hinteren Hüfte über dem Gürtel (vom Umhang verdeckt).
+  - Die Hände stecken im Kettenhemdschoß.
+  - Der Umhang ist recht glatt, die Falten sind schwach.
+
 ## Nächste Schritte
 
 1. Neuer Rundgang (Hoch und Episch) zur Bestätigung von M1–M3, M9, M11, M22, M25–M29.

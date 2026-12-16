@@ -29,6 +29,10 @@ ZIEL = REPO / "modelle" / "figuren" / "persona"
 MENSCHEN = REPO / "modelle" / "figuren" / "menschen"
 NEUTRAL = "alter=25 muskeln=0.5 gewicht=0.5 groesse=0.5 haare=keine flicken=0 straehnen=0"
 MHK = REPO / "werkzeuge" / "mhkleidung"
+# Skinning der Standhaltung je Geschlecht (werkzeuge/stand_ausgabe.gd mit Satz "-"): Waffenrock und Umhang werden in
+# dieser Haltung gefallen (mensch_bauen.py, Option stand). Neu schreiben, wenn sich Körper, Skelett oder die
+# Präsentationshaltung ändern.
+STAND = REPO / "werkzeuge" / "persona_stand"
 
 
 def mhkleid(*stuecke):
@@ -170,13 +174,28 @@ def main():
     tri_haut = np.concatenate([np.full(len(mb.dreiecke([e])), g == "body", bool)
                                for g, e, _ in flaechen if g in gruppen])
     koerper_ids = sorted({i for g, e, _ in flaechen if g == "body" for i in e})
+    # Armflächen: Der Umhang hängt vom Rumpf; an den Arm der A-Haltung gebunden, verschoben sich seine Seiten mit der
+    # Armdicke anderer Körper zu eckigen Stufen (Wache, 16.12.2026). Ecken mit überwiegend Armgewicht (Oberarm abwärts).
+    gw_mh = json.loads((mh / "rigs" / "default_weights.mhw").read_text())["weights"]
+    arm_w = np.zeros(len(v))
+    for kn, liste in gw_mh.items():
+        if kn.startswith(("upperarm", "lowerarm", "wrist", "finger", "metacarpal")):
+            for i, w in liste:
+                arm_w[i] += w
+    tri_rumpf = ~(arm_w[tri_all] > 0.5).any(1)
     stuecke, info = [], {}
     verdeckt = {}   # Stück → Ecken des Grundkörpers, deren Haut es verdeckt
     probe = []      # Vergleichswerte: Ecken und Kettenknochen auf dem neutralen Körper
+    # nur einige Sätze (zum Ausprobieren; die Datei enthält dann nur diese): PERSONA_SAETZE=wache,wache_frau
+    auswahl = [x for x in os.environ.get("PERSONA_SAETZE", "").split(",") if x]
     for satz, opt in SAETZE.items():
+        if auswahl and satz not in auswahl:
+            continue
         name = f"_persona_{satz}"
+        stand = STAND / ("stand_m.json" if float(opt.split("geschlecht=")[1].split()[0]) >= 0.5 else "stand_w.json")
         r = subprocess.run([sys.executable, str(Path(__file__).with_name("mensch_bauen.py")), str(mh), str(sysa), name] +
-                           (NEUTRAL + (" " if "bart_art" in opt else " bart_art=keiner ") + opt).split(),
+                           (NEUTRAL + (" " if "bart_art" in opt else " bart_art=keiner ") + opt).split() +
+                           ([f"stand={stand}"] if stand.exists() else []),
                            capture_output=True, text=True)
         if r.returncode != 0:
             print(satz, "FEHLER", r.stderr[-600:])
@@ -191,6 +210,7 @@ def main():
         s = float(mensch["massstab"])     # volle Genauigkeit (gerundet lagen die Proben 0.3 mm daneben)
         Vm = (vv + np.array([0.0, -boden, 0.0])) * s
         flaeche = Flaeche(Vm, tri_all, tri_haut)
+        flaeche_rumpf = Flaeche(Vm, tri_all[tri_rumpf], tri_haut[tri_rumpf])
         masse = {k: abs(vv[a][ax] - vv[b][ax]) for k, (a, b, ax) in MASSE.items()}
         # Knochen der Haut: Namen und Bindungen (Zusatzknochen: Ketten)
         sk = g["skins"][0]
@@ -205,7 +225,7 @@ def main():
         zusatz_daten = []
         for n in zusatz:
             b = np.linalg.inv(ibm[gelenk_namen.index(n)])
-            idx, w, off = flaeche.binde(b[:3, 3])
+            idx, w, off = (flaeche_rumpf if n.startswith("umhang") else flaeche).binde(b[:3, 3])
             zusatz_daten.append((n, eltern.get(n, "pelvis"), b[:3, :3], idx, w, off / s))
 
         def knochen_tabelle(joints, gewichte):
@@ -259,7 +279,8 @@ def main():
             _, eindeutig, quelle = np.unique(np.round(pos / 1e-6).astype(np.int64), axis=0, return_index=True,
                                               return_inverse=True)
             quelle = quelle.ravel()
-            bindung = [flaeche.binde(pos[i]) for i in eindeutig]
+            fl_ = flaeche_rumpf if teil.removesuffix("_fern") == "Umhang" else flaeche
+            bindung = [fl_.binde(pos[i]) for i in eindeutig]
             tabelle, lokal, ketten = knochen_tabelle(joints, gewichte)
             schluessel = f"kleidung/{satz}/{teil}"
             # Vergleichswerte für den Test von PERSONA (Engine): drei Ecken je Stück, dazu die Kettenknochen

@@ -986,6 +986,27 @@
   "verschleiss": true,
   "gebacken": false
  },
+ "kleidung/wache/Kettenhemd_rock_fern": {
+  "satz": "wache",
+  "teil": "Kettenhemd_rock_fern",
+  "material": "Kettenhemd",
+  "farbe": [
+   0.85,
+   0.86,
+   0.9,
+   1.0
+  ],
+  "rauheit": 0.45,
+  "metall": 0.85,
+  "textur": "res://modelle/figuren/menschen/stoffe/kette_farbe.png",
+  "normal": "res://modelle/figuren/menschen/stoffe/kette_normal.png",
+  "rau_textur": "",
+  "alpha": "MASK",
+  "beidseitig": true,
+  "fern": true,
+  "verschleiss": true,
+  "gebacken": false
+ },
  "kleidung/wache/Kettenhemd": {
   "satz": "wache",
   "teil": "Kettenhemd",
@@ -1319,6 +1340,27 @@
   "alpha": "MASK",
   "beidseitig": true,
   "fern": false,
+  "verschleiss": true,
+  "gebacken": false
+ },
+ "kleidung/wache_frau/Kettenhemd_rock_fern": {
+  "satz": "wache_frau",
+  "teil": "Kettenhemd_rock_fern",
+  "material": "Kettenhemd",
+  "farbe": [
+   0.85,
+   0.86,
+   0.9,
+   1.0
+  ],
+  "rauheit": 0.45,
+  "metall": 0.85,
+  "textur": "res://modelle/figuren/menschen/stoffe/kette_farbe.png",
+  "normal": "res://modelle/figuren/menschen/stoffe/kette_normal.png",
+  "rau_textur": "",
+  "alpha": "MASK",
+  "beidseitig": true,
+  "fern": true,
   "verschleiss": true,
   "gebacken": false
  },
