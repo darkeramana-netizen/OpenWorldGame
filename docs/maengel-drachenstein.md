@@ -1260,6 +1260,28 @@ Wunsch: Die Figuren sollen ihre Haltung selbst bestimmen und dynamisch anpassen,
   Splitterkanten an den Schultern; Halsband der Schürze steht vom Hals ab; kleine weiße Hemdreste an der oberen
   Hinterkante des Mieders; Frauenärmel etwas weit; Umhang der Wache (X2) und flacher Wappenrock.
 
+### M6 Abschluss: Tests und Vergleichsbilder (16.12.2026)
+
+- Bilder in `docs/bilder/menschenmodell-2026-12-16/`: Mann und Frau vorher (13.12.) und nachher, je vorn, rechts,
+  hinten, links (`*_vorher_nachher.jpg`); Oberkörper mit Seitenlicht, damit Muskelrelief und Behaarung zu sehen
+  sind (`*_nah_seitenlicht.jpg`); alle Kleidungssätze vorn und hinten (`kleidungssaetze.jpg`). Die Vorlagen des
+  Entwicklers liegen nicht im Repository (Lizenz unbekannt).
+- Umrissvergleich gegen die Vorlagen (`werkzeuge/messen/umriss_vergleich.py`, Mann): Halstiefe seitlich vorher
+  −32 %, jetzt −2 %; Hals vorn, Schultern und Brust innerhalb von 8 %. Die Zeilen „Taille“ und „Hüfte“ vorn
+  messen in den Vorlagen die Unterhose bzw. die Lücke zwischen Arm und Rumpf und taugen nicht zum Vergleich.
+- Neuer Test in `test_persona` (`_pruefe_kleidung_passung`): jeder Kleidungssatz auf einer schlanken und einer
+  dicken Figur seines Geschlechts, alle Stücke gebaut, keines reicht über 45 cm über den Körper hinaus, längste
+  Dreieckskante unter 16 cm (Kutte 22 cm). Er schlägt auf den alten Spitzen der Kutte (69 cm) an und hat beim
+  ersten Lauf einen Fehler aus M5 gefunden:
+- Behoben: Der Rocksaum (Kleid, Magd) lief in Zacken zu den Füßen (Kanten bis 20 cm). Ursache war die neue
+  Aufliegeregel aus M5: auch die Haut der Fußrücken zeigt nach oben, der Saum darüber wurde auf sie gezogen. Die
+  Regel gilt jetzt nur am Oberkörper (ab 60–70 % der Körperhöhe); Saum wieder 9 cm wie vor M5.
+- Engine-Test PERSONA 20 OK; `test_persona` 96 OK.
+- Abstand zu den Vorlagen, offen: Die Vorlagen zeigen trainierte, gebräunte Körper; die Probefigur hat mittlere
+  Werte (Muskeln 0,7) und helle Haut, das Muskelrelief ist im flachen Licht kaum, im Seitenlicht deutlich zu sehen.
+  Gesäß seitlich rund 12 % flacher, Knöchel seitlich deutlich dicker als in den Vorlagen; die Frau hat eine
+  kleinere Brust. Kopfhaar fehlt in den Proben absichtlich (Haar kommt aus dem eigenen Strähnenbau).
+
 ## Nächste Schritte
 
 1. Neuer Rundgang (Hoch und Episch) zur Bestätigung von M1–M3, M9, M11, M22, M25–M29.

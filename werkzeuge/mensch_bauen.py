@@ -322,8 +322,11 @@ def lege_lagen(stuecke, haut, meter, haut_tri=None, arm_haut=None, hals_haut=Non
     # das Hemd so wie gepolstert, bei schlanken Frauen breitschultrig (M5, 15.12.2026). Abstand über dem
     # Mindestabstand auf ein Fünftel, je nach Neigung der Haut (Normale 15° bis 50° über der Waagrechten),
     # über die Nachbarn weich auslaufend; den Abstand je Lage stellt heben() danach wieder her.
+    # Nur am Oberkörper (ab 60-70 % der Körperhöhe): auf den Fußrücken zeigt die Haut auch nach oben, der Rocksaum
+    # darüber wurde in Zacken zu den Füßen gezogen (Kanten bis 20 cm, M6 16.12.2026).
     if n_haut is not None:
-        neigung = np.clip((n_haut[:, 1] - 0.25) / 0.5, 0.0, 1.0)
+        h_rel = (haut[:, 1] - haut[:, 1].min()) / max(float(np.ptp(haut[:, 1])), 1e-9)
+        neigung = np.clip((n_haut[:, 1] - 0.25) / 0.5, 0.0, 1.0) * np.clip((h_rel - 0.6) / 0.1, 0.0, 1.0)
         for k in range(n):
             if not len(ecken[k]):
                 continue

@@ -197,6 +197,7 @@ func _lauf() -> void:
 		n.free()
 	_pruefe_wetterhaut()
 	_pruefe_gebrauch()
+	_pruefe_kleidung_passung()
 	_ende()
 
 
@@ -712,3 +713,43 @@ func _pruefe_gebrauch() -> void:
 	var wache := PersonaBau.gebrauch_fuer("wache", w)
 	pruefe(float(wache["dreck"]) <= 0.5, "Wachen halten ihre Kleidung sauberer")
 	k.free()
+
+
+## Menschenmodell M5/M6 (16.12.2026): alle Kleidungssätze auf dem neuen Körper für eine schlanke und eine dicke
+## Figur des Satzgeschlechts. Jedes Stück wird gebaut, keine Kante wird zum Splitter (Spitzen der Kutte vor M5:
+## Ecken bis 18 cm verschoben; Rocksaum in Zacken zu den Füßen, M6) und kein Stück reicht weit über den Körper hinaus.
+const KLEIDUNG_FRAUEN := ["kleid", "magd", "wache_frau"]
+func _pruefe_kleidung_passung() -> void:
+	var saetze := PersonaBau.kleidungs_saetze()
+	pruefe(saetze.size() >= 11, "Kleidungssätze: %d (%s)" % [saetze.size(), ", ".join(PackedStringArray(saetze))])
+	for satz: String in saetze:
+		var w := 0.0 if KLEIDUNG_FRAUEN.has(satz) else 1.0
+		for gewicht: float in [0.4, 0.95]:
+			var teile: Array = PersonaBau.kleidung(satz).filter(func(n: String) -> bool: return not n.ends_with("_fern"))
+			var m := PersonaBau.baue({"geschlecht": w, "alter": 30, "gewicht": gewicht}, {}, null, teile)
+			var sk := m.get_node("Armature/Skeleton3D")
+			var koerper := (sk.get_node("Koerper") as MeshInstance3D).get_aabb().grow(0.45)
+			var fehlt := []
+			var laengste := 0.0
+			var draussen := ""
+			for n: String in teile:
+				var mi := sk.get_node_or_null(NodePath(n.get_file())) as MeshInstance3D
+				if mi == null or mi.mesh == null or mi.mesh.get_surface_count() == 0:
+					fehlt.append(n.get_file())
+					continue
+				if not koerper.encloses(mi.get_aabb()):
+					draussen = n.get_file()
+				var arr := mi.mesh.surface_get_arrays(0)
+				var pos: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+				var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+				for i in range(0, idx.size(), 3):
+					laengste = maxf(laengste, maxf(pos[idx[i]].distance_to(pos[idx[i + 1]]),
+						maxf(pos[idx[i + 1]].distance_to(pos[idx[i + 2]]), pos[idx[i + 2]].distance_to(pos[idx[i]]))))
+			pruefe(fehlt.is_empty() and draussen == "" and laengste < float(GRENZE_KANTE.get(satz, 0.16)),
+				"Satz %s (%s, Gewicht %.2f): %d Stücke%s, längste Kante %.1f cm%s" % [satz, "Frau" if w < 0.5 else "Mann",
+				gewicht, teile.size(), (", fehlen " + str(fehlt)) if not fehlt.is_empty() else "", laengste * 100.0,
+				(", ragt hinaus: " + draussen) if draussen != "" else ""])
+			m.free()
+## Längste Dreieckskante je Satz (Meter): Kutte mit großen Dreiecken der weiten Ärmel; der gezackte Rocksaum (M6)
+## hatte 20 cm, die Spitzen der Kutte vor M5 69 cm
+const GRENZE_KANTE := {"moench": 0.22}
