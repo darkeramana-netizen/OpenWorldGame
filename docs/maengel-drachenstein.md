@@ -1557,9 +1557,29 @@ konvexe Hülle des Fußes, gerundet und glänzend, ohne Sohle und Spitze.
     eigene Teile, deren Häutung vom Kleidungsstück an ihrer Stelle übernommen wird (Gegenstück zu „Surface Deform“),
     so bewegen sie sich genau mit. (3) Der Umhang wird oben am Halsband und an der Fibel gehäutet wie ein Kragen;
     schwingen darf nur der untere Teil. Einar trägt keinen Umhang, dafür gibt es in der Bibliothek keine Vorlage.
+- Umbau nach dieser Bauweise, erster Teil (17.12.2026):
+  - Tasselmantel-Schließe (`mensch_bauen.py`, `mantelschliesse`): Ringfibel aus Bronze mit Nadel vorn auf dem
+    Wappenrock, zwei Tasseln (gewölbte Scheiben) links und rechts auf den Vorderkanten des Umhangs, dazwischen eine
+    Lederschnur, die über die Brust zur Fibel läuft. Alle Teile übernehmen die Häutung des Stoffs an ihrer Stelle
+    (Fibel vom Wappenrock, Tasseln vom Umhang, Schnur stufenlos dazwischen) und sind eigene Teile („Fibel“,
+    „Mantelschnur“). Die Tasseln werden als gespiegeltes Paar gewählt, nicht verdeckt und nicht im Stoff; die Schnur
+    hält 11 mm Abstand zu Wappenrock, Kettenhemd und Hals.
+  - Kragen weiter nach vorn: Der Ring reicht 145° statt 120° zu beiden Seiten der Rückenmitte und liegt vorn 6 cm
+    tiefer (Halsgrube und Schlüsselbeine, `stoff_schnitt.umhang(senkung=…)`). Vorher lagen die Vorderkanten außen auf
+    den Schultern, die Tasseln standen seitlich ab wie Nagelköpfe; mit dem Ring auf Schulterhöhe stand der Kragen
+    vorn neben dem Hals hoch wie eine Flosse. Messung im Stand: Wappenrock hinten durch Umhang 0,26 % (vorher 4,2 %).
+  - Ursache für „Kleidung flattert/verbuggt“ gefunden und im Modul behoben (custodum-engine, `stoff/endlage.h`): Godot 4
+    rechnet die Modifikatoren des Skeletts (Stand, Gangbild, Regung, Blick) erst beim Aktualisieren des Skeletts und
+    setzt die Knochen danach zurück. Der Laufzeitstoff las sie in `_process` und rechnete seine festen Punkte ohne die
+    Modifikatoren: Hals, Schlüsselbein und Oberarm lagen 8–13 cm neben der gezeichneten Haut, der „fest“ gehaltene
+    Umhang und Wappenrock hingen entsprechend daneben (Tasseln 12 cm neben dem Umhang, Fibel im Wappenrock). Jetzt
+    merkt sich der Stoff im Signal `skeleton_updated` je Knochen die Korrektur und wendet sie im nächsten Bild an;
+    ebenso das Strähnenhaar (Kopf und Kapseln). Geh-Probe von vorn: Stoff und gehäutete Kleidung liegen gleich.
 - Offen:
-  - Schritt 2: sichtbare Befestigung des Umhangs (Fibel/Schließe mit Halsband) als eigenes Teil, Umhang dort in
-    Blender und im Spiel angeheftet („liegt nur lose auf der Schulter“).
+  - Korrekturformen für Wappenrock und Kettenhemdschoß (Schritt, Knie, Sitzen) aus Blender statt freier
+    Laufzeitsimulation, über Knochenwinkel gesteuert.
+  - Frauen-Wache: Schließe sitzt; der Wappenrock hängt vorn schief und hat links eine ausgefranste Kante (schon
+    vor dem Umbau).
   - Schritt 3: Kettenärmel (grauer Saum am Handgelenk, Ärmel endet zu kurz) und Wulst unter dem Gürtel in Bewegung im
     Spiel nachprüfen.
   - Die Sätze mit MakeHuman-Schuhen (Kittel, Kleid, Mönch …) haben noch das alte glänzende Leder (Rauheit

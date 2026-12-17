@@ -2192,6 +2192,82 @@ def saum_rand(pos, nor, tex, jw, tri, farben, dicke):
 
 # ---------- Hauptteil ----------
 
+def rohr(pfad, radius, seiten=8):
+    """Schlauch um einen Linienzug (Schnur, Nadel): Ecken (pos, nor, tex, tri); die Enden offen (sie stecken im Stoff
+    bzw. in der Fibel). Der Querschnitt wird mit dem Pfad mitgeführt (paralleler Transport, ohne Verdrillen)."""
+    pfad = np.asarray(pfad, float)
+    n = len(pfad)
+    tang = np.gradient(pfad, axis=0)
+    tang /= np.linalg.norm(tang, axis=1, keepdims=True) + 1e-12
+    hilf = np.array([0.0, 1.0, 0.0]) if abs(tang[0, 1]) < 0.9 else np.array([1.0, 0.0, 0.0])
+    u = np.cross(tang[0], hilf); u /= np.linalg.norm(u)
+    pos, nor, tex = [], [], []
+    laenge = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(pfad, axis=0), axis=1))])
+    for i in range(n):
+        if i:
+            u = u - tang[i] * (u @ tang[i]); u /= np.linalg.norm(u) + 1e-12
+        v = np.cross(tang[i], u)
+        for s in range(seiten + 1):
+            w = 2 * np.pi * s / seiten
+            r = np.cos(w) * u + np.sin(w) * v
+            pos.append(pfad[i] + radius * r); nor.append(r); tex.append((s / seiten, laenge[i] / (2 * np.pi * radius)))
+    tri = []
+    for i in range(n - 1):
+        for s in range(seiten):
+            a = i * (seiten + 1) + s; b = a + 1; c = a + seiten + 1; d = c + 1
+            tri += [(a, c, b), (b, c, d)]
+    return np.array(pos), np.array(nor), np.array(tex), np.array(tri)
+
+
+def ring_koerper(mitte, normale, radius, dicke, seiten=24, quer=8):
+    """Ring (Torus) um mitte in der Ebene mit der Normale normale: der Rahmen einer Ringfibel."""
+    normale = np.asarray(normale, float) / np.linalg.norm(normale)
+    hilf = np.array([0.0, 1.0, 0.0]) if abs(normale[1]) < 0.9 else np.array([1.0, 0.0, 0.0])
+    a = np.cross(normale, hilf); a /= np.linalg.norm(a)
+    b = np.cross(normale, a)
+    pfad = [mitte + radius * (np.cos(w) * a + np.sin(w) * b) for w in np.linspace(0, 2 * np.pi, seiten + 1)]
+    return rohr(pfad, dicke, quer)
+
+
+def scheibe(mitte, normale, radius, dicke, seiten=20):
+    """Flache runde Scheibe (Tassel) mit gerundetem Rand: Deckel vorn, Rand, Rückseite; mitte ist die Rückseite."""
+    normale = np.asarray(normale, float) / np.linalg.norm(normale)
+    hilf = np.array([0.0, 1.0, 0.0]) if abs(normale[1]) < 0.9 else np.array([1.0, 0.0, 0.0])
+    a = np.cross(normale, hilf); a /= np.linalg.norm(a)
+    b = np.cross(normale, a)
+    # Profil (Abstand von der Achse, Höhe über der Rückseite, Normale in der Profilebene): leicht gewölbt
+    profil = [(0.0, dicke * 1.25, (0.0, 1.0)), (radius * 0.55, dicke * 1.15, (0.15, 1.0)),
+              (radius * 0.92, dicke, (0.6, 0.8)), (radius, dicke * 0.5, (1.0, 0.0)), (radius * 0.92, 0.0, (0.6, -0.8)),
+              (0.0, 0.0, (0.0, -1.0))]
+    pos, nor, tex = [], [], []
+    for r_, h_, (nr_, nh_) in profil:
+        for s in range(seiten + 1):
+            w = 2 * np.pi * s / seiten
+            rad = np.cos(w) * a + np.sin(w) * b
+            pos.append(mitte + r_ * rad + h_ * normale)
+            n_ = nr_ * rad + nh_ * normale
+            nor.append(n_ / np.linalg.norm(n_)); tex.append((0.5 + 0.5 * np.cos(w) * r_ / radius,
+                                                             0.5 + 0.5 * np.sin(w) * r_ / radius))
+    tri = []
+    for k in range(len(profil) - 1):
+        for s in range(seiten):
+            p0 = k * (seiten + 1) + s; p1 = p0 + 1; q0 = p0 + seiten + 1; q1 = q0 + 1
+            tri += [(p0, p1, q0), (p1, q1, q0)]
+    return np.array(pos), np.array(nor), np.array(tex), np.array(tri)
+
+
+def gewichte_mischen(liste):
+    """[(Anteil, (Knochen[4], Gewichte[4])), …] → die vier stärksten Knochen, normiert."""
+    d = {}
+    for f_, (j_, w_) in liste:
+        for jv, wv in zip(j_, w_):
+            if wv > 0:
+                d[int(jv)] = d.get(int(jv), 0.0) + f_ * float(wv)
+    p_ = sorted(d.items(), key=lambda kv: -kv[1])[:4]
+    sm = sum(x for _, x in p_) or 1.0
+    return ([j for j, _ in p_] + [0] * (4 - len(p_)), [x / sm for _, x in p_] + [0.0] * (4 - len(p_)))
+
+
 def main():
     mh, sysa, name = Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3]
     opt = dict(a.split("=", 1) for a in sys.argv[4:])
@@ -2552,7 +2628,8 @@ def main():
         stoff_w, zerlegen_w, gz_w = ss.wappenrock(rumpf_m, guertel, saum_y=saum_y)
         ss.eintragen(auftrag, 0, stoff_w, ss.WOLLE_WAPPENROCK)
         if mit_umhang:
-            stoff_u, zerlegen_u = ss.umhang(rumpf_m, MHP["calf_l"][1] - 0.05, phimax=np.radians(120), oeffnung=np.radians(120))
+            stoff_u, zerlegen_u = ss.umhang(rumpf_m, MHP["calf_l"][1] - 0.05, phimax=np.radians(float(os.environ.get("UMHANG_PHI", "145"))), oeffnung=np.radians(120),
+                                          senkung=float(os.environ.get("UMHANG_SENKUNG", "0.06")))
             ss.eintragen(auftrag, 1, stoff_u, ss.WOLLE_UMHANG)
         erg = ss.blender_fallen(auftrag, 250)
         vorn, hinten = zerlegen_w(erg["stoff_0_p"])
@@ -3682,6 +3759,143 @@ def main():
                 m_umhang = gl.material("Umhang", rel("umhang_farbe.jpg"), tuple(umhangfarbe), rau=0.95,
                                        normal_uri=rel("umhang_normal.jpg"), rau_uri=rel("umhang_rau.jpg"), doppelt=True)
             waffenrock_lagen = []
+            umhang_fertig = None
+
+            def mantelschliesse(g_u, jw_u):
+                """Verschluss des Umhangs wie beim Tasselmantel des 13. Jahrhunderts (Rückmeldung 17.12.2026: „der
+                Umhang liegt nur lose auf der Schulter, sprich der ist mit nichts verbunden“): an beiden Vorderkanten
+                eine Bronzescheibe (Tassel), von ihnen je eine Lederschnur zu einer Ringfibel vorn am Halsausschnitt
+                des Waffenrocks. Bauweise wie bei Einar (Blender Studio, docs/maengel-drachenstein.md): eigene Teile,
+                die die Häutung des Stücks darunter an ihrer Stelle übernehmen (Gegenstück zu „Surface Deform“): die
+                Scheiben die des Umhangs, die Fibel die des Waffenrocks, die Schnüre gehen dazwischen über. Gebaut im
+                Stand, dann in die Bindung zurückgerechnet."""
+                zeilen_u, spalten_u = g_u.shape[:2]
+                gp_u = posieren(g_u.reshape(-1, 3), jw_u).reshape(g_u.shape)
+                j_h = qidx["neck_01"]
+                hals_s = posieren(np.array([MHP["neck_01"]]), [([j_h, 0, 0, 0], [1.0, 0, 0, 0])])[0]
+                # Flächen, über denen die Schnüre liegen (im Stand, Normalen nach außen): Waffenrock, Kettenhemd, Hals
+                alle_w = np.vstack([gitter_lage(gw_, jw_, np.zeros(2))[0] for gw_, jw_ in waffenrock_lagen])
+                mitte_w = np.median(alle_w[:, [0, 2]], axis=0)
+                lagen_s = [gitter_lage(gw_, jw_, mitte_w) for gw_, jw_ in waffenrock_lagen]
+                flaechen_p = [a_ for a_, _ in lagen_s]; flaechen_n = [n_ for _, n_ in lagen_s]
+                if "Kettenhemd" in lagen_:
+                    pk_, nk_ = lage_posiert("Kettenhemd"); flaechen_p.append(pk_); flaechen_n.append(nk_)
+                hals_ids = [i for i in koerper_ids if abs(V[i][1] - MHP["neck_01"][1]) < 0.06]
+                hp_ = posieren(V[hals_ids], [ecken_jw[i] for i in hals_ids])
+                hn_ = hp_ - hals_s; hn_[:, 1] = 0.0
+                flaechen_p.append(hp_); flaechen_n.append(hn_)
+                fp_ = np.vstack(flaechen_p); fn_ = np.vstack(flaechen_n)
+                fn_ /= np.linalg.norm(fn_, axis=1, keepdims=True) + 1e-12
+                baum_f = cKDTree(fp_)
+
+                def hinaus(p_, mind):
+                    for _ in range(4):
+                        _, j_ = baum_f.query(p_, k=6)
+                        q_ = fp_[j_].mean(axis=1); n_ = fn_[j_].mean(axis=1)
+                        n_ /= np.linalg.norm(n_, axis=1, keepdims=True) + 1e-12
+                        d_ = np.einsum("ij,ij->i", p_ - q_, n_)
+                        p_ = p_ + np.maximum(mind - d_, 0.0)[:, None] * n_
+                    return p_
+                # Fibel: vorn mittig am Halsausschnitt des Waffenrocks, 3 cm unter seiner Oberkante
+                gw_v, jw_v = waffenrock_lagen[0]
+                gp_v = posieren(gw_v.reshape(-1, 3), jw_v).reshape(gw_v.shape)
+                if gp_v[:, :, 2].mean() < hals_s[2]:            # die vordere Bahn suchen
+                    gw_v, jw_v = waffenrock_lagen[-1]
+                    gp_v = posieren(gw_v.reshape(-1, 3), jw_v).reshape(gw_v.shape)
+                sp_m = int(np.argmin(np.abs(gp_v[0, :, 0] - hals_s[0])))
+                zr_m = next((r_ for r_ in range(gp_v.shape[0]) if gp_v[r_, sp_m, 1] < gp_v[0, sp_m, 1] - 0.03), 1)
+                i_f = zr_m * gp_v.shape[1] + sp_m
+                ort_f = gp_v[zr_m, sp_m]
+                n_f = (gitter_lage(gw_v, jw_v, mitte_w)[1])[i_f]; n_f = n_f / np.linalg.norm(n_f)
+                RING_R, RING_D = 0.019, 0.0032
+                mitte_f = ort_f + n_f * (0.004 + RING_D)
+                w_fibel = jw_v[i_f]
+                # Tasseln: an beiden Vorderkanten des Umhangs, 5 cm unter dem Hals, 4 Spalten von der Kante
+                teile_s = []     # (Name, Ecken, Normalen, UV, Dreiecke, Gewichte je Ecke, Material)
+                schnur_enden = []
+                flach_u = gp_u.reshape(-1, 3)
+                baum_u = cKDTree(flach_u[:, :2])
+
+                def verdeckt(p_):
+                    """Liegt vor p_ (von vorn gesehen, +z) noch Umhang? Dann sähe man die Scheibe nicht."""
+                    j_ = baum_u.query_ball_point(p_[:2], 0.025)
+                    q_ = flach_u[j_]
+                    return bool(np.any((q_[:, 2] > p_[2] + 0.006) & (np.linalg.norm(q_ - p_, axis=1) > 0.012)))
+                # an der Vorderkante (bis 10 Spalten nach innen), 3 bis 9 cm unter dem Hals, wo kein Umhang mehr davor
+                # liegt (an der einen Schulter fällt die Kante als Falte nach vorn); beide Seiten in gleicher Höhe und
+                # gleichem Abstand von der Mitte (gespiegelt), sonst hing die Schnur schief
+                kandidaten = {1: [], -1: []}
+                for seite_k in (1, -1):
+                    for zr_ in range(3, min(16, zeilen_u - 3)):
+                        for k_ in range(3, 11):
+                            kc_ = k_ if seite_k == 1 else spalten_u - 1 - k_
+                            p_ = gp_u[zr_, kc_]
+                            if abs(p_[1] - (hals_s[1] - 0.06)) <= 0.03 and not verdeckt(p_):
+                                kandidaten[seite_k].append((zr_, kc_))
+                for seite_k in (1, -1):
+                    if not kandidaten[seite_k]:
+                        kandidaten[seite_k] = [(4, 4 if seite_k == 1 else spalten_u - 5)]
+
+                def paar_wert(a_, b_):
+                    pa_, pb_ = gp_u[a_], gp_u[b_]
+                    spiegel = abs(abs(pa_[0] - hals_s[0]) - abs(pb_[0] - hals_s[0])) + abs(pa_[1] - pb_[1])
+                    return 2.0 * spiegel - 0.5 * (pa_[2] + pb_[2]) + 0.3 * (abs(pa_[0] - hals_s[0]) + abs(pb_[0] - hals_s[0]))
+                paar = min(((a_, b_) for a_ in kandidaten[1] for b_ in kandidaten[-1]), key=lambda ab: paar_wert(*ab))
+                for zr, kc in paar:
+                    # Normale über ±3 Spalten und ±2 Reihen (die Kante ist in Falten gelegt, nah daneben springt sie)
+                    du = gp_u[zr, min(kc + 3, spalten_u - 1)] - gp_u[zr, max(kc - 3, 0)]
+                    dv = gp_u[zr + 2, kc] - gp_u[zr - 2, kc]
+                    n_t = np.cross(du, dv); n_t /= np.linalg.norm(n_t) + 1e-12
+                    innen = hals_s - np.array([0.0, 0.10, 0.0])
+                    if n_t @ (gp_u[zr, kc] - innen) < 0:
+                        n_t = -n_t
+                    # auf den Stoff, nicht darunter: über alle Umhangecken im Umkreis der Scheibe hinaus
+                    nah_u = gp_u.reshape(-1, 3)
+                    nah_u = nah_u[np.linalg.norm(nah_u - gp_u[zr, kc], axis=1) < 0.03]
+                    ort_t = gp_u[zr, kc] + n_t * (max(0.0, float(((nah_u - gp_u[zr, kc]) @ n_t).max())) + 0.003)
+                    w_t = jw_u[zr * spalten_u + kc]
+                    p_, nn_, uv_, tr_ = scheibe(ort_t, n_t, 0.02, 0.004)
+                    teile_s.append((p_, uv_, tr_, [w_t] * len(p_), "bronze"))
+                    schnur_enden.append((ort_t + n_t * 0.005, w_t))
+                # Schnüre von den Tasseln zum Ring der Fibel (je an dessen zugewandte Seite)
+                for anf, w_t in schnur_enden:
+                    r_ = anf - mitte_f; r_ -= n_f * (r_ @ n_f); r_ /= np.linalg.norm(r_) + 1e-12
+                    ende = mitte_f + r_ * RING_R
+                    st_ = np.linspace(0.0, 1.0, 24)
+                    kontroll = 0.5 * (anf + ende) + 0.015 * n_f
+                    pfad = ((1 - st_) ** 2)[:, None] * anf + (2 * (1 - st_) * st_)[:, None] * kontroll + (st_ ** 2)[:, None] * ende
+                    pfad[2:-2] = hinaus(pfad[2:-2], 0.011)
+                    for _ in range(6):
+                        pfad[1:-1] = 0.25 * pfad[:-2] + 0.5 * pfad[1:-1] + 0.25 * pfad[2:]
+                        pfad[2:-2] = hinaus(pfad[2:-2], 0.011)
+                    p_, nn_, uv_, tr_ = rohr(pfad, 0.003, 8)
+                    je = np.repeat(st_, 9)
+                    teile_s.append((p_, uv_, tr_, [gewichte_mischen([(1 - s_, w_t), (s_, w_fibel)]) for s_ in je],
+                                    "schnur"))
+                # Ringfibel: Ring und Nadel quer darüber
+                p_, nn_, uv_, tr_ = ring_koerper(mitte_f, n_f, RING_R, RING_D)
+                teile_s.append((p_, uv_, tr_, [w_fibel] * len(p_), "bronze"))
+                quer_ = np.cross(n_f, [0.0, 1.0, 0.0]); quer_ /= np.linalg.norm(quer_) + 1e-12
+                quer_ = quer_ * np.cos(0.35) + np.array([0.0, 1.0, 0.0]) * np.sin(0.35)
+                nadel = [mitte_f + n_f * RING_D * 1.2 + quer_ * s_ for s_ in np.linspace(-RING_R * 1.05, RING_R * 1.05, 6)]
+                p_, nn_, uv_, tr_ = rohr(nadel, 0.0017, 6)
+                teile_s.append((p_, uv_, tr_, [w_fibel] * len(p_), "bronze"))
+                m_bronze = gl.material("Bronze", None, (0.62, 0.45, 0.26, 1.0), rau=0.4)
+                gl.g["materials"][m_bronze]["pbrMetallicRoughness"]["metallicFactor"] = 1.0
+                m_schnur = gl.material("Schnur", rel("leder_farbe.jpg"), (0.32, 0.22, 0.15, 1.0), rau=0.85,
+                                       normal_uri=rel("leder_normal.jpg"))
+                for art_, name_t, mat_t in (("bronze", "Fibel", m_bronze), ("schnur", "Mantelschnur", m_schnur)):
+                    P_, UV_, T_, W_ = [], [], [], []
+                    for p_, uv_, tr_, w_, a_ in teile_s:
+                        if a_ != art_:
+                            continue
+                        T_.append(tr_ + sum(len(x) for x in P_)); P_.append(p_); UV_.append(uv_); W_ += w_
+                    P_ = entposieren(np.vstack(P_), W_)
+                    T_ = np.vstack(T_)
+                    teil(name_t, P_, np.vstack(UV_), W_, T_, mat_t, None, None, fern=False)
+                print(f"Mantelschließe: Fibel bei {np.round(mitte_f, 3)}, Tasseln bei "
+                      f"{[np.round(e_[0], 3).tolist() for e_ in schnur_enden]}")
+
             for teilname, praefix, g, gewichte in bahnen:
                 zeilen, spalten = g.shape[:2]
                 if praefix in ("wvorn", "whinten") and "Kettenhemd" in lagen_:
@@ -3705,6 +3919,8 @@ def main():
                 if praefix == "umhang" and "Guertel" in lagen_:
                     # über den Gürtel (am Rücken stach er bei gekippter Hüfte durch den Umhang)
                     g = heben_ueber(g, gewichte, *lage_posiert("Guertel"), 0.022)
+                if praefix == "umhang":
+                    umhang_fertig = (g, gewichte)
                 pos = g.reshape(-1, 3)
                 tex = np.column_stack([pos[:, 0] * 2.5, pos[:, 1] * 2.5])
                 tri = []
@@ -3717,6 +3933,8 @@ def main():
                 mat = m_lederbahn if praefix == "lederschuerze" else m_wappen if praefix.startswith("w") else \
                     m_umhang if praefix == "umhang" else m_schuerze
                 teil(teilname, pos, tex, gewichte, tri, mat, None, "leder" if mat == m_lederbahn else "stoff")
+            if umhang_fertig is not None and waffenrock_lagen and stand_k is not None:
+                mantelschliesse(*umhang_fertig)
         # Haut unter der Kleidung weglassen: Ecken nahe an benutztem Stoff
         bedeckt_von = np.array(sorted(oben_ids | unten_ids)) if (oben_ids | unten_ids) else np.zeros(0, int)
         bedeckt = set(schuh_ids)

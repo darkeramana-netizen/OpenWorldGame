@@ -239,10 +239,14 @@ def wappenrock(rumpf, guertel, breite=0.36, saum_y=0.45, masche=0.02, halsloch=(
 
 
 def umhang(rumpf, saum_y, raffung=1.0, spalten=97, zeilen=48, phimax=np.radians(115), oeffnung=np.pi, fibel=(4, 7),
-           zugabe=1.1):
+           zugabe=1.1, senkung=0.0):
     """Halbkreis-Umhang: Kragen leicht gerafft (Kragenkante = raffung × Ring) an einen Ring um den Hals, der phimax zu beiden
     Seiten der Rückenmitte reicht; Länge von der Schulter bis saum_y. Die Anfangslage ist der auf einen Kegel gerollte
     Halbkreis, unterhalb der Schultern hinter die Arme gelegt.
+
+    senkung: so weit liegt der Ring vorn tiefer als im Nacken (Halsgrube und Schlüsselbeine liegen 5–7 cm unter dem
+    siebten Halswirbel). Ein Kragen, der weit nach vorn reicht (Tasselmantel), stand auf Schulterhöhe sonst neben dem
+    Hals hoch wie eine Flosse (Wache, 17.12.2026).
 
     Gibt (stoff, zerlegen) zurück; zerlegen(ecken) -> Gitter [Zeilen, Spalten, 3] (Zeile 0 = Kragen; Spalten von der
     linken Kante (-x) zur rechten)."""
@@ -265,7 +269,11 @@ def umhang(rumpf, saum_y, raffung=1.0, spalten=97, zeilen=48, phimax=np.radians(
     # 0,5 und 32 mm bei 4 mm im Schnitt, und der Stoff darunter riss zu Zacken auf (Schulterkante, Wache 17.12.2026).
     # Geglättet wird zur oberen Hülle hin (der Ring darf nicht in den Hals), die Spalten liegen in gleichen Abständen.
     ring_phi = np.pi - phimax + np.linspace(0, 1, 361) * 2 * phimax
-    ring_r = np.array([rumpf.huelle(f, ring_y, 0.02, 0.15) for f in ring_phi]) + 0.012
+
+    def ring_hoehe(f):
+        return ring_y - senkung * np.clip(np.cos(f), 0.0, 1.0) ** 1.5
+
+    ring_r = np.array([rumpf.huelle(f, ring_hoehe(f), 0.02, 0.15) for f in ring_phi]) + 0.012
     glatt = ring_r.copy()
     fenster = np.ones(21) / 21
     for _ in range(4):
@@ -285,7 +293,7 @@ def umhang(rumpf, saum_y, raffung=1.0, spalten=97, zeilen=48, phimax=np.radians(
         for i, rh in enumerate(rho):
             RU[i, j] = [rh * np.cos(t), rh * np.sin(t), 0.0]
             rr = k * rh
-            yy = ring_y - (rh - kragen) * np.sqrt(1 - k * k)
+            yy = ring_hoehe(phi) - (rh - kragen) * np.sqrt(1 - k * k)
             rr = max(rr, rumpf.huelle(phi, yy, 0.03, 0.12) + 0.04)
             if i == 0:
                 rr = r_ring; fest[i, j] = 1.0

@@ -1341,6 +1341,50 @@
   "gebacken": false,
   "arm_ab": 0.06
  },
+ "kleidung/wache/Fibel": {
+  "satz": "wache",
+  "teil": "Fibel",
+  "material": "Bronze",
+  "farbe": [
+   0.62,
+   0.45,
+   0.26,
+   1.0
+  ],
+  "rauheit": 0.4,
+  "metall": 1.0,
+  "textur": "",
+  "normal": "",
+  "rau_textur": "",
+  "alpha": "OPAQUE",
+  "beidseitig": false,
+  "fern": false,
+  "verschleiss": false,
+  "gebacken": false,
+  "arm_ab": 0.06
+ },
+ "kleidung/wache/Mantelschnur": {
+  "satz": "wache",
+  "teil": "Mantelschnur",
+  "material": "Schnur",
+  "farbe": [
+   0.32,
+   0.22,
+   0.15,
+   1.0
+  ],
+  "rauheit": 0.85,
+  "metall": 0.0,
+  "textur": "res://modelle/figuren/menschen/stoffe/leder_farbe.jpg",
+  "normal": "res://modelle/figuren/menschen/stoffe/leder_normal.jpg",
+  "rau_textur": "",
+  "alpha": "OPAQUE",
+  "beidseitig": false,
+  "fern": false,
+  "verschleiss": false,
+  "gebacken": false,
+  "arm_ab": 0.06
+ },
  "kleidung/wache_frau/Kittel": {
   "satz": "wache_frau",
   "teil": "Kittel",
@@ -1712,6 +1756,50 @@
   "beidseitig": true,
   "fern": true,
   "verschleiss": true,
+  "gebacken": false,
+  "arm_ab": 0.135
+ },
+ "kleidung/wache_frau/Fibel": {
+  "satz": "wache_frau",
+  "teil": "Fibel",
+  "material": "Bronze",
+  "farbe": [
+   0.62,
+   0.45,
+   0.26,
+   1.0
+  ],
+  "rauheit": 0.4,
+  "metall": 1.0,
+  "textur": "",
+  "normal": "",
+  "rau_textur": "",
+  "alpha": "OPAQUE",
+  "beidseitig": false,
+  "fern": false,
+  "verschleiss": false,
+  "gebacken": false,
+  "arm_ab": 0.135
+ },
+ "kleidung/wache_frau/Mantelschnur": {
+  "satz": "wache_frau",
+  "teil": "Mantelschnur",
+  "material": "Schnur",
+  "farbe": [
+   0.32,
+   0.22,
+   0.15,
+   1.0
+  ],
+  "rauheit": 0.85,
+  "metall": 0.0,
+  "textur": "res://modelle/figuren/menschen/stoffe/leder_farbe.jpg",
+  "normal": "res://modelle/figuren/menschen/stoffe/leder_normal.jpg",
+  "rau_textur": "",
+  "alpha": "OPAQUE",
+  "beidseitig": false,
+  "fern": false,
+  "verschleiss": false,
   "gebacken": false,
   "arm_ab": 0.135
  },
