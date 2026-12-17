@@ -1491,8 +1491,25 @@ konvexe Hülle des Fußes, gerundet und glänzend, ohne Sohle und Spitze.
     Kragenband auf den Körper legen und halten (die Reihen rutschten an den Hals, schlechter).
 - Wappenrock der Frau über der Brust: mit der Raffung nach Bogenlänge (oben) liegt er ordentlich; die freie
   Seitenkante zwischen Brust und Gürtel wellt sich (so fällt Stoff dort auch).
+- Nachtrag 17.12.2026, Schulterkante des Umhangs (seitlich unruhig, zackig):
+  - Der Ring unter dem Kragen kam stufig aus der Rumpfhülle (Kantenlängen 0,5–32 mm). Jetzt wird der Hüllradius
+    über 21 Stützstellen geglättet (nie unter die Hülle), und die Spalten sind nach Bogenlänge gleich verteilt
+    (Kanten gleichmäßig 3 mm).
+  - Der Schnitt war ein Kegelausschnitt mit fester Öffnung (120°); die Reihen über der Schulterwölbung brauchen
+    aber bis zu dreimal so viel Weite (Weg 28 cm am Kragen, 104 cm drei Reihen tiefer). Sie wurden auf das 1,3- bis
+    2,2-fache gedehnt und warfen an der Schulter Zacken. Jetzt bekommt jede Reihe im flachen Schnitt mindestens die
+    Weite ihres Wegs um Schultern und Rücken, und die Spalten folgen der Bogenlänge der Anfangslage (Maschen nicht
+    unter 30 % des Mittels, damit keine Nullstücke entstehen). Der Schnitt bleibt eben, die Seitenkanten werden
+    geschwungen wie bei einem Rundumhang. Unterhalb der Schultern, wo der Kegel weit genug ist, wird gleichmäßig
+    geteilt (sonst erbte der Saum die Lücken der Anfangslage zwischen den Beinen: bei der Frau eine 13 cm breite
+    Masche, test_persona schlug mit 16,4 cm längster Kante an). Weite und Teilung werden über die Reihen geglättet
+    (von 193° auf 278° in einer Reihe liefen die Spalten bis 15 cm schräg); längste Kante jetzt 8,4 cm (Mann) und
+    6,4 cm (Frau).
+  - Ergebnis: Wappenrock_hinten durch Umhang 1,37 % → 0,31 % (Mann), 0,13 % (Frau); keine Grenze verletzt. Die
+    Schulterkante liegt in den Seitenansichten ruhiger.
+  - Rest: Die Reihen 1–4 unter dem Kragen dehnt die Simulation noch (Median 1,25–1,65), weil die weiten Reihen
+    darunter sie auseinanderziehen; hinten an der Schulter bleibt die Kante dadurch leicht unruhig.
 - Offen:
-  - An der Schulterkante ist der Umhang seitlich noch leicht unruhig.
   - Die Sätze mit MakeHuman-Schuhen (Kittel, Kleid, Mönch …) haben noch das alte glänzende Leder (Rauheit
     0,7 × Bild); sie folgen, wenn die Wache abgenommen ist (ebenso Blender-Stoff für Umhänge anderer Sätze).
 

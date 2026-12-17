@@ -258,18 +258,27 @@ def umhang(rumpf, saum_y, raffung=1.0, spalten=97, zeilen=48, phimax=np.radians(
     laenge = float(np.sum(np.hypot(np.diff(ys), np.diff(zs)))) * zugabe
     # Kragen nach dem Ring bemessen: Mit fester Kragenlänge (π·0,20 m) wurde die Kante 1,6-fach auf den rund 40 cm
     # langen Ring gerafft und stand als stachlige Krause über den Schultern (Wache, 17.12.2026)
-    ring_phi = np.pi - phimax + np.linspace(0, 1, 181) * 2 * phimax
-    ring_r = np.array([rumpf.huelle(f, ring_y, 0.02, 0.15) + 0.012 for f in ring_phi])
-    ring = np.column_stack([ring_r * np.sin(ring_phi), ring_r * np.cos(ring_phi)])
-    kragen = raffung * np.linalg.norm(np.diff(ring, axis=0), axis=1).sum() / oeffnung
+    # Der Ring als glatte Kurve: die Hülle ist stufig (größter Abstand je Winkelfenster), die Ringkanten lagen zwischen
+    # 0,5 und 32 mm bei 4 mm im Schnitt, und der Stoff darunter riss zu Zacken auf (Schulterkante, Wache 17.12.2026).
+    # Geglättet wird zur oberen Hülle hin (der Ring darf nicht in den Hals), die Spalten liegen in gleichen Abständen.
+    ring_phi = np.pi - phimax + np.linspace(0, 1, 361) * 2 * phimax
+    ring_r = np.array([rumpf.huelle(f, ring_y, 0.02, 0.15) for f in ring_phi]) + 0.012
+    glatt = ring_r.copy()
+    fenster = np.ones(21) / 21
+    for _ in range(4):
+        glatt = np.convolve(np.pad(np.maximum(glatt, ring_r), 10, mode="edge"), fenster, mode="valid")
+    ring = np.column_stack([glatt * np.sin(ring_phi), glatt * np.cos(ring_phi)])
+    bogen = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(ring, axis=0), axis=1))])
+    spalte_phi = np.interp(np.linspace(0, bogen[-1], spalten), bogen, ring_phi)
+    spalte_r = np.interp(spalte_phi, ring_phi, glatt)
+    kragen = raffung * bogen[-1] / oeffnung
     rho = kragen + np.linspace(0, laenge, zeilen)
     th = np.linspace(0, oeffnung, spalten)
     W = 2 * phimax
     k = oeffnung / W
     U = np.zeros((zeilen, spalten, 3)); RU = np.zeros_like(U); fest = np.zeros((zeilen, spalten))
     for j, t in enumerate(th):
-        phi = np.pi - phimax + t / oeffnung * W       # Richtung um die Achse: 0 vorn (+z), π hinten
-        r_ring = rumpf.huelle(phi, ring_y, 0.02, 0.15) + 0.012
+        phi, r_ring = spalte_phi[j], spalte_r[j]     # Richtung um die Achse: 0 vorn (+z), π hinten
         for i, rh in enumerate(rho):
             RU[i, j] = [rh * np.cos(t), rh * np.sin(t), 0.0]
             rr = k * rh
@@ -288,6 +297,31 @@ def umhang(rumpf, saum_y, raffung=1.0, spalten=97, zeilen=48, phimax=np.radians(
                 rq = max(rq, rumpf.huelle(ph, yy, 0.03, 0.12) + 0.03)
                 q = np.array([hx + rq * np.sin(ph), yy, hz + rq * np.cos(ph)])
             U[i, j] = q
+    # Schnitt an die Schultern angepasst: Ein Kreisringausschnitt wird nach unten nur linear weiter, über die Schultern
+    # braucht der Stoff aber viel mehr Weite; die Reihen dort hingen auf das 1,3- bis 2,2-fache gedehnt und rissen an
+    # der Schulterkante zu Zacken auf (Wache 17.12.2026). Jede Reihe bekommt im flachen Schnitt mindestens die Weite
+    # ihres Wegs um Schultern und Rücken (Anfangslage); der Schnitt bleibt eben, die Seitenkanten werden geschwungen.
+    weg = np.linalg.norm(np.diff(U, axis=1), axis=2).sum(axis=1)
+    winkel = np.maximum(oeffnung, weg / rho)
+    # Die Spalten folgen dabei der Bogenlänge der Anfangslage: über der Schulterwölbung liegen die Maschen der
+    # Anfangslage nicht gleich weit auseinander, ein gleichmäßig geteilter Schnitt wäre dort örtlich gedehnt.
+    tt = np.zeros((len(rho), spalten))
+    for i in range(len(rho)):
+        d = np.linalg.norm(np.diff(U[i], axis=0), axis=1)
+        d = np.maximum(d, 0.3 * d.mean())                  # zusammengeschobene Maschen nicht zu Nullstücken machen
+        anteil = np.concatenate([[0.0], np.cumsum(d)]) / d.sum()
+        # nur wo der Schnitt über den Kegel hinaus weiter werden muss (Schultern); darunter gleichmäßig teilen, sonst
+        # erbte der Saum die Lücken der Anfangslage zwischen den Beinen (Frau: eine Masche 13 cm breit)
+        w = np.clip((weg[i] / rho[i] / oeffnung - 1.0) / 0.2, 0.0, 1.0)
+        anteil = w * anteil + (1.0 - w) * np.linspace(0.0, 1.0, spalten)
+        tt[i] = (oeffnung - winkel[i]) / 2 + anteil * winkel[i]
+    # Von Reihe zu Reihe ändern sich Weite und Teilung sprunghaft (Wache: 193° auf 278° in einer Reihe); die Spalten
+    # liefen dann bis 15 cm schräg und die Maschen würden zu langen Splittern. Darum die Winkel über die Reihen
+    # glätten, die Kragenreihe bleibt wie sie ist.
+    for _ in range(6):
+        tt[1:-1] = 0.25 * tt[:-2] + 0.5 * tt[1:-1] + 0.25 * tt[2:]
+    for i, rh in enumerate(rho):
+        RU[i] = np.column_stack([rh * np.cos(tt[i]), rh * np.sin(tt[i]), np.zeros(spalten)])
     U = entspannen(U, RU, rumpf.alle, zeilen_max=1.0)
     # Fibeln: die vorderen Kanten auf beiden Schultern festhalten. Nur am Kragen gehalten rutscht der Umhang über die
     # Schulter, die in der Standhaltung ein wenig weiter vorsteht (Probe 16.12.2026: immer zur selben Seite, gespiegelt
