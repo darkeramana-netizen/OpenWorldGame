@@ -189,7 +189,10 @@ def wappenrock(rumpf, guertel, breite=0.36, saum_y=0.45, masche=0.02, halsloch=(
             ziel = guertel_punkt(winkel(seite * u * breite / raffung))
             delta = ziel - G[gz, c]
             dy = np.abs(G[:, c, 1] - G[gz, c, 1])
-            g = 0.5 + 0.5 * np.cos(np.pi * np.minimum(1.0, dy / 0.10))
+            # unter dem Gürtel länger auslaufend: Nach 10 cm knickte die Seitenkante von der Gürtelrundung in die
+            # gerade Bahn und stand unter dem Gürtel als Zipfel ab (Rückmeldung 17.12.2026)
+            weite_g = np.where(np.arange(zeilen) > gz, 0.20, 0.10)
+            g = 0.5 + 0.5 * np.cos(np.pi * np.minimum(1.0, dy / weite_g))
             G[:, c] += g[:, None] * delta[None, :]
             # Der Gürtel klemmt ein Band, nicht eine Linie: die Reihen darüber und darunter liegen ebenfalls unter ihm
             for k in range(1, band + 1):

@@ -1509,6 +1509,26 @@ konvexe Hülle des Fußes, gerundet und glänzend, ohne Sohle und Spitze.
     Schulterkante liegt in den Seitenansichten ruhiger.
   - Rest: Die Reihen 1–4 unter dem Kragen dehnt die Simulation noch (Median 1,25–1,65), weil die weiten Reihen
     darunter sie auseinanderziehen; hinten an der Schulter bleibt die Kante dadurch leicht unruhig.
+- Rückmeldung 17.12.2026 (Seitenansicht der Wache, drei Stellen markiert):
+  - Umhang stand hinter dem Hals hoch und war oben ausgefranst: Die Kollisionshaut des Rumpfs (4 cm für Kittel und
+    Kettenhemd) endete am Halsansatz mit offener Oberkante, der Hals hatte nur 1 cm. Die Kante stand 3 cm vor wie ein
+    Sims, die zweite Reihe des Umhangs klappte darüber 3 cm über den Kragenring nach oben. Jetzt wird die Haut über
+    die letzten 6 cm zum Hals von 4 auf 1 cm dünner; die Schulterhöhe (Lage von Wappenrock und Umhang) bleibt die der
+    vollen Dicke (sonst sank der Wappenrock der Frau ab, Luft über der Brust 5,5 cm über der Grenze). Alle Reihen
+    hängen jetzt unter dem Ring, der Kragen liegt auf den Schultern.
+  - Zipfel am Wappenrock unter dem Gürtel: Die geklemmte Gürtelreihe folgt der Gürtelrundung weit nach hinten, die Bahn
+    darunter fiel nach 10 cm schon wieder gerade; die Seitenkante knickte und stand ab. Unter dem Gürtel läuft der
+    Übergang der Anfangslage jetzt über 20 cm aus. Verworfen: den Schnitt über dem Gürtel so lang wie den Weg der
+    Anfangslage zu machen (das gab nur mehr Stoff, Luft über der Brust der Frau zu groß).
+  - Ärmelende: Der Kettenärmel hatte keinen geraden Schnitt und stand als Trichter vom Handgelenk ab, darunter ragte
+    der Kittelsaum als graue Lasche hervor. Jetzt endet der Kettenärmel gerade, 2 cm vor dem Handgelenk, und liegt dort
+    enger an (Spiel über dem Unterarm auf den letzten 10 cm von 2 auf 1,2 cm); der Kittelärmel liegt am Handgelenk
+    enger (1,4 auf 0,7 cm) und endet unter dem Kettenhemd 6 cm früher (dort verdeckt).
+  - Frage des Entwicklers, ob nur sichtbare Kleidung simuliert werden sollte: Simuliert werden ohnehin nur Umhang und
+    Wappenrock; Kittel, Kettenhemd, Beinlinge und Schuhe sind angepasste Formen. Verdeckte Teile weglassen hilft aber
+    gegen Durchscheinen (so jetzt der Kittelärmel unter dem Kettenhemd).
+  - Rest: Wappenrock_hinten durch Umhang beim Mann 4,2 % (Grenze 5 %), hinten in der Mitte auf Höhe der Oberschenkel
+    an der senkrechten Falte des Umhangs; im Bild nicht zu sehen.
 - Offen:
   - Die Sätze mit MakeHuman-Schuhen (Kittel, Kleid, Mönch …) haben noch das alte glänzende Leder (Rauheit
     0,7 × Bild); sie folgen, wenn die Wache abgenommen ist (ebenso Blender-Stoff für Umhänge anderer Sätze).

@@ -2513,7 +2513,17 @@ def main():
             ids_ = np.unique(tri_)                # nur benutzte Ecken mitschicken
             neu_ = np.full(len(Vp), -1); neu_[ids_] = np.arange(len(ids_))
             p_, n_, _ = kollider(Vp[ids_], Np[ids_], 0.0, zp)
-            punkte[name_] = p_ + n_ * dicke[name_]
+            if name_ in ("rumpf", "kopf"):
+                # Rumpf (4 cm) und Hals (1 cm) gehen ineinander über: Mit dem Sprung stand die offene Oberkante der
+                # Rumpfhaut am Halsansatz 3 cm vor wie ein Sims, der Kragen des Umhangs wurde darüber nach oben
+                # geschoben und stand hinter dem Hals hoch (Rückmeldung 17.12.2026). Über die letzten 6 cm zum Hals hin
+                # dünner.
+                t_ = np.clip((hals_y - 0.03 - V[ids_, 1]) / 0.06, 0.0, 1.0)
+                punkte[name_] = p_ + n_ * (dicke["kopf"] + (dicke["rumpf"] - dicke["kopf"]) * t_)[:, None]
+                if name_ == "rumpf":
+                    voll_rumpf = p_ + n_ * dicke["rumpf"]   # für die Schulterhöhe (Lage von Wappenrock und Umhang)
+            else:
+                punkte[name_] = p_ + n_ * dicke[name_]
             # die versetzte Fläche selbst als Körper mit dünner Haut: eine dicke Kollisionshaut (thickness_outer 4 cm)
             # schob den Stoff an Hals und Achsel, wo sich die Häute überlagern, nach oben über das Kinn
             ss.kollider(auftrag, nr, punkte[name_], neu_[tri_], 0.005)
@@ -2530,8 +2540,10 @@ def main():
         rumpf = np.vstack([punkte["rumpf"], punkte["kopf"], rock_p])
         achse = np.median(rumpf[(rumpf[:, 1] > MHP["spine_01"][1]) & (rumpf[:, 1] < MHP["spine_03"][1])][:, [0, 2]],
                           axis=0)
-        band = np.abs(punkte["rumpf"][:, 0] - achse[0])
-        schulter_y = float(punkte["rumpf"][(band > 0.10) & (band < 0.22), 1].max())
+        # Schulterhöhe mit der vollen Dicke des Rumpfs (Kittel und Kettenhemd liegen dort), nicht mit der zum Hals
+        # hin verjüngten Kollisionshaut: sonst sänken Wappenrock und Umhang mit ab
+        band = np.abs(voll_rumpf[:, 0] - achse[0])
+        schulter_y = float(voll_rumpf[(band > 0.10) & (band < 0.22), 1].max())
         # Gürtel: wie das Stück „Guertel“ (unten) um die Taille, 6,2 cm über dem Körper, mit dem Becken geneigt
         g_ids = [i for i in koerper_ids if seite_von[i] == 0 and abs(V[i][1] - MHP["spine_01"][1]) < 0.025]
         p_, n_, _ = kollider(Vp[g_ids], Np[g_ids], 0.0, zp)
@@ -3456,6 +3468,26 @@ def main():
             d_arm = MHP["hand_" + seite_] - MHP["lowerarm_" + seite_]
             d_arm = d_arm / np.linalg.norm(d_arm)
             aermel_schnitte.append((("lowerarm_" + seite_, "hand_" + seite_), MHP["hand_" + seite_] - d_arm * 0.045, d_arm))
+        # Kettenärmel 2,5 cm länger als der Kittelärmel (der bleibt darunter verborgen), ebenso gerade abgeschnitten:
+        # ohne Schnitt folgte sein Ende den Zacken der Körperflächen und stand als Trichter vom Handgelenk ab
+        # (Rückmeldung 17.12.2026)
+        ketten_schnitte = [(g_, p_ + d_ * 0.025, d_) for g_, p_, d_ in aermel_schnitte]
+
+        def vor_handgelenk(i):
+            """Abstand einer Unterarmecke vor dem Handgelenk entlang des Arms (sonst unendlich)."""
+            h_ = haupt(i)
+            if not h_.startswith("lowerarm_"):
+                return np.inf
+            s_ = h_[-1]
+            d_ = MHP["hand_" + s_] - MHP["lowerarm_" + s_]
+            return float((MHP["hand_" + s_] - V[i]) @ (d_ / np.linalg.norm(d_)))
+
+        def aermel_eng(weit_, eng_):
+            """Spiel über dem Unterarm: zum Handgelenk hin (letzte 10 cm) enger, der Ärmel schließt dort."""
+            def f(i):
+                s_ = vor_handgelenk(i)
+                return weit_ if s_ >= 0.10 else eng_ + (weit_ - eng_) * max(s_, 0.0) / 0.10
+            return f
         # weit: am Rumpf 1,8 cm Spiel über dem Körper, an den Armen 1,4 cm; unten eine gerade Kante knapp unter dem Gürtel
         # (tiefer stach der Rockstoff, den die Beinkapseln an der Hüfte nach außen schieben, zackig hindurch)
         rumpf_k = ("spine", "pelvis", "thigh", "neck", "clavicle")
@@ -3463,9 +3495,13 @@ def main():
         # höher als vorn, und unter dem Gürtel bleibt ein gezackter Lappen)
         def kittel_wahl(i):
             return ist_oben_roh(i) or (haupt(i).startswith("thigh") and V[i][1] > taille - 0.16 and hand(i) < 0.25)
+        # Unter dem Kettenhemd endet der Kittelärmel 6 cm früher: dort sieht man ihn nicht, und sein Saum ragte als
+        # graue Lasche unter dem Kettenärmel hervor (Rückmeldung 17.12.2026)
+        kittel_schnitte = ([(g_, p_ - d_ * 0.06, d_) for g_, p_, d_ in aermel_schnitte]
+                           if opt.get("panzer", "") == "kettenhemd" else aermel_schnitte)
         oben_ids = stueck(hose_fl, kittel_wahl, 0.011, m_kittel, "Kittel", 3.0, deckel=hals, weit=40,
-                          abstand_von=lambda i: 0.018 if haupt(i).startswith(rumpf_k) else 0.014,
-                          schnitte=aermel_schnitte, unterkante=lambda q: taille - 0.06)
+                          abstand_von=lambda i: 0.018 if haupt(i).startswith(rumpf_k) else aermel_eng(0.014, 0.007)(i),
+                          schnitte=kittel_schnitte, unterkante=lambda q: taille - 0.06)
         oben_ids = {i for i in oben_ids if V[i][1] < hals}
         # Gugel (gugel=1): Schulterkragen aus Wolle über dem Kittel, mit dem Halsteil der zurückgeschlagenen Kapuze;
         # vorn und hinten in einem flachen Zipfel länger, über den Armen bis knapp unter die Schulter. Das Alltagsstück
@@ -3505,7 +3541,8 @@ def main():
                    m_kette, "Kettenhemd_rock", 9.0,
                    abstand_je=lambda i: 0.011 + 0.022 * min(max((V[i][1] - (taille - 0.14)) / 0.10, 0.0), 1.0))
             stueck(hose_fl, lambda i: ist_oben_roh(i) and V[i][1] < hals - 0.01, 0.02, m_kette, "Kettenhemd", 9.0,
-                   ueber="Kittel", ueber_abstand=0.007)
+                   ueber="Kittel", ueber_abstand=0.007, schnitte=ketten_schnitte,
+                   abstand_je=lambda i: 0.02 if haupt(i).startswith(rumpf_k) else aermel_eng(0.02, 0.012)(i))
         else:
             z0 = zufall_.getstate()
             stueck(rock_fl, lambda i: rock_lang <= V[i][1] <= taille - 0.035 and not hinter_bahn(i), 0.006, m_kittel,
