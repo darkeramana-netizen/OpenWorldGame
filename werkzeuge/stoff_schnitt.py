@@ -45,6 +45,8 @@ def blender_fallen(auftrag, bilder):
     """Auftrag (Schlüssel wie in stoff_blender.py) in Blender fallen lassen; gibt {stoff_<n>_p: Ecken} zurück.
     STOFF_CACHE=<Ordner> (Fehlersuche): Ergebnisse nach dem Inhalt des Auftrags und der beiden Skripte aufheben und bei
     gleichem Auftrag wiederverwenden (eine Wache fällt sonst je Bau rund eine Viertelstunde)."""
+    if os.environ.get("STOFF_AUFTRAG"):              # Fehlersuche: Auftrag aufheben
+        np.savez(os.environ["STOFF_AUFTRAG"], bilder=np.array(int(bilder)), **auftrag)
     cache = None
     if os.environ.get("STOFF_CACHE"):
         import hashlib
@@ -59,8 +61,6 @@ def blender_fallen(auftrag, bilder):
     with tempfile.TemporaryDirectory() as tmp:
         ein, aus = Path(tmp) / "auftrag.npz", Path(tmp) / "ergebnis.npz"
         np.savez(ein, bilder=np.array(int(bilder)), **auftrag)
-        if os.environ.get("STOFF_AUFTRAG"):          # Fehlersuche: Auftrag aufheben
-            shutil.copy(ein, os.environ["STOFF_AUFTRAG"])
         lauf = subprocess.run([blender_pfad(), "-b", "--factory-startup", "--python", str(HIER / "stoff_blender.py"),
                                "--", str(ein), str(aus)], capture_output=True, text=True)
         if lauf.returncode != 0 or not aus.exists():
@@ -111,12 +111,15 @@ class Rumpf:
         return float(self.arme[sel, 2].min() - 0.03) if sel.any() else self.hz - 0.05
 
 
-def wappenrock(rumpf, guertel, breite=0.36, saum_y=0.45, masche=0.02, halsloch=(0.11, 0.11, 0.07), raffung=0.8):
+def wappenrock(rumpf, guertel, breite=0.36, saum_y=0.45, masche=0.02, halsloch=(0.11, 0.11, 0.07), raffung=1.0,
+               band=1):
     """Wappenrock aus zwei Bahnen (vorn, hinten), an den Schultern vernäht.
 
     rumpf: Rumpf; guertel: Punkte des Gürtels im Stand (Höhe und Innenmaß je Richtung, er ist mit dem Becken geneigt).
-    halsloch: halbe Breite, Tiefe vorn, Tiefe hinten. raffung: halber Winkel (rad) um die Taille, auf den die
-    Gürtelreihe jeder Bahn gerafft wird.
+    halsloch: halbe Breite, Tiefe vorn, Tiefe hinten. raffung: Stoffbreite je Länge des Gürtelbogens, auf den die
+    Gürtelreihe jeder Bahn gelegt wird (1 = glatt, größer = gerafft). Als fester Winkel um die Taille schob er die Bahn
+    bei schmaler Taille (Frau) auf zwei Drittel zusammen; der Stoff knüllte zwischen den Brüsten. band: Reihen über
+    und unter der Gürtelreihe, die der Gürtel mitklemmt.
     Gibt (stoff, zerlegen, gz) zurück: stoff = Schlüssel für den Auftrag ohne Nummer (p, ruhe, f, fest),
     zerlegen(ecken) -> (vorn, hinten) als Gitter [Zeilen, Spalten, 3], gz = Gürtelzeile.
     """
@@ -163,9 +166,17 @@ def wappenrock(rumpf, guertel, breite=0.36, saum_y=0.45, masche=0.02, halsloch=(
         r = np.percentile(gr[sel], 30) - 0.004
         return np.array([hx + r * np.sin(phi), float(np.mean(guertel[sel, 1])), hz + r * np.cos(phi)])
 
+    def bogen_winkel(mitte):
+        """Winkel um die Achse je Bogenlänge entlang des Gürtels, von der Mitte der Bahn aus (beide Richtungen)."""
+        phis = mitte + np.linspace(-np.pi / 2, np.pi / 2, 181)
+        q = np.array([guertel_punkt(f) for f in phis])
+        s = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(q[:, [0, 2]], axis=0), axis=1))])
+        return lambda laenge: float(np.interp(s[90] + laenge, s, phis))
+
     gitter, ruhe = {}, {}
     for seite in (1, -1):
         G = np.zeros((zeilen, spalten, 3)); R = np.zeros_like(G)
+        winkel = bogen_winkel(0.0 if seite > 0 else np.pi)
         for c, x in enumerate(xs):
             s_oben = tiefe(x, seite)
             s_werte = np.concatenate([np.linspace(s_oben, s_g[seite], zeilen_o + 1),
@@ -175,11 +186,15 @@ def wappenrock(rumpf, guertel, breite=0.36, saum_y=0.45, masche=0.02, halsloch=(
                 R[r, c] = [x, -seite * s, 0.0]         # flach: vorn nach -y, hinten nach +y aufgeklappt
             # Gürtelreihe gerafft unter den Gürtel, Nachbarreihen weich mitgezogen (sonst Sprünge in der Anfangslage)
             u = c / (spalten - 1) - 0.5
-            ziel = guertel_punkt((0.0 if seite > 0 else np.pi) + seite * u * 2 * raffung)
+            ziel = guertel_punkt(winkel(seite * u * breite / raffung))
             delta = ziel - G[gz, c]
             dy = np.abs(G[:, c, 1] - G[gz, c, 1])
-            g = 0.5 + 0.5 * np.cos(np.pi * np.minimum(1.0, dy / 0.25))
+            g = 0.5 + 0.5 * np.cos(np.pi * np.minimum(1.0, dy / 0.10))
             G[:, c] += g[:, None] * delta[None, :]
+            # Der Gürtel klemmt ein Band, nicht eine Linie: die Reihen darüber und darunter liegen ebenfalls unter ihm
+            for k in range(1, band + 1):
+                for r in (gz - k, gz + k):
+                    G[r, c] = ziel + np.array([0.0, (gz - r) * masche, 0.0])
         gitter[seite], ruhe[seite] = G, R
 
     # ein Netz: vorn alle Ecken, hinten alle außer der Schulternaht (dort dieselben Ecken wie vorn)
@@ -210,8 +225,9 @@ def wappenrock(rumpf, guertel, breite=0.36, saum_y=0.45, masche=0.02, halsloch=(
                 q = [num[r, c], num[r, c + 1], num[r + 1, c + 1], num[r + 1, c]]
                 flaechen.append(q[::-1] if gegen else q)
     fest = np.zeros(weiter)
-    fest[nummer_v[gz]] = 1.0
-    fest[nummer_h[gz]] = 1.0
+    for r in range(gz - band, gz + band + 1):
+        fest[nummer_v[r]] = 1.0
+        fest[nummer_h[r]] = 1.0
 
     def zerlegen(ecken):
         return ecken[nummer_v], ecken[nummer_h]
@@ -264,6 +280,17 @@ def umhang(rumpf, saum_y, kragen=0.20, spalten=97, zeilen=48, phimax=np.radians(
         fs, fz = fibel
         fest[:fz, :fs] = 1.0
         fest[:fz, -fs:] = 1.0
+        # Die gehaltenen Ecken auf die Schulter legen: aus entspannen lagen sie 2–3,5 cm über dem Körper, der Stoff
+        # daneben fiel auf ihn, und die Ecken standen hoch (Rückmeldung 16.12.2026). Zum Rand hin weich auslaufen.
+        baum = cKDTree(rumpf.alle)
+        for i in range(1, fz + 3):
+            for k in range(fs + 3):
+                w = min(1.0, (fz + 3 - i) / 3) * min(1.0, (fs + 3 - k) / 3)
+                for j in (k, spalten - 1 - k):
+                    d, n = baum.query(U[i, j])
+                    if d > 0.008:
+                        ziel = rumpf.alle[n] + (U[i, j] - rumpf.alle[n]) / d * 0.008
+                        U[i, j] += w * (ziel - U[i, j])
     # Spalten für das Spiel von -x nach +x
     umkehren = U[0, 0, 0] > U[0, -1, 0]
     idx = np.arange(zeilen * spalten).reshape(zeilen, spalten)

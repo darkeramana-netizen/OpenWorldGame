@@ -1458,11 +1458,24 @@ konvexe Hülle des Fußes, gerundet und glänzend, ohne Sohle und Spitze.
 - Schuhe (`wendeschuhe`): Wendeschuh über einem Leisten aus den Fußmaßen – Sohle 5 mm mit scharfer Kante und
   dunkler, Oberleder mit halbrunder Ferse, Spitze 1,5 cm über die Zehen leicht spitz, Einschlupf bis zum Rist
   (Kante dunkel eingefasst), Riemen über den Rist. Mattes Leder (Rauheit 1,0 × Rauheitsbild statt 0,62).
+- Nachtrag 17.12.2026, Wulst unter dem Gürtel (`ss.wappenrock`):
+  - Die Raffung war ein fester Winkel um die Taille (0,8 rad je Seite). Bei der schmaleren Taille der Frau schob das
+    die 36 cm breite Bahn auf rund 25 cm zusammen; der Stoff knüllte zwischen den Brüsten, wurde schräg verzogen und
+    stach hinten durch den Umhang. Jetzt wird die Gürtelreihe nach der Bogenlänge entlang des Gürtels verteilt
+    (`raffung` = Stoffbreite je Bogenlänge, 1 = glatt); das passt für jeden Körperbau.
+  - Der Gürtel klemmt ein Band, nicht eine Linie: die Reihe über und unter der Gürtelreihe liegen ebenfalls fest unter
+    ihm (`band=1`, 4 cm bei 5 cm Gürtelbreite). Zuvor bauschte der Stoff von oben über die eine Reihe und hing bis
+    6 cm unter den Gürtel; jetzt höchstens ein kleiner Überhang.
+  - Die Anfangslage wird nur noch 10 cm über und unter dem Gürtel zum Gürtel hingezogen (zuvor 25 cm); die Reihen
+    darunter starten nicht gestaucht.
+  - Versucht und verworfen: Länge über dem Gürtel nach dem Weg der Anfangslage (half beim Mann kaum, bei der Frau
+    zu viel Stoff an der Brust); höhere Kollisionsgüte in Blender (keine Änderung).
+- Fibel-Ecken (`ss.umhang`): Die festgehaltenen Ecken lagen aus `entspannen` 2–3,5 cm über dem Körper, der Stoff
+  daneben fiel auf ihn, die Ecken standen hoch. Sie werden jetzt auf 8 mm über den Körper gelegt (zum Rand hin weich
+  auslaufend); nach der Simulation liegen sie beim Mann 0,8 cm statt 2–3 cm über der Schulter.
 - Offen:
-  - Wappenrock der Frau wölbt sich über der Brust etwas auf.
-  - Vorn unter dem Gürtel legt sich der Wappenrock zu einem waagrechten Wulst (aus der Raffung in Blender; echte
-    Raffung wirft senkrechte Falten). Schnitt/Anfangslage unter dem Gürtel überarbeiten.
-  - Die Fibel-Ecken des Umhangs stehen an den Schultern etwas hoch.
+  - Wappenrock der Frau legt über der Brust noch eine schräge Falte.
+  - Der gereihte Kragen des Umhangs steht als gezackte Kante etwas über der Schulter.
   - Die Sätze mit MakeHuman-Schuhen (Kittel, Kleid, Mönch …) haben noch das alte glänzende Leder (Rauheit
     0,7 × Bild); sie folgen, wenn die Wache abgenommen ist (ebenso Blender-Stoff für Umhänge anderer Sätze).
 
