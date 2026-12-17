@@ -20,3 +20,6 @@ Normalkarten auf höchstens 2048 Pixel verkleinert.
 | schuerze_m | Elvs Mens Apron1 | Elvaerwyn | CC-BY | https://www.makehumancommunity.org/node/2542 |
 | kutte | Monk's robe | Donitz | CC0 | https://www.makehumancommunity.org/node/3238 |
 | kapuze | Monk's robe hood | Donitz | CC0 | https://www.makehumancommunity.org/node/3235 |
+| tunika_kette | Viking Tunic | rehmanpolanski | CC0 | asset_packs/suits02 (files2.makehumancommunity.org) |
+| hose_wickel | Viking Pants | rehmanpolanski | CC0 | asset_packs/suits02 (files2.makehumancommunity.org) |
+| stiefel_wickel | Viking Boots | rehmanpolanski | CC0 | asset_packs/suits02 (files2.makehumancommunity.org) |

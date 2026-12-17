@@ -64,6 +64,9 @@ SAETZE = {
                                      ("rock", "wolle", "8a7a64", "Beinlinge"), ("mieder", "wolle", "9a8462", "Kittel"),
                                      ("schuerze_w", "leinen", "ddd5c0", "Schuerze")),   # Kopftuch: figur.gd
     "wache": "geschlecht=1 ueber=wappenrock panzer=kettenhemd umhang=1 kittelfarbe=0.3,0.28,0.25",
+    # Probe (17.12.2026): Wache aus fertigen Community-Stücken mit ihren eigenen Bildern, ohne Stoffsimulation
+    "wache_neu": "geschlecht=1 " + mhkleid(("stiefel_wickel", "", "ffffff", ""), ("hose_wickel", "", "ffffff", ""),
+                                          ("tunika_kette", "", "ffffff", "")),
     "wache_frau": "geschlecht=0 ueber=wappenrock panzer=kettenhemd umhang=1 kittelfarbe=0.3,0.28,0.25",
     # Hose unter der Kutte: die Kutte ist seitlich geschlitzt
     "moench": "geschlecht=1 " + mhkleid(("schuhe_m", "leder", "4a3426", "Schuhleder"),
