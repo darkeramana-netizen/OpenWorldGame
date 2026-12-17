@@ -1280,11 +1280,17 @@ const STOFF_TEILE := {
 	"Lederschuerze": [0.00003, 0.42, 0.105, 0.08, 0.035, "leder"],
 	"Wappenrock": [0.00012, 0.32, 0.105, 0.08, 0.04, "wolle"],
 	"Wappenrock_hinten": [0.00012, 0.32, 0.105, 0.08, 0.04, "wolle"],
-	"Umhang": [0.00015, 0.25, 0.115, 0.09, 0.3, "wolle"],
+	"Umhang": [0.00015, 0.4, 0.115, 0.09, 0.2, "wolle"],
 }
-## Umhang: haftet nur oben auf den Schultern (bis so weit unter dem Nacken, dann ein Übergang) und liegt an Rumpf und
-## Armen an (Kapseln zusätzlich zu den Beinen)
-const UMHANG_HAFTUNG := [0.07, 0.16]
+## Umhang (Rückmeldung 17.12.2026, „Kleidung flattert extrem hin und her“): Er kommt fertig drapiert aus Blender
+## (werkzeuge/stoff_blender.py) und geht im Spiel bis zur Hüfte fest mit dem Körper, darunter 30 cm Übergang; frei
+## schwingt nur der untere Teil (Spielraum am Saum 20 statt 30 cm, Dämpfung 0,4 statt 0,25). Vorher haftete er nur bis
+## 7 cm unter dem Nacken: Beim Gehen schlug er aus, knautschte und stand seitlich ab.
+## UMHANG_HAFTUNG: [fest bis so weit unter der Hüfte, Übergang] in m
+const UMHANG_HAFTUNG := [0.0, 0.3]
+## Der Wappenrock darunter wird von den Beinen bewegt; damit er nicht durch den unten fest gehaltenen Umhang sticht,
+## schiebt er ihn kräftiger hinaus (Anteil je Teilschritt, sonst 0,03; tests/test_cloth.gd)
+const UMHANG_NACHGEBEN := 0.1
 ## Rumpfkapsel dick genug für Gesäß samt Rock und Wappenrock (sonst sticht der Wappenrock durch den Umhang)
 const UMHANG_KAPSELN := [["pelvis", "spine_03", 0.19], ["spine_03", "neck_01", 0.13], ["upperarm_l", "lowerarm_l", 0.055],
 	["upperarm_r", "lowerarm_r", 0.055]]
@@ -1349,10 +1355,9 @@ static func stoff_echt_einrichten(skelett: Skeleton3D) -> Array:
 		var rampe := 0.04 if teil == "Kittelrock" and skelett.has_node("Kettenhemd_rock") else 0.12
 		var fest_bis := huefte
 		if teil == "Umhang":
-			var nacken := skelett.find_bone("neck_01")
-			fest_bis = (skelett.get_bone_global_rest(nacken).origin.y if nacken >= 0 else 1.45) - float(UMHANG_HAFTUNG[0])
+			fest_bis = huefte - float(UMHANG_HAFTUNG[0])
 			rampe = UMHANG_HAFTUNG[1]
-		if teil == "Umhang":
+			stoff.set("lage_nachgeben", UMHANG_NACHGEBEN)
 			# der Umhang hängt vom Rücken lotrecht und liegt unten bis gut 20 cm hinter dem Wappenrock: weiter suchen
 			stoff.set("lage_reichweite", 0.25)
 			# grobes Netz (6–9 cm): mehr Abstand, damit keine Masche des Wappenrocks zwischen den Punkten durchsticht

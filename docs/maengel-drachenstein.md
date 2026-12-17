@@ -1529,7 +1529,20 @@ konvexe Hülle des Fußes, gerundet und glänzend, ohne Sohle und Spitze.
     gegen Durchscheinen (so jetzt der Kittelärmel unter dem Kettenhemd).
   - Rest: Wappenrock_hinten durch Umhang beim Mann 4,2 % (Grenze 5 %), hinten in der Mitte auf Höhe der Oberschenkel
     an der senkrechten Falte des Umhangs; im Bild nicht zu sehen.
+- Nachtrag (Bilder aus dem Spiel: „die Kleidung flattert extrem hin und her“): Die Blender-Drapierung ging im Spiel
+  nach wenigen Schritten verloren, weil der Umhang nur bis 7 cm unter dem Nacken haftete und mit 30 cm Spielraum frei
+  ausschlug; er knautschte, wurde wellig und stand seitlich ab. Behoben (Schritt 1, szenen/figuren/figur.gd): Der
+  Umhang geht bis zur Hüfte fest mit dem Körper, darunter 30 cm Übergang (`UMHANG_HAFTUNG`); Spielraum am Saum 20 cm,
+  Dämpfung 0,4. Damit der von den Beinen bewegte Wappenrock nicht durch den unten fester gehaltenen Umhang sticht,
+  schiebt er ihn kräftiger hinaus (`UMHANG_NACHGEBEN` 0,1 statt 0,03). Verworfen: Haftung bis 15 cm unter die Hüfte
+  und Wappenröcke fester (der Wappenrock stach beim Gehen durch den starren Umhang, test_cloth), nur weniger
+  Spielraum bei alter Haftung (Umhang blieb wellig und knautschig). Geh-Probe (1,4 m/s, seitlich und schräg): der
+  Umhang behält die Form aus Blender, nur der Saum schwingt nach.
 - Offen:
+  - Schritt 2: sichtbare Befestigung des Umhangs (Fibel/Schließe mit Halsband) als eigenes Teil, Umhang dort in
+    Blender und im Spiel angeheftet („liegt nur lose auf der Schulter“).
+  - Schritt 3: Kettenärmel (grauer Saum am Handgelenk, Ärmel endet zu kurz) und Wulst unter dem Gürtel in Bewegung im
+    Spiel nachprüfen.
   - Die Sätze mit MakeHuman-Schuhen (Kittel, Kleid, Mönch …) haben noch das alte glänzende Leder (Rauheit
     0,7 × Bild); sie folgen, wenn die Wache abgenommen ist (ebenso Blender-Stoff für Umhänge anderer Sätze).
 
