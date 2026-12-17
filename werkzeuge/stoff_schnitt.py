@@ -31,7 +31,7 @@ HIER = Path(__file__).resolve().parent
 # gedeckelt; deshalb zusätzlich Etappen zu 12 Bildern, nach denen die Geschwindigkeit null wird (sonst pendelte der
 # Umhang zur Seite und wickelte sich um sich selbst).
 WOLLE_WAPPENROCK = [0.5, 30.0, 30.0, 10.0, 1.0, 5.0, 5.0, 0.004, 8, 5.0, 12]
-WOLLE_UMHANG = [0.5, 30.0, 30.0, 10.0, 6.0, 5.0, 5.0, 0.005, 8, 8.0, 12]
+WOLLE_UMHANG = [0.5, 200.0, 200.0, 30.0, 6.0, 5.0, 5.0, 0.005, 12, 8.0, 12, 0.0015]
 
 
 def blender_pfad():
@@ -235,8 +235,9 @@ def wappenrock(rumpf, guertel, breite=0.36, saum_y=0.45, masche=0.02, halsloch=(
     return {"p": P, "ruhe": RU, "f": np.array(flaechen), "fest": fest}, zerlegen, gz
 
 
-def umhang(rumpf, saum_y, kragen=0.20, spalten=97, zeilen=48, phimax=np.radians(115), oeffnung=np.pi, fibel=(4, 7)):
-    """Halbkreis-Umhang: Kragen (Radius kragen im Schnitt) gerafft an einen Ring um den Hals, der phimax zu beiden
+def umhang(rumpf, saum_y, raffung=1.0, spalten=97, zeilen=48, phimax=np.radians(115), oeffnung=np.pi, fibel=(4, 7),
+           zugabe=1.1):
+    """Halbkreis-Umhang: Kragen leicht gerafft (Kragenkante = raffung × Ring) an einen Ring um den Hals, der phimax zu beiden
     Seiten der Rückenmitte reicht; Länge von der Schulter bis saum_y. Die Anfangslage ist der auf einen Kegel gerollte
     Halbkreis, unterhalb der Schultern hinter die Arme gelegt.
 
@@ -244,8 +245,23 @@ def umhang(rumpf, saum_y, kragen=0.20, spalten=97, zeilen=48, phimax=np.radians(
     linken Kante (-x) zur rechten)."""
     hx, hz = rumpf.hx, rumpf.hz
     ring_y = rumpf.schulter_y + 0.025
-    laenge = ring_y - saum_y
-    kragen = kragen * np.pi / oeffnung             # Kragenlänge bleibt π·kragen
+    # Länge nach dem Weg über den Rücken: vom Ring in der Rückenmitte über Schulterblätter und Gesäß, unter der
+    # hintersten Stelle lotrecht bis zum Saum. Mit der bloßen Höhe (ring_y - saum_y) endete der Umhang an der Hüfte,
+    # sobald er nicht mehr um 10–15 % gedehnt hing (Wache 17.12.2026).
+    ys = np.arange(ring_y, saum_y, -0.01)
+    zs = [rumpf.profil(hx, y, -1) for y in ys]
+    zs = np.array([z if z is not None else np.nan for z in zs])
+    zs = np.fmin.accumulate(np.nan_to_num(zs, nan=np.inf))
+    zs[~np.isfinite(zs)] = hz
+    # Zugabe für den Faltenwurf: frei hängend legt sich der Umhang über Rücken und Gesäß in Falten und endete ohne sie
+    # rund 10 cm über dem Saum (gemessen an der Wache)
+    laenge = float(np.sum(np.hypot(np.diff(ys), np.diff(zs)))) * zugabe
+    # Kragen nach dem Ring bemessen: Mit fester Kragenlänge (π·0,20 m) wurde die Kante 1,6-fach auf den rund 40 cm
+    # langen Ring gerafft und stand als stachlige Krause über den Schultern (Wache, 17.12.2026)
+    ring_phi = np.pi - phimax + np.linspace(0, 1, 181) * 2 * phimax
+    ring_r = np.array([rumpf.huelle(f, ring_y, 0.02, 0.15) + 0.012 for f in ring_phi])
+    ring = np.column_stack([ring_r * np.sin(ring_phi), ring_r * np.cos(ring_phi)])
+    kragen = raffung * np.linalg.norm(np.diff(ring, axis=0), axis=1).sum() / oeffnung
     rho = kragen + np.linspace(0, laenge, zeilen)
     th = np.linspace(0, oeffnung, spalten)
     W = 2 * phimax
@@ -272,25 +288,29 @@ def umhang(rumpf, saum_y, kragen=0.20, spalten=97, zeilen=48, phimax=np.radians(
                 rq = max(rq, rumpf.huelle(ph, yy, 0.03, 0.12) + 0.03)
                 q = np.array([hx + rq * np.sin(ph), yy, hz + rq * np.cos(ph)])
             U[i, j] = q
-    U = entspannen(U, RU, rumpf.alle)
+    U = entspannen(U, RU, rumpf.alle, zeilen_max=1.0)
     # Fibeln: die vorderen Kanten auf beiden Schultern festhalten. Nur am Kragen gehalten rutscht der Umhang über die
     # Schulter, die in der Standhaltung ein wenig weiter vorsteht (Probe 16.12.2026: immer zur selben Seite, gespiegelt
     # zur anderen).
+    baum = cKDTree(rumpf.alle)
+
+    def auflegen(i, j, w):
+        """Ecke (i, j) mit dem Anteil w auf 8 mm über den Körper legen."""
+        d, n = baum.query(U[i, j])
+        if d > 0.008:
+            U[i, j] += w * (rumpf.alle[n] + (U[i, j] - rumpf.alle[n]) / d * 0.008 - U[i, j])
+
     if fibel:
         fs, fz = fibel
         fest[:fz, :fs] = 1.0
         fest[:fz, -fs:] = 1.0
         # Die gehaltenen Ecken auf die Schulter legen: aus entspannen lagen sie 2–3,5 cm über dem Körper, der Stoff
         # daneben fiel auf ihn, und die Ecken standen hoch (Rückmeldung 16.12.2026). Zum Rand hin weich auslaufen.
-        baum = cKDTree(rumpf.alle)
         for i in range(1, fz + 3):
             for k in range(fs + 3):
                 w = min(1.0, (fz + 3 - i) / 3) * min(1.0, (fs + 3 - k) / 3)
                 for j in (k, spalten - 1 - k):
-                    d, n = baum.query(U[i, j])
-                    if d > 0.008:
-                        ziel = rumpf.alle[n] + (U[i, j] - rumpf.alle[n]) / d * 0.008
-                        U[i, j] += w * (ziel - U[i, j])
+                    auflegen(i, j, w)
     # Spalten für das Spiel von -x nach +x
     umkehren = U[0, 0, 0] > U[0, -1, 0]
     idx = np.arange(zeilen * spalten).reshape(zeilen, spalten)

@@ -15,7 +15,8 @@ Der Auftrag (npz, Koordinaten wie im Spiel: y oben, Meter) enthält:
                       Gürtellinie), und der Stoff wirft darüber und darunter Falten.
   stoff_<n>_werte [8] Masse (kg/Ecke), Zug, Druck, Scherung, Biegung, Dämpfung, Reibung,
                       Dicke (m), [Güte (Teilschritte), Luftdämpfung,
-                      Etappe (Bilder; danach Geschwindigkeit null, 0 = keine)]
+                      Etappe (Bilder; danach Geschwindigkeit null, 0 = keine),
+                      Mindestabstand der Selbstkollision (m, Vorgabe 0,004)]
   bilder (Skalar)     Zahl der Bilder (24 je Sekunde)
 Die Stoffe fallen nacheinander; jeder fertige Stoff ist für die folgenden ein Kollider.
 Ergebnis: stoff_<n>_p [N,3] (ohne Hilfsecken)."""
@@ -91,7 +92,7 @@ def stoff_modifikator(ob, w, bilder, naehte, mit_ruhe):
     c.friction = float(w[6])
     c.collision_quality = 2
     c.use_self_collision = True
-    c.self_distance_min = 0.004
+    c.self_distance_min = float(w[11]) if len(w) > 11 else 0.004
     c.self_friction = 5.0
     mod.point_cache.frame_start, mod.point_cache.frame_end = 1, bilder
     return mod
@@ -139,6 +140,7 @@ def main():
         gruppe = ob.vertex_groups.new(name="fest")
         for i in np.flatnonzero(fest > 0):
             gruppe.add([int(i)], float(fest[i]), "REPLACE")
+        anfang = [tuple(map(float, q)) for q in nach_blender(alle)]
         w = auftrag[f"stoff_{n}_werte"]
         etappe = int(w[10]) if len(w) > 10 and w[10] > 0 else bilder
         t0 = time.time()
@@ -158,8 +160,11 @@ def main():
                 lage = [v.co[:] for v in ob.evaluated_get(dg).data.vertices]
                 ob.modifiers.remove(mod)
                 ziel_lage = ob.data.shape_keys.key_blocks["Start"].data if ob.data.shape_keys else ob.data.vertices
+                # festgehaltene Ecken zurück an ihren Platz: Blenders Pins sind Federn, die Kollision schiebt sie je
+                # Etappe ein wenig weg; übernommen wanderte der Kragen des Umhangs über 20 Etappen 3–6 cm nach oben
+                # und zog den Stoff darunter um 30–40 % auseinander (gezackte Kante, Wache 17.12.2026)
                 for i, q in enumerate(lage):
-                    ziel_lage[i].co = q
+                    ziel_lage[i].co = anfang[i] if fest[i] > 0.5 else q
                 ob.data.update()
                 szene.frame_set(1)
         dg = bpy.context.evaluated_depsgraph_get()

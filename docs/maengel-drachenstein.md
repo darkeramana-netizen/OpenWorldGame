@@ -1473,9 +1473,26 @@ konvexe Hülle des Fußes, gerundet und glänzend, ohne Sohle und Spitze.
 - Fibel-Ecken (`ss.umhang`): Die festgehaltenen Ecken lagen aus `entspannen` 2–3,5 cm über dem Körper, der Stoff
   daneben fiel auf ihn, die Ecken standen hoch. Sie werden jetzt auf 8 mm über den Körper gelegt (zum Rand hin weich
   auslaufend); nach der Simulation liegen sie beim Mann 0,8 cm statt 2–3 cm über der Schulter.
+- Nachtrag 17.12.2026, Kragen des Umhangs (gezackte Kante über der Schulter):
+  - Fehler in `stoff_blender.py`: Nach jeder Etappe (12 Bilder) wurde die erreichte Lage als neuer Start übernommen,
+    auch für die gehaltenen Ecken. Blenders Pins sind Federn, die Kollision schob sie je Etappe ein wenig weg; über 20
+    Etappen wanderte der Kragenring 3–6 cm nach oben. Gehaltene Ecken kommen jetzt nach jeder Etappe an ihren Platz
+    zurück.
+  - Der ganze Umhang hing senkrecht um 10–15 % gedehnt: `entspannen` ließ die Anfangslage bis 1,1-fach gestreckt,
+    die Reibung an Rücken und Schultern hielt sie fest, dazu war der Zug (30) für das Gewicht zu weich. Jetzt
+    Anfangslage ungestreckt (`zeilen_max=1.0`) und Zug/Druck 200, Scherung 30, Güte 12: Dehnung 0–1 %.
+  - Ohne die Dehnung endete der Umhang an der Hüfte: Seine Länge war die bloße Höhe vom Ring bis zum Saum. Jetzt
+    der Weg über das Rückenprofil (Schulterblätter, Gesäß, darunter lotrecht) plus 10 % für den Faltenwurf.
+  - Der Kragen wurde 1,6-fach auf den rund 40 cm langen Ring gerafft; die dicht gelegten Lagen (4 mm je Spalte, so
+    viel wie der Mindestabstand der Selbstkollision) drückten einander auseinander und stellten sich als Krause auf.
+    Jetzt ist die Kragenkante so lang wie der Ring (`raffung=1.0`), und der Umhang hat einen eigenen Mindestabstand
+    der Selbstkollision (1,5 mm, neuer Stoffwert 12 in `stoff_blender.py`).
+  - Versucht und verworfen: 180° Öffnung (Umhang bauschig wie eine Glocke, Krause blieb); die obersten Reihen als
+    Kragenband auf den Körper legen und halten (die Reihen rutschten an den Hals, schlechter).
+- Wappenrock der Frau über der Brust: mit der Raffung nach Bogenlänge (oben) liegt er ordentlich; die freie
+  Seitenkante zwischen Brust und Gürtel wellt sich (so fällt Stoff dort auch).
 - Offen:
-  - Wappenrock der Frau legt über der Brust noch eine schräge Falte.
-  - Der gereihte Kragen des Umhangs steht als gezackte Kante etwas über der Schulter.
+  - An der Schulterkante ist der Umhang seitlich noch leicht unruhig.
   - Die Sätze mit MakeHuman-Schuhen (Kittel, Kleid, Mönch …) haben noch das alte glänzende Leder (Rauheit
     0,7 × Bild); sie folgen, wenn die Wache abgenommen ist (ebenso Blender-Stoff für Umhänge anderer Sätze).
 
