@@ -1538,6 +1538,25 @@ konvexe Hülle des Fußes, gerundet und glänzend, ohne Sohle und Spitze.
   und Wappenröcke fester (der Wappenrock stach beim Gehen durch den starren Umhang, test_cloth), nur weniger
   Spielraum bei alter Haftung (Umhang blieb wellig und knautschig). Geh-Probe (1,4 m/s, seitlich und schräg): der
   Umhang behält die Form aus Blender, nur der Saum schwingt nach.
+- Vorlage untersucht (Rückmeldung: „gibt es da nicht Vorlagen … um daraus zu lernen“): Einar aus dem Film „Charge“
+  (Blender Studio, CC-BY, studio.blender.org/characters/einar), die erste realistische Figur des Studios. Nur als
+  Anschauung, nichts davon übernommen. Befunde zum Aufbau der Kleidung:
+  - Keine Stoffsimulation, an keinem Teil. Jacke und Hose sind gehäutet (Armature) und haben Korrekturformen je Pose
+    (Jacke 36, Hose 17), über Knochenwinkel gesteuert: Schritt vor/zurück je Bein, beide Oberschenkel vor, Knie 90°/135°,
+    Ellbogen 90°/120°, Schulter heben/vor/zurück, Rumpf beugen/drehen, Atmen. Jede Form wirkt nur in ihrer Zone
+    (Gewichtsgruppen „SK_legs_left“, „Mask_Crotch“ …).
+  - Danach „Corrective Smooth“ gegen Dellen der Häutung (Jacke 0,5, Hose im Schritt 1,0) und Gitter (Lattice) vorn,
+    hinten und seitlich für das Volumen; Falten zusätzlich als Verschiebungsbilder je Pose (disp_clothing_shapes_A–E),
+    in Geometry Nodes nach Pose gemischt.
+  - Anbauteile sind eigene Netze und kleben über „Surface Deform“ auf der Oberfläche des Kleidungsstücks darunter:
+    Knöpfe, Schnalle, Gürtelschlaufen und Kragen auf der Jacke, der Gürtel zugleich auf Hose und Jacke. Der Kragen hat
+    eigene Knochen (DEF-Collar…). Lagen: Pullover unter der Jacke, Riemen über der Jacke.
+  - Für uns heißt das: (1) Wappenrock und Kettenhemdschoß bekommen in Blender gebackene Korrekturformen für Schritt,
+    Knie und Sitzen statt freier Laufzeitsimulation; in Godot gesteuert über die Knochenwinkel wie dort über Treiber.
+    Das trifft auch den Wulst unter dem Gürtel und das Durchstechen. (2) Fibel, Halsband, Gürtel und Schnalle werden
+    eigene Teile, deren Häutung vom Kleidungsstück an ihrer Stelle übernommen wird (Gegenstück zu „Surface Deform“),
+    so bewegen sie sich genau mit. (3) Der Umhang wird oben am Halsband und an der Fibel gehäutet wie ein Kragen;
+    schwingen darf nur der untere Teil. Einar trägt keinen Umhang, dafür gibt es in der Bibliothek keine Vorlage.
 - Offen:
   - Schritt 2: sichtbare Befestigung des Umhangs (Fibel/Schließe mit Halsband) als eigenes Teil, Umhang dort in
     Blender und im Spiel angeheftet („liegt nur lose auf der Schulter“).
