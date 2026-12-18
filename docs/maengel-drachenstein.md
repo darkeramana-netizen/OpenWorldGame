@@ -804,6 +804,8 @@ Musterecke (Oberburg-Hof), Mauern und Flächen:
   leichter Schmutzsaum an Wänden. Auf Pflaster wächst nichts, auch unter Erde (`bewuchs.gd`).
 - Prüfen (Absturz, zuletzt wieder am 15.12.2026 im vollen Testlauf, einzeln grün): Im zweiten vollen Testlauf stürzte `test_landwege` einmal beim Einhängen von Terrain3D ab
   (Signal 11 in `gelaende_terrain3d.gd`, `add_child`); zwei Wiederholungen fehlerfrei, Ursache im Addon vermutet.
+  Am 18.12.2026 erneut, diesmal in `test_akt2` (Zeile 246, `texture_2d_get` im Dummy-Renderer liefert null, dann Absturz
+  in `libterrain`); einzeln wiederholt grün (36 OK, Fehler: 0).
 Zweite Stufe der Musterecke (11.12.2026): Leben auf dem Boden.
 - Unkraut in den Burghöfen (`teil_natur.py`, Abschnitt „Unkraut in den Burghöfen“): am Fuß der Hofmauern (innere
   Mauerflucht aus `MAUERSTUECKE`) und an den Wänden der Hofhäuser Grasbüschel (Poly Haven `grass_medium_01`), Moospolster
@@ -1575,9 +1577,17 @@ konvexe Hülle des Fußes, gerundet und glänzend, ohne Sohle und Spitze.
     Umhang und Wappenrock hingen entsprechend daneben (Tasseln 12 cm neben dem Umhang, Fibel im Wappenrock). Jetzt
     merkt sich der Stoff im Signal `skeleton_updated` je Knochen die Korrektur und wendet sie im nächsten Bild an;
     ebenso das Strähnenhaar (Kopf und Kapseln). Geh-Probe von vorn: Stoff und gehäutete Kleidung liegen gleich.
+- Umstellung auf fertige Kleidung (18.12.2026, Rückmeldung: „sieht halt immer noch komplett komisch aus … wir können
+  nicht ewig daran rumsitzen“): Die Wache (Mann und Frau) trägt jetzt fertige Stücke der MakeHuman-Community mit ihren
+  eigenen Bildern: Tunika mit Kettenbrust, Wickelhose und Stiefel (rehmanpolanski, CC0, werkzeuge/mhkleidung/QUELLEN.md),
+  dazu wie bisher den Eisenhut. Nur gehäutet, kein Laufzeitstoff, kein Durchstechen. Wappenrock, Kettenhemd, Umhang
+  und Tasselmantel-Schließe der Wache entfallen. Vision ergänzt: Kleidung darf in Richtung einer eigenen, leicht
+  fantastischen Burgenwelt gehen. Gesichtet: rund 30 Pakete (files2.makehumancommunity.org/asset_packs), brauchbar u. a.
+  Mönchskutte, mittelalterliches Kleid und Stiefel, Schnürbluse, langer Rock, Schürze, Lederhelm.
 - Offen:
-  - Korrekturformen für Wappenrock und Kettenhemdschoß (Schritt, Knie, Sitzen) aus Blender statt freier
-    Laufzeitsimulation, über Knochenwinkel gesteuert.
+  - Die selbst gebauten Teile (Wappenrock, Kettenhemd, Umhang, Schließe in mensch_bauen.py/stoff_schnitt.py) nutzt kein
+    Satz mehr außer den alten festen Modellen (wache_1/2, test_cloth): entfernen, sobald diese ersetzt sind.
+  - Adler auf der Brust der Tunika: übermalen oder durch ein Zeichen des Ordens ersetzen.
   - Frauen-Wache: Schließe sitzt; der Wappenrock hängt vorn schief und hat links eine ausgefranste Kante (schon
     vor dem Umbau).
   - Schritt 3: Kettenärmel (grauer Saum am Handgelenk, Ärmel endet zu kurz) und Wulst unter dem Gürtel in Bewegung im

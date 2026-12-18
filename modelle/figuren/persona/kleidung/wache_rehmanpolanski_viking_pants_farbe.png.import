@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ctc55ra4e370s"
-path="res://.godot/imported/wache_neu_rehmanpolanski_viking_tunic_farbe.png-cf9078b2513b4615fa46d24e19bf6993.ctex"
+uid="uid://r1lctbro8jbr"
+path="res://.godot/imported/wache_rehmanpolanski_viking_pants_farbe.png-4e210119def46483b472b4ea1b1e0150.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://modelle/figuren/persona/kleidung/wache_neu_rehmanpolanski_viking_tunic_farbe.png"
-dest_files=["res://.godot/imported/wache_neu_rehmanpolanski_viking_tunic_farbe.png-cf9078b2513b4615fa46d24e19bf6993.ctex"]
+source_file="res://modelle/figuren/persona/kleidung/wache_rehmanpolanski_viking_pants_farbe.png"
+dest_files=["res://.godot/imported/wache_rehmanpolanski_viking_pants_farbe.png-4e210119def46483b472b4ea1b1e0150.ctex"]
 
 [params]
 

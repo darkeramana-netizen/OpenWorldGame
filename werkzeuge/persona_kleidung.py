@@ -49,6 +49,7 @@ def mhkleid(*stuecke):
 # Schnitte aus dem MakeHuman-Bestand (werkzeuge/mhkleidung/QUELLEN.md) mit eigenem Leinen, Wolle und Leder. Hemd,
 # Weste und Kniehose beim Mann, Hemd, Mieder, weiter Rock, Schürze und Haube bei der Frau, Kutte beim Mönch.
 HEMD = ("hemd", "leinen", "c4b9a2", "Hemd")     # ungebleichtes Leinen
+WACHE = mhkleid(("stiefel_wickel", "", "ffffff", ""), ("hose_wickel", "", "ffffff", ""), ("tunika_kette", "", "ffffff", ""))
 SAETZE = {
     "kittel": "geschlecht=1 " + mhkleid(("schuhe_m", "leder", "4a3426", "Schuhleder"), HEMD,
                                        ("hose", "wolle", "8a7a64", "Beinlinge"), ("weste", "wolle", "9a8462", "Kittel")),
@@ -63,11 +64,11 @@ SAETZE = {
     "magd": "geschlecht=0 " + mhkleid(("schuhe_w", "leder", "4a3426", "Schuhleder"), HEMD,
                                      ("rock", "wolle", "8a7a64", "Beinlinge"), ("mieder", "wolle", "9a8462", "Kittel"),
                                      ("schuerze_w", "leinen", "ddd5c0", "Schuerze")),   # Kopftuch: figur.gd
-    "wache": "geschlecht=1 ueber=wappenrock panzer=kettenhemd umhang=1 kittelfarbe=0.3,0.28,0.25",
-    # Probe (17.12.2026): Wache aus fertigen Community-Stücken mit ihren eigenen Bildern, ohne Stoffsimulation
-    "wache_neu": "geschlecht=1 " + mhkleid(("stiefel_wickel", "", "ffffff", ""), ("hose_wickel", "", "ffffff", ""),
-                                          ("tunika_kette", "", "ffffff", "")),
-    "wache_frau": "geschlecht=0 ueber=wappenrock panzer=kettenhemd umhang=1 kittelfarbe=0.3,0.28,0.25",
+    # Burgwache (Rückmeldung 18.12.2026, Richtung Burgenwelt statt streng 1750): fertige Community-Stücke mit ihren
+    # eigenen Bildern (Tunika mit Kettenbrust, Wickelhose, Stiefel), nur gehäutet, keine Stoffsimulation. Vorher
+    # selbst gebaut aus Wappenrock, Kettenhemd und Umhang mit Laufzeitstoff („sieht immer noch komplett komisch aus“).
+    "wache": "geschlecht=1 " + WACHE,
+    "wache_frau": "geschlecht=0 " + WACHE,
     # Hose unter der Kutte: die Kutte ist seitlich geschlitzt
     "moench": "geschlecht=1 " + mhkleid(("schuhe_m", "leder", "4a3426", "Schuhleder"),
                                        ("hose", "wolle", "5a4634", "Kutte"),

@@ -699,15 +699,16 @@ func _pruefe_gebrauch() -> void:
 			and float(m.get_shader_parameter("dreck")) >= 0.6 and m.get_shader_parameter("albedo_tex") is Texture2D,
 			"Gugel im Kleidungsshader (beidseitig, Eckfarben, Dreck des Knechts)")
 		pruefe(PersonaBau.kleidung_gebraucht(basis, Color(0.4, 0.3, 0.2), g) == m, "gleiche Werte teilen ein Material")
-	# Kettengeflecht ist durchbrochen (Alpha-Schwelle): die Saumhöhe darf nicht in sein Alpha, sonst fehlt es über dem Knie
+	# Burgwache aus fertigen Stücken (18.12.2026): Tunika mit Kettenbrust, Hose und Stiefel, nur gehäutet; kein Stück
+	# der Wache wird zur Laufzeit als Stoff gerechnet (Wappenrock und Umhang flatterten und standen ab)
 	var wk := PersonaBau.baue({"geschlecht": 1.0, "alter": 30}, {}, null, PersonaBau.kleidung("wache"))
-	var kette := wk.get_node_or_null("Armature/Skeleton3D/Kettenhemd") as MeshInstance3D
-	var min_a := 0.0
-	if kette != null:
-		min_a = 1.0
-		for c: Color in kette.mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]:
-			min_a = minf(min_a, c.a)
-	pruefe(kette != null and min_a > 0.99, "Kettenhemd: Alpha der Eckfarben bleibt 1 (kleinstes %.2f)" % min_a)
+	var wsk := wk.get_node("Armature/Skeleton3D") as Skeleton3D
+	var stoffteile := []
+	for n: String in Figur.STOFF_TEILE:
+		if wsk.has_node(n):
+			stoffteile.append(n)
+	pruefe(wsk.has_node("Kleid_rehmanpolanski_viking_tunic") and stoffteile.is_empty(),
+		"Wache: Tunika aus fertigem Stück, keine Laufzeitstoffe (%s)" % [stoffteile])
 	wk.free()
 	var w := RandomNumberGenerator.new()
 	w.seed = 3
@@ -776,7 +777,7 @@ func _pruefe_stand_wache() -> void:
 			ausgabe, true)
 		var zeilen := PackedStringArray()
 		for z: String in "".join(PackedStringArray(ausgabe)).split("\n"):
-			if z.begins_with("GRENZE") or z.contains("Wappenrock  ") or z.contains("Umhang  "):
+			if z.begins_with("GRENZE") or z.contains(" durch "):
 				zeilen.append(z.strip_edges())
 		pruefe(code == 0, "Stand %s: Kleidung ohne Durchstiche über den Grenzen (Rückgabe %d)\n    %s" % [fall[0], code,
 			"\n    ".join(zeilen)])
