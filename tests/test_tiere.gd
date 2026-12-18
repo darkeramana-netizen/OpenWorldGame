@@ -83,7 +83,11 @@ func _pruefe_tier(t: Node3D, a: int) -> void:
 	var namen: Dictionary = t._namen
 	pruefe(namen.has("stehen") and namen.has("gehen") and (namen.has("traben") or namen.has("laufen")),
 		"%s: Stehen, Gehen, Traben oder Laufen (%s)" % [name, ", ".join(namen.values())])
-	if TIER.SKELETTE.has(a):
+	if a == 0:
+		# Pferd: Stehen, Trab und Galopp aus dem Modell, der Schritt aus PULSE
+		pruefe(String(namen["gehen"]).begins_with("pulse/") and namen["traben"] == "traben" and namen["laufen"] == "laufen",
+			"Pferd: Schritt aus PULSE, Trab und Galopp aus dem Modell")
+	elif TIER.SKELETTE.has(a):
 		pruefe(String(namen["gehen"]).begins_with("pulse/") and String(namen["traben"]).begins_with("pulse/"),
 			"%s: Gang und Trab aus PULSE" % name)
 	# Gehen bewegt die Füße: Weg des untersten Gelenks eines Hinterbeins über einen Zyklus
@@ -124,7 +128,7 @@ func _fuss(sk: Skeleton3D, a: int) -> int:
 	if TIER.SKELETTE.has(a):
 		var kette: Array = TIER.SKELETTE[a]["beine"][0]
 		return TIER._knochen(sk, kette[kette.size() - 1])
-	return TIER._knochen(sk, {0: "BN_L_Foot", 7: "L_Foot"}[a])
+	return TIER._knochen(sk, {7: "L_Foot"}[a])
 
 
 func _pruefe_esel(esel: Node3D) -> void:

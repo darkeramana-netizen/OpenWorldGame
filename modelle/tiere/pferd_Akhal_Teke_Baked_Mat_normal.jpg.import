@@ -2,29 +2,28 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bd4cqtfk5a5o0"
-path.bptc="res://.godot/imported/pferd_Hair_normal.jpg-7d64722273b4d5953bf33832a58b44e2.bptc.ctex"
+uid="uid://d2mdi4yuuyf12"
+path="res://.godot/imported/pferd_Akhal_Teke_Baked_Mat_normal.jpg-4d6c777218b4a8eed8e2979748e07a0a.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
-source_file="res://modelle/tiere/pferd_Hair_normal.jpg"
-dest_files=["res://.godot/imported/pferd_Hair_normal.jpg-7d64722273b4d5953bf33832a58b44e2.bptc.ctex"]
+source_file="res://modelle/tiere/pferd_Akhal_Teke_Baked_Mat_normal.jpg"
+dest_files=["res://.godot/imported/pferd_Akhal_Teke_Baked_Mat_normal.jpg-4d6c777218b4a8eed8e2979748e07a0a.ctex"]
 
 [params]
 
-compress/mode=2
-compress/high_quality=true
+compress/mode=0
+compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

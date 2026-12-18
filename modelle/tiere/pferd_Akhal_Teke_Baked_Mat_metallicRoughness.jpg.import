@@ -2,21 +2,20 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cuqa7wqfyvqec"
-path.s3tc="res://.godot/imported/pferd_Horseshoe_baseColor.jpg-cc1099aaefc367ed84569b1ae6bbc727.s3tc.ctex"
+uid="uid://cq4hqku2gfda8"
+path="res://.godot/imported/pferd_Akhal_Teke_Baked_Mat_metallicRoughness.jpg-8645e8e1fe18ecdbf1eaa5be89e10d85.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
-source_file="res://modelle/tiere/pferd_Horseshoe_baseColor.jpg"
-dest_files=["res://.godot/imported/pferd_Horseshoe_baseColor.jpg-cc1099aaefc367ed84569b1ae6bbc727.s3tc.ctex"]
+source_file="res://modelle/tiere/pferd_Akhal_Teke_Baked_Mat_metallicRoughness.jpg"
+dest_files=["res://.godot/imported/pferd_Akhal_Teke_Baked_Mat_metallicRoughness.jpg-8645e8e1fe18ecdbf1eaa5be89e10d85.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=0
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -24,7 +23,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

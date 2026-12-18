@@ -2,29 +2,28 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://543pf3vc67m8"
-path.bptc="res://.godot/imported/pferd_Horseshoe_normal.jpg-65122a41d87885be92f3a0e1d9960f6b.bptc.ctex"
+uid="uid://vmkfv2arp4yt"
+path="res://.godot/imported/pferd_Horse_Hair_Mat_baseColor.png-547baa3d1498966fdfe82091bbab4d5f.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
-source_file="res://modelle/tiere/pferd_Horseshoe_normal.jpg"
-dest_files=["res://.godot/imported/pferd_Horseshoe_normal.jpg-65122a41d87885be92f3a0e1d9960f6b.bptc.ctex"]
+source_file="res://modelle/tiere/pferd_Horse_Hair_Mat_baseColor.png"
+dest_files=["res://.godot/imported/pferd_Horse_Hair_Mat_baseColor.png-547baa3d1498966fdfe82091bbab4d5f.ctex"]
 
 [params]
 
-compress/mode=2
-compress/high_quality=true
+compress/mode=0
+compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

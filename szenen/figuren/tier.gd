@@ -44,7 +44,7 @@ const UMGEFAERBT := {1: "res://modelle/tiere/kuh_rotbunt.jpg", 3: "res://modelle
 ## Fell je Art (tier_fell.gdshader, Musterecke Stufe 4): wie bunt, Rücken dunkler, Bauch heller, Beine dunkler,
 ## Dreck, Relief des Haarstrichs, Schimmer am Umriss. Vieh im Hof ist schmutziger als Hund und Katze.
 const FELL := [
-	{"saettigung": 0.8, "rueck_dunkel": 0.12, "bauch_hell": 0.08, "beine_dunkel": 0.35, "dreck": 0.6, "relief": 1.0, "schimmer": 0.3},
+	{"saettigung": 0.8, "rueck_dunkel": 0.08, "bauch_hell": 0.08, "beine_dunkel": 0.0, "dreck": 0.3, "relief": 0.6, "schimmer": 0.3},   # Pferd: Beine im Modell schon dunkel
 	{"saettigung": 0.7, "rueck_dunkel": 0.1, "bauch_hell": 0.1, "beine_dunkel": 0.1, "dreck": 0.8, "relief": 1.0, "schimmer": 0.3},
 	{"saettigung": 0.6, "rueck_dunkel": 0.0, "bauch_hell": -0.1, "beine_dunkel": 0.0, "dreck": 0.5, "relief": 0.35, "schimmer": 0.2,
 		"kontrast": 0.45, "normal_tiefe": 0.45, "durchlicht": 0.35},
@@ -55,10 +55,10 @@ const FELL := [
 	{"saettigung": 0.8, "rueck_dunkel": 0.08, "bauch_hell": 0.15, "beine_dunkel": 0.25, "dreck": 0.7, "relief": 1.0, "schimmer": 0.3},
 ]
 const FELL_SHADER := preload("res://szenen/figuren/tier_fell.gdshader")
-## Pferdefelle als Tönung des gescheckten Modells: Brauner, Fuchs, Rappe, Falbe, Dunkelbrauner, ungetönt (Schecke)
-## (Mängelliste M30: nicht alle gleich)
-const PFERDEFELLE := [Color(0.55, 0.36, 0.22), Color(0.74, 0.42, 0.2), Color(0.2, 0.17, 0.16), Color(0.8, 0.67, 0.46),
-	Color(0.36, 0.23, 0.15), Color(1, 1, 1)]
+## Pferdefelle als Tönung des goldbraunen Modells (Vervielfachung; Beine, Mähne und Schweif bleiben dunkel): Brauner,
+## Fuchs, Rappe, Falbe, Dunkelbrauner, heller Brauner (Mängelliste M30: nicht alle gleich)
+const PFERDEFELLE := [Color(0.72, 0.56, 0.45), Color(0.95, 0.6, 0.4), Color(0.22, 0.2, 0.2), Color(1.0, 0.92, 0.72),
+	Color(0.48, 0.36, 0.29), Color(0.86, 0.72, 0.6)]
 ## Gehen und Laufen in m/s
 const GEHEN := [1.2, 0.8, 0.9, 0.8, 1.0, 0.8, 1.1, 1.0]
 const LAUFEN := [5.0, 3.0, 3.2, 2.8, 4.5, 3.8, 5.0, 3.5]
@@ -77,8 +77,13 @@ const _KENCHOO := {   # Skelett der Modelle von kenchoo (Schaf, Hund, Wolf)
 ## Beugung der Gelenke im Schwung (PULSE, Bogenmaß am stärksten Gelenk): Hund, Wolf und Schaf haben schon in der
 ## Ruhe stark gewinkelte Hinterbeine; mit 0,7 klappte das Sprunggelenk im Schwung fast waagrecht um und die Pfote
 ## schleifte (Rückmeldung 11.12.2026).
-const BEUGE := {2: 0.45, 4: 0.45, 6: 0.45}
+const BEUGE := {0: 0.5, 2: 0.45, 4: 0.45, 6: 0.45}
 const SKELETTE := {
+	# Pferd (Akhal-Tekiner von Animal Animator, 18.12.2026): eigenes Stehen (Kauen), Trab und Galopp; der Schritt aus PULSE
+	0: {"beine": [["DEF-femur.L", "DEF-tibia.L", "DEF-metatarsus.L"], ["DEF-humerus.L", "DEF-radius.L", "DEF-metacarpus.L"],
+			["DEF-femur.R", "DEF-tibia.R", "DEF-metatarsus.R"], ["DEF-humerus.R", "DEF-radius.R", "DEF-metacarpus.R"]],
+		"rumpf": "DEF-pelvis", "hals": ["DEF-neck_01", "DEF-neck_02", "DEF-neck_03", "DEF-neck_04", "DEF-neck_05"],
+		"schwanz": ["DEF-tail_01", "DEF-tail_02", "DEF-tail_03", "DEF-tail_04"], "kopf": "DEF-head"},
 	1: {"beine": [["Cow_l_HindLeg_HipSHJnt", "Cow_l_HindLeg_Knee1SHJnt"], ["Cow_l_FrontLeg_HipSHJnt", "Cow_l_FrontLeg_Knee1SHJnt"],
 			["Cow_r_HindLeg_HipSHJnt", "Cow_r_HindLeg_Knee1SHJnt"], ["Cow_r_FrontLeg_HipSHJnt", "Cow_r_FrontLeg_Knee1SHJnt"]],
 		"rumpf": "Cow_ROOTSHJnt", "hals": ["Cow_Neck_01SHJnt", "Cow_Neck_02SHJnt", "Cow_Neck_TopSHJnt"],
@@ -98,7 +103,7 @@ const SKELETTE := {
 	6: _KENCHOO,
 }
 ## Kopf- und Beckenknochen der Modelle mit eigenen Animationen (für die Blickrichtung)
-const KOEPFE := {0: ["BN_Head_00", "BN_Spine_00"], 7: ["Head", "Pelvis"]}
+const KOEPFE := {7: ["Head", "Pelvis"]}
 
 static var _szenen := {}
 static var _mats := {}
@@ -387,6 +392,14 @@ func _pulse_bibliothek(sk: Skeleton3D, einheit: float) -> AnimationLibrary:
 	if _bibliotheken.has(art):
 		return _bibliotheken[art]
 	var bau_art: Dictionary = SKELETTE[art]
+	# Modell mit eigenem Stehen (Pferd): PULSE rechnet von der Ruhehaltung aus, beim Pferd mit steil aufgerichtetem
+	# Hals und waagrecht abstehendem Schweif. Die Ruhehaltung wird vorher das erste Bild des Stehens (die eigenen
+	# Animationen speichern absolute Posen und bleiben unberührt; die Haut hängt an den Bindematrizen).
+	if _anim.has_animation("stehen"):
+		_anim.play("stehen")
+		_anim.seek(0.0, true)
+		for b in sk.get_bone_count():
+			sk.set_bone_rest(b, sk.get_bone_pose(b))
 	var echt := func(namen: Array) -> PackedStringArray:
 		var r := PackedStringArray()
 		for n in namen:
@@ -438,9 +451,7 @@ func _toene(m: Node3D) -> void:
 			var basis := mi.mesh.surface_get_material(f) as BaseMaterial3D
 			if basis == null or basis.albedo_texture == null or basis.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
 				continue
-			# Pferde: helle Flecken des Schecken werden zur Fellfarbe (×1,4), dunkle dunkler
-			var k := 1.4 if art == 0 else 1.0
-			var ton := Vector3(minf(farbe.r * k, 1.0), minf(farbe.g * k, 1.0), minf(farbe.b * k, 1.0))
+			var ton := Vector3(farbe.r, farbe.g, farbe.b)
 			var schluessel := "%d|%s" % [basis.get_instance_id(), ton]
 			if not _mats.has(schluessel):
 				var neu := ShaderMaterial.new()

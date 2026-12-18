@@ -946,8 +946,15 @@ Offen: Die dünnen Beine des Schafs kreuzen sich im Schritt noch leicht.
 - Schweinelaut: Die drei Mudchute-Grunzer waren 0,2 bis 0,36 s kurz und knackten. Jetzt sieben Grunzfolgen von 1 bis
   3 s aus einer CC0-Aufnahme (felix.blume, Freesound), Tiefpass 3,2 kHz gegen Ticken und Strohknistern
   (`klaenge_erzeugen.py --schwein`).
-Offen: Pferd ist ein gescheckter Pinto mit grobem Fell (getönt in sechs Farben); ein besseres geriggtes Pferd unter
-freier Lizenz ist noch zu suchen. Das Schwein bleibt in der Form plump (Modell).
+- Pferd neu (Freigabe des Entwicklers: bessere Modelle direkt einbauen): „Akhal-Teke Stallion“ von Animal Animator
+  (CC BY 4.0) statt des groben Schecken. Anatomisches Gerüst, Muskeln, Mähne und Schweif als Haarkarten. Eigenes
+  Stehen (Kauen), Trab und Galopp; der Schritt kommt aus PULSE. Dafür übernimmt tier.gd vorher die Haltung aus dem
+  ersten Bild des Stehens als Ruhehaltung (sonst steiler Hals, waagrecht abstehender Schweif). Sechs Fellfarben als
+  Tönung des goldbraunen Modells. Grasen entfällt (keine Animation im Modell). Rund 162 000 Dreiecke (vorher 20 000),
+  davon 48 000 in den Augen; Godot erzeugt beim Import Detailstufen, kleine Teile fallen früh auf wenige Dreiecke.
+  Verworfen: MAXDESIGN „Horse“ (nur Schritt, Ruhehaltung im Galoppsprung), Kaltblut von honved444 (im Geschirr).
+Offen: Das Schwein bleibt in der Form plump (Modell). Das Pferd ist eine schlanke Rasse; ein stämmigeres freies
+Modell mit Gerüst gab es nicht. Im Spiel prüfen, ob viele Pferde nah (Stall) die Bildrate drücken.
 
 **Rückmeldung 11.12.2026 (abends), Menschen**: Kleidung sieht nicht aus wie Kleidung, Stoffphysik verbuggt (Rock
 beim Knien zerknüllt, Beine kommen durch; Umhang steht ab), Haare passen bei vielen nicht.

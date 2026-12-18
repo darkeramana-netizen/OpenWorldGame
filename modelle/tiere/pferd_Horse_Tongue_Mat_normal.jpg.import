@@ -2,21 +2,20 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://diu3ye8cxuhd0"
-path.s3tc="res://.godot/imported/pferd_Horse_baseColor.jpg-db6dcbce4b31de37ed780728963edce1.s3tc.ctex"
+uid="uid://bj02brs0fttoe"
+path="res://.godot/imported/pferd_Horse_Tongue_Mat_normal.jpg-c1514138b135961fa47df2e4c74e095b.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
-source_file="res://modelle/tiere/pferd_Horse_baseColor.jpg"
-dest_files=["res://.godot/imported/pferd_Horse_baseColor.jpg-db6dcbce4b31de37ed780728963edce1.s3tc.ctex"]
+source_file="res://modelle/tiere/pferd_Horse_Tongue_Mat_normal.jpg"
+dest_files=["res://.godot/imported/pferd_Horse_Tongue_Mat_normal.jpg-c1514138b135961fa47df2e4c74e095b.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=0
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -24,7 +23,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""
