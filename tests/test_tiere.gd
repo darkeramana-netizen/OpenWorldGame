@@ -163,14 +163,29 @@ func _pruefe_felle() -> void:
 			farben[str(_fellfarbe(mi))] = true
 			break
 	pruefe(farben.size() >= 3, "Pferde je nach Platz verschieden gefärbt (%d Felle bei 12 Pferden)" % farben.size())
-	var kuh: Node3D = TIER.new()
-	kuh.art = 1
-	root.add_child(kuh)
-	var getoent := false
-	for mi: MeshInstance3D in _modell(kuh).find_children("*", "MeshInstance3D", true, false):
-		var f := _fellfarbe(mi)
-		getoent = getoent or (f.z < 0.6 and f.x > f.z + 0.1)
-	pruefe(getoent, "Kuh rotbraun getönt (keine schwarzbunte Holsteinerin im Mittelalter)")
+	# Kuh und Schwein: umgefärbte Farbtexturen (werkzeuge/tiere_umfaerben.py); Mittel der Textur rotbraun bzw. dunkel
+	for paar in [[1, "kuh_rotbunt.jpg", "Kuh rotbunt (keine schwarzbunte Holsteinerin im Mittelalter)"],
+			[3, "schwein_landschwein.jpg", "Schwein dunkel graubraun (kein rosiges Mastschwein)"]]:
+		var tier: Node3D = TIER.new()
+		tier.art = paar[0]
+		root.add_child(tier)
+		var gut := false
+		var mittel := Color()
+		for mi: MeshInstance3D in _modell(tier).find_children("*", "MeshInstance3D", true, false):
+			var mat := mi.get_surface_override_material(0) as ShaderMaterial
+			var tex: Texture2D = mat.get_shader_parameter("albedo_tex") if mat != null else null
+			if tex != null and tex.resource_path.ends_with(paar[1]):
+				var bild := tex.get_image()
+				if bild.is_compressed():
+					bild.decompress()
+				bild.resize(16, 16)
+				for y in 16:
+					for x in 16:
+						mittel += bild.get_pixel(x, y) / 256.0
+				gut = (mittel.r > mittel.b + 0.08) if paar[0] == 1 else (mittel.get_luminance() < 0.3)
+		pruefe(gut, "%s (Mittel %s)" % [paar[2], mittel])
+	pruefe(float(TIER.FELL[2].get("kontrast", 1.0)) < 0.8,
+		"Schaf: Wolle mit gemildertem Kontrast (Rillen wirkten wie zerknittertes Papier)")
 
 
 func _pruefe_quellen() -> void:

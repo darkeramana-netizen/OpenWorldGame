@@ -3,7 +3,8 @@
 Alle Tiermodelle stehen unter **Creative Commons Namensnennung 4.0** (CC BY 4.0,
 http://creativecommons.org/licenses/by/4.0/). Die Namensnennung unten ist Pflicht und gehört auch in die
 Danksagung des Spiels. Geändert wurden: Texturen verkleinert und als JPEG gespeichert, nicht gebrauchte Netze
-(Sättel) und Animationen entfernt, Animationen umbenannt; im Spiel werden Fellfarben getönt und Gangarten aus dem
+(Sättel) und Animationen entfernt, Animationen umbenannt; die Farbtexturen von Kuh und Schwein umgefärbt (`kuh_rotbunt.jpg`, `schwein_landschwein.jpg`,
+werkzeuge/tiere_umfaerben.py: rotbunt statt schwarzbunt, dunkel graubraun statt rosig); im Spiel werden Fellfarben getönt und Gangarten aus dem
 Skelett erzeugt (szenen/figuren/tier.gd, PULSE).
 
 | Datei | Werk | Urheber | Quelle |

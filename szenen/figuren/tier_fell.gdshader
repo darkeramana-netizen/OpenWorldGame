@@ -25,6 +25,11 @@ uniform float beine_dunkel = 0.0;
 uniform float dreck = 0.5;
 uniform float relief = 1.0;
 uniform float schimmer = 0.35;
+// Wolle (Schaf, 18.12.2026): Kontrast zum örtlichen Mittel der Farbtextur (1 = Vorlage; harte dunkle Rillen zwischen
+// den Locken wirkten wie zerknittertes Papier), Stärke der Normalkarte, Durchlicht durch die Faserspitzen
+uniform float kontrast = 1.0;
+uniform float normal_tiefe = 0.8;
+uniform float durchlicht = 0.15;
 
 instance uniform vec4 raum_x = vec4(1.0, 0.0, 0.0, 0.0);
 instance uniform vec4 raum_y = vec4(0.0, 1.0, 0.0, 0.0);
@@ -58,7 +63,7 @@ void vertex() {
 
 void fragment() {
 	vec4 t = texture(albedo_tex, UV);
-	vec3 a = t.rgb;
+	vec3 a = mix(texture(albedo_tex, UV, 4.0).rgb, t.rgb, kontrast);
 	// Tönung der Art, dann weniger bunt; jedes Tier etwas heller oder dunkler, wärmer oder kühler
 	a *= farbe;
 	a = mix(vec3(_lum(a)), a, saettigung);
@@ -112,9 +117,9 @@ void fragment() {
 	NORMAL = n_neu;
 	if (mit_normal) {
 		NORMAL_MAP = texture(normal_tex, UV).rgb;
-		NORMAL_MAP_DEPTH = 0.8;
+		NORMAL_MAP_DEPTH = normal_tiefe;
 	}
 	RIM = schimmer;
 	RIM_TINT = 0.6;
-	BACKLIGHT = a * 0.15;
+	BACKLIGHT = a * durchlicht;
 }

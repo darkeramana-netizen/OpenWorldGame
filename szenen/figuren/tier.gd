@@ -34,16 +34,20 @@ const DATEIEN := ["pferd", "kuh", "schaf", "schwein", "hund", "katze", "wolf", "
 ## Höhe bis zum höchsten Punkt (Kopf in Ruhehaltung) in Metern. Mittelalterliche Rassen waren kleiner als heutige:
 ## Pferde um 1,45 m Widerrist, Kühe um 1,15 m, Schweine hochbeinig und borstig.
 const HOEHEN := [1.95, 1.45, 1.0, 0.85, 0.72, 0.3, 0.95, 1.4]
-## Tönung, wenn keine Farbe angegeben ist (Vervielfachung der Modellfarbe): die schwarzbunte Kuh (eine Rasse des
-## 19. Jahrhunderts) wird rotbraun-bunt, das rosige Hausschwein dunkel graubraun wie die alten Landschweine, das
-## Schaf wollweiß statt schneeweiß, der Wolf grauer (ohne die metallische Vorlage wirkte er weiß).
-const TOENUNG := {1: Color(0.72, 0.5, 0.4), 2: Color(0.93, 0.89, 0.8), 3: Color(0.55, 0.42, 0.36), 6: Color(0.72, 0.69, 0.64)}
+## Tönung, wenn keine Farbe angegeben ist (Vervielfachung der Modellfarbe): das Schaf wollweiß statt schneeweiß, der
+## Wolf grauer (ohne die metallische Vorlage wirkte er weiß).
+const TOENUNG := {2: Color(0.93, 0.89, 0.8), 6: Color(0.72, 0.69, 0.64)}
+## Umgefärbte Farbtexturen (werkzeuge/tiere_umfaerben.py): Vervielfachen machte aus Schwarz kein Rot und aus Rosa nur
+## dunkles Rosa. Die schwarzbunte Kuh (Holsteiner, eine Rasse des 19. Jahrhunderts) wird rotbunt wie das alte
+## Landvieh, das rosige Mastschwein dunkel graubraun wie die alten Landschweine (18.12.2026).
+const UMGEFAERBT := {1: "res://modelle/tiere/kuh_rotbunt.jpg", 3: "res://modelle/tiere/schwein_landschwein.jpg"}
 ## Fell je Art (tier_fell.gdshader, Musterecke Stufe 4): wie bunt, Rücken dunkler, Bauch heller, Beine dunkler,
 ## Dreck, Relief des Haarstrichs, Schimmer am Umriss. Vieh im Hof ist schmutziger als Hund und Katze.
 const FELL := [
 	{"saettigung": 0.8, "rueck_dunkel": 0.12, "bauch_hell": 0.08, "beine_dunkel": 0.35, "dreck": 0.6, "relief": 1.0, "schimmer": 0.3},
 	{"saettigung": 0.7, "rueck_dunkel": 0.1, "bauch_hell": 0.1, "beine_dunkel": 0.1, "dreck": 0.8, "relief": 1.0, "schimmer": 0.3},
-	{"saettigung": 0.6, "rueck_dunkel": 0.0, "bauch_hell": -0.1, "beine_dunkel": 0.0, "dreck": 0.5, "relief": 0.35, "schimmer": 0.2},
+	{"saettigung": 0.6, "rueck_dunkel": 0.0, "bauch_hell": -0.1, "beine_dunkel": 0.0, "dreck": 0.5, "relief": 0.35, "schimmer": 0.2,
+		"kontrast": 0.45, "normal_tiefe": 0.45, "durchlicht": 0.35},
 	{"saettigung": 0.7, "rueck_dunkel": 0.15, "bauch_hell": 0.0, "beine_dunkel": 0.15, "dreck": 0.9, "relief": 1.3, "schimmer": 0.35},
 	{"saettigung": 0.8, "rueck_dunkel": 0.12, "bauch_hell": 0.12, "beine_dunkel": 0.0, "dreck": 0.4, "relief": 1.0, "schimmer": 0.35},
 	{"saettigung": 0.85, "rueck_dunkel": 0.1, "bauch_hell": 0.12, "beine_dunkel": 0.0, "dreck": 0.15, "relief": 1.0, "schimmer": 0.35},
@@ -441,7 +445,10 @@ func _toene(m: Node3D) -> void:
 			if not _mats.has(schluessel):
 				var neu := ShaderMaterial.new()
 				neu.shader = FELL_SHADER
-				neu.set_shader_parameter("albedo_tex", basis.albedo_texture)
+				var albedo := basis.albedo_texture
+				if UMGEFAERBT.has(art):
+					albedo = load(UMGEFAERBT[art])
+				neu.set_shader_parameter("albedo_tex", albedo)
 				neu.set_shader_parameter("farbe", ton * Vector3(basis.albedo_color.r, basis.albedo_color.g, basis.albedo_color.b))
 				if basis.normal_enabled and basis.normal_texture != null:
 					neu.set_shader_parameter("normal_tex", basis.normal_texture)
