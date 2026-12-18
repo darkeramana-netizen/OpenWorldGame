@@ -1644,6 +1644,26 @@ konvexe Hülle des Fußes, gerundet und glänzend, ohne Sohle und Spitze.
       Community-Stücke); die Kutte hat in ihrem eigenen Bild Risse, durch die stellenweise die Hose zu sehen ist.
       Kleid der Bürgerin beim Knien: Der Rock öffnet sich vorn über dem aufgestellten Bein, man sieht seine helle
       Innenseite und Schienbein und Knie (Abschlussbild 18.12.2026); im Sitzen in Ordnung.
+    - Kleid beim Knien (18.12.2026, Nachtrag):
+      - Der weiße Streifen war kein Futter: Das Bild des Kleids hat einen weißen Keil im Rock, der in einer tiefen
+        Falte liegt und sich im Sitzen und Knien öffnet. werkzeuge/keil_faerben.py füllt ihn mit der umgebenden
+        Stofffarbe (braun und blau umgefärbt, dazu neu kleid_rot.png aus dem Originalbild). Die weißen Innenseiten der
+        Hängeärmel bleiben (Futter, plausibel).
+      - Wadenknochen für Röcke: Jede Figur mit Rock, Kleid, Kutte oder Mantel bekommt zwei Zusatzknochen
+        wade_rock_l/_r (am Becken, Drehpunkt am Knie in Ruhe). Der Modifikator RockWade (szenen/figuren/rock_wade.gd)
+        dreht sie wie die Unterschenkel. Der Rock hinter und neben dem Bein unterhalb des Knies hängt an ihnen
+        (mensch_bauen.py, proxy). Beim Knien liegt der hintere Rock so über der Wade des hinteren Beins, statt am
+        Becken hängen zu bleiben und das Bein freizugeben. Im Sitzen drehen sich die Unterschenkel kaum: dort keine
+        Änderung, der hintere Rock bleibt hinten. Ein früherer Versuch (hinterer Rock vom Schenkel an die Wade
+        umgehängt) zog im Sitzen den Saum unter die Knie.
+      - Strümpfe: Frauen mit Rock oder Kleid tragen Wollstrümpfe (Teil „Struempfe“ aus der Hilfsfläche Strumpfhose,
+        von der Stiefelkante bis 10 cm über das Knie, Haut darunter ausgeblendet; Farbe je Person aus vier gedeckten
+        Wolltönen, figur.gd STRUEMPFE). Beim Knien fällt der Rock neben dem hinteren Unterschenkel flach auf den Boden,
+        man sah dort das nackte Schienbein; nackte Beine wären um 1750 ohnehin unpassend.
+      - Ein schärferer Übergang links/rechts an den Wadenknochen (±6 cm) gab dem gezackten Saum der Magd Risse und ist
+        verworfen. Der Saum der Magd ist schon in der Vorlage unregelmäßig; beim Knien stehen die Zacken stärker ab.
+      - Probe: tests/_x2_kleid_pose.gd mit NUR_FOKUS=1, HINTEN=1 und neu HALTUNG=gehen (Figur geht nach +x, die
+        Kamera folgt). Gehen und Stand unverändert gut.
   - Schritt 3: Kettenärmel (grauer Saum am Handgelenk, Ärmel endet zu kurz) und Wulst unter dem Gürtel in Bewegung im
     Spiel nachprüfen.
   - Die Sätze mit MakeHuman-Schuhen (Kittel, Kleid, Mönch …) haben noch das alte glänzende Leder (Rauheit

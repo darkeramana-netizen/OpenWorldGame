@@ -325,7 +325,7 @@ static func _stoff_quelle(mesh: Mesh, felder: Array) -> void:
 
 
 ## Gewebte Stoffe (Materialname → Stärke des Faserglanzes am Umriss)
-const GEWEBE := {"Kittel": 0.3, "Schuerze": 0.3, "Wappen": 0.3, "Beinlinge": 0.35, "Umhang": 0.4, "Flicken": 0.3,
+const GEWEBE := {"Kittel": 0.3, "Schuerze": 0.3, "Wappen": 0.3, "Beinlinge": 0.35, "Struempfe": 0.35, "Umhang": 0.4, "Flicken": 0.3,
 	"Hemd": 0.3, "Haube": 0.3, "Kutte": 0.35}
 
 

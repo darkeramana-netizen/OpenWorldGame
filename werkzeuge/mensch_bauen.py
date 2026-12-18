@@ -2450,6 +2450,18 @@ def main():
     # Waffenrock unten 15 cm vor den Schenkeln (Rückmeldung 16.12.2026, Messung werkzeuge/stand_messen.py).
     stand_k = json.loads(Path(opt["stand"]).read_text())["knochen"] if opt.get("stand") else None
 
+    # Wadenknochen langer Stücke (Kleid, Rock, Kutte, Mantel): je Seite am Becken auf Kniehöhe, im Spiel dreht er sich
+    # wie der Unterschenkel in der Welt (figur.gd, RockWade), bleibt aber am Becken. Der hintere Rock unterhalb des Knies
+    # hängt daran: Beim Knien liegt das Schienbein des abgesetzten Beins waagrecht nach hinten, und der Rock legt sich
+    # darüber, statt senkrecht vom Becken zu fallen (das Bein kam hinten heraus, Kleid, 18.12.2026). Beim Sitzen steht
+    # der Unterschenkel wie im Stand, der Rock bleibt hinten; mit den Gewichten der Wade wanderte er mit ihr unter die
+    # Knie, und zwischen den Beinen sah man seine Innenseite.
+    if any(any(w in Path(x.split("|")[0]).stem.lower() for w in ROCK_WOERTER)
+           for x in opt.get("mhkleid", "").split(",") if x):
+        for s_ in ("_l", "_r"):
+            b_w = np.eye(4)
+            b_w[:3, 3] = MHP["calf" + s_]
+            zusatz.append(("wade_rock" + s_, "pelvis", b_w))
     umhang_lotrecht = {}   # Kettenknochen des Umhangs → Verschiebung im Stand (wie PersonaBau.umhang_lotrecht)
 
     def stand_matrizen():
@@ -4191,6 +4203,18 @@ def main():
             tiefe_ = (um(pe)[:, 2] - 0.5 * (MHP["thigh_l"][2] + MHP["thigh_r"][2])) * vorn_
             t2_ = np.clip((tiefe_ + 0.05) / 0.10, 0.0, 1.0)
             bein_anteil = 0.3 + 0.7 * t2_ * t2_ * (3 - 2 * t2_)
+            # hinter der Beinachse unterhalb des Knies: an den Wadenknochen (siehe oben, wade_rock)
+            knie_y = 0.5 * (MHP["calf_l"][1] + MHP["calf_r"][1])
+            # Die Grenze liegt 4 cm vor der Beinachse, damit auch die Seiten des Rocks mitgehen; mit der Grenze auf der
+            # Achse blieb seitlich ein Spalt, durch den beim Knien das Schienbein des hinteren Beins zu sehen war.
+            t4_ = np.clip((tiefe_ + 0.01) / 0.10, 0.0, 1.0)
+            t3_ = np.clip((knie_y + 0.12 - um(pe)[:, 1]) / 0.16, 0.0, 1.0)
+            zur_wade = (1.0 - t4_ * t4_ * (3 - 2 * t4_)) * t3_ * t3_ * (3 - 2 * t3_)
+            namen_z = [z[0] for z in zusatz]
+            if "wade_rock_l" not in namen_z:
+                zur_wade[:] = 0.0
+            else:
+                wade_j = (len(qnamen) + namen_z.index("wade_rock_l"), len(qnamen) + namen_z.index("wade_rock_r"))
         for ecke_nr, (ix, ws, _) in enumerate(bezug):
             d = {}
             for i, wv in zip(ix, ws):
@@ -4210,6 +4234,14 @@ def main():
                     else:
                         d2[jj] = d2.get(jj, 0.0) + ww
                 d = d2
+                u_ = float(zur_wade[ecke_nr])
+                if u_ > 0:
+                    sm_d = sum(d.values()) or 1.0
+                    d = {jj: ww / sm_d * (1.0 - u_) for jj, ww in d.items()}
+                    a_l = float(anteil_links[ecke_nr])
+                    for j_w, a_w in zip(wade_j, (a_l, 1.0 - a_l)):
+                        if a_w > 0:
+                            d[j_w] = d.get(j_w, 0.0) + u_ * a_w
             p = sorted(zusammenlegen(d, qnamen, qidx).items(), key=lambda kv: -kv[1])[:4]
             sm = sum(x for _, x in p) or 1.0
             pjw.append(([k for k, _ in p] + [0] * (4 - len(p)), [x / sm for _, x in p] + [0.0] * (4 - len(p))))
@@ -4252,7 +4284,7 @@ def main():
             # von verschiedenen Hautstellen erben; in anderer Beinstellung klafften sie auseinander, man sah den Rock
             # durch den Schürzensaum (Magd, 11.12.2026)
             P_ = um(pe)
-            dicht = np.zeros((len(pjw), len(qnamen)))
+            dicht = np.zeros((len(pjw), len(qnamen) + len(zusatz)))
             for e_, (js_, ws_) in enumerate(pjw):
                 for j_, w_ in zip(js_, ws_):
                     dicht[e_, j_] += w_
@@ -4560,6 +4592,43 @@ def main():
               haut_gew=rolle in ("Hemd", "Kittel"),
               # Gebrauchsspuren auch auf fertigen Stücken mit eigenen Bildern (Saumdreck, Flecken; 18.12.2026)
               abnutzung="leder" if stoff == "leder" or any(w in stamm for w in ("boot", "shoe")) else "stoff")
+    # Strümpfe unter Rock und Kleid (Frauen): Wollstrümpfe bis über das Knie gehören um 1750 zur Kleidung jeder Frau.
+    # Beim Knien liegt der Unterschenkel des hinteren Beins waagrecht am Boden; der Rock fällt seitlich flach daneben
+    # und gab das nackte Schienbein frei (X2, 18.12.2026). Aus der Hilfsfläche Strumpfhose von der Stiefelkante (4 cm
+    # hinein) bis 10 cm über das Knie; im Stiefel liegt der Strumpf auf der Haut (die dort ausgeblendet ist).
+    if w and any(any(wort in Path(x.split("|")[0]).stem.lower() for wort in ("skirt", "dress")) for x in eintraege):
+        haupt_s = lambda i: alle[ecken_jw[i][0][int(np.argmax(ecken_jw[i][1]))]]
+        knie_s = 0.5 * (MHP["calf_l"][1] + MHP["calf_r"][1])
+        stiefel_oben = {}
+        for eintrag_b, lage_b in zip(eintraege, lagen):
+            if any(wort in Path(eintrag_b.split("|")[0]).stem.lower() for wort in ("boot", "shoe")) and len(lage_b):
+                P_b = um(np.asarray(lage_b, np.float64))
+                for seite_ in (-1.0, 1.0):
+                    auf_seite = P_b[:, 0] * seite_ > 0
+                    if auf_seite.any():
+                        stiefel_oben[seite_] = max(stiefel_oben.get(seite_, -np.inf), float(P_b[auf_seite, 1].max()))
+        kante = lambda i: stiefel_oben.get(1.0 if V[i][0] > 0 else -1.0, SCHUH_RAND)
+        def im_strumpf(i):
+            return haupt_s(i).startswith(("thigh", "calf", "foot")) and kante(i) - 0.04 < V[i][1] < knie_s + 0.10
+        sel_s = [e for g_, e, _ in flaechen if g_ == "helper-tights" and all(im_strumpf(i) for i in e)]
+        if sel_s:
+            ids_s = sorted({i for e in sel_s for i in e})
+            n_s = normalen(V, np.array(dreiecke(sel_s)))
+            lage_s = V.copy()
+            for i in ids_s:
+                # über der Stiefelkante 3 mm außen, darunter auf die Haut gezogen (sonst stäche er durch das Leder)
+                t_ = min(max((V[i][1] - (kante(i) - 0.015)) / 0.02, 0.0), 1.0)
+                lage_s[i] += n_s[i] * (-0.004 + 0.007 * t_)
+            stoffe_s = REPO / "modelle" / "figuren" / "menschen" / "stoffe"
+            lade_stoffe(stoffe_s)
+            m_strumpf = gl.material("Struempfe", "../stoffe/beinlinge_farbe.jpg", (0.26, 0.24, 0.22, 1.0), rau=0.95,
+                                    normal_uri="../stoffe/beinlinge_normal.jpg", rau_uri="../stoffe/beinlinge_rau.jpg")
+            pos, nor, tex, jw, tri = zerlege_kasten(lage_s, n_s, sel_s, ecken_jw, 3.0)
+            teil("Struempfe", pos, tex, jw, tri, m_strumpf, nor, "stoff")
+            # Haut darunter ausblenden, bis 3 cm unter den oberen Rand (der Rand bleibt dicht)
+            haut_bedeckt = sorted(set(haut_bedeckt) | {
+                int(i) for i in koerper_ids if haupt_s(i).startswith(("thigh", "calf", "foot"))
+                and kante(i) - 0.04 < V[i][1] < knie_s + 0.07})
 
     gl.schreibe(ziel / f"{name}.gltf")
     info = {"quelle": "MakeHuman 1.x (CC0)", "geschlecht": geschlecht, "alter": alter, "muskeln": muskeln,

@@ -8,7 +8,9 @@ Schürzen, Hemd) backt werkzeuge/mensch_bauen.py Leinen, Wolle und Leder aus mod
 Bilder auf höchstens 2048 Pixel verkleinert. tunika_kette/TUNIC_Orden.png ist TUNIC_Viking.png mit dem Ordenswappen
 statt des Adlers (werkzeuge/wappen_tunika.py). kleid_lang/medievaldress.obj ohne die herabhängenden Ärmelzipfel
 (werkzeuge/zipfel_schneiden.py; Original als medievaldress.obj.orig). Umgefärbt mit werkzeuge/umfaerben.py:
-kleid_lang/kleid_braun.png (6e5644) und kleid_blau.png (4f5a68) aus medievaldress.png, pullover/pullover_wolle.png
+kleid_lang/kleid_braun.png (6e5644) und kleid_blau.png (4f5a68) aus medievaldress.png; in ihnen und in
+kleid_lang/kleid_rot.png (aus medievaldress.png) ist der weiße Keil im Rock im Ton des Kleides eingefärbt
+(werkzeuge/keil_faerben.py, Rechteck 0.33,0.44,0.43,1.0; er leuchtete beim Sitzen und Knien aus der Falte); pullover/pullover_wolle.png
 (8a7f6c) aus shirt-knit.png, tunika_hell/tunika_borte.png (schwarze Streifen braun, 6a4e36, Modus dunkel); für die gehobenen Männer
 (18.12.2026) mantel_lang/mantel_blau.png (2e3a4e) und mantel_braun.png (4a3626) aus coat.png sowie
 mantel_offen/mantel_schwarz.png (26231f, Strick weichgezeichnet) aus F_Cardigan_Long_Open_Front.png (Modus alle);

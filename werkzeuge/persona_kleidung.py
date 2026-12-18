@@ -71,7 +71,7 @@ SAETZE = {
     "fischer": "geschlecht=1 " + mhkleid(STIEFEL_STULPE, ("hose", "", "8f8576", ""), ("pullover", "", "ffffff", "")),
     "kleid": "geschlecht=0 " + mhkleid(("stiefel_w", "", "ffffff", ""), KLEID[:4] + ("kleid_braun.png",)),
     "kleid_blau": "geschlecht=0 " + mhkleid(("stiefel_w", "", "ffffff", ""), KLEID[:4] + ("kleid_blau.png",)),
-    "kleid_rot": "geschlecht=0 " + mhkleid(("stiefel_w", "", "ffffff", ""), KLEID),
+    "kleid_rot": "geschlecht=0 " + mhkleid(("stiefel_w", "", "ffffff", ""), KLEID[:4] + ("kleid_rot.png",)),
     "schmied": "geschlecht=1 " + mhkleid(STIEFEL_KURZ, HOSE, HEMD, ("schuerze_m", "leder", "7a5a3c", "Lederbahn")),
     "koch": "geschlecht=1 " + mhkleid(STIEFEL_KURZ, HOSE, ("tunika_hell", "", "eee4d0", "", "tunika_borte.png"),
                                      ("schuerze_m", "leinen", "ddd5c0", "Schuerze")),

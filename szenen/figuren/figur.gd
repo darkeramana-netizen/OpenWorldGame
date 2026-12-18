@@ -72,6 +72,8 @@ const MODELLE := "res://modelle/figuren/"
 ## Farben für Hosen und Schuhe (Hemd und Rock kommen aus der Tracht)
 const HOSEN := [Color(0.3, 0.25, 0.2), Color(0.22, 0.22, 0.24), Color(0.38, 0.3, 0.2), Color(0.25, 0.28, 0.22),
 	Color(0.42, 0.36, 0.3), Color(0.2, 0.17, 0.14)]
+## Wollstrümpfe der Frauen unter dem Rock: dunkelgrau, ungefärbt grau, gedecktes Blau, braun
+const STRUEMPFE := [Color(0.22, 0.21, 0.2), Color(0.4, 0.38, 0.34), Color(0.2, 0.22, 0.28), Color(0.3, 0.25, 0.2)]
 const SCHUHE := [Color(0.22, 0.15, 0.1), Color(0.15, 0.11, 0.08), Color(0.3, 0.2, 0.12)]
 ## Schleifen-Animationen (die Bibliothek setzt sie beim Import nicht alle auf Wiederholen)
 const SCHLEIFEN := ["Idle", "Idle_Talking", "Idle_Torch", "Walk", "Walk_Formal", "Jog_Fwd", "Sprint", "Sitting_Idle",
@@ -796,6 +798,15 @@ func _baue_mensch_fertig(w: bool, pfad: String, modell: Node3D, persona: bool) -
 	var teil := skelett.get_node_or_null("Teilknochen")
 	if teil != null:
 		skelett.move_child(teil, (_pulse.get_index() if _pulse != null else haltung_mod.get_index()) + 1)
+	# Wadenknochen langer Röcke (rock_wade.gd): nach der fertigen Beinpose, vor dem Stoff
+	var wade := RockWade.new()
+	if wade.einrichten(skelett):
+		wade.name = "RockWade"
+		skelett.add_child(wade)
+		var vorher: Node = teil if teil != null else (_pulse if _pulse != null else haltung_mod)
+		skelett.move_child(wade, vorher.get_index() + 1)
+	else:
+		wade.free()
 	_stoff = stoff_einrichten(skelett)
 	# echter Stoff erst nah (_stoff_umschalten): spart Einrichtung und Speicher für alle Figuren in der Ferne
 	_stoff_skelett = skelett if ClassDB.class_exists("Stoff") and OS.get_environment("STOFF_AUS") == "" else null
@@ -2762,6 +2773,8 @@ func _persona_ton(basis: StandardMaterial3D, name_: String) -> Color:
 			return GUGEL_FARBEN[absi(hash(_name_text + "gugelfarbe")) % GUGEL_FARBEN.size()]
 		"Beinlinge":
 			return klar.call(HOSEN[(absi(hash(_name_text)) / 3) % HOSEN.size()], 1.4)
+		"Struempfe":
+			return klar.call(STRUEMPFE[absi(hash(_name_text + "strumpf")) % STRUEMPFE.size()], 1.4)
 		"Leder":
 			if kordel_farbe.a > 0.0 and "Guertel" in name_:
 				return klar.call(kordel_farbe, 1.6)
