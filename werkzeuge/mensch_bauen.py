@@ -4167,6 +4167,14 @@ def main():
             mitte_x = 0.5 * (links_x + rechts_x)
             t_ = np.clip(0.5 + (quer - mitte_x) / 0.24 * np.sign(links_x - rechts_x), 0.0, 1.0)
             anteil_links = t_ * t_ * (3 - 2 * t_)
+            # Anteil der Beine nach der Lage vorn/hinten: vorn folgt der Stoff den Schenkeln (im Sitzen liegt er auf
+            # dem Schoß und fällt von den Knien), hinter der Beinachse überwiegend dem Becken. Mit vollen Beingewichten
+            # drehte sich der hintere Rock beim Sitzen mit den Schenkeln nach oben und stand flach nach hinten ab,
+            # beim Knien bauschte er sich über der Wade des hinteren Beins (Kleid, Magd; 18.12.2026)
+            vorn_ = np.sign(MHP["ball_l"][2] - MHP["foot_l"][2]) or 1.0
+            tiefe_ = (um(pe)[:, 2] - 0.5 * (MHP["thigh_l"][2] + MHP["thigh_r"][2])) * vorn_
+            t2_ = np.clip((tiefe_ + 0.05) / 0.10, 0.0, 1.0)
+            bein_anteil = 0.3 + 0.7 * t2_ * t2_ * (3 - 2 * t2_)
         for ecke_nr, (ix, ws, _) in enumerate(bezug):
             d = {}
             for i, wv in zip(ix, ws):
@@ -4179,8 +4187,10 @@ def main():
                     paar = PAARE.get(qnamen[jj])
                     if paar and all(n in qidx for n in paar):
                         a_l = float(anteil_links[ecke_nr])
+                        b_ = float(bein_anteil[ecke_nr])
                         for n, a in zip(paar, (a_l, 1.0 - a_l)):
-                            d2[qidx[n]] = d2.get(qidx[n], 0.0) + ww * a
+                            d2[qidx[n]] = d2.get(qidx[n], 0.0) + ww * a * b_
+                        d2[qidx["pelvis"]] = d2.get(qidx["pelvis"], 0.0) + ww * (1.0 - b_)
                     else:
                         d2[jj] = d2.get(jj, 0.0) + ww
                 d = d2
@@ -4526,7 +4536,8 @@ def main():
             m_k = gl.material(f"Kleid_{stamm}", mh_bild("diffuseTexture", "farbe"), ton_e, rau=0.9, doppelt=doppelt_k,
                               normal_uri=mh_bild("normalmapTexture", "normal"), alpha=alpha_k)
         proxy(mhclo, f"Kleid_{stamm}", m_k, ecken_lage, bedeckt_lage,
-              rock=any(w in stamm for w in ("skirt", "robe", "apron", "dress")),
+              # Mantel und lange Jacke hängen wie ein Rock über beide Beine (rissen sonst im Sitzen dazwischen auf)
+              rock=any(w in stamm for w in ("skirt", "robe", "apron", "dress", "coat", "cardigan")),
               haut_gew=rolle in ("Hemd", "Kittel"),
               # Gebrauchsspuren auch auf fertigen Stücken mit eigenen Bildern (Saumdreck, Flecken; 18.12.2026)
               abnutzung="leder" if stoff == "leder" or any(w in stamm for w in ("boot", "shoe")) else "stoff")
