@@ -483,6 +483,50 @@
   "gebacken": false,
   "arm_ab": 0.0
  },
+ "kleidung/kleid/Struempfe": {
+  "satz": "kleid",
+  "teil": "Struempfe",
+  "material": "Struempfe",
+  "farbe": [
+   0.26,
+   0.24,
+   0.22,
+   1.0
+  ],
+  "rauheit": 0.95,
+  "metall": 0.0,
+  "textur": "res://modelle/figuren/menschen/stoffe/beinlinge_farbe.jpg",
+  "normal": "res://modelle/figuren/menschen/stoffe/beinlinge_normal.jpg",
+  "rau_textur": "res://modelle/figuren/menschen/stoffe/beinlinge_rau.jpg",
+  "alpha": "OPAQUE",
+  "beidseitig": false,
+  "fern": false,
+  "verschleiss": true,
+  "gebacken": false,
+  "arm_ab": 0.0
+ },
+ "kleidung/kleid/Struempfe_fern": {
+  "satz": "kleid",
+  "teil": "Struempfe_fern",
+  "material": "Struempfe",
+  "farbe": [
+   0.26,
+   0.24,
+   0.22,
+   1.0
+  ],
+  "rauheit": 0.95,
+  "metall": 0.0,
+  "textur": "res://modelle/figuren/menschen/stoffe/beinlinge_farbe.jpg",
+  "normal": "res://modelle/figuren/menschen/stoffe/beinlinge_normal.jpg",
+  "rau_textur": "res://modelle/figuren/menschen/stoffe/beinlinge_rau.jpg",
+  "alpha": "OPAQUE",
+  "beidseitig": false,
+  "fern": true,
+  "verschleiss": true,
+  "gebacken": false,
+  "arm_ab": 0.0
+ },
  "kleidung/kleid_blau/Kleid_punkduck_medieval_boots": {
   "satz": "kleid_blau",
   "teil": "Kleid_punkduck_medieval_boots",
@@ -571,6 +615,50 @@
   "gebacken": false,
   "arm_ab": 0.0
  },
+ "kleidung/kleid_blau/Struempfe": {
+  "satz": "kleid_blau",
+  "teil": "Struempfe",
+  "material": "Struempfe",
+  "farbe": [
+   0.26,
+   0.24,
+   0.22,
+   1.0
+  ],
+  "rauheit": 0.95,
+  "metall": 0.0,
+  "textur": "res://modelle/figuren/menschen/stoffe/beinlinge_farbe.jpg",
+  "normal": "res://modelle/figuren/menschen/stoffe/beinlinge_normal.jpg",
+  "rau_textur": "res://modelle/figuren/menschen/stoffe/beinlinge_rau.jpg",
+  "alpha": "OPAQUE",
+  "beidseitig": false,
+  "fern": false,
+  "verschleiss": true,
+  "gebacken": false,
+  "arm_ab": 0.0
+ },
+ "kleidung/kleid_blau/Struempfe_fern": {
+  "satz": "kleid_blau",
+  "teil": "Struempfe_fern",
+  "material": "Struempfe",
+  "farbe": [
+   0.26,
+   0.24,
+   0.22,
+   1.0
+  ],
+  "rauheit": 0.95,
+  "metall": 0.0,
+  "textur": "res://modelle/figuren/menschen/stoffe/beinlinge_farbe.jpg",
+  "normal": "res://modelle/figuren/menschen/stoffe/beinlinge_normal.jpg",
+  "rau_textur": "res://modelle/figuren/menschen/stoffe/beinlinge_rau.jpg",
+  "alpha": "OPAQUE",
+  "beidseitig": false,
+  "fern": true,
+  "verschleiss": true,
+  "gebacken": false,
+  "arm_ab": 0.0
+ },
  "kleidung/kleid_rot/Kleid_punkduck_medieval_boots": {
   "satz": "kleid_rot",
   "teil": "Kleid_punkduck_medieval_boots",
@@ -654,6 +742,50 @@
   "rau_textur": "",
   "alpha": "OPAQUE",
   "beidseitig": true,
+  "fern": true,
+  "verschleiss": true,
+  "gebacken": false,
+  "arm_ab": 0.0
+ },
+ "kleidung/kleid_rot/Struempfe": {
+  "satz": "kleid_rot",
+  "teil": "Struempfe",
+  "material": "Struempfe",
+  "farbe": [
+   0.26,
+   0.24,
+   0.22,
+   1.0
+  ],
+  "rauheit": 0.95,
+  "metall": 0.0,
+  "textur": "res://modelle/figuren/menschen/stoffe/beinlinge_farbe.jpg",
+  "normal": "res://modelle/figuren/menschen/stoffe/beinlinge_normal.jpg",
+  "rau_textur": "res://modelle/figuren/menschen/stoffe/beinlinge_rau.jpg",
+  "alpha": "OPAQUE",
+  "beidseitig": false,
+  "fern": false,
+  "verschleiss": true,
+  "gebacken": false,
+  "arm_ab": 0.0
+ },
+ "kleidung/kleid_rot/Struempfe_fern": {
+  "satz": "kleid_rot",
+  "teil": "Struempfe_fern",
+  "material": "Struempfe",
+  "farbe": [
+   0.26,
+   0.24,
+   0.22,
+   1.0
+  ],
+  "rauheit": 0.95,
+  "metall": 0.0,
+  "textur": "res://modelle/figuren/menschen/stoffe/beinlinge_farbe.jpg",
+  "normal": "res://modelle/figuren/menschen/stoffe/beinlinge_normal.jpg",
+  "rau_textur": "res://modelle/figuren/menschen/stoffe/beinlinge_rau.jpg",
+  "alpha": "OPAQUE",
+  "beidseitig": false,
   "fern": true,
   "verschleiss": true,
   "gebacken": false,
@@ -1185,6 +1317,50 @@
   "fern": true,
   "verschleiss": true,
   "gebacken": true,
+  "arm_ab": 0.0
+ },
+ "kleidung/magd/Struempfe": {
+  "satz": "magd",
+  "teil": "Struempfe",
+  "material": "Struempfe",
+  "farbe": [
+   0.26,
+   0.24,
+   0.22,
+   1.0
+  ],
+  "rauheit": 0.95,
+  "metall": 0.0,
+  "textur": "res://modelle/figuren/menschen/stoffe/beinlinge_farbe.jpg",
+  "normal": "res://modelle/figuren/menschen/stoffe/beinlinge_normal.jpg",
+  "rau_textur": "res://modelle/figuren/menschen/stoffe/beinlinge_rau.jpg",
+  "alpha": "OPAQUE",
+  "beidseitig": false,
+  "fern": false,
+  "verschleiss": true,
+  "gebacken": false,
+  "arm_ab": 0.0
+ },
+ "kleidung/magd/Struempfe_fern": {
+  "satz": "magd",
+  "teil": "Struempfe_fern",
+  "material": "Struempfe",
+  "farbe": [
+   0.26,
+   0.24,
+   0.22,
+   1.0
+  ],
+  "rauheit": 0.95,
+  "metall": 0.0,
+  "textur": "res://modelle/figuren/menschen/stoffe/beinlinge_farbe.jpg",
+  "normal": "res://modelle/figuren/menschen/stoffe/beinlinge_normal.jpg",
+  "rau_textur": "res://modelle/figuren/menschen/stoffe/beinlinge_rau.jpg",
+  "alpha": "OPAQUE",
+  "beidseitig": false,
+  "fern": true,
+  "verschleiss": true,
+  "gebacken": false,
   "arm_ab": 0.0
  },
  "kleidung/amtsrock/Kleid_culturalibre_male_boots": {
