@@ -858,6 +858,11 @@ const PERSONA_SAETZE := {"schmied": "schmied", "zeugwart": "schmied", "koch": "k
 ## die übrigen Frauen gedämpft in Braun oder Blau); erkannt am Titel im Namen
 const VORNEHME_TITEL := ["verwalterin", "hüterin", "werkmeisterin", "komturin", "rätin", "kauffrau", "meisterin",
 	"zollherrin", "haushofmeisterin"]
+## Männer mit Amt tragen den dunklen langen Gürtelmantel (Rückmeldung 18.12.2026: „Gehobene Männerkleidung“); der
+## Orden kennt keinen Adel, der bessere Rock zeigt das Amt. Der Komtur trägt die Kettenbrust mit Ordenswappen und
+## darüber die lange schwarze Jacke.
+const VORNEHME_TITEL_M := ["zollherr", "haushofmeister", "kaufmann", "ratsherr", "verwalter", "tuchhändler",
+	"bürgermeister", "vogt"]
 ## Frisuren um 1750 (Rückmeldung 11.12.2026: "die Haare passen bei vielen nicht"): Männer kurz oder lang mit Zopf im
 ## Nacken; Frauen mit zurückgebundenem Haar, meist unter Haube oder Tuch (_kopfbedeckung). Bob, offenes langes Haar
 ## und Pony über dem Auge sind Schnitte unserer Zeit; short02 wirkte als Topfschnitt.
@@ -885,7 +890,12 @@ func _persona_satz(w: bool) -> String:
 	# Abwechslung fest je Name: Männer ohne eigenen Satz im Stickkittel oder Wollpullover, Frauen im braunen oder blauen
 	# Kleid; Frauen mit gehobenem Amt im roten
 	var los := absi(hash(_name_text + "kleidung")) % 2
-	if satz == "kittel" and beruf == "" and los == 1:
+	var klein_m := _name_text.to_lower()
+	if not w and klein_m.contains("komtur"):
+		satz = "komtur"
+	elif not w and satz == "kittel" and VORNEHME_TITEL_M.any(func(t: String) -> bool: return klein_m.contains(t)):
+		satz = "amtsrock_braun" if los == 1 else "amtsrock"
+	elif satz == "kittel" and beruf == "" and los == 1:
 		satz = "kittel_pullover"
 	elif satz == "kleid":
 		var klein := _name_text.to_lower()
@@ -1902,7 +1912,8 @@ func _setze_handding() -> void:
 ## Leib für ANIMA (Stufe 4 von PERSONA): Wärme der Kleidung (0 Hemd … 1 Mantel), Last (Anteil dessen, was die Person
 ## tragen kann) und gemessenes Gehtempo. Temperatur, Wind und Tageszeit ergänzt autoload/anima.gd aus EDEN.
 const KLEIDUNG_WAERME := {"kittel": 0.35, "kittel_pullover": 0.5, "fischer": 0.55, "kleid": 0.4, "kleid_blau": 0.4,
-	"kleid_rot": 0.4, "magd": 0.4, "koch": 0.3, "schmied": 0.3, "moench": 0.75, "wache": 0.65, "wache_frau": 0.6}
+	"kleid_rot": 0.4, "magd": 0.4, "koch": 0.3, "schmied": 0.3, "moench": 0.75, "wache": 0.65, "wache_frau": 0.6,
+	"amtsrock": 0.6, "amtsrock_braun": 0.6, "komtur": 0.75}
 const LASTEN := {"eimer": 0.6, "kiste": 0.7, "holz": 0.5, "sack": 0.8}
 var _kleidung_waerme := 0.45
 func leib() -> Dictionary:

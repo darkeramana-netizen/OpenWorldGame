@@ -54,6 +54,9 @@ WACHE = mhkleid(("stiefel_wickel", "", "ffffff", ""), ("hose_wickel", "", "fffff
 HOSE = ("hose", "", "b29a78", "")     # graue Wollhose, bräunlich getönt
 KITTEL = ("kittel_stick", "", "e0d4bc", "")       # dunkler Wollkittel mit gesticktem Kragen, leicht getönt
 HEMD = ("hemd", "leinen", "c4b9a2", "Hemd")       # schlichtes Leinenhemd (Schnitt mit eigenem Leinenbild)
+# unter dem Amtsrock: der Stickkittel hat einen offenen Ausschnitt (man sah Brust im Revers), der hochgeschlossene
+# Wollpullover in hellem Naturton schließt ihn
+PULLOVER_HELL = ("pullover", "", "d8cfbf", "")
 STIEFEL_KURZ = ("stiefel_kurz_m", "", "ffffff", "")
 STIEFEL_STULPE = ("stiefel_stulpe", "", "ffffff", "")
 # Unterschiedliche Kittel je Beruf (Rückmeldung 18.12.2026): Knecht und Bauer im Stickkittel, Schmied im Leinenhemd
@@ -80,6 +83,16 @@ SAETZE = {
     # Burgwache (Rückmeldung 18.12.2026, Richtung Burgenwelt statt streng 1750): fertige Community-Stücke mit ihren
     # eigenen Bildern (Tunika mit Kettenbrust, Wickelhose, Stiefel), nur gehäutet, keine Stoffsimulation. Vorher
     # selbst gebaut aus Wappenrock, Kettenhemd und Umhang mit Laufzeitstoff („sieht immer noch komplett komisch aus“).
+    # Gehobene Männer (Rückmeldung 18.12.2026: „Gehobene Männerkleidung“). Der Orden kennt keinen Adel; der bessere
+    # Rock steht für das Amt: Zollherr, Kaufmann, Haushofmeister, Ratsherr tragen den langen Gürtelmantel (weiß in der
+    # Vorlage, dunkel umgefärbt) über Wollpullover und Hose, der Komtur die Kettenbrust mit Ordenswappen unter einer langen
+    # offenen schwarzen Jacke.
+    "amtsrock": "geschlecht=1 " + mhkleid(STIEFEL_STULPE, HOSE, PULLOVER_HELL, ("mantel_lang", "", "ffffff", "", "mantel_blau.png")),
+    "amtsrock_braun": "geschlecht=1 " + mhkleid(STIEFEL_STULPE, HOSE, PULLOVER_HELL,
+                                                ("mantel_lang", "", "ffffff", "", "mantel_braun.png")),
+    "komtur": "geschlecht=1 " + mhkleid(("stiefel_wickel", "", "ffffff", ""), ("hose_wickel", "", "ffffff", ""),
+                                        ("tunika_kette", "", "ffffff", ""),
+                                        ("mantel_offen", "", "ffffff", "", "mantel_schwarz.png")),
     "wache": "geschlecht=1 " + WACHE,
     "wache_frau": "geschlecht=0 " + WACHE,
     "moench": "geschlecht=1 " + mhkleid(("schuhe_m", "leder", "4a3426", "Schuhleder"), ("kutte", "", "ffffff", ""),

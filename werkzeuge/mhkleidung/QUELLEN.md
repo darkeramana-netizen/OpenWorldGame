@@ -9,7 +9,10 @@ Bilder auf höchstens 2048 Pixel verkleinert. tunika_kette/TUNIC_Orden.png ist T
 statt des Adlers (werkzeuge/wappen_tunika.py). kleid_lang/medievaldress.obj ohne die herabhängenden Ärmelzipfel
 (werkzeuge/zipfel_schneiden.py; Original als medievaldress.obj.orig). Umgefärbt mit werkzeuge/umfaerben.py:
 kleid_lang/kleid_braun.png (6e5644) und kleid_blau.png (4f5a68) aus medievaldress.png, pullover/pullover_wolle.png
-(8a7f6c) aus shirt-knit.png, tunika_hell/tunika_borte.png (schwarze Streifen braun, 6a4e36, Modus dunkel).
+(8a7f6c) aus shirt-knit.png, tunika_hell/tunika_borte.png (schwarze Streifen braun, 6a4e36, Modus dunkel); für die gehobenen Männer
+(18.12.2026) mantel_lang/mantel_blau.png (2e3a4e) und mantel_braun.png (4a3626) aus coat.png sowie
+mantel_offen/mantel_schwarz.png (26231f, Strick weichgezeichnet) aus F_Cardigan_Long_Open_Front.png (Modus alle);
+Bilder auf 2048 verkleinert, Glanz- und Normalenbild der Jacke entfernt.
 
 | Ordner | Stück | Urheber | Lizenz | Quelle |
 |---|---|---|---|---|
@@ -31,3 +34,5 @@ kleid_lang/kleid_braun.png (6e5644) und kleid_blau.png (4f5a68) aus medievaldres
 | stiefel_w | Medieval Boots | punkduck | CC-BY | asset_packs/shoes03 (files2.makehumancommunity.org) |
 | tunika_hell | Mycenaean Tunic | wdg | CC0 | asset_packs/dress01 (files2.makehumancommunity.org) |
 | pullover | Fisherman Sweater | MargaretToigo | CC0 | asset_packs/shirts01 (files2.makehumancommunity.org) |
+| mantel_lang | Winter Coat | punkduck | CC BY 3.0 | asset_packs/dress03 (files2.makehumancommunity.org) |
+| mantel_offen | Cardigan Long Open Front | mindfront | CC BY 4.0 | asset_packs/shirts02 (files2.makehumancommunity.org) |

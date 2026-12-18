@@ -1613,7 +1613,19 @@ konvexe Hülle des Fußes, gerundet und glänzend, ohne Sohle und Spitze.
     Hüterin, Werkmeisterin, Komturin …, figur.gd VORNEHME_TITEL). Umgefärbt mit werkzeuge/umfaerben.py; mhkleid nimmt
     dafür ein Ersatzbild als fünftes Feld. Das Leinenhemd allein ging nicht: seine Schnürung vorn hat Lücken (Haut).
     Offen: Der Orden kennt keinen Stand („Funktion vor Stand“); das rote Kleid steht daher für Amt, nicht für Adel.
-    Gehobene Männer (Komtur, Zollherr, Kaufmann) tragen noch den Alltagskittel.
+    Gehobene Männer (18.12.2026, Rückmeldung „Gehobene Männerkleidung“): Männer mit Amt im Namen (Zollherr,
+    Haushofmeister, Kaufmann, Ratsherr, Verwalter, Tuchhändler, Bürgermeister, Vogt; figur.gd VORNEHME_TITEL_M) tragen
+    den langen Gürtelmantel (punkduck, CC BY 3.0) dunkelblau oder braun (nach dem Namen) über hellem Wollpullover,
+    Hose und Stulpenstiefeln (Sätze amtsrock, amtsrock_braun). Der Komtur trägt die Kettenbrust mit Ordenswappen wie
+    die Wache und darüber die lange offene Jacke (mindfront, CC BY 4.0) schwarz (Satz komtur). Beide Vorlagen waren
+    weiß bzw. hellblau: umfaerben.py hat dafür den Modus „alle“ (ungesättigte Flächen, Helligkeit auf die Umgebung
+    bezogen, sonst sahen die Stoffbahnen wie aufgenähte Streifen aus; „glatt“ zeichnet das Strickbild der Jacke weich,
+    es flimmerte). Unter dem Mantel ging weder der Stickkittel (offener Ausschnitt, Brust zu sehen) noch das Leinenhemd
+    (stach an den Schultern durch). Der Pullover stach an Achsel und Schulterblatt durch, weil lege_lagen nahe den
+    Armen nichts wegschneidet (Armloch der Weste); unter einem Stück mit Ärmeln (über 15 % seiner Fußpunkte auf der
+    Armhaut) gilt das jetzt nicht mehr. Dabei behoben: die Rolle eines mhkleid-Eintrags wurde als letztes Feld gelesen,
+    mit dem Ersatzbild als fünftem Feld war das der Bildname (rolle_aus in mensch_bauen.py).
+    Offen: Die Revers des Mantels zeigen an der Seite kleine dunkle Faltenreste; im Spiel nachprüfen.
   - Schritt 3: Kettenärmel (grauer Saum am Handgelenk, Ärmel endet zu kurz) und Wulst unter dem Gürtel in Bewegung im
     Spiel nachprüfen.
   - Die Sätze mit MakeHuman-Schuhen (Kittel, Kleid, Mönch …) haben noch das alte glänzende Leder (Rauheit

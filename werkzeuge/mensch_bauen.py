@@ -383,6 +383,7 @@ def lege_lagen(stuecke, haut, meter, haut_tri=None, arm_haut=None, hals_haut=Non
         unter_je.append(zahl)
         heben(k, mindest + lage * zahl)
     bedeckt = [np.zeros(len(e), bool) for e in ecken]
+    unter_aermel = [np.zeros(len(e), bool) for e in ecken]     # bedeckt von einem Stück mit Ärmeln (siehe unten)
     # von außen nach innen: ein Stück wird erst geschoben, wenn alle Stücke darüber ihre endgültige Lage haben
     for i in range(n - 2, -1, -1):
         p = ecken[i]
@@ -401,6 +402,8 @@ def lege_lagen(stuecke, haut, meter, haut_tri=None, arm_haut=None, hals_haut=Non
             deckt = lose is None or not lose[j]
             if deckt:
                 bedeckt[i] |= nah < sicher
+                if arm_haut is not None and len(h_q) and arm_haut[h_q].mean() > 0.15:
+                    unter_aermel[i] |= nah < sicher
             if len(fuss[i]) and deckt:
                 probe_bedeckt |= baum_q.query(haut[fuss[i]], distance_upper_bound=sicher)[0] < sicher
             treffer = np.isfinite(nah)
@@ -426,9 +429,12 @@ def lege_lagen(stuecke, haut, meter, haut_tri=None, arm_haut=None, hals_haut=Non
                     s_ = np.einsum("ij,ij->i", v_, nn)
                     seitlich = np.linalg.norm(v_ - nn * s_[:, None], axis=1)
                     m_ = (s_ > -lage) & (seitlich < 0.025 * meter)
-                    if arm_haut is not None:
+                    if arm_haut is not None and not (len(h_q) and arm_haut[h_q].mean() > 0.15):
                         # an den Armen nur, was genau unter dem äußeren Stück liegt (Ärmelkopf unter dem Armloch
-                        # der Weste); daneben bleibt der Ärmel, wie er ist
+                        # der Weste); daneben bleibt der Ärmel, wie er ist. Hat das äußere Stück selbst Ärmel (mehr
+                        # als 15 % seiner Fußpunkte auf der Armhaut: Mantel, Jacke), gibt es kein Armloch, und alles
+                        # darunter geht hinter seine Fläche; der Pullover stach sonst an Achsel und Schulterblatt
+                        # durch den Amtsrock (18.12.2026)
                         m_ &= ~arm_haut[h_p[ok]] | (seitlich < 0.010 * meter)
                     p[ok[m_]] -= nn[m_] * (s_[m_] + lage)[:, None]
         # Verschiebung ausbreiten: Ecken neben geschobenen Ecken gehen mit, nach außen abnehmend. Sonst stehen am
@@ -461,7 +467,9 @@ def lege_lagen(stuecke, haut, meter, haut_tri=None, arm_haut=None, hals_haut=Non
         for i in range(n):
             if len(ecken[i]) and bedeckt[i].any():
                 _, h_i = abstand(ecken[i])
-                bedeckt[i] &= ~nahe_arm[h_i]
+                # unter einem Stück mit Ärmeln (Mantel) gibt es kein Armloch: dort wird auch nahe den Armen
+                # weggeschnitten; der Pullover stach sonst an Achsel und Schulterblatt durch den Amtsrock (18.12.2026)
+                bedeckt[i] &= ~nahe_arm[h_i] | unter_aermel[i]
     # Rand der verdeckten Fläche drei Ringe nach innen ziehen: dort wird nur untergeschoben, nicht weggeschnitten,
     # sonst bleiben am Kragen ausgefranste Reste stehen (11.12.2026)
     for i in range(n):
@@ -590,6 +598,13 @@ def passe_proxy(mhclo, koerper):
     v, vt, f = lies_obj(mhclo.parent / kopf["obj_file"][0][0])
     mat = kopf.get("material", [[None]])[0][0]
     return ecken, bezug, vt, f, (mhclo.parent / mat) if mat else None
+
+
+def rolle_aus(eintrag):
+    """Rolle eines mhkleid-Eintrags (pfad|stoff|rrggbb|rolle[|ersatzbild]): das vierte Feld, nicht das letzte (seit
+    dem Ersatzbild als fünftem Feld wäre das letzte der Bildname)."""
+    teile = eintrag.split("|")
+    return teile[3] if len(teile) > 3 else ""
 
 
 def lies_material(datei):
@@ -3956,7 +3971,7 @@ def main():
                   if qnamen[ecken_jw[i][0][int(np.argmax(ecken_jw[i][1]))]].lower().startswith(("neck", "head"))]
     for mh_pfad in [x for x in opt.get("mhkleid", "").split(",") if x]:
         weg_i = mh_verdeckt(Path(mh_pfad.split("|")[0]))
-        if mh_pfad.split("|")[-1] == "Hemd" and weg_i and hals_ecken:
+        if rolle_aus(mh_pfad) == "Hemd" and weg_i and hals_ecken:
             # dem Hemd fehlt der Stehkragen (siehe unten): die Haut am Halsansatz (bis 5 cm vom Hals) ist zu sehen,
             # sonst sah man durch Löcher neben dem Hals in das Hemd hinein (Magd, M5 15.12.2026)
             liste = sorted(weg_i)
@@ -4294,7 +4309,7 @@ def main():
                                       # lose: Schürzen und die Kapuze des Mönchs (ihr Halsteil reicht nur knapp
                                       # unter das Kinn; der Stehkragen der Kutte darunter wurde als verdeckt
                                       # weggeschnitten, am Hals lag die Haut frei, Rückmeldung 16.12.2026)
-                                      [x.split("|")[-1] in ("Schuerze", "Lederbahn")
+                                      [rolle_aus(x) in ("Schuerze", "Lederbahn")
                                        or "hood" in Path(x.split("|")[0]).stem.lower() for x in eintraege])
     # Das Hemd steckt im Rock: unter einem Rock (oder Kleid) entfällt, was unterhalb seines Bunds liegt. Hemdsaum und
     # Rock stehen dort beide lose ab (weiter als die Lagenregel reicht), der Saum stach sonst durch den Rock
@@ -4314,7 +4329,7 @@ def main():
     # geschlossenen Stücken (der Saum reicht in jedem Fach herum), nicht unter der vorn offenen Weste.
     fach_r = np.radians(10.0)
     for k_, eintrag_k in enumerate(eintraege):
-        if eintrag_k.split("|")[-1] != "Kittel" or not len(lagen[k_]):
+        if rolle_aus(eintrag_k) != "Kittel" or not len(lagen[k_]):
             continue
         M_ = np.asarray(lagen[k_], np.float64)
         mitte_m = M_[:, [0, 2]].mean(0)
@@ -4343,7 +4358,7 @@ def main():
     hals_k = np.array([k_.lower().startswith(("neck", "head")) for k_ in haupt_knochen], bool)
     baum_hals = cKDTree(v[koerper_ids][hals_k])
     for j_, eintrag_j in enumerate(eintraege):
-        if eintrag_j.split("|")[-1] != "Hemd" or not len(lagen[j_]):
+        if rolle_aus(eintrag_j) != "Hemd" or not len(lagen[j_]):
             continue
         d_hals = baum_hals.query(lagen[j_])[0] * s
         d_haut = baum_haut.query(lagen[j_])[0] * s
@@ -4366,9 +4381,9 @@ def main():
         for j_, eintrag_j in enumerate(eintraege[:a_]):
             stamm_j = Path(eintrag_j.split("|")[0]).stem.lower()
             rock_j = any(w in stamm_j for w in ("skirt", "dress"))     # Hosen nicht: radial zögen sie die Beine zusammen
-            if not (eintrag_j.split("|")[-1] == "Kittel" or rock_j) or not len(lagen[j_]):
+            if not (rolle_aus(eintrag_j) == "Kittel" or rock_j) or not len(lagen[j_]):
                 continue
-            unter = sum(1 for x in eintraege[:j_] if x.split("|")[-1] not in ("Schuhleder",))
+            unter = sum(1 for x in eintraege[:j_] if rolle_aus(x) not in ("Schuhleder",))
             R_, A_ = lagen[j_], lagen[a_]
             mitte = R_[:, [0, 2]].mean(0)
 
@@ -4436,7 +4451,7 @@ def main():
         frei_k |= ~(cKDTree(H_k[arm_haut]).query(H_k, distance_upper_bound=0.08 / s)[0] < 0.08 / s)
         weg_k = np.zeros(len(koerper_ids), bool)
         for j_, eintrag_j in enumerate(eintraege):
-            if eintrag_j.split("|")[-1] in ("Schuerze", "Lederbahn") or not len(lagen[j_]):
+            if rolle_aus(eintrag_j) in ("Schuerze", "Lederbahn") or not len(lagen[j_]):
                 continue
             P_ = np.asarray(lagen[j_], np.float64)
             tri_ = np.array(dreiecke([e for _, e, _ in passungen[j_][3]]), np.int64)
