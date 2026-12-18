@@ -4528,7 +4528,9 @@ def main():
             # Materialname: die Rolle (Kittel, Beinlinge, Schuerze …), damit das Spiel Farbe je Figur und Faserglanz
             # wie bei den gebauten Stücken wählt; "gebacken": der Stoff liegt schon in wahrer Größe in der Textur
             m_k = gl.material(rolle or f"Kleid_{stoff}_{stamm}", farbe_k, ton_lin,
-                              rau=0.7 if stoff == "leder" else 0.95, doppelt=doppelt_k, normal_uri=normal_k, alpha=alpha_k)
+                              # getragenes, ungefettetes Leder (Schuhe des Mönchs, Lederbahn des Schmieds): matt wie die
+                              # fertigen Stiefel (0,9); mit 0,7 glänzte es wie Kunststoff (Mängelliste, 18.12.2026)
+                              rau=0.85 if stoff == "leder" else 0.95, doppelt=doppelt_k, normal_uri=normal_k, alpha=alpha_k)
             gl.g["materials"][m_k]["extras"] = {"gebacken": True}
         else:
             # fertiges Stück mit eigenen Bildern; eine Farbe außer ffffff tönt das Bild (Faktor, linear)
