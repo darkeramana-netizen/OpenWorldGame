@@ -266,7 +266,8 @@ def inseln_weg(tri, bedeckt):
     return bedeckt
 
 
-def lege_lagen(stuecke, haut, meter, haut_tri=None, arm_haut=None, hals_haut=None, schulter_haut=None, lose=None):
+def lege_lagen(stuecke, haut, meter, haut_tri=None, arm_haut=None, hals_haut=None, schulter_haut=None, lose=None,
+               frei_paare=()):
     """Kleidungsstücke in Lagen: die Reihenfolge ist von innen nach außen (Hemd, Hose, Weste).
     Abstände zur Haut werden entlang der Hautnormalen gemessen (der Abstand zur nächsten Hautecke ist bei Ecken im
     Abstand von 1-2 cm zu groß, die Hose lag dann unter der Haut; 11.12.2026). Jedes Stück hält über jeder Hautstelle
@@ -284,6 +285,10 @@ def lege_lagen(stuecke, haut, meter, haut_tri=None, arm_haut=None, hals_haut=Non
     schulter_haut: Maske der Hautecken an Armen und Schlüsselbein: dort liegen weite Ärmel enger an (siehe unten).
     lose: je Stück, ob es lose hängt (Schürze): darunter wird geschoben, aber nichts weggelassen (die Träger schwingen
     und verrutschen gegen das Hemd; neben ihnen fehlte sonst Stoff, man sah Haut).
+    frei_paare: Paare (innen, außen), bei denen das äußere Stück das innere weder verdeckt noch an seine Fläche
+    drückt: Beinkleider unter Kutte, Kleid oder Rock. Der lange Rock hebt sich beim Sitzen und Knien von den Beinen
+    ab, die Hose darunter war als verdeckt weggeschnitten und an die Rockfläche gezogen (Zacken), man sah nackte
+    Schenkel (Mönch, 18.12.2026).
     stuecke: Ergebnisse von passe_proxy; gibt die Ecken je Stück und je Stück die Maske der bedeckten Ecken zurück."""
     baum_haut = cKDTree(haut)
     if haut_tri is not None and len(haut_tri):
@@ -399,7 +404,8 @@ def lege_lagen(stuecke, haut, meter, haut_tri=None, arm_haut=None, hals_haut=Non
             d_p, h_p = abstand(p)
             baum_q = cKDTree(haut[h_q])
             nah, k = baum_q.query(haut[h_p], distance_upper_bound=reich)
-            deckt = lose is None or not lose[j]
+            frei = (i, j) in frei_paare
+            deckt = (lose is None or not lose[j]) and not frei
             if deckt:
                 bedeckt[i] |= nah < sicher
                 if arm_haut is not None and len(h_q) and arm_haut[h_q].mean() > 0.15:
@@ -417,7 +423,7 @@ def lege_lagen(stuecke, haut, meter, haut_tri=None, arm_haut=None, hals_haut=Non
             # über einem Abtastpunkt, höchstens 2.5 cm seitlich daneben), geht sie 5 mm hinter sie; nicht an den
             # Armen, dort zöge es die Ärmel am Armloch der Weste ein. Am Hals stimmen die Fußpunkte nicht
             # überein (der Stehkragen des Hemds steht über dem Hals, die Weste liegt auf der Schulter)
-            if n_haut is not None and len(dreiecke_je[j]):
+            if n_haut is not None and len(dreiecke_je[j]) and not frei:
                 n_q = abgetastet(normalen(ecken[j], dreiecke_je[j]), dreiecke_je[j])
                 n_q /= np.maximum(np.linalg.norm(n_q, axis=1), 1e-9)[:, None]
                 n_q *= np.sign(np.einsum("ij,ij->i", n_q, n_haut[h_q]) + 1e-9)[:, None]
@@ -492,7 +498,7 @@ def lege_lagen(stuecke, haut, meter, haut_tri=None, arm_haut=None, hals_haut=Non
                 continue
             _, h_p = abstand(p)
             for j in range(i + 1, n):
-                if len(dreiecke_je[j]) == 0 or (lose is not None and lose[j]):
+                if len(dreiecke_je[j]) == 0 or (lose is not None and lose[j]) or (i, j) in frei_paare:
                     continue
                 q = abgetastet(ecken[j], dreiecke_je[j])
                 n_q = abgetastet(normalen(ecken[j], dreiecke_je[j]), dreiecke_je[j])
@@ -598,6 +604,16 @@ def passe_proxy(mhclo, koerper):
     v, vt, f = lies_obj(mhclo.parent / kopf["obj_file"][0][0])
     mat = kopf.get("material", [[None]])[0][0]
     return ecken, bezug, vt, f, (mhclo.parent / mat) if mat else None
+
+
+ROCK_WOERTER = ("skirt", "robe", "apron", "dress", "coat", "cardigan")
+
+
+def beine_unter_rock(eintraege):
+    """Paare (Beinkleid, langes Stück darüber) für lege_lagen(frei_paare): Hosen unter Kutte, Kleid, Rock, Mantel."""
+    stamm = [Path(x.split("|")[0]).stem.lower() for x in eintraege]
+    return {(i, j) for i, a in enumerate(stamm) for j, b in enumerate(stamm)
+            if i < j and any(w in a for w in ("pants", "trouser")) and any(w in b for w in ROCK_WOERTER)}
 
 
 def rolle_aus(eintrag):
@@ -4320,7 +4336,8 @@ def main():
                                       # unter das Kinn; der Stehkragen der Kutte darunter wurde als verdeckt
                                       # weggeschnitten, am Hals lag die Haut frei, Rückmeldung 16.12.2026)
                                       [rolle_aus(x) in ("Schuerze", "Lederbahn")
-                                       or "hood" in Path(x.split("|")[0]).stem.lower() for x in eintraege])
+                                       or "hood" in Path(x.split("|")[0]).stem.lower() for x in eintraege],
+                                      frei_paare=beine_unter_rock(eintraege))
     # Das Hemd steckt im Rock: unter einem Rock (oder Kleid) entfällt, was unterhalb seines Bunds liegt. Hemdsaum und
     # Rock stehen dort beide lose ab (weiter als die Lagenregel reicht), der Saum stach sonst durch den Rock
     # (Magd, 11.12.2026). Nicht für Beinkleider (reichen unter das Knie), die unter der geschlitzten Kutte zu sehen sind.
@@ -4539,7 +4556,7 @@ def main():
                               normal_uri=mh_bild("normalmapTexture", "normal"), alpha=alpha_k)
         proxy(mhclo, f"Kleid_{stamm}", m_k, ecken_lage, bedeckt_lage,
               # Mantel und lange Jacke hängen wie ein Rock über beide Beine (rissen sonst im Sitzen dazwischen auf)
-              rock=any(w in stamm for w in ("skirt", "robe", "apron", "dress", "coat", "cardigan")),
+              rock=any(w in stamm for w in ROCK_WOERTER),
               haut_gew=rolle in ("Hemd", "Kittel"),
               # Gebrauchsspuren auch auf fertigen Stücken mit eigenen Bildern (Saumdreck, Flecken; 18.12.2026)
               abnutzung="leder" if stoff == "leder" or any(w in stamm for w in ("boot", "shoe")) else "stoff")

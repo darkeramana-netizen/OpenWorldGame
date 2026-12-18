@@ -1626,6 +1626,22 @@ konvexe Hülle des Fußes, gerundet und glänzend, ohne Sohle und Spitze.
     Armhaut) gilt das jetzt nicht mehr. Dabei behoben: die Rolle eines mhkleid-Eintrags wurde als letztes Feld gelesen,
     mit dem Ersatzbild als fünftem Feld war das der Bildname (rolle_aus in mensch_bauen.py).
     Offen: Die Revers des Mantels zeigen an der Seite kleine dunkle Faltenreste; im Spiel nachprüfen.
+  - X2 Sitzen und Knien (18.12.2026, Probe tests/_x2_kleid_pose.gd mit acht Leuten, ohne Bank, je vier Nahansichten):
+    - Röcke, Kleider und Mäntel folgen hinter der Beinachse überwiegend dem Becken (vorn den Schenkeln): der hintere
+      Rock drehte sich beim Sitzen mit den Schenkeln hoch und stand flach ab, beim Knien bauschte er sich über der Wade.
+    - Kleid der Bürgerin: die Hängeärmel-Lappen hängen zum Teil an Rumpfecken und rissen im Sitzen hinter den
+      Ellbogen auf; zipfel_schneiden.py nimmt dafür einen Armanteil (0,3 für das Kleid) und entfernt sie ganz.
+    - Mönch: unter der Kutte jetzt eine dunkle Wollhose (beim Sitzen und Knien sah man nackte Schenkel). Sie war doppelt
+      kaputt: lege_lagen schnitt sie unter der Kutte als verdeckt weg, und beim Packen (persona_kleidung, „Lagen
+      gemeinsam binden“) übernahm sie die Rockgewichte der Kutte, die hinten zur Hälfte am Becken hängen; die Hose riss
+      schon im Stand an Knie und Wade auf (Zacken, Löcher). Beinkleider unter Rock, Kleid, Kutte oder Mantel werden
+      jetzt weder weggeschnitten noch daran gebunden (mensch_bauen.beine_unter_rock). Das betraf auch die Hose unter
+      dem Amtsrock (kleine Hautstelle am Schienbein).
+    - Leder der gebackenen Schuhe matt (Rauheit 0,85 statt 0,7).
+    - Verworfen: „Umhang steht ab“ (kein Satz trägt mehr einen Umhang außer der Wache, deren Umhang in Blender gefallen
+      ist) und der Kettenärmel der alten Wache (ersetzt).
+    - Offen: Der Rock der Magd wölbt sich beim Knien als glatte Kuppel über das vordere Knie (keine Stoffrechnung für
+      Community-Stücke); die Kutte hat in ihrem eigenen Bild Risse, durch die stellenweise die Hose zu sehen ist.
   - Schritt 3: Kettenärmel (grauer Saum am Handgelenk, Ärmel endet zu kurz) und Wulst unter dem Gürtel in Bewegung im
     Spiel nachprüfen.
   - Die Sätze mit MakeHuman-Schuhen (Kittel, Kleid, Mönch …) haben noch das alte glänzende Leder (Rauheit

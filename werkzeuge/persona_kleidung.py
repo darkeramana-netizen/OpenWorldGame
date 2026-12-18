@@ -95,7 +95,10 @@ SAETZE = {
                                         ("mantel_offen", "", "ffffff", "", "mantel_schwarz.png")),
     "wache": "geschlecht=1 " + WACHE,
     "wache_frau": "geschlecht=0 " + WACHE,
-    "moench": "geschlecht=1 " + mhkleid(("schuhe_m", "leder", "4a3426", "Schuhleder"), ("kutte", "", "ffffff", ""),
+    # unter der Kutte dunkle Wollhosen (Beinkleider): wo die Kutte beim Sitzen und Knien zwischen den Beinen aufging,
+    # sah man nackte Schenkel (18.12.2026)
+    "moench": "geschlecht=1 " + mhkleid(("schuhe_m", "leder", "4a3426", "Schuhleder"), ("hose", "", "6e665a", ""),
+                                        ("kutte", "", "ffffff", ""),
                                        ("kapuze", "", "ffffff", "")),
     # Zweite Lage (Musterecke Menschen): Gugel über dem Kittel; aus dem Bau nur das Stück "Gugel" (NUR), die Figur
     # trägt es zusätzlich zu ihrem Satz
@@ -406,10 +409,17 @@ def main():
                 tabelle_i, lokal_i, ketten_i = knochen_tabelle(joints_i, gew_i)
                 stuecke[ki] = st[:3] + (joints_i, gew_i) + st[5:8] + (tabelle_i, lokal_i, ketten_i) + st[11:]
 
+            # Beinkleider nicht an Rock, Kutte oder Mantel darüber: deren Gewichte hängen hinter der Beinachse zum
+            # großen Teil am Becken (mensch_bauen, Rockgewichte); die Hose übernahm sie und riss im Stand und beim
+            # Sitzen an Knie und Wade auf, darunter die nackte Haut (Mönch, Amtsrock; 18.12.2026)
+            frei = mb.beine_unter_rock(ordnung)
             for fassung in ("", "_fern"):
-                folge = [nach_name[n] for n in (f"kleidung/{satz}/Kleid_{x}{fassung}" for x in ordnung) if n in nach_name]
-                for a, ki in enumerate(folge[:-1]):
-                    angleichen(ki, folge[a + 1:])
+                folge = [(o_, nach_name[n]) for o_, n in enumerate(f"kleidung/{satz}/Kleid_{x}{fassung}" for x in ordnung)
+                         if n in nach_name]
+                for a, (oi, ki) in enumerate(folge[:-1]):
+                    andere = [k for oj, k in folge[a + 1:] if (oi, oj) not in frei]
+                    if andere:
+                        angleichen(ki, andere)
         # Haut unter der Kleidung (Fassung 3): die Ecken, die das Bauskript unter dem Stoff weglässt, gehören zum
         # nächsten Stück des Satzes (ohne ferne Fassungen und Stoffquellen; die bekommen die Liste ihres nahen Stücks)
         bedeckt = np.array(mensch.get("haut_bedeckt", []) if satz not in NUR else [], dtype=np.int64)
