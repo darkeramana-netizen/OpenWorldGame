@@ -1642,6 +1642,8 @@ konvexe Hülle des Fußes, gerundet und glänzend, ohne Sohle und Spitze.
       ist) und der Kettenärmel der alten Wache (ersetzt).
     - Offen: Der Rock der Magd wölbt sich beim Knien als glatte Kuppel über das vordere Knie (keine Stoffrechnung für
       Community-Stücke); die Kutte hat in ihrem eigenen Bild Risse, durch die stellenweise die Hose zu sehen ist.
+      Kleid der Bürgerin beim Knien: Der Rock öffnet sich vorn über dem aufgestellten Bein, man sieht seine helle
+      Innenseite und Schienbein und Knie (Abschlussbild 18.12.2026); im Sitzen in Ordnung.
   - Schritt 3: Kettenärmel (grauer Saum am Handgelenk, Ärmel endet zu kurz) und Wulst unter dem Gürtel in Bewegung im
     Spiel nachprüfen.
   - Die Sätze mit MakeHuman-Schuhen (Kittel, Kleid, Mönch …) haben noch das alte glänzende Leder (Rauheit
