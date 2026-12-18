@@ -929,6 +929,26 @@ Schweine mit verbuggtem Laut.
 - Prüfung: `tests/test_tiere.gd`, Kern `tests/pulse` (neu: Hund im Schritt, natürlicher Schwung, schlupffrei).
 Offen: Die dünnen Beine des Schafs kreuzen sich im Schritt noch leicht.
 
+**Tiere-Block X1 (18.12.2026)**: Laufanimationen kaputt, Modelle veraltet, Schaffell, Schweinelaut.
+- Gummibeine bei Hund, Wolf und Schaf: Die Modelle von kenchoo haben IK-Zielknochen (IKBackLeg, IKFrontLeg) an der
+  Wurzel. An ihnen hängen die Pfoten fast ganz, und sie bewegten sich nicht mit, als PULSE die Beine lief: Die
+  Beine dehnten sich wie Gummi, die Pfoten blieben stehen. tier.gd (`_fuesse_anhaengen`) hängt sie an den
+  Unterschenkel. Die Vorderbeinkette beginnt am Oberarm (die Schulter lag im Gangbild fast im selben Punkt). Beim
+  Hund hängen zwei lose Teilchen neben den Hinterpfoten allein am neutral_bone; sie blieben als Flecken am Boden und
+  sind jetzt ausgeblendet. Die Beinkette des Schweins beginnt an der Hüfte statt am Knie (das Hinterbein schlug nach
+  hinten aus). Hinterbeine des Schafs kreuzen sich nicht mehr. Test: Pfote folgt dem Bein.
+- Kuh rotbunt statt schwarzbunt, Schwein dunkel graubraun statt rosig: Die Tönung vervielfachte nur (Schwarz blieb
+  schwarz, Rosa wurde dunkles Rosa). Jetzt umgefärbte Farbtexturen (`werkzeuge/tiere_umfaerben.py`) mit Haarstrich;
+  Augen, Hörner, Nase und Klauen bleiben. Ein besseres Schweinemodell gibt es frei lizenziert nicht: Die
+  geriggten Schweine auf Sketchfab sind Comicfiguren, die realistischen haben weder Skelett noch Textur.
+- Schafwolle: Die harten dunklen Rillen zwischen den Locken wirkten wie zerknittertes Papier. Der Fellshader hat
+  neu je Art Kontrast (Schaf 0,45 zum örtlichen Mittel), Stärke der Normalkarte (0,45) und Durchlicht (0,35).
+- Schweinelaut: Die drei Mudchute-Grunzer waren 0,2 bis 0,36 s kurz und knackten. Jetzt sieben Grunzfolgen von 1 bis
+  3 s aus einer CC0-Aufnahme (felix.blume, Freesound), Tiefpass 3,2 kHz gegen Ticken und Strohknistern
+  (`klaenge_erzeugen.py --schwein`).
+Offen: Pferd ist ein gescheckter Pinto mit grobem Fell (getönt in sechs Farben); ein besseres geriggtes Pferd unter
+freier Lizenz ist noch zu suchen. Das Schwein bleibt in der Form plump (Modell).
+
 **Rückmeldung 11.12.2026 (abends), Menschen**: Kleidung sieht nicht aus wie Kleidung, Stoffphysik verbuggt (Rock
 beim Knien zerknüllt, Beine kommen durch; Umhang steht ab), Haare passen bei vielen nicht.
 - Kleidung um 1750 aus modellierten Schnitten des MakeHuman-Bestands (`werkzeuge/mhkleidung/QUELLEN.md`, CC0 und

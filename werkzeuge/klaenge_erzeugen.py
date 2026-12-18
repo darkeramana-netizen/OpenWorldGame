@@ -13,6 +13,8 @@ Aufruf aus dem Projektordner:
 (die entpackten Zip-Dateien; ohne Angaben nur die Synthese). Braucht numpy, scipy und ffmpeg.
 Hoftiere (Schwein, Kuh, Schaf) aus echten Aufnahmen (Mudchute City Farm, CC-BY-SA 3.0, siehe QUELLEN.md):
     python3 werkzeuge/klaenge_erzeugen.py --hof MUDCHUTE_ORDNER
+Schwein aus einer längeren Aufnahme (felix.blume, Freesound 158746, CC0, siehe QUELLEN.md):
+    python3 werkzeuge/klaenge_erzeugen.py --schwein AUFNAHME
 """
 import subprocess
 import sys
@@ -119,15 +121,39 @@ def hoftiere(ordner):
         x[-n:] *= np.linspace(1.0, 0.0, n)
         return x
 
-    schwein_q = [lies(datei(f"pig_{k}")) for k in (1, 2, 3)]
-    for k, x in enumerate(schwein_q):
-        schreibe(f"schwein_{k + 1}", normiere(sauber(x), 0.75))
+    # Schwein: seit 18.12.2026 aus einer längeren Aufnahme (schwein_aufnahme(); die drei Mudchute-Grunzer waren 0,2 bis 0,36 s
+    # kurz und knackten)
     kuh_q = lies(datei("cow_1"))
     for k, f in enumerate((1.0, 0.93, 1.06)):
         schreibe(f"kuh_{k + 1}", normiere(sauber(tonhoehe(kuh_q, f)), 0.8))
     schaf_q = [lies(datei("sheep_1")), lies(datei("lamb_1")), tonhoehe(lies(datei("sheep_1")), 0.92)]
     for k, x in enumerate(schaf_q):
         schreibe(f"schaf_{k + 1}", normiere(sauber(x), 0.75))
+
+
+## Grunzfolgen in der Aufnahme von felix.blume (Sekunden): je eine Datei, harmonische Grunzer ohne laute Geräusche
+## dazwischen (aus Pegelverlauf und Spektrogramm ausgesucht)
+SCHWEIN_STUECKE = [(0.45, 2.65), (2.95, 3.95), (8.15, 11.15), (12.3, 13.3), (20.8, 22.05), (25.25, 27.3), (34.3, 35.6)]
+
+
+def schwein_aufnahme(pfad):
+    """Schweinelaute aus einer Aufnahme von 2 Minuten (Schwein grunzt, brummelt, schläft ein; CC0). Rückmeldung
+    11.12.2026: Schweine mit verbuggtem Laut; die Mudchute-Grunzer waren zu kurz (0,2 bis 0,36 s), mit Knacksern.
+    Hier Folgen von 1 bis 3 s; Tiefpass bei 3,2 kHz (ein gleichmäßiges Ticken bei 6 kHz in der Aufnahme und das
+    Knistern von Stroh fallen weg, die Grunzer liegen darunter), Rumpeln unter 80 Hz weg, Knackser gedämpft, weich
+    ein- und ausgeblendet."""
+    x = lies(pfad)
+    for k, (a, b) in enumerate(SCHWEIN_STUECKE):
+        s = x[int(a * RATE):int(b * RATE)].copy()
+        s = tief(hoch(s, 80), 3200, 4)
+        # Knackser: kurze Spitzen weit über dem gleitenden Pegel (20 ms) auf diesen begrenzen
+        pegel = np.sqrt(np.convolve(s ** 2, np.ones(882) / 882, "same")) + 1e-5
+        grenze = 3.5 * pegel
+        s = np.clip(s, -grenze, grenze)
+        n = int(0.04 * RATE)
+        s[:n] *= np.linspace(0.0, 1.0, n) ** 2
+        s[-n:] *= np.linspace(1.0, 0.0, n) ** 2
+        schreibe(f"schwein_{k + 1}", normiere(s, 0.75))
 
 
 def lies(pfad):
@@ -766,6 +792,9 @@ def main():
         return
     if len(sys.argv) > 1 and sys.argv[1] == "--markt":
         schreibe("markt", markt_neu())
+        return
+    if len(sys.argv) > 2 and sys.argv[1] == "--schwein":
+        schwein_aufnahme(Path(sys.argv[2]))
         return
     if len(sys.argv) > 2 and sys.argv[1] == "--hof":
         hoftiere(Path(sys.argv[2]))

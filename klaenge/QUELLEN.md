@@ -15,10 +15,19 @@ Schwalbe, Krähe), Tiere (`pferd_*`, `huf_*`, `katze_*`), `ausruf_*`,
   https://commons.wikimedia.org/wiki/Category:Mudchute_Park_and_Farm
 - Lizenz: Creative Commons Namensnennung – Weitergabe unter gleichen Bedingungen 3.0 oder später
   (https://creativecommons.org/licenses/by-sa/3.0/), wahlweise GFDL 1.2. Urheber: Secretlondon.
-- Verwendet: `schwein_*` (die drei Grunzer), `kuh_*` (eine Aufnahme, zwei leicht verstimmte Kopien), `schaf_*` (Schaf,
+- Verwendet: `kuh_*` (eine Aufnahme, zwei leicht verstimmte Kopien), `schaf_*` (Schaf,
   Lamm, verstimmtes Schaf); Rumpeln unter 90 Hz entfernt, ein- und ausgeblendet, Pegel angeglichen
   (`python3 werkzeuge/klaenge_erzeugen.py --hof MUDCHUTE_ORDNER`). Ersetzen die früheren synthetischen Laute.
 - Namensnennung im Spiel nötig (Abspann); die geänderten Dateien stehen unter derselben Lizenz.
+- Die drei Schweinegrunzer von hier (0,2 bis 0,36 s, knackend) sind seit 18.12.2026 ersetzt (siehe unten).
+
+## Schwein: felix.blume, „A pig grunting, grumbling and falling asleep“ (CC0)
+
+- https://freesound.org/people/felix.blume/sounds/158746/ (öffentliche Hörfassung in hoher Qualität, OGG), Mai 2012
+- Lizenz: Creative Commons Zero 1.0 (https://creativecommons.org/publicdomain/zero/1.0/), keine Namensnennung nötig
+- Verwendet: `schwein_1` bis `schwein_7`, Grunzfolgen von 1 bis 3 s aus den ersten 36 s; Tiefpass 3,2 kHz (gegen ein
+  Ticken bei 6 kHz und Strohknistern), Rumpeln unter 80 Hz weg, Knackser begrenzt, ein- und ausgeblendet
+  (`python3 werkzeuge/klaenge_erzeugen.py --schwein AUFNAHME`).
 
 ## Kenney, „50 RPG sound effects“ (CC0)
 
