@@ -100,6 +100,22 @@ func _pruefe_tier(t: Node3D, a: int) -> void:
 		hi = hi.max(p)
 	pruefe(hi.z - lo.z > soll * 0.12 and hi.y - lo.y > soll * 0.015,
 		"%s: Beim Gehen schwingt der Hinterfuß (%.2f m vor und zurück, %.2f m Hub)" % [name, hi.z - lo.z, hi.y - lo.y])
+	# Modelle von kenchoo: Die Pfoten hingen an IK-Zielknochen an der Wurzel und blieben stehen, während die Beine
+	# liefen (Gummibeine). Jetzt hängen sie am Unterschenkel: ihr Abstand dazu bleibt über den Zyklus gleich.
+	if TIER.SKELETTE.get(a) == TIER._KENCHOO:
+		var pfote := TIER._knochen(sk, "IKBackLeg.L")
+		var unter := TIER._knochen(sk, "BackLowerLeg.L")
+		var spanne := Vector2(INF, -INF)
+		for i in 12:
+			ap.seek(laenge * i / 12.0, true)
+			var d := sk.get_bone_global_pose(pfote).origin.distance_to(sk.get_bone_global_pose(unter).origin)
+			spanne = Vector2(minf(spanne.x, d), maxf(spanne.y, d))
+		pruefe(pfote >= 0 and sk.get_bone_parent(pfote) == unter and spanne.y - spanne.x < spanne.y * 0.02,
+			"%s: Pfote folgt dem Bein (Abstand zum Unterschenkel %.3f–%.3f)" % [name, spanne.x, spanne.y])
+	if a == 4:
+		var neutral := TIER._knochen(sk, "neutral_bone")
+		pruefe(neutral >= 0 and sk.get_bone_global_pose(neutral).basis.get_scale().x < 0.01,
+			"Hund: lose Teilchen am neutral_bone ausgeblendet")
 	ap.play(namen["stehen"], 0.0)
 
 

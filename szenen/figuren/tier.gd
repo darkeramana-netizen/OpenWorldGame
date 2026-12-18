@@ -67,8 +67,8 @@ const SCHEU := [2, 3, 5]
 ## Reihenfolge hinten links, vorn links, hinten rechts, vorn rechts; Rumpf, Hals und Kopf, Schwanz. Knochennamen ohne
 ## die Nummer, die der glTF-Import anhängt („Neck1“ findet „Neck1_19“). Kopf: für die Blickrichtung.
 const _KENCHOO := {   # Skelett der Modelle von kenchoo (Schaf, Hund, Wolf)
-	"beine": [["BackLeg.L", "BackUpperLeg.L", "BackLowerLeg.L"], ["FrontShoulder.L", "FrontUpperLeg.L", "FrontLowerLeg.L"],
-		["BackLeg.R", "BackUpperLeg.R", "BackLowerLeg.R"], ["FrontShoulder.R", "FrontUpperLeg.R", "FrontLowerLeg.R"]],
+	"beine": [["BackLeg.L", "BackUpperLeg.L", "BackLowerLeg.L"], ["FrontUpperLeg.L", "FrontLowerLeg.L", "IKFrontLeg.L"],
+		["BackLeg.R", "BackUpperLeg.R", "BackLowerLeg.R"], ["FrontUpperLeg.R", "FrontLowerLeg.R", "IKFrontLeg.R"]],
 	"rumpf": "Body", "hals": ["Neck1", "Neck2", "Neck3", "Head"], "schwanz": ["Tail1", "Tail2", "Tail3", "Tail4"], "kopf": "Head"}
 ## Beugung der Gelenke im Schwung (PULSE, Bogenmaß am stärksten Gelenk): Hund, Wolf und Schaf haben schon in der
 ## Ruhe stark gewinkelte Hinterbeine; mit 0,7 klappte das Sprunggelenk im Schwung fast waagrecht um und die Pfote
@@ -80,7 +80,8 @@ const SKELETTE := {
 		"rumpf": "Cow_ROOTSHJnt", "hals": ["Cow_Neck_01SHJnt", "Cow_Neck_02SHJnt", "Cow_Neck_TopSHJnt"],
 		"schwanz": ["Cow_Tail_01_01SHJnt", "Cow_Tail_01_02SHJnt", "Cow_Tail_01_04SHJnt"], "kopf": "Cow_Head_TopSHJnt"},
 	2: _KENCHOO,
-	3: {"beine": [["Bone.005", "Bone.006"], ["Bone.011", "Bone.012"], ["Bone.008", "Bone.009"], ["Bone.014", "Bone.015"]],
+	3: {"beine": [["Bone.004", "Bone.005", "Bone.006"], ["Bone.010", "Bone.011", "Bone.012"], ["Bone.007", "Bone.008", "Bone.009"],
+			["Bone.013", "Bone.014", "Bone.015"]],
 		"rumpf": "_rootJoint", "hals": ["Bone.002", "Bone.003"], "schwanz": [], "kopf": "Bone.003"},
 	4: _KENCHOO,
 	5: {"beine": [["Wolf_l_HindLeg_HipSHJnt", "Wolf_l_HindLeg_Knee1SHJnt", "Wolf_l_HindLeg_Knee2SHJnt"],
@@ -153,6 +154,7 @@ func _baue() -> void:
 	var m: Node3D = s.instantiate()
 	m.set_meta("tier_teil", true)
 	add_child(m)
+	_fuesse_anhaengen(m)
 	if not _mass.has(art):
 		_mass[art] = _miss(m)
 	var mass: Dictionary = _mass[art]
@@ -187,6 +189,51 @@ func _baue() -> void:
 	if _namen.has("stehen"):
 		_anim.play(_namen["stehen"])
 		_anim.seek(fmod(absf(global_position.x * 1.7 + global_position.z), _anim.current_animation_length), true)
+
+
+## Pfoten an die Beine hängen (Gerüst von kenchoo: Hund, Wolf, Schaf). Die Pfoten hängen an den IK-Zielen des
+## Blender-Gerüsts (IKBackLeg, IKFrontLeg mit FFB, FF), die direkt an der Wurzel sitzen. Bewegte PULSE die Beine,
+## blieben die Pfoten am Ruheort stehen, die Beine zogen sich wie Gummi dorthin (Rückmeldung: Laufanimationen der
+## Tiere kaputt, 18.12.2026). Die IK-Ziele werden Kinder des untersten Beinknochens, ihre Lage in Ruhe bleibt; ihre
+## Spuren in den eigenen Animationen des Modells (im Raum der Wurzel) fallen weg.
+const PFOTEN := {"IKBackLeg.L": "BackLowerLeg.L", "IKBackLeg.R": "BackLowerLeg.R",
+	"IKFrontLeg.L": "FrontLowerLeg.L", "IKFrontLeg.R": "FrontLowerLeg.R"}
+func _fuesse_anhaengen(m: Node3D) -> void:
+	if SKELETTE.get(art) != _KENCHOO:
+		return
+	var skelette := m.find_children("*", "Skeleton3D", true, false)
+	if skelette.is_empty():
+		return
+	var sk: Skeleton3D = skelette[0]
+	var weg := {}
+	for pfote: String in PFOTEN:
+		var b := _knochen(sk, pfote)
+		var bein := _knochen(sk, PFOTEN[pfote])
+		if b < 0 or bein < 0 or sk.get_bone_parent(b) == bein:
+			continue
+		var global := sk.get_bone_global_rest(b)
+		sk.set_bone_parent(b, bein)
+		sk.set_bone_rest(b, sk.get_bone_global_rest(bein).affine_inverse() * global)
+		sk.reset_bone_pose(b)
+		weg[sk.get_bone_name(b)] = true
+		for k in sk.get_bone_children(b):
+			weg[sk.get_bone_name(k)] = true
+	# Beim Hund hängen zwei lose Teilchen (440 Punkte neben den Hinterpfoten, nicht Teil des Tiers) allein am
+	# neutral_bone und blieben als dunkle Flecken am Boden liegen: auf Größe null ziehen.
+	var neutral := _knochen(sk, "neutral_bone")
+	if neutral >= 0:
+		sk.set_bone_rest(neutral, Transform3D(Basis.from_scale(Vector3.ONE * 1e-4), Vector3.ZERO))
+		sk.reset_bone_pose(neutral)
+		weg[sk.get_bone_name(neutral)] = true
+	if weg.is_empty():
+		return
+	for ap: AnimationPlayer in m.find_children("*", "AnimationPlayer", true, false):
+		for n in ap.get_animation_list():
+			var a := ap.get_animation(n)
+			for t in range(a.get_track_count() - 1, -1, -1):
+				var pfad := a.track_get_path(t)
+				if pfad.get_subname_count() > 0 and weg.has(String(pfad.get_subname(0))):
+					a.remove_track(t)
 
 
 ## Wurzelbewegung aus den eigenen Schleifen ziehen: Ein Gang, der nicht dort endet, wo er anfängt, trägt das Tier
