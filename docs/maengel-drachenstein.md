@@ -1587,9 +1587,26 @@ konvexe Hülle des Fußes, gerundet und glänzend, ohne Sohle und Spitze.
 - Offen:
   - Die selbst gebauten Teile (Wappenrock, Kettenhemd, Umhang, Schließe in mensch_bauen.py/stoff_schnitt.py) nutzt kein
     Satz mehr außer den alten festen Modellen (wache_1/2, test_cloth): entfernen, sobald diese ersetzt sind.
-  - Adler auf der Brust der Tunika: übermalen oder durch ein Zeichen des Ordens ersetzen.
+  - ~~Adler auf der Brust der Tunika~~ erledigt 18.12.2026: übermalt mit Kettengeflecht vom Rückenteil, darauf das
+    Ordenswappen (Lore-Bibel Abschnitt 3: schwarzer Schild mit goldenem Rand, Turm mit erleuchtetem Fenster auf dem
+    Berg, achtstrahliger Stern, Schlüssel im Schildfuß) als abgenutzte Messingplakette (werkzeuge/wappen_tunika.py,
+    tunika_kette/TUNIC_Orden.png).
   - Frauen-Wache: Schließe sitzt; der Wappenrock hängt vorn schief und hat links eine ausgefranste Kante (schon
     vor dem Umbau).
+  - Übrige Leute (18.12.2026, gleich danach): Knecht/Bauer, Schmied und Koch im dunklen Kittel mit gesticktem Kragen
+    (Elvaerwyn, CC-BY), bräunlich getönter Wollhose mit eigenem Bild, Stulpen- bzw. Knöchelstiefeln (culturalibre,
+    MargaretToigo, CC0); Bürgerin im roten mittelalterlichen Kleid mit Borten und Stiefeln (punkduck, CC-BY); Mönch in
+    Kutte und Kapuze mit ihrem eigenen Bild (Donitz, CC0). Magd: langer Rock und Schürze als fertige Schnitte mit
+    eigenem Wolle- und Leinenbild (die Vorlagen tragen Blümchendrucke), darunter das Leinenhemd. Verworfen: Schnürbluse
+    (Schnürung und Rüschen stachen durch den Schürzenlatz) und Damenstiefelchen (für Absätze geformt, knickten am
+    flachen Fuß ein). Gebrauchsspuren (Saumdreck, Flecken) jetzt auch auf Stücken mit eigenen Bildern; eine Farbe außer
+    ffffff tönt das eigene Bild. Weste, Mieder, Damenschuhe und Haube aus werkzeuge/mhkleidung entfernt (kein Satz
+    nutzt sie mehr).
+    Das Kleid der Bürgerin hatte lang herabhängende Ärmelzipfel, die über Versätze bis 25 cm am Unterarm hingen und
+    beim Senken der Arme bis auf Hüfthöhe gedehnt wurden (Dreieckskanten 21 cm, test_persona): werkzeuge/zipfel_schneiden.py
+    entfernt die Flächen an armgebundenen Ecken mit mehr als 6 cm Versatz; danach höchstens 15 cm (am Unterarm, ein Knochen).
+    Offen: Kittel, Schmied und Koch tragen denselben dunklen Kittel; mehr Abwechslung (Tönung je Figur oder weitere
+    Stücke) folgt. Das Kleid der Bürgerin ist bewusst farbig (Burgenwelt), im Spiel auf Stimmigkeit prüfen.
   - Schritt 3: Kettenärmel (grauer Saum am Handgelenk, Ärmel endet zu kurz) und Wulst unter dem Gürtel in Bewegung im
     Spiel nachprüfen.
   - Die Sätze mit MakeHuman-Schuhen (Kittel, Kleid, Mönch …) haben noch das alte glänzende Leder (Rauheit

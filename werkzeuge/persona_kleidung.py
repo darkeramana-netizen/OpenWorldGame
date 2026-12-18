@@ -45,34 +45,32 @@ def mhkleid(*stuecke):
     return "kleidung=keine mhkleid=" + ",".join(teile)
 
 
-# Kleidung um 1750 (Rückmeldung 11.12.2026: "Die Kleidung sieht immer noch nicht aus wie Kleidung"): modellierte
-# Schnitte aus dem MakeHuman-Bestand (werkzeuge/mhkleidung/QUELLEN.md) mit eigenem Leinen, Wolle und Leder. Hemd,
-# Weste und Kniehose beim Mann, Hemd, Mieder, weiter Rock, Schürze und Haube bei der Frau, Kutte beim Mönch.
-HEMD = ("hemd", "leinen", "c4b9a2", "Hemd")     # ungebleichtes Leinen
+# Kleidungsstücke: werkzeuge/mhkleidung (Herkunft und Lizenz in QUELLEN.md)
 WACHE = mhkleid(("stiefel_wickel", "", "ffffff", ""), ("hose_wickel", "", "ffffff", ""), ("tunika_kette", "", "ffffff", ""))
+# Übrige Leute (Rückmeldung 18.12.2026, nach der Wache): fertige Community-Stücke mit ihren eigenen Bildern statt
+# einfacher Schnitte mit gebackenem Stoff. Wo die Vorlage ein unpassendes Druckmuster trägt (Blümchenrock, Schürze),
+# nur der fertige Schnitt mit eigenem Wolle- oder Leinenbild. Eine Farbe außer ffffff tönt das eigene Bild.
+HOSE = ("hose", "", "b29a78", "")     # graue Wollhose, bräunlich getönt
+KITTEL = ("kittel_stick", "", "e0d4bc", "")       # dunkler Wollkittel mit gesticktem Kragen, leicht getönt
 SAETZE = {
-    "kittel": "geschlecht=1 " + mhkleid(("schuhe_m", "leder", "4a3426", "Schuhleder"), HEMD,
-                                       ("hose", "wolle", "8a7a64", "Beinlinge"), ("weste", "wolle", "9a8462", "Kittel")),
-    "kleid": "geschlecht=0 " + mhkleid(("schuhe_w", "leder", "4a3426", "Schuhleder"), HEMD,
-                                      ("rock", "wolle", "8a7a64", "Beinlinge"), ("mieder", "wolle", "9a8462", "Kittel")),
-    "schmied": "geschlecht=1 " + mhkleid(("schuhe_m", "leder", "4a3426", "Schuhleder"), HEMD,
-                                        ("hose", "wolle", "8a7a64", "Beinlinge"),
+    "kittel": "geschlecht=1 " + mhkleid(("stiefel_stulpe", "", "ffffff", ""), HOSE, KITTEL),
+    "kleid": "geschlecht=0 " + mhkleid(("stiefel_w", "", "ffffff", ""), ("kleid_lang", "", "ffffff", "")),
+    "schmied": "geschlecht=1 " + mhkleid(("stiefel_kurz_m", "", "ffffff", ""), HOSE, KITTEL,
                                         ("schuerze_m", "leder", "7a5a3c", "Lederbahn")),
-    "koch": "geschlecht=1 " + mhkleid(("schuhe_m", "leder", "4a3426", "Schuhleder"), HEMD,
-                                     ("hose", "wolle", "8a7a64", "Beinlinge"), ("weste", "wolle", "9a8462", "Kittel"),
+    "koch": "geschlecht=1 " + mhkleid(("stiefel_kurz_m", "", "ffffff", ""), HOSE, KITTEL,
                                      ("schuerze_m", "leinen", "ddd5c0", "Schuerze")),
-    "magd": "geschlecht=0 " + mhkleid(("schuhe_w", "leder", "4a3426", "Schuhleder"), HEMD,
-                                     ("rock", "wolle", "8a7a64", "Beinlinge"), ("mieder", "wolle", "9a8462", "Kittel"),
+    # Unter der Schürze das schlichte Leinenhemd: Schnürung und Rüschen der fertigen Bluse stachen durch den Latz;
+    # die Damenstiefelchen (für Absätze geformt) knickten am flachen Fuß ein, daher die Mittelalterstiefel.
+    "magd": "geschlecht=0 " + mhkleid(("stiefel_w", "", "ffffff", ""), ("hemd", "leinen", "c4b9a2", "Hemd"),
+                                     ("rock", "wolle", "8a7a64", "Beinlinge"),
                                      ("schuerze_w", "leinen", "ddd5c0", "Schuerze")),   # Kopftuch: figur.gd
     # Burgwache (Rückmeldung 18.12.2026, Richtung Burgenwelt statt streng 1750): fertige Community-Stücke mit ihren
     # eigenen Bildern (Tunika mit Kettenbrust, Wickelhose, Stiefel), nur gehäutet, keine Stoffsimulation. Vorher
     # selbst gebaut aus Wappenrock, Kettenhemd und Umhang mit Laufzeitstoff („sieht immer noch komplett komisch aus“).
     "wache": "geschlecht=1 " + WACHE,
     "wache_frau": "geschlecht=0 " + WACHE,
-    # Hose unter der Kutte: die Kutte ist seitlich geschlitzt
-    "moench": "geschlecht=1 " + mhkleid(("schuhe_m", "leder", "4a3426", "Schuhleder"),
-                                       ("hose", "wolle", "5a4634", "Kutte"),
-                                       ("kutte", "wolle", "5a4634", "Kutte"), ("kapuze", "wolle", "5a4634", "Kutte")),
+    "moench": "geschlecht=1 " + mhkleid(("schuhe_m", "leder", "4a3426", "Schuhleder"), ("kutte", "", "ffffff", ""),
+                                       ("kapuze", "", "ffffff", "")),
     # Zweite Lage (Musterecke Menschen): Gugel über dem Kittel; aus dem Bau nur das Stück "Gugel" (NUR), die Figur
     # trägt es zusätzlich zu ihrem Satz
     "gugel": "geschlecht=1 kleidung=kittel gugel=1 kittelfarbe=0.42,0.34,0.24 gugelfarbe=0.3,0.24,0.17",

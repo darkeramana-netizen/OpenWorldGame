@@ -9,7 +9,8 @@ shininess 0
 opacity 1
 
 // Textures and properties
-diffuseTexture TUNIC_Viking.png
+# Ordenswappen statt Adler: TUNIC_Orden.png aus TUNIC_Viking.png (werkzeuge/wappen_tunika.py)
+diffuseTexture TUNIC_Orden.png
 
 // Shader programme
 shader data/shaders/glsl/phong

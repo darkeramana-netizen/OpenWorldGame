@@ -4505,12 +4505,15 @@ def main():
                               rau=0.7 if stoff == "leder" else 0.95, doppelt=doppelt_k, normal_uri=normal_k, alpha=alpha_k)
             gl.g["materials"][m_k]["extras"] = {"gebacken": True}
         else:
-            m_k = gl.material(f"Kleid_{stamm}", mh_bild("diffuseTexture", "farbe"), rau=0.9, doppelt=doppelt_k,
+            # fertiges Stück mit eigenen Bildern; eine Farbe außer ffffff tönt das Bild (Faktor, linear)
+            ton_e = tuple((int(ton_hex[i:i + 2], 16) / 255.0) ** 2.2 for i in (0, 2, 4)) + (1.0,)
+            m_k = gl.material(f"Kleid_{stamm}", mh_bild("diffuseTexture", "farbe"), ton_e, rau=0.9, doppelt=doppelt_k,
                               normal_uri=mh_bild("normalmapTexture", "normal"), alpha=alpha_k)
         proxy(mhclo, f"Kleid_{stamm}", m_k, ecken_lage, bedeckt_lage,
               rock=any(w in stamm for w in ("skirt", "robe", "apron", "dress")),
               haut_gew=rolle in ("Hemd", "Kittel"),
-              abnutzung=("leder" if stoff == "leder" else "stoff") if stoff in STOFFE else None)
+              # Gebrauchsspuren auch auf fertigen Stücken mit eigenen Bildern (Saumdreck, Flecken; 18.12.2026)
+              abnutzung="leder" if stoff == "leder" or any(w in stamm for w in ("boot", "shoe")) else "stoff")
 
     gl.schreibe(ziel / f"{name}.gltf")
     info = {"quelle": "MakeHuman 1.x (CC0)", "geschlecht": geschlecht, "alter": alter, "muskeln": muskeln,
