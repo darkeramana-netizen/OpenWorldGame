@@ -720,7 +720,7 @@ func _pruefe_gebrauch() -> void:
 ## Menschenmodell M5/M6 (16.12.2026): alle Kleidungssätze auf dem neuen Körper für eine schlanke und eine dicke
 ## Figur des Satzgeschlechts. Jedes Stück wird gebaut, keine Kante wird zum Splitter (Spitzen der Kutte vor M5:
 ## Ecken bis 18 cm verschoben; Rocksaum in Zacken zu den Füßen, M6) und kein Stück reicht weit über den Körper hinaus.
-const KLEIDUNG_FRAUEN := ["kleid", "magd", "wache_frau"]
+const KLEIDUNG_FRAUEN := ["kleid", "kleid_blau", "kleid_rot", "magd", "wache_frau"]
 func _pruefe_kleidung_passung() -> void:
 	var saetze := PersonaBau.kleidungs_saetze()
 	pruefe(saetze.size() >= 11, "Kleidungssätze: %d (%s)" % [saetze.size(), ", ".join(PackedStringArray(saetze))])

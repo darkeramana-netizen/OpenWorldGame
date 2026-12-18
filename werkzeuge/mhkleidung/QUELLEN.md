@@ -7,7 +7,9 @@ Farbbilder (werkzeuge/persona_kleidung.py, Stoff leer); nur wo die Vorlage ein u
 Schürzen, Hemd) backt werkzeuge/mensch_bauen.py Leinen, Wolle und Leder aus modelle/figuren/menschen/stoffe/ hinein.
 Bilder auf höchstens 2048 Pixel verkleinert. tunika_kette/TUNIC_Orden.png ist TUNIC_Viking.png mit dem Ordenswappen
 statt des Adlers (werkzeuge/wappen_tunika.py). kleid_lang/medievaldress.obj ohne die herabhängenden Ärmelzipfel
-(werkzeuge/zipfel_schneiden.py; Original als medievaldress.obj.orig).
+(werkzeuge/zipfel_schneiden.py; Original als medievaldress.obj.orig). Umgefärbt mit werkzeuge/umfaerben.py:
+kleid_lang/kleid_braun.png (6e5644) und kleid_blau.png (4f5a68) aus medievaldress.png, pullover/pullover_wolle.png
+(8a7f6c) aus shirt-knit.png, tunika_hell/tunika_borte.png (schwarze Streifen braun, 6a4e36, Modus dunkel).
 
 | Ordner | Stück | Urheber | Lizenz | Quelle |
 |---|---|---|---|---|
@@ -27,3 +29,5 @@ statt des Adlers (werkzeuge/wappen_tunika.py). kleid_lang/medievaldress.obj ohne
 | stiefel_stulpe | Male Boots | culturalibre | CC0 | asset_packs/shoes01 (files2.makehumancommunity.org) |
 | kleid_lang | Medieval Dress | punkduck | CC-BY | asset_packs/dress03 (files2.makehumancommunity.org) |
 | stiefel_w | Medieval Boots | punkduck | CC-BY | asset_packs/shoes03 (files2.makehumancommunity.org) |
+| tunika_hell | Mycenaean Tunic | wdg | CC0 | asset_packs/dress01 (files2.makehumancommunity.org) |
+| pullover | Fisherman Sweater | MargaretToigo | CC0 | asset_packs/shirts01 (files2.makehumancommunity.org) |

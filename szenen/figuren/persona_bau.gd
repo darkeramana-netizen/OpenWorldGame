@@ -295,7 +295,8 @@ static func ist_groom_bart(anhang: String) -> bool:
 	return anhang.begins_with("bartkarten/") and bereit() and bool((_haar.get(anhang, {}) as Dictionary).get("groom", false))
 
 
-## Kleidungssätze (werkzeuge/persona_kleidung.py): kittel, kleid, schmied, koch, magd, wache, wache_frau, moench
+## Kleidungssätze (werkzeuge/persona_kleidung.py): kittel, kittel_pullover, fischer, kleid, kleid_blau, kleid_rot, schmied,
+## koch, magd, wache, wache_frau, moench
 static func kleidungs_saetze() -> Array:
 	var saetze := {}
 	for n: String in _kleidung:

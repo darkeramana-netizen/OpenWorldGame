@@ -1605,8 +1605,15 @@ konvexe Hülle des Fußes, gerundet und glänzend, ohne Sohle und Spitze.
     Das Kleid der Bürgerin hatte lang herabhängende Ärmelzipfel, die über Versätze bis 25 cm am Unterarm hingen und
     beim Senken der Arme bis auf Hüfthöhe gedehnt wurden (Dreieckskanten 21 cm, test_persona): werkzeuge/zipfel_schneiden.py
     entfernt die Flächen an armgebundenen Ecken mit mehr als 6 cm Versatz; danach höchstens 15 cm (am Unterarm, ein Knochen).
-    Offen: Kittel, Schmied und Koch tragen denselben dunklen Kittel; mehr Abwechslung (Tönung je Figur oder weitere
-    Stücke) folgt. Das Kleid der Bürgerin ist bewusst farbig (Burgenwelt), im Spiel auf Stimmigkeit prüfen.
+    Nachtrag (18.12.2026, Rückmeldung: „unterschiedliche Kittel klingt gut. Die rote Farbe ist schon krass“):
+    Knecht/Bauer im Stickkittel, Schmied im Leinenhemd unter der Lederschürze, Koch in heller Leinentunika mit brauner
+    Borte (wdg, CC0; die schwarzen Streifen wirkten wie ein Matrosenhemd), Fischer im ungefärbten Wollpullover
+    (MargaretToigo, CC0), übrige Männer nach dem Namen im Stickkittel oder braunen Wollpullover. Frauen tragen das Kleid
+    gedämpft in Braun oder Blau (nach dem Namen); das rote nur Frauen mit gehobenem Amt (Titel im Namen: Verwalterin,
+    Hüterin, Werkmeisterin, Komturin …, figur.gd VORNEHME_TITEL). Umgefärbt mit werkzeuge/umfaerben.py; mhkleid nimmt
+    dafür ein Ersatzbild als fünftes Feld. Das Leinenhemd allein ging nicht: seine Schnürung vorn hat Lücken (Haut).
+    Offen: Der Orden kennt keinen Stand („Funktion vor Stand“); das rote Kleid steht daher für Amt, nicht für Adel.
+    Gehobene Männer (Komtur, Zollherr, Kaufmann) tragen noch den Alltagskittel.
   - Schritt 3: Kettenärmel (grauer Saum am Handgelenk, Ärmel endet zu kurz) und Wulst unter dem Gürtel in Bewegung im
     Spiel nachprüfen.
   - Die Sätze mit MakeHuman-Schuhen (Kittel, Kleid, Mönch …) haben noch das alte glänzende Leder (Rauheit

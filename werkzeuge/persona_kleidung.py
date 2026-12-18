@@ -36,12 +36,13 @@ STAND = REPO / "werkzeuge" / "persona_stand"
 
 
 def mhkleid(*stuecke):
-    """Option mhkleid für mensch_bauen.py: je Stück (Ordner in werkzeuge/mhkleidung, Stoff, Farbe, Rolle), von innen
-    nach außen (Lagen, mensch_bauen.lege_lagen)."""
+    """Option mhkleid für mensch_bauen.py: je Stück (Ordner in werkzeuge/mhkleidung, Stoff, Farbe, Rolle[, Farbbild]),
+    von innen nach außen (Lagen, mensch_bauen.lege_lagen). Das Farbbild ersetzt das der .mhmat (umgefärbte Fassung im
+    selben Ordner, werkzeuge/umfaerben.py)."""
     teile = []
-    for ordner, stoff, farbe, rolle in stuecke:
+    for ordner, stoff, farbe, rolle, *bild in stuecke:
         mhclo = next((MHK / ordner).glob("*.mhclo"))
-        teile.append(f"{mhclo}|{stoff}|{farbe}|{rolle}")
+        teile.append(f"{mhclo}|{stoff}|{farbe}|{rolle}" + (f"|{bild[0]}" if bild else ""))
     return "kleidung=keine mhkleid=" + ",".join(teile)
 
 
@@ -52,16 +53,28 @@ WACHE = mhkleid(("stiefel_wickel", "", "ffffff", ""), ("hose_wickel", "", "fffff
 # nur der fertige Schnitt mit eigenem Wolle- oder Leinenbild. Eine Farbe außer ffffff tönt das eigene Bild.
 HOSE = ("hose", "", "b29a78", "")     # graue Wollhose, bräunlich getönt
 KITTEL = ("kittel_stick", "", "e0d4bc", "")       # dunkler Wollkittel mit gesticktem Kragen, leicht getönt
+HEMD = ("hemd", "leinen", "c4b9a2", "Hemd")       # schlichtes Leinenhemd (Schnitt mit eigenem Leinenbild)
+STIEFEL_KURZ = ("stiefel_kurz_m", "", "ffffff", "")
+STIEFEL_STULPE = ("stiefel_stulpe", "", "ffffff", "")
+# Unterschiedliche Kittel je Beruf (Rückmeldung 18.12.2026): Knecht und Bauer im Stickkittel, Schmied im Leinenhemd
+# unter der Lederschürze (die Schnürung vorn hat Lücken, allein getragen sah man Haut), Koch in heller Leinentunika mit
+# brauner Borte, Fischer im ungefärbten Wollpullover; Männer ohne Beruf nach dem Namen im Stickkittel oder im braunen
+# Wollpullover (figur.gd, _persona_satz). Frauen: das Kleid in gedämpftem Braun oder Blau (nach dem Namen), das kräftig rote nur für
+# Frauen mit gehobenem Amt (Verwalterin, Hüterin, Werkmeisterin …; Rückmeldung: „Die rote Farbe ist schon krass“).
+KLEID = ("kleid_lang", "", "ffffff", "")
 SAETZE = {
-    "kittel": "geschlecht=1 " + mhkleid(("stiefel_stulpe", "", "ffffff", ""), HOSE, KITTEL),
-    "kleid": "geschlecht=0 " + mhkleid(("stiefel_w", "", "ffffff", ""), ("kleid_lang", "", "ffffff", "")),
-    "schmied": "geschlecht=1 " + mhkleid(("stiefel_kurz_m", "", "ffffff", ""), HOSE, KITTEL,
-                                        ("schuerze_m", "leder", "7a5a3c", "Lederbahn")),
-    "koch": "geschlecht=1 " + mhkleid(("stiefel_kurz_m", "", "ffffff", ""), HOSE, KITTEL,
+    "kittel": "geschlecht=1 " + mhkleid(STIEFEL_STULPE, HOSE, KITTEL),
+    "kittel_pullover": "geschlecht=1 " + mhkleid(STIEFEL_KURZ, ("hose", "", "8f8576", ""), ("pullover", "", "a88664", "")),
+    "fischer": "geschlecht=1 " + mhkleid(STIEFEL_STULPE, ("hose", "", "8f8576", ""), ("pullover", "", "ffffff", "")),
+    "kleid": "geschlecht=0 " + mhkleid(("stiefel_w", "", "ffffff", ""), KLEID[:4] + ("kleid_braun.png",)),
+    "kleid_blau": "geschlecht=0 " + mhkleid(("stiefel_w", "", "ffffff", ""), KLEID[:4] + ("kleid_blau.png",)),
+    "kleid_rot": "geschlecht=0 " + mhkleid(("stiefel_w", "", "ffffff", ""), KLEID),
+    "schmied": "geschlecht=1 " + mhkleid(STIEFEL_KURZ, HOSE, HEMD, ("schuerze_m", "leder", "7a5a3c", "Lederbahn")),
+    "koch": "geschlecht=1 " + mhkleid(STIEFEL_KURZ, HOSE, ("tunika_hell", "", "eee4d0", "", "tunika_borte.png"),
                                      ("schuerze_m", "leinen", "ddd5c0", "Schuerze")),
     # Unter der Schürze das schlichte Leinenhemd: Schnürung und Rüschen der fertigen Bluse stachen durch den Latz;
     # die Damenstiefelchen (für Absätze geformt) knickten am flachen Fuß ein, daher die Mittelalterstiefel.
-    "magd": "geschlecht=0 " + mhkleid(("stiefel_w", "", "ffffff", ""), ("hemd", "leinen", "c4b9a2", "Hemd"),
+    "magd": "geschlecht=0 " + mhkleid(("stiefel_w", "", "ffffff", ""), HEMD,
                                      ("rock", "wolle", "8a7a64", "Beinlinge"),
                                      ("schuerze_w", "leinen", "ddd5c0", "Schuerze")),   # Kopftuch: figur.gd
     # Burgwache (Rückmeldung 18.12.2026, Richtung Burgenwelt statt streng 1750): fertige Community-Stücke mit ihren

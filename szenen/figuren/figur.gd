@@ -853,7 +853,11 @@ func _baue_mensch_fertig(w: bool, pfad: String, modell: Node3D, persona: bool) -
 ## Körper aus dem Vorrat zum Vergleich mit PERSONA_AUS=1. Jede Person bekommt aus ihrem Namen feste Regler: Alter,
 ## Statur, Größe, einige Gesichtsregler, Frisur, Brauen, Wimpern, Augenfarbe, Bart; die Kleidung nach dem Beruf.
 const PERSONA_SAETZE := {"schmied": "schmied", "zeugwart": "schmied", "koch": "koch", "magd": "magd", "wache": "wache",
-	"ritter": "wache", "geistlich": "moench"}
+	"ritter": "wache", "geistlich": "moench", "fischer": "fischer"}
+## Frauen mit gehobenem Amt tragen das rote Kleid (Rückmeldung 18.12.2026: das kräftige Rot nur für Leute von Stand,
+## die übrigen Frauen gedämpft in Braun oder Blau); erkannt am Titel im Namen
+const VORNEHME_TITEL := ["verwalterin", "hüterin", "werkmeisterin", "komturin", "rätin", "kauffrau", "meisterin",
+	"zollherrin", "haushofmeisterin"]
 ## Frisuren um 1750 (Rückmeldung 11.12.2026: "die Haare passen bei vielen nicht"): Männer kurz oder lang mit Zopf im
 ## Nacken; Frauen mit zurückgebundenem Haar, meist unter Haube oder Tuch (_kopfbedeckung). Bob, offenes langes Haar
 ## und Pony über dem Auge sind Schnitte unserer Zeit; short02 wirkte als Topfschnitt.
@@ -875,9 +879,20 @@ func _persona_satz(w: bool) -> String:
 		satz = "wache_frau"
 	if satz == "koch" and w:
 		satz = "magd"
-	if satz in ["schmied", "moench"] and w:
+	if satz in ["schmied", "moench", "fischer"] and w:
 		satz = "kleid"
 	_stoff_ueber = satz not in ["kittel", "kleid"]
+	# Abwechslung fest je Name: Männer ohne eigenen Satz im Stickkittel oder Wollpullover, Frauen im braunen oder blauen
+	# Kleid; Frauen mit gehobenem Amt im roten
+	var los := absi(hash(_name_text + "kleidung")) % 2
+	if satz == "kittel" and beruf == "" and los == 1:
+		satz = "kittel_pullover"
+	elif satz == "kleid":
+		var klein := _name_text.to_lower()
+		if VORNEHME_TITEL.any(func(t: String) -> bool: return klein.contains(t)):
+			satz = "kleid_rot"
+		elif los == 1:
+			satz = "kleid_blau"
 	return satz
 
 
@@ -1886,8 +1901,8 @@ func _setze_handding() -> void:
 
 ## Leib für ANIMA (Stufe 4 von PERSONA): Wärme der Kleidung (0 Hemd … 1 Mantel), Last (Anteil dessen, was die Person
 ## tragen kann) und gemessenes Gehtempo. Temperatur, Wind und Tageszeit ergänzt autoload/anima.gd aus EDEN.
-const KLEIDUNG_WAERME := {"kittel": 0.35, "kleid": 0.4, "magd": 0.4, "koch": 0.3, "schmied": 0.3, "moench": 0.75,
-	"wache": 0.65, "wache_frau": 0.6}
+const KLEIDUNG_WAERME := {"kittel": 0.35, "kittel_pullover": 0.5, "fischer": 0.55, "kleid": 0.4, "kleid_blau": 0.4,
+	"kleid_rot": 0.4, "magd": 0.4, "koch": 0.3, "schmied": 0.3, "moench": 0.75, "wache": 0.65, "wache_frau": 0.6}
 const LASTEN := {"eimer": 0.6, "kiste": 0.7, "holz": 0.5, "sack": 0.8}
 var _kleidung_waerme := 0.45
 func leib() -> Dictionary:

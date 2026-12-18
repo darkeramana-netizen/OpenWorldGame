@@ -4473,6 +4473,7 @@ def main():
         stoff = rest[0] if rest else ""
         ton_hex = rest[1] if len(rest) > 1 else "ffffff"
         rolle = rest[2] if len(rest) > 2 else ""
+        ersatzbild = rest[3] if len(rest) > 3 else ""    # anderes Farbbild im Ordner des Stücks (umgefärbt)
         mhclo = Path(mh_pfad)
         kopf_mh = {}
         for z in open(mhclo, encoding="utf-8", errors="replace"):
@@ -4482,7 +4483,7 @@ def main():
         mm = lies_material(mhclo.parent / kopf_mh["material"]) if "material" in kopf_mh else {}
         stamm = mhclo.stem.lower()
         def mh_bild(schl, endung):
-            q = mm.get(schl)
+            q = ersatzbild if schl == "diffuseTexture" and ersatzbild else mm.get(schl)
             if not q or not (mhclo.parent / q).exists():
                 return None
             return bild(mhclo.parent / q, f"{stamm}_{endung}.png", 2048)
