@@ -801,7 +801,7 @@
    0.04145189161146246,
    1.0
   ],
-  "rauheit": 0.7,
+  "rauheit": 0.85,
   "metall": 0.0,
   "textur": "res://modelle/figuren/persona/kleidung/elvs_mens_apron1_stoff_farbe.jpg",
   "normal": "res://modelle/figuren/persona/kleidung/elvs_mens_apron1_stoff_normal.jpg",
@@ -823,7 +823,7 @@
    0.04145189161146246,
    1.0
   ],
-  "rauheit": 0.7,
+  "rauheit": 0.85,
   "metall": 0.0,
   "textur": "res://modelle/figuren/persona/kleidung/elvs_mens_apron1_stoff_farbe.jpg",
   "normal": "res://modelle/figuren/persona/kleidung/elvs_mens_apron1_stoff_normal.jpg",
@@ -1989,7 +1989,7 @@
    0.015175238159625197,
    1.0
   ],
-  "rauheit": 0.7,
+  "rauheit": 0.85,
   "metall": 0.0,
   "textur": "res://modelle/figuren/persona/kleidung/shoes_loafers_stoff_farbe.jpg",
   "normal": "res://modelle/figuren/persona/kleidung/shoes_loafers_stoff_normal.jpg",
@@ -2011,7 +2011,7 @@
    0.015175238159625197,
    1.0
   ],
-  "rauheit": 0.7,
+  "rauheit": 0.85,
   "metall": 0.0,
   "textur": "res://modelle/figuren/persona/kleidung/shoes_loafers_stoff_farbe.jpg",
   "normal": "res://modelle/figuren/persona/kleidung/shoes_loafers_stoff_normal.jpg",
@@ -2021,6 +2021,50 @@
   "fern": true,
   "verschleiss": true,
   "gebacken": true,
+  "arm_ab": 0.0
+ },
+ "kleidung/moench/Kleid_pants_wool": {
+  "satz": "moench",
+  "teil": "Kleid_pants_wool",
+  "material": "Kleid_pants_wool",
+  "farbe": [
+   0.1572807278900734,
+   0.1332085131842997,
+   0.10114516420959989,
+   1.0
+  ],
+  "rauheit": 0.9,
+  "metall": 0.0,
+  "textur": "res://modelle/figuren/persona/kleidung/moench_pants_wool_farbe.png",
+  "normal": "",
+  "rau_textur": "",
+  "alpha": "OPAQUE",
+  "beidseitig": true,
+  "fern": false,
+  "verschleiss": true,
+  "gebacken": false,
+  "arm_ab": 0.0
+ },
+ "kleidung/moench/Kleid_pants_wool_fern": {
+  "satz": "moench",
+  "teil": "Kleid_pants_wool_fern",
+  "material": "Kleid_pants_wool",
+  "farbe": [
+   0.1572807278900734,
+   0.1332085131842997,
+   0.10114516420959989,
+   1.0
+  ],
+  "rauheit": 0.9,
+  "metall": 0.0,
+  "textur": "res://modelle/figuren/persona/kleidung/moench_pants_wool_farbe.png",
+  "normal": "",
+  "rau_textur": "",
+  "alpha": "OPAQUE",
+  "beidseitig": true,
+  "fern": true,
+  "verschleiss": true,
+  "gebacken": false,
   "arm_ab": 0.0
  },
  "kleidung/moench/Kleid_monks_robe": {
