@@ -33,6 +33,11 @@ Groom-Haar und Chaos Cloth sind Teil der Engine bzw. kostenlos.
 „dxdiag“ → „Informationen speichern“). Lumen und Nanite brauchen eine Grafikkarte mit DirectX 12; davon hängt ab, welche
 Stufe wir als Maßstab nehmen.
 
+**Rechner des Entwicklers (dxdiag vom 19.12.2026):** Windows 11 Pro, AMD Ryzen 7 9800X3D (8 Kerne), 64 GB RAM,
+NVIDIA GeForce RTX 5060 Ti mit 16 GB (DirectX 12, Feature Level 12_2), Bildschirm 1920×1080 mit 165 Hz, auf C: rund
+400 GB frei. Das Third-Person-Beispiel läuft mit 120 Bildern pro Sekunde (8,33 ms). Maßstab für den Test:
+**Lumen mit Hardware-Raytracing, Nanite, „Episch“ bei 1080p**, Ziel mindestens 60 Bilder pro Sekunde im Burghof.
+
 ## 3. Aufbau des Testprojekts
 
 Neues Projekt „CustodumTest“ aus der Vorlage **Third Person, C++**. In Git kommen nur Quelltext, Einstellungen und meine
