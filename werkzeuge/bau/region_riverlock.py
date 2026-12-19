@@ -101,12 +101,11 @@ bau("Stall2", WB, -78, -64, 12, 8, 4.5, -90, mat="Material_holz", dach="Material
 bau("Stall3", WB, -120, -56, 10, 7, 4.5, 0, mat="Material_holz", dach="Material_dach", zweck=4)
 bau("Stall4", WB, -120, -44, 10, 7, 4.5, 0, mat="Material_holz", dach="Material_dach", zweck=4)
 bau("InnereWache", WB, -118, 14, 10, 8, 7, 0, zweck=2)
-for k, z in enumerate([-6, -2, 2, 6]):
-    box(f"Zielscheibe{k}", WB, -136, 1.0, z, 0.3, 2.0, 1.6, "Material_stoff")
 # 5 · Vorwerk: überdachter Durchgang von der Westburg zum Westlichen Tor des Mittelbaus
 for k, z in enumerate([-1.25, 6.25]):
     box(f"VorwerkWand{k}", WB, -59.6, 3.5, z, 9.8, 11, 1.5, "Material_mauer")
-box("VorwerkDach", WB, -59.6, 6.5, 2.5, 9.8, 1, 9, "Material_mauer")
+box("VorwerkDecke", WB, -59.6, 6.5, 2.5, 9.8, 1, 9, "Material_mauer")
+satteldach("VorwerkDach", WB, -59.6, 7.0, 2.5, 9.6, 9.8, 3.2, gier=90.0)
 
 # ---------- C: Ostburg (Ostufer) ----------
 OB = "Ostburg"
@@ -124,16 +123,35 @@ bau("InnereWache", OB, 121, 20, 10, 8, 7, -90, zweck=2)
 bau("Stall1", OB, 80, -12, 14, 8, 4.5, 0, mat="Material_holz", dach="Material_dach", zweck=4)
 bau("Stall2", OB, 100, -50, 12, 7, 4.5, -90, mat="Material_holz", dach="Material_dach", zweck=4)
 bau("Stall3", OB, 130, -50, 10, 7, 4.5, -90, mat="Material_holz", dach="Material_dach", zweck=4)
-for k, z in enumerate([-18, -14, -10, -6]):
-    box(f"Waffenstaender{k}", OB, 152, 1.0, z, 0.4, 2.0, 2.0, "Material_metall")
 for k, z in enumerate([-1.25, 6.25]):
     box(f"VorwerkWand{k}", OB, 61.7, 3.5, z, 13.4, 11, 1.5, "Material_mauer")
-box("VorwerkDach", OB, 61.7, 6.5, 2.5, 13.4, 1, 9, "Material_mauer")
+box("VorwerkDecke", OB, 61.7, 6.5, 2.5, 13.4, 1, 9, "Material_mauer")
+satteldach("VorwerkDach", OB, 61.7, 7.0, 2.5, 9.6, 13.4, 3.2, gier=90.0)
 
 # Treppen auf die Wehrgänge, je Burg zwei
 N("Mauertreppen", "Node3D", ".", f"""script = ExtResource("28_burgbau")
 treppen = PackedFloat32Array({_zahlen(mauertreppen(WB + "Mauer", [P(270, 543), P(555, 330)])
                                        + mauertreppen(OB + "Mauer", [(115, -61), P(1483, 560)]))})""")
+
+# ---------- Ausstattung der Höfe (szenen/welt/ausstattung.gd; Art, x, y, z, Gier) ----------
+# Nichts vor Türen, Toren, Treppen und auf dem Weg vom Vorwerk zum Äußeren Tor. Die Höhe setzt ausstattung.gd (auf_boden).
+E("Script", "res://szenen/welt/ausstattung.gd", "29_ausstattung")
+HOF_STUECKE = [
+    # Westburg: Brunnen in der Hofmitte, Waffenhof (3) mit Zielscheiben, Wirtschaft an Küche und Ställen
+    (10, -100, 0, 2, 0), (42, -136, 0, -6, 90), (42, -136, 0, 0, 90), (42, -136, 0, 6, 90), (13, -128, 0, -10, 90),
+    (48, -128, 0, 8, 90), (12, -91, 0, -57, 90), (19, -87, 0, -55, 90), (18, -121, 0, -33, 0), (56, -118, 0, -66, 0),
+    (11, -117, 0, -28, 90), (46, -119, 0, -17, 0), (0, -108, 0, -10.5, 0), (0, -109.6, 0, -11, 30), (1, -107.4, 0, -11.8, 15),
+    (2, -110.2, 0, -9.4, 0), (44, -70, 0, -33, 0), (4, -72, 0, 35, 30), (14, -98, 0, 47, 0), (22, -95, 0, 40, 200),
+    (23, -108, 0, -8.5, 90), (45, -122, 0, 2, 0), (67, -113.5, 0, 18.5, 0),
+    # Ostburg: Brunnen am Saal, Ställe im Norden, Waffenhof (25), Händler am Waffenhof
+    (10, 138, 0, 4, 0), (12, 115, 0, -44, 90), (19, 118, 0, -40, 0), (18, 82, 0, -28, 0), (56, 88, 0, -52, 0),
+    (11, 133, 0, -26, 0), (46, 134, 0, -14, 0), (13, 152, 0, -16, 90), (13, 152, 0, -8, 90), (48, 152, 0, 0, 90),
+    (0, 145, 0, 15, 0), (0, 146.4, 0, 16.2, 40), (1, 144, 0, 25.5, 10), (2, 145.6, 0, 26.4, 0), (4, 150, 0, 40, 0),
+    (14, 136, 0, 58, 0), (44, 106, 0, 40, 90), (22, 125, 0, 55, 30), (23, 140, 0, -20, 0), (49, 85, 0, 40, 0),
+    (67, 113, 0, 3.5, 0),
+]
+N("HofAusstattung", "Node3D", ".", "script = ExtResource(\"29_ausstattung\")\nstuecke = PackedFloat32Array("
+  + ", ".join(f"{v:.5g}" for st_ in HOF_STUECKE for v in st_) + ")")
 
 # ---------- B: Mittelbau über dem Fluss ----------
 # Unten (-14 bis 0): Hafenhalle mit Kais und Stegen, Schiffsdurchfahrt durch Bögen im Süden.
@@ -151,8 +169,10 @@ for name, x, tor in [("Westwand", X0 + D / 2, "14 · Westliches Tor"), ("Ostwand
     N(name, "CSGCombiner3D", MB, "use_collision = true")
     box("Wand", f"{MB}/{name}", x, -4, 0, D, 20, Z1 - Z0, "Material_mauer", kollision=False)
     N("Tor", "CSGBox3D", f"{MB}/{name}", f"{T(x, 2.25, 2.5)}\noperation = 2\nsize = Vector3(3, 4.5, 5)")
-for k, (x, z) in enumerate([(-52.5, -19.5), (51, -19.5), (-52, 18.75), (50.5, 18.75)]):
-    zyl(f"Eckturm{k}", MB, x, 2, z, 4.5, 32, "Material_mauer", 12)
+# Ecktürme: Rundtürme mit Kegeldach (burgbau.gd), vom Flussbett bis über den Wehrgang
+N("Ecktuerme", "Node3D", MB, f"""script = ExtResource("28_burgbau")
+tuerme = PackedFloat32Array({_zahlen([v for x, z in [(-52.5, -19.5), (51, -19.5), (-52, 18.75), (50.5, 18.75)]
+                                      for v in (x, z, -15.0, 14.0, 4.5, 1, 8.5)])})""")
 
 # Unteres Geschoss: Kais, Steg an der Nordwand, zwei Bootsstege
 KAI = -8.5
@@ -209,6 +229,12 @@ box("GelaenderObenW", MB, 33.85, 6.55, -16.2, 0.3, 1.1, 4.5, "Material_holz")
 for name, x, z, sx, sz in [("BrustwehrNord", 0, Z0 + 0.4, X1 - X0, 0.8), ("BrustwehrSued", 0, Z1 - 0.4, X1 - X0, 0.8),
                            ("BrustwehrWest", X0 + 0.4, 0, 0.8, Z1 - Z0), ("BrustwehrOst", X1 - 0.4, 0, 0.8, Z1 - Z0)]:
     box(name, MB, x, 6.6, z, sx, 1.2, sz, "Material_mauer")
+for (x1, z1, x2, z2, ax, az) in [(X0, Z0 + 0.4, X1, Z0 + 0.4, 0, -1), (X0, Z1 - 0.4, X1, Z1 - 0.4, 0, 1),
+                                 (X0 + 0.4, Z0, X0 + 0.4, Z1, -1, 0), (X1 - 0.4, Z0, X1 - 0.4, Z1, 1, 0)]:
+    # ohne die Stücke in den Ecktürmen
+    zinnen_auf(x1 + (5 if x1 == x2 else 5) * (1 if x1 != x2 else 0), z1 + 5 * (1 if z1 != z2 else 0),
+               x2 - 5 * (1 if x1 != x2 else 0), z2 - 5 * (1 if z1 != z2 else 0), 6.6, ax, az, rand=0.0)
+zinnen_schreiben(MB)
 OBEN = MB + "/Oben"
 N("Oben", "Node3D", MB, T(0, 6, 0))
 raum_lokal("GrosserSaal", OBEN, -30, -12, 30, 12, 7, [("W", 0), ("O", 0)], licht=True)
@@ -219,6 +245,7 @@ for k in range(6):
 box("Wandteppich", OBEN, 0, 3.5, -11.3, 8, 3, 0.1, "Material_stoff", kollision=False)
 licht("LichtSaal2", OBEN, 18, 5.5, 0, 16)
 licht("LichtSaal3", OBEN, -18, 5.5, 0, 16)
+satteldach("SaalDach", OBEN, 0, 7.0, 0, 24.4, 60.4, 6.5, gier=90.0)
 
 # Kettensperren von den südlichen Tortürmen zu den Ufern (zur Zierde, ohne Kollision)
 for k, (a, b) in enumerate([((-52, -2, 19), (-62.5, -9.6, 86)), ((50.5, -2, 19), (57.5, -9.6, 86))]):
