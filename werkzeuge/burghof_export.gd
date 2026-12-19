@@ -56,6 +56,7 @@ func _lauf() -> void:
 	for id in _teile:
 		anzahl_lagen += (_teile[id]["lagen"] as Array).size()
 	print("EXPORT: %d Teile mit %d Lagen" % [_teile.size(), anzahl_lagen])
+	var gelaende := _gelaende(instanz)
 	var fm := FileAccess.open(_ziel.get_basename() + "_materialien.json", FileAccess.WRITE)
 	fm.store_string(JSON.stringify(_beschreibung, "\t"))
 	fm.close()
@@ -64,6 +65,7 @@ func _lauf() -> void:
 			print("EXPORT TEIL: %s %d Lagen" % [_teile[id]["name"], (_teile[id]["lagen"] as Array).size()])
 		for k in _puffer:
 			print("EXPORT MATERIAL: %s %d Dreiecke" % [k, (_puffer[k] as Puffer).idx.size() / 3])
+		gelaende.free()
 		quit()
 		return
 	var f := FileAccess.open(_ziel.get_basename() + "_teile.json", FileAccess.WRITE)
@@ -86,7 +88,7 @@ func _lauf() -> void:
 		mi.mesh = am
 		aus.add_child(mi)
 		print("EXPORT MATERIAL: %s %d Flächen, %d Dreiecke" % [k, _namen[k], pf.idx.size() / 3])
-	aus.add_child(_gelaende(instanz))
+	aus.add_child(gelaende)
 	var doc := GLTFDocument.new()
 	var st := GLTFState.new()
 	var fehler := doc.append_from_scene(aus, st)
@@ -377,30 +379,98 @@ func _materialname(m: Material) -> String:
 	return "unbenannt"
 
 
-## Gelände im Rechteck als Raster (1 m) aus hoehe_bei(); Material "gelaende"
-func _gelaende(wurzel: Node) -> MeshInstance3D:
+## Gelände im Rechteck als Raster (1 m) aus hoehe_bei(), je Untergrund (ATLAS-Lage) ein Netz "gelaende_<lage>".
+## Die gepackten Lagentexturen (Terrain3D: Farbe+Höhe, Normale+Rauheit) werden als PNG nach <ziel>/texturen/ entpackt.
+func _gelaende(wurzel: Node) -> Node3D:
 	var g: Node = wurzel.get_node("Gelaende")
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var nx := int(_rechteck.size.x)
 	var nz := int(_rechteck.size.y)
+	var ecken := PackedVector3Array()
+	var uv := PackedVector2Array()
+	var lage := PackedStringArray()
 	for iz in nz + 1:
 		for ix in nx + 1:
 			var x := _rechteck.position.x + ix
 			var z := _rechteck.position.y + iz
-			st.set_uv(Vector2(x, z) / 4.0)
-			st.add_vertex(Vector3(x, g.hoehe_bei(x, z), z))
+			ecken.append(Vector3(x, g.hoehe_bei(x, z), z))
+			uv.append(Vector2(x, z) / 4.0)
+			var u: Dictionary = g.untergrund_bei(x, z)
+			lage.append(u["auflage"] if float(u["mischung"]) > 0.5 else u["lage"])
+	var je_lage := {}   # Lage → Puffer (nur die Indizes)
 	for iz in nz:
 		for ix in nx:
 			var i := iz * (nx + 1) + ix
-			for k in [i, i + 1, i + nx + 1, i + 1, i + nx + 2, i + nx + 1]:
-				st.add_index(k)
-	st.generate_normals()
-	st.generate_tangents()
-	var p := StandardMaterial3D.new()
-	p.resource_name = "gelaende"
-	st.set_material(p)
-	var mi := MeshInstance3D.new()
-	mi.name = "Gelaende"
-	mi.mesh = st.commit()
-	return mi
+			for d in [[i, i + 1, i + nx + 1], [i + 1, i + nx + 2, i + nx + 1]]:
+				var l: String = lage[d[0]]
+				if lage[d[1]] == lage[d[2]]:
+					l = lage[d[1]]
+				if not je_lage.has(l):
+					je_lage[l] = Puffer.new()
+				(je_lage[l] as Puffer).idx.append_array(PackedInt32Array(d))
+	# Normalen über das ganze Raster (sonst Kanten an den Lagengrenzen)
+	var normalen := PackedVector3Array()
+	normalen.resize(ecken.size())
+	for iz in nz + 1:
+		for ix in nx + 1:
+			var x0 := ecken[iz * (nx + 1) + maxi(ix - 1, 0)]
+			var x1 := ecken[iz * (nx + 1) + mini(ix + 1, nx)]
+			var z0 := ecken[maxi(iz - 1, 0) * (nx + 1) + ix]
+			var z1 := ecken[mini(iz + 1, nz) * (nx + 1) + ix]
+			normalen[iz * (nx + 1) + ix] = (z1 - z0).cross(x1 - x0).normalized()
+	var meter := {}
+	var lagen: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://daten/gelaende_lagen.json"))
+	if lagen is Dictionary:
+		for e: Dictionary in lagen["lagen"]:
+			meter[e["name"]] = float(e.get("meter", 2.0))
+	var knoten := Node3D.new()
+	knoten.name = "Gelaende"
+	for l: String in je_lage:
+		var arr := []
+		arr.resize(Mesh.ARRAY_MAX)
+		arr[Mesh.ARRAY_VERTEX] = ecken
+		arr[Mesh.ARRAY_NORMAL] = normalen
+		arr[Mesh.ARRAY_TEX_UV] = uv
+		arr[Mesh.ARRAY_INDEX] = (je_lage[l] as Puffer).idx
+		var am := ArrayMesh.new()
+		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		var name_ := "gelaende_" + l
+		var p := StandardMaterial3D.new()
+		p.resource_name = name_
+		am.surface_set_material(0, p)
+		var d := _lagentexturen(l)
+		d["meter"] = meter.get(l, 2.0)
+		d["weltbezogen"] = true
+		d["ton"] = [1.0, 1.0, 1.0]
+		_beschreibung[name_] = d
+		var mi := MeshInstance3D.new()
+		mi.name = name_
+		mi.mesh = am
+		knoten.add_child(mi)
+		print("EXPORT GELAENDE: %s %d Dreiecke" % [l, (je_lage[l] as Puffer).idx.size() / 3])
+	return knoten
+
+
+## Entpackt <lage>_ah und <lage>_nr (texturen/gelaende/) in Farbe, Normale und Rauheit; Pfade relativ zur Ausgabe
+func _lagentexturen(l: String) -> Dictionary:
+	var ordner := _ziel.get_base_dir().path_join("texturen")
+	DirAccess.make_dir_recursive_absolute(ordner)
+	var d := {"ausgabe": true, "farbe": "", "normal": "", "rau": ""}
+	var ah := Image.load_from_file(ProjectSettings.globalize_path("res://texturen/gelaende/%s_ah.webp" % l))
+	var nr := Image.load_from_file(ProjectSettings.globalize_path("res://texturen/gelaende/%s_nr.webp" % l))
+	if ah != null and not ah.is_empty():
+		ah.convert(Image.FORMAT_RGB8)
+		ah.save_png(ordner.path_join("%s_farbe.png" % l))
+		d["farbe"] = "texturen/%s_farbe.png" % l
+	if nr != null and not nr.is_empty():
+		nr.convert(Image.FORMAT_RGBA8)
+		var rau := Image.create(nr.get_width(), nr.get_height(), false, Image.FORMAT_L8)
+		for y in nr.get_height():
+			for x in nr.get_width():
+				rau.set_pixel(x, y, Color(nr.get_pixel(x, y).a, 0, 0))
+		var n := nr.duplicate() as Image
+		n.convert(Image.FORMAT_RGB8)
+		n.save_png(ordner.path_join("%s_normal.png" % l))
+		rau.save_png(ordner.path_join("%s_rau.png" % l))
+		d["normal"] = "texturen/%s_normal.png" % l
+		d["rau"] = "texturen/%s_rau.png" % l
+	return d
