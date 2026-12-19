@@ -144,4 +144,25 @@ Strähnenhaar greift) und beendet sich. Der Editor muss dabei geschlossen sein, 
 - Ein vom Blueprint unabhängig gesetzter Animationsmodus am Körper wird im Spiel überschrieben; Animationen daher
   immer über Sequenz oder Animations-Blueprint.
 
-**Offen:** Kleid mit Chaos Cloth, Knien und Sitzen (aus unseren CMU-/100STYLE-Aufnahmen), Burghof, Leistung messen.
+**Kleid (Chaos Cloth):** langes Wollkleid in Waidblau, Mieder und Ärmel eng, Rock bodenlang.
+- Form: `Scripts/blender/kleid_bauen.py` (Blender 5.3, ohne Fenster) baut das Kleid aus dem exportierten
+  MetaHuman-Körper (`Scripts/koerper_export.py`). Mieder = Körperhaut um 6 mm nach außen, ohne Hals und Hände,
+  geglättet und gegen den Körper geprüft. Rock = Ringe um die Körperumrisse, ab der Hüfte mit 17° ausgestellt,
+  nie nach unten enger, 2 cm Abstand zur Hüfte (bei 1,2 cm schaute die Unterwäsche des MetaHumans durch).
+  Blender immer mit absoluten Pfaden aufrufen.
+- Stoff: `Scripts/kleid_einrichten.py` (mit `-MitGrafik`, damit Materialien übersetzt werden) baut das Cloth-Asset
+  aus der Dataflow-Vorlage `DF_StaticMeshClothTemplate` per `DataflowScriptingSubsystem`. Statt Gewichte zu malen
+  setzt ein Höhenverlauf (Linear Gradient → Remap, Potenz 2 → Sampler to Attribute) die MaxDistance: über 103 cm
+  fest am Körper, bis 50 cm frei (40 cm). Dichte 0,35 kg/m², Biegung flach, Reibung 0,25, Eigenkollision,
+  Physik-Asset des MetaHumans als Kollision.
+- Pflicht: nach dem Graphen `DataflowBlueprintLibrary.regenerate_asset_from_dataflow`, sonst bleibt das Asset leer
+  und die Komponente unsichtbar. Material braucht die Verwendungen „Skeletal Mesh“ und „Clothing“, sonst
+  Schachbrett. Wolltextur aus Poly Haven (CC0), Farbe als Parameter.
+- `Scripts/kleid_anziehen.py` hängt eine `ChaosClothComponent` unter den Körper des Blueprints; die Leitpose setzt
+  der MetaHuman-Blueprint selbst.
+- Ergebnis: Im Stand fällt der Rock in natürlichen Falten bis zum Boden, beim Gehen schwingt er mit, ohne
+  hochzurutschen oder zu zerreißen. Deutlich besser als unser Godot-Stoff; Aufwand etwa ein Arbeitstag inklusive
+  Einarbeitung, jedes weitere Kleidungsstück ginge mit denselben Skripten schneller.
+- Noch offen: Gürtel über der Naht, Saum mit Dicke, Rock vorab drapieren (Ruheform), Knien/Sitzen mit Kleid.
+
+**Offen:** Knien und Sitzen (aus unseren CMU-/100STYLE-Aufnahmen), Burghof, Leistung messen.
