@@ -25,75 +25,115 @@ def P(px, py):
 def lerp2(a, b, t):
     return (round(a[0] + (b[0] - a[0]) * t, 2), round(a[1] + (b[1] - a[1]) * t, 2))
 
-def torhaus(name, eltern, a, b, anteil, breite=5.0, hoehe=13.0):
-    """Zwei Tortürme und ein Bogen über einer Lücke in der Mauerkante a-b."""
-    mx, mz = lerp2(a, b, anteil)
-    ux, uz = b[0] - a[0], b[1] - a[1]; l = math.hypot(ux, uz); ux, uz = ux / l, uz / l
-    for seite in (-1, 1):
-        box(f"{name}Turm{seite + 1}", eltern, round(mx + ux * (breite / 2 + 2) * seite, 2), hoehe / 2 - 2,
-            round(mz + uz * (breite / 2 + 2) * seite, 2), 4, hoehe + 4, 6, "Material_mauer", gier=round(gier_zu(ux, uz), 2))
-    box(f"{name}Bogen", eltern, mx, hoehe - 3.5, mz, breite + 0.4, 3, 6, "Material_mauer", gier=round(gier_zu(ux, uz), 2))
-    return mx, mz
+teil("teil_mauern.py")
 
-def burg(name, ecken, luecken, runde_tuerme, tore):
-    N(name, "Node3D", ".")
-    mauerzug("Mauer", name, ecken, 9, 2.5, luecken=luecken, geschlossen=True)
-    for i in runde_tuerme:
-        x, z = ecken[i]
-        zyl(f"Turm{i}", name, x, 5.5, z, 4.0, 15, "Material_mauer", 12)
-    return [torhaus(f"Tor{k}", name, ecken[i], ecken[(i + 1) % len(ecken)], luecken[i][0], luecken[i][1]) for k, i in enumerate(tore)]
+# ---------- Westburg und Ostburg (burgbau.gd: Mauern mit Anlauf, Wehrgang, Zinnen; Rundtürme mit Kegeldach) ----------
+# Die Mauerzüge folgen dem Grundriss. Die Höfe liegen auf der Terrasse in Höhe 0 (werkzeuge/gelaende_riverlock.gd),
+# ihr Boden ist Burghof (blau in der Maske). Bauten aus steinbau(): begehbar, eingerichtet nach Zweck.
+MAUER_H = 8.0          # Wehrgang über dem Gelände
+TURM_R = 4.5
+WEST = [P(298, 115), P(555, 115), P(555, 380), P(552, 480), P(520, 645), P(415, 642), P(395, 625), P(390, 552),
+        P(225, 540), P(240, 280), P(282, 268)]
+OST = [P(1080, 175), P(1400, 175), P(1405, 230), P(1480, 315), P(1485, 480), P(1480, 620), P(1450, 700), P(1090, 660)]
+
+
+def rundtuerme(name, eltern, punkte, ueber=6.0):
+    """Rundtürme mit Kegeldach an den Ecken des Mauerzugs."""
+    werte = []
+    for x, z in punkte:
+        h_ = [H(x + dx, z + dz) for dx in (-TURM_R, 0, TURM_R) for dz in (-TURM_R, 0, TURM_R)]
+        werte += [x, z, min(h_) - 2.5, max(h_) + MAUER_H + ueber, TURM_R, 1, round(TURM_R * 1.9, 2)]
+    N(name, "Node3D", eltern, f"""script = ExtResource("28_burgbau")
+tuerme = PackedFloat32Array({_zahlen(werte)})""")
+
+
+def vierkant(x, z, seite, oben, richtung=(1.0, 0.0), dach=0):
+    """Eckiger Turm für torbauten (dach 0: Zinnenkrone, 1: Zeltdach)."""
+    h_ = [H(x + dx, z + dz) for dx in (-seite / 2, 0, seite / 2) for dz in (-seite / 2, 0, seite / 2)]
+    return [x, z, richtung[0], richtung[1], min(h_) - 3, max(h_) + oben, seite, seite, 1, dach]
+
+
+def mauertreppen(ring, ziele):
+    """Treppen vom Hof senkrecht hinauf auf den Wehrgang, am Mauerstück des Rings nahe jedem Zielpunkt."""
+    werte = []
+    for zx, zz in ziele:
+        st = min((m_ for m_ in MAUERSTUECKE if m_[0] == ring),
+                 key=lambda m_: abstand_linie([(m_[1], m_[2]), (m_[3], m_[4])], zx, zz))
+        _, ax, az, bx, bz, oben, dicke, aussen = st
+        l_ = math.dist((ax, az), (bx, bz))
+        t_ = max(0.0, min(1.0, ((zx - ax) * (bx - ax) + (zz - az) * (bz - az)) / (l_ * l_)))
+        px, pz = ax + (bx - ax) * t_, az + (bz - az) * t_
+        ix, iz = -aussen[0], -aussen[1]
+        top = (px + ix * dicke / 2, pz + iz * dicke / 2)
+        fuss_y = H(top[0] + ix * 3, top[1] + iz * 3)
+        lauf = (oben + 0.62 - fuss_y) * 1.6
+        werte += [round(top[0] + ix * lauf, 2), round(top[1] + iz * lauf, 2), round(fuss_y, 2),
+                  round(top[0], 2), round(top[1], 2), round(oben + 0.62, 2), 2.4]
+    return werte
+
+
+def bau(name, eltern, x, z, laenge, breite, hoehe, gier, mat="Material_mauer", dach="Material_dach_schiefer", art=None,
+        zweck=0, dachhoehe=None):
+    """Begehbarer Steinbau (steinbau) mit der Tür auf lokal +x (Gier 0: Osten, 180: Westen, -90: Süden, 90: Norden)."""
+    return steinbau(name, eltern, x, z, laenge, breite, hoehe, gier=gier, mat=mat, dach=dach, art=art, begehbar=True,
+                    zweck=zweck, dachhoehe=dachhoehe)
+
 
 # ---------- A: Westburg (Westufer) ----------
 WB = "Westburg"
-west = [P(298, 115), P(555, 115), P(555, 380), P(552, 480), P(520, 645), P(415, 642), P(395, 625), P(390, 552),
-        P(225, 540), P(240, 280), P(282, 268)]
-tor1, _ = burg(WB, west, {2: (0.5, 6.0), 4: (0.76, 5.0)}, [0, 1, 4, 8], [4, 2])
-ex, ez = P(240, 280)
-box("Eckturm", WB, ex, 5, ez, 7, 14, 7, "Material_mauer")
-schild("SchildEckturm", WB, ex, 14, ez, "8 · Eckturm", 36)
-schild("SchildTor", WB, tor1[0], 13, tor1[1] + 3, "1 · Äußere Toranlage", 40)
-gebaeude_lokal("Bergfried", WB, -94, -31, 16, 16, 30, mat="Material_mauer", text="13 · Bergfried")
-gebaeude_lokal("GrosserSaal", WB, -94, -14, 22, 10, 10, text="10 · Großer Saal")
-gebaeude_lokal("Kuechen", WB, -110, -22, 8, 16, 7, mat="Material_holz", text="11 · Küchen & Vorräte")
-gebaeude_lokal("Kapelle", WB, -75, -45, 8, 12, 9, text="9 · Kapelle")
-zyl("KapelleTurm", WB, -75, 8, -50, 1.5, 16, "Material_hell", 8)
-gebaeude_lokal("Stall1", WB, -104, -65, 14, 7, 6, mat="Material_holz", text="4 · Außenhöfe / Stallungen")
-gebaeude_lokal("Stall2", WB, -78, -64, 12, 8, 6, mat="Material_holz")
-gebaeude_lokal("Stall3", WB, -127, -56, 7, 10, 6, mat="Material_holz")
-gebaeude_lokal("Stall4", WB, -127, -44, 7, 10, 6, mat="Material_holz")
-gebaeude_lokal("InnereWache", WB, -118, 14, 8, 10, 7, mat="Material_mauer", text="12 · Innere Wache")
+N(WB, "Node3D", ".")
+# Tor 1 (Äußere Toranlage) in der Südmauer mit Tortürmen; das Tor zum Vorwerk (5) in der Ostmauer ohne, das Vorwerk
+# ist dort der Torbau
+mauerring(WB + "Mauer", WB, WEST, MAUER_H, dicke=2.5, geschlossen=True, mitte=(-95, -5),
+          tore={4: (0.76, 5.0, ""), 2: (0.5, 4.0, "", None, False)})
+rundtuerme(WB + "Tuerme", WB, [WEST[i] for i in (0, 1, 4, 8)])
+# Eckturm (8): eckig mit Zeltdach an der Westecke, Bergfried (13): Vierkant mit Zinnenkrone hinter dem Saal
+_ew = (WEST[10][0] - WEST[9][0], WEST[10][1] - WEST[9][1])
+_ewl = math.hypot(*_ew)
+N(WB + "Bergfried", "Node3D", WB, f"""script = ExtResource("28_burgbau")
+torbauten = PackedFloat32Array({_zahlen(vierkant(*WEST[9], 8.0, MAUER_H + 7, (_ew[0] / _ewl, _ew[1] / _ewl), 1)
+                                        + vierkant(-94, -31, 13.0, 30.0))})""")
+bau("GrosserSaal", WB, -94, -14, 22, 10, 9, -90, art=1, zweck=3)
+bau("Kuechen", WB, -110, -22, 16, 8, 6, 180, zweck=1)
+bau("Kapelle", WB, -75, -45, 12, 8, 8, 0, mat="Material_hell", art=1)
+bau("Stall1", WB, -104, -65, 14, 7, 4.5, -90, mat="Material_holz", dach="Material_dach", zweck=4)
+bau("Stall2", WB, -78, -64, 12, 8, 4.5, -90, mat="Material_holz", dach="Material_dach", zweck=4)
+bau("Stall3", WB, -120, -56, 10, 7, 4.5, 0, mat="Material_holz", dach="Material_dach", zweck=4)
+bau("Stall4", WB, -120, -44, 10, 7, 4.5, 0, mat="Material_holz", dach="Material_dach", zweck=4)
+bau("InnereWache", WB, -118, 14, 10, 8, 7, 0, zweck=2)
 for k, z in enumerate([-6, -2, 2, 6]):
     box(f"Zielscheibe{k}", WB, -136, 1.0, z, 0.3, 2.0, 1.6, "Material_stoff")
-schild("SchildWaffenhof", WB, -128, 4, 0, "3 · Waffenhof", 36)
-schild("SchildTorhof", WB, -88, 4, 36, "2 · Torhof", 36)
 # 5 · Vorwerk: überdachter Durchgang von der Westburg zum Westlichen Tor des Mittelbaus
 for k, z in enumerate([-1.25, 6.25]):
     box(f"VorwerkWand{k}", WB, -59.6, 3.5, z, 9.8, 11, 1.5, "Material_mauer")
 box("VorwerkDach", WB, -59.6, 6.5, 2.5, 9.8, 1, 9, "Material_mauer")
-schild("SchildVorwerk", WB, -59.6, 9.5, 2.5, "5 · Vorwerk", 36)
 
 # ---------- C: Ostburg (Ostufer) ----------
 OB = "Ostburg"
-ost = [P(1080, 175), P(1400, 175), P(1405, 230), P(1480, 315), P(1485, 480), P(1480, 620), P(1450, 700), P(1090, 660)]
-tor23, _ = burg(OB, ost, {6: (0.194, 5.0), 7: (0.474, 6.0)}, [0, 1, 3, 4, 5, 7], [6, 7])
-schild("SchildTor", OB, tor23[0], 13, tor23[1] + 3, "23 · Äußere Toranlage", 40)
-gebaeude_lokal("Bergfried", OB, 108.75, -22, 16, 16, 30, mat="Material_mauer", text="35 · Bergfried")
-gebaeude_lokal("GrosserSaal", OB, 108.75, -5, 22, 10, 10, text="32 · Großer Saal")
-gebaeude_lokal("Kuechen", OB, 125, -20, 8, 16, 7, mat="Material_holz", text="33 · Küchen & Vorräte")
-gebaeude_lokal("Kapelle", OB, 116, 37.5, 8, 14, 9, text="31 · Kapelle")
-zyl("KapelleTurm", OB, 116, 8, 31, 1.5, 16, "Material_hell", 8)
-gebaeude_lokal("InnereWache", OB, 121, 20, 10, 8, 7, mat="Material_mauer", text="34 · Innere Wache")
-gebaeude_lokal("Stall1", OB, 80, -12, 8, 14, 6, mat="Material_holz", text="26 · Außenhöfe / Stallungen")
-gebaeude_lokal("Stall2", OB, 100, -50, 12, 7, 6, mat="Material_holz")
-gebaeude_lokal("Stall3", OB, 130, -50, 10, 7, 6, mat="Material_holz")
+N(OB, "Node3D", ".")
+# Tor 23 (Äußere Toranlage) in der Südmauer, das Tor zum Vorwerk (27) in der Westmauer
+mauerring(OB + "Mauer", OB, OST, MAUER_H, dicke=2.5, geschlossen=True, mitte=(115, 5),
+          tore={6: (0.194, 5.0, ""), 7: (0.474, 4.0, "", None, False)})
+rundtuerme(OB + "Tuerme", OB, [OST[i] for i in (0, 1, 3, 4, 5, 7)])
+N(OB + "Bergfried", "Node3D", OB, f"""script = ExtResource("28_burgbau")
+torbauten = PackedFloat32Array({_zahlen(vierkant(108.75, -22, 13.0, 30.0))})""")
+bau("GrosserSaal", OB, 108.75, -5, 22, 10, 9, -90, art=1, zweck=3)
+bau("Kuechen", OB, 125, -20, 16, 8, 6, 0, zweck=1)
+bau("Kapelle", OB, 116, 37.5, 14, 8, 8, 0, mat="Material_hell", art=1)
+bau("InnereWache", OB, 121, 20, 10, 8, 7, -90, zweck=2)
+bau("Stall1", OB, 80, -12, 14, 8, 4.5, 0, mat="Material_holz", dach="Material_dach", zweck=4)
+bau("Stall2", OB, 100, -50, 12, 7, 4.5, -90, mat="Material_holz", dach="Material_dach", zweck=4)
+bau("Stall3", OB, 130, -50, 10, 7, 4.5, -90, mat="Material_holz", dach="Material_dach", zweck=4)
 for k, z in enumerate([-18, -14, -10, -6]):
     box(f"Waffenstaender{k}", OB, 152, 1.0, z, 0.4, 2.0, 2.0, "Material_metall")
-schild("SchildWaffenhof", OB, 149, 4, -12, "25 · Waffenhof", 36)
-schild("SchildTorhof", OB, 140, 4, 58, "24 · Torhof", 36)
 for k, z in enumerate([-1.25, 6.25]):
     box(f"VorwerkWand{k}", OB, 61.7, 3.5, z, 13.4, 11, 1.5, "Material_mauer")
 box("VorwerkDach", OB, 61.7, 6.5, 2.5, 13.4, 1, 9, "Material_mauer")
-schild("SchildVorwerk", OB, 61.7, 9.5, 2.5, "27 · Vorwerk", 36)
+
+# Treppen auf die Wehrgänge, je Burg zwei
+N("Mauertreppen", "Node3D", ".", f"""script = ExtResource("28_burgbau")
+treppen = PackedFloat32Array({_zahlen(mauertreppen(WB + "Mauer", [P(270, 543), P(555, 330)])
+                                       + mauertreppen(OB + "Mauer", [(115, -61), P(1483, 560)]))})""")
 
 # ---------- B: Mittelbau über dem Fluss ----------
 # Unten (-14 bis 0): Hafenhalle mit Kais und Stegen, Schiffsdurchfahrt durch Bögen im Süden.
@@ -107,12 +147,10 @@ N("Suedwand", "CSGCombiner3D", MB, "use_collision = true")
 box("Wand", MB + "/Suedwand", 0, -4, Z1 - D / 2, X1 - X0, 20, D, "Material_mauer", kollision=False)
 for k, x in enumerate([-24, -12, 0, 12, 24]):
     N(f"Bogen{k}", "CSGBox3D", MB + "/Suedwand", f"{T(x, -9, Z1 - D / 2)}\noperation = 2\nsize = Vector3(9, 10, 3)")
-schild("SchildBoegen", MB, 0, -2.5, Z1 + 1.5, "15 · Einfahrbogen / Schiffsdurchfahrt", 36)
 for name, x, tor in [("Westwand", X0 + D / 2, "14 · Westliches Tor"), ("Ostwand", X1 - D / 2, "22 · Östliches Tor")]:
     N(name, "CSGCombiner3D", MB, "use_collision = true")
     box("Wand", f"{MB}/{name}", x, -4, 0, D, 20, Z1 - Z0, "Material_mauer", kollision=False)
     N("Tor", "CSGBox3D", f"{MB}/{name}", f"{T(x, 2.25, 2.5)}\noperation = 2\nsize = Vector3(3, 4.5, 5)")
-    schild(f"Schild{name}", MB, x + (-2 if x < 0 else 2), 6.8, 2.5, f"{tor} (Kettensperre)", 32)
 for k, (x, z) in enumerate([(-52.5, -19.5), (51, -19.5), (-52, 18.75), (50.5, 18.75)]):
     zyl(f"Eckturm{k}", MB, x, 2, z, 4.5, 32, "Material_mauer", 12)
 
@@ -125,7 +163,6 @@ for k, x in enumerate([-10, 10]):
     box(f"Steg{k}", MB, x, KAI - 0.3, -2.5, 3, 0.6, 25, "Material_holz")
     for j, z in enumerate([-8, 2, 9]):
         zyl(f"Pfahl{k}_{j}", MB, x + 1.6, -11.5, z, 0.25, 6, "Material_holz", 6)
-schild("SchildHafenhalle", MB, 0, -3, -12, "16 · Hafenhalle (unteres Geschoss)", 40)
 for k, x in enumerate([-40, 0, 40]):
     licht(f"LichtUnten{k}", MB, x, -3, 0, 22)
 for k, (x, z, g) in enumerate([(0, -1, 90), (-21, -3, 90)]):
@@ -153,7 +190,6 @@ for k, x in enumerate([-30, -16, 16, 30]):
 for name, x, text in [("Lager", -42, "17 · Lager & Kontrollräume"), ("Wachstube", -23, "18 · Wachstube"),
                       ("Verwaltung", 0, "19 · Zoll & Verwaltung"), ("Kontrolle", 23, "17 · Kontrollraum"),
                       ("LagerOst", 42, "17 · Lager")]:
-    schild(f"Schild{name}", MB, x, 4.6, 10, text, 32)
     licht(f"Licht{name}", MB, x, 4.6, 6, 16)
 for k, (x, z) in enumerate([(-50, 12), (-48, 15), (-46, 12), (-50, -15), (36, 12), (38, 15), (48, 14)]):
     box(f"Kiste{k}", MB, x, 0.6, z, 1.6, 1.2, 1.6, "Material_holz")
@@ -173,10 +209,9 @@ box("GelaenderObenW", MB, 33.85, 6.55, -16.2, 0.3, 1.1, 4.5, "Material_holz")
 for name, x, z, sx, sz in [("BrustwehrNord", 0, Z0 + 0.4, X1 - X0, 0.8), ("BrustwehrSued", 0, Z1 - 0.4, X1 - X0, 0.8),
                            ("BrustwehrWest", X0 + 0.4, 0, 0.8, Z1 - Z0), ("BrustwehrOst", X1 - 0.4, 0, 0.8, Z1 - Z0)]:
     box(name, MB, x, 6.6, z, sx, 1.2, sz, "Material_mauer")
-schild("SchildWehrgang", MB, -42, 9, 10, "21 · Wehrgang", 36)
 OBEN = MB + "/Oben"
 N("Oben", "Node3D", MB, T(0, 6, 0))
-raum_lokal("GrosserSaal", OBEN, -30, -12, 30, 12, 7, [("W", 0), ("O", 0)], schild_text="20 · Großer Saal / Ratssaal", licht=True)
+raum_lokal("GrosserSaal", OBEN, -30, -12, 30, 12, 7, [("W", 0), ("O", 0)], licht=True)
 box("Ratstisch", OBEN, 0, 0.45, -3, 14, 0.9, 3, "Material_holz")
 for k in range(6):
     box(f"StuhlN{k}", OBEN, -6 + k * 2.4, 0.55, -5.2, 0.8, 1.1, 0.8, "Material_holz")

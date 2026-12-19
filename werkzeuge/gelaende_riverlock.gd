@@ -21,6 +21,12 @@ const WEG_WEST := [Vector2(-95, 58), Vector2(-95, 92), Vector2(-150, 106), Vecto
 const WEG_OST := [Vector2(142, 74), Vector2(142, 98), Vector2(200, 110), Vector2(300, 116)]
 ## Südstraße nach Ashenveil: zweigt vor der Westburg von der Nordstraße ab und führt nach Süden.
 const WEG_SUED := [Vector2(-150, 106), Vector2(-165, 150), Vector2(-160, 200)]
+## Mauerzüge der Burgen (werkzeuge/bau/region_riverlock.py, WEST und OST): innen liegt der Burghof.
+const HOF_WEST := [Vector2(-128, -76.25), Vector2(-63.75, -76.25), Vector2(-63.75, -10), Vector2(-64.5, 15),
+		Vector2(-72.5, 56.25), Vector2(-98.75, 55.5), Vector2(-103.75, 51.25), Vector2(-105, 33), Vector2(-146.25, 30),
+		Vector2(-142.5, -35), Vector2(-132, -38)]
+const HOF_OST := [Vector2(67.5, -61.25), Vector2(147.5, -61.25), Vector2(148.75, -47.5), Vector2(167.5, -26.25),
+		Vector2(168.75, 15), Vector2(167.5, 50), Vector2(160, 70), Vector2(70, 60)]
 
 
 func _init() -> void:
@@ -75,10 +81,11 @@ func hoehe(p: Vector2) -> float:
 	return h
 
 
-## Rot = Weg, in den Burghöfen etwas schwächer als Pflaster. Grün bleibt leer (kein Sumpf).
+## Rot = Weg, Blau = Burghof (innerhalb der Mauerzüge: Pflaster, am Rand Erde und Unkraut). Grün bleibt leer.
 func maske_bei(p: Vector2) -> Color:
 	var weg := 1.0 - smoothstep(2.5, 4.5, minf(minf(_abstand_zu(WEG_WEST, p), _abstand_zu(WEG_OST, p)), _abstand_zu(WEG_SUED, p)))
-	for burg: Array in [WESTBURG, OSTBURG]:
-		if _rechteck_abstand(p, burg[0], burg[1]) == 0.0:
-			weg = maxf(weg, 0.55)
-	return Color(weg, 0.0, 0.0)
+	var hof := 0.0
+	for burg: Array in [HOF_WEST, HOF_OST]:
+		if Geometry2D.is_point_in_polygon(p, PackedVector2Array(burg)):
+			hof = 1.0
+	return Color(weg * (1.0 - hof), 0.0, hof)
