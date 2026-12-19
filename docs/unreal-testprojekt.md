@@ -188,4 +188,34 @@ wieder auf, 13_04 Hinsetzen, Sitzen, Aufstehen), auf den MetaHuman übertragen.
 - Noch offen: Übergang von Gehen zu Knien/Sitzen (Animations-Blueprint), Ausrichtung am Sitzmöbel zur Laufzeit
   (Motion Warping), Hände ohne Fingeraufnahme.
 
-**Offen:** Burghof, Leistung messen.
+**Burghof (Schritt B):** der echte Hof der Oberburg von Drachenstein, Blick wie Rundgang `17_oberburg`.
+
+![Burghof: Godot links, Unreal rechts](bilder/unreal-2026-12-19/burghof_vergleich.jpg)
+
+- Export: `werkzeuge/burghof_export.gd` (Godot, Ausschnitt `-80 -210 80 60`) schreibt alles Gebaute (Burgbau, CSG)
+  als ein Netz je Material in Weltkoordinaten, jedes fertige Modell (Fotoscans, Häuser, Ausstattung) einmal als
+  eigene glb mit seinen Lagen (`_teile.json`) und eine Materialliste mit Texturpfaden, Kachelgröße und Tönung
+  (`_materialien.json`). Gelände als 1-m-Raster, ein Netz je ATLAS-Lage, die gepackten Terrain3D-Texturen entpackt.
+  Gras und Moos bleiben weg (Unreal bekommt eigenen Bewuchs). Ergebnis: ~150 MB Hauptnetz, 77 Teile, 1736 Lagen.
+- **Mit Renderer exportieren, nicht `--headless`:** Der Platzhalter-Renderer gibt für MultiMesh-Instanzen nur
+  Einheitsmatrizen zurück; das erste Bild war schwarz, weil alle Häuser im Ursprung um die Kamera standen.
+- Achsen (mit Probedreieck geprüft): Godot (x, y, z) in m → Unreal (x, z, y) in cm. Lagen: M = P·B·P, bei negativer
+  Determinante die x-Skalierung spiegeln.
+- Unreal-Seite `Scripts/burghof_einrichten.py` in Phasen (`PHASE=texturen|materialien|netze|karte`):
+  rund 250 Texturen; drei Grundmaterialien (`M_Welt` weltbezogen dreifach projiziert wie unsere Steinshader, `M_UV` für
+  Fotoscans und UV-Dächer, `M_Farbe`) und je Godot-Material eine Instanz; Import mit Interchange, Nanite an;
+  Karte mit Sonne, Sky Atmosphere, Volumetric Clouds, Höhennebel, Lumen, fester Belichtung und den Kameras
+  `Oberburg` und `Links` (`foto.ps1 -Kamera <Tag>`).
+- **Falle:** Grundmaterialien brauchen das Nutzungsflag „Nanite“. Fehlt es, setzt der Editor es still, das Spiel
+  aber zeichnet nur die grobe Ersatzgeometrie (bei einem Netz über die ganze Burg ~6000 Dreiecke): Hauswände fehlten,
+  schräge Flächen liefen durch Häuser. Für ein echtes Level sollten die Bauten ohnehin je Gebäude statt je Material
+  zusammengefasst werden (bessere Ersatzgeometrie für Lumen und Ferne, einzeln bearbeitbar).
+- Godot-Shader ohne Gegenstück (Fensterraum mit Innenraum-Parallaxe, Fahnen) sind vorerst schlichte Flächen; Glas ist
+  dunkel und spiegelnd, weil Nanite keine Durchsicht kann.
+- Ergebnis: Gleiche Bauten, deutlich mehr Tiefe durch Lumen (Licht im Schatten der Mauer, Kontaktschatten in Fenstern
+  und Gesimsen), Wolken mit Volumen, Pflaster plastischer. Unterschiede: Marktstände ohne Stoffdach (Stoff wird in
+  Godot erst zur Laufzeit gebaut), keine Fernberge, Ziegel weniger rot, rechte Häuser im Schatten noch zu dunkel.
+- Aufwand: etwa eine Sitzung für Export, Import und Fehlersuche; ein Neuimport läuft danach in wenigen Minuten.
+- Noch offen: Decals (Schmutz, Pfützen), Bewuchs in den Fugen, Fernberge, Stoffdächer, Leistung messen.
+
+**Offen:** Leistung messen (Ziel 60 Bilder pro Sekunde im Burghof), Entscheidung.

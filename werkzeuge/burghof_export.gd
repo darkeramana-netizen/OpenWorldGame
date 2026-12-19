@@ -9,8 +9,11 @@ extends SceneTree
 ##   <ziel>_materialien.json    je Platzhaltermaterial Texturen (Pfade im Spielordner), Kachelgröße, Tönung
 ## Materialien sind benannte Platzhalter ohne Texturen: Die meisten sind weltbezogen dreifach projiziert und lassen
 ## sich nicht über glTF übertragen; der Import baut sie aus der Materialliste nach.
-##   godot --headless --path . --script res://werkzeuge/burghof_export.gd -- <ziel.glb> [x0 z0 x1 z1] [region]
-## Ohne Rechteck: Oberburg von Drachenstein mit Umfeld. NUR_ZAEHLEN=1: nur zählen und Materialliste schreiben.
+##   godot --path . --resolution 640x360 --script res://werkzeuge/burghof_export.gd -- <ziel.glb> [x0 z0 x1 z1] [region]
+## Nicht mit --headless: Der Platzhalter-Renderer liefert für MultiMesh-Instanzen nur Einheitsmatrizen, dann stehen
+## alle Häuser, Fässer und Felsen im Ursprung. Gebautes (ArrayMesh, CSG) wäre auch ohne Renderer richtig.
+## Ohne Rechteck: Oberburg von Drachenstein mit Umfeld; für den Blick 17_oberburg samt Bergfried -80 -210 80 60.
+## NUR_ZAEHLEN=1: nur zählen und Materialliste schreiben.
 
 var _ziel := ""
 var _rechteck := Rect2(-75, -135, 150, 195)
