@@ -163,7 +163,7 @@ Strähnenhaar greift) und beendet sich. Der Editor muss dabei geschlossen sein, 
 - Ergebnis: Im Stand fällt der Rock in natürlichen Falten bis zum Boden, beim Gehen schwingt er mit, ohne
   hochzurutschen oder zu zerreißen. Deutlich besser als unser Godot-Stoff; Aufwand etwa ein Arbeitstag inklusive
   Einarbeitung, jedes weitere Kleidungsstück ginge mit denselben Skripten schneller.
-- Noch offen: Gürtel über der Naht, Saum mit Dicke, Rock vorab drapieren (Ruheform), Knien/Sitzen mit Kleid.
+- Noch offen: Gürtel über der Naht, Saum mit Dicke, Rock vorab drapieren (Ruheform).
 
 **Knien und Sitzen (Motion Capture):** dieselben CMU-Aufnahmen wie im Godot-Spiel (23_03 Knien auf ein Knie und
 wieder auf, 13_04 Hinsetzen, Sitzen, Aufstehen), auf den MetaHuman übertragen.
