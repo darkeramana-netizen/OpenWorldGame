@@ -146,7 +146,7 @@ Strähnenhaar greift) und beendet sich. Der Editor muss dabei geschlossen sein, 
 
 **Kleid (Chaos Cloth):** langes Wollkleid in Waidblau, Mieder und Ärmel eng, Rock bodenlang.
 - Form: `Scripts/blender/kleid_bauen.py` (Blender 5.3, ohne Fenster) baut das Kleid aus dem exportierten
-  MetaHuman-Körper (`Scripts/koerper_export.py`). Mieder = Körperhaut um 6 mm nach außen, ohne Hals und Hände,
+  MetaHuman-Körper (`Scripts/koerper_export.py`). Mieder = Körperhaut um 6 mm nach außen, hüftlang, ohne Hals und Hände,
   geglättet und gegen den Körper geprüft. Rock = Ringe um die Körperumrisse, ab der Hüfte mit 17° ausgestellt,
   nie nach unten enger, 2 cm Abstand zur Hüfte (bei 1,2 cm schaute die Unterwäsche des MetaHumans durch).
   Blender immer mit absoluten Pfaden aufrufen.
@@ -165,4 +165,27 @@ Strähnenhaar greift) und beendet sich. Der Editor muss dabei geschlossen sein, 
   Einarbeitung, jedes weitere Kleidungsstück ginge mit denselben Skripten schneller.
 - Noch offen: Gürtel über der Naht, Saum mit Dicke, Rock vorab drapieren (Ruheform), Knien/Sitzen mit Kleid.
 
-**Offen:** Knien und Sitzen (aus unseren CMU-/100STYLE-Aufnahmen), Burghof, Leistung messen.
+**Knien und Sitzen (Motion Capture):** dieselben CMU-Aufnahmen wie im Godot-Spiel (23_03 Knien auf ein Knie und
+wieder auf, 13_04 Hinsetzen, Sitzen, Aufstehen), auf den MetaHuman übertragen.
+- `Scripts/blender/mocap_bauen.py` liest ASF/AMC (Abschrift des Lesers aus `werkzeuge/bewegungen_uebernehmen.py`,
+  nur numpy), schreibt BVH und baut daraus in Blender eine FBX mit Skelett, Stabmodell (Unreal importiert kein
+  reines Skelett) und Bewegung. Fallstricke: in Zentimetern arbeiten (Szenenmaßstab 0,01), sonst trägt der
+  Wurzelknochen den Faktor 100 und der Retargeter schiebt das Becken um 70 m; die Ruhehaltung braucht das Becken auf
+  Standhöhe; Bildrate nach dem BVH-Import fest auf 60 setzen (Blender ließ 59,999 stehen, Unreal verwarf die
+  Animation).
+- `Scripts/mocap_einrichten.py`: IK Rig des MetaHumans per Vorlage (`apply_auto_generated_retarget_definition`), das
+  CMU-Rig von Hand mit denselben Kettennamen über eine Knochenzuordnung; Fingerketten entfernt und Zielhaltung aus
+  dem MetaHuman-Stehen übernommen (die Aufnahmen haben keine Finger, sonst gespreizte Hände); Ketten an die T-Haltung
+  der Quelle angeglichen; Übertragung mit `IKRetargetBatchOperation.run_batch_retarget`. Ein erneuter FBX-Import
+  übernimmt nur das Modell, nicht die Bewegung: alte Assets vorher in Verweisreihenfolge löschen.
+- `Scripts/posentest_bauen.py`: Sequenz schräg zur Kamera; beim Sitzen ein Holzschemel aus dem Spiel
+  (`wooden_stool_01`, Poly Haven, CC0) in der aus der Bewegung gemessenen Sitzhöhe.
+- Kleid dafür angepasst: Mieder hüftlang (bis 84 cm, folgt der Haut), Rockbund 1,2 cm über der Haut darüber. Beim
+  Knien stach vorher an der gebeugten Hüfte die Unterwäsche durch den kaum beweglichen Rockbund; mehr Spiel für den
+  Rock machte es schlimmer (die Kapseln des Physik-Assets decken die Hüfte nicht genau ab).
+- Ergebnis: Knie am Boden, Rock legt sich über das Knie und fällt zum Boden, Sitzen auf dem Schemel mit Rock über
+  den Knien; keine Durchstiche mehr. Deutlich besser als in Godot (dort zerknüllte der Rock, Beine stachen durch).
+- Noch offen: Übergang von Gehen zu Knien/Sitzen (Animations-Blueprint), Ausrichtung am Sitzmöbel zur Laufzeit
+  (Motion Warping), Hände ohne Fingeraufnahme.
+
+**Offen:** Burghof, Leistung messen.
