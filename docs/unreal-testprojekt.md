@@ -77,8 +77,10 @@ Unsere Regel ist „nur CC0 oder freie Lizenzen“. Unreal-Inhalte haben eigene 
 - Fab-Assets unter der Standardlizenz: kostenlos nutzbar im Spiel, aber nicht CC0 und nicht weitergebbar.
 - Megascans auf Fab: ob und welche kostenlos sind, prüfe ich vor jeder Nutzung, weil Epic die Bedingungen geändert hat.
 
-Vorschlag: Regel erweitern auf „CC0, freie Lizenzen oder kostenlose Epic/Fab-Inhalte, die im Spiel genutzt werden
-dürfen“, jeweils mit Quelle und Lizenz in `QUELLEN.md`. Das entscheidest du.
+Entschieden (19.12.2026): Erlaubt ist alles Kostenlose, dessen Lizenz die Nutzung im Spiel erlaubt, auch bei Verkauf
+(CC0, freie Lizenzen, kostenlose Epic-/Fab-Inhalte), jeweils mit Quelle und Lizenz in `QUELLEN.md`. Nicht
+weitergebbare Inhalte (Fab-Standardlizenz, MetaHuman) kommen nie ins Repository, nur in den lokalen Projektordner.
+Die Regel steht so auch in `CLAUDE.md`.
 
 ## 5. Ablauf und Aufwand
 

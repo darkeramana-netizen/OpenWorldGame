@@ -11,7 +11,9 @@
   durch den Entwickler.
 - **Bauskripte**: Regionen entstehen aus `werkzeuge/bau/region_*.py` (nicht die `.tscn` von Hand ändern). Nach
   Codeänderungen an Bauten den Baucache füllen (`werkzeuge/baucache_fuellen.gd`).
-- **Assets**: nur CC0 oder freie Lizenzen, mit Quelle in der jeweiligen `QUELLEN.md`.
+- **Assets**: nur kostenlose Inhalte, deren Lizenz die Nutzung im Spiel erlaubt (auch bei Verkauf): CC0, freie
+  Lizenzen, kostenlose Epic-/Fab-Inhalte (z. B. MetaHuman, Fab-Standardlizenz). Quelle und Lizenz in der jeweiligen
+  `QUELLEN.md`. Nicht weitergebbare Inhalte nie ins Repository.
 - **C++-Module**: Repository `custodum-engine` (GDExtension, früher `sorrowland-module`), modular und nicht fest an dieses Spiel gebunden;
   gebaut mit `werkzeuge/bauen.sh <Spielordner>`.
 - **Mängel und Stand**: `docs/maengel-drachenstein.md` fortschreiben.
