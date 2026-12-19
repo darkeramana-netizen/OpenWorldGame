@@ -117,3 +117,31 @@ teilweise). Dort nehmen wir das Fertige statt unserer Module.
 - Unreal-Projekte sind groß und Bauzeiten für C++ lang; Änderungen am Code brauchen einen Neustart des Editors.
 - MetaHumans und Groom-Haar sind teuer in der Darstellung. Für viele Leute in einer Stadt brauchen wir Detailstufen
   (Haarkarten statt Strähnen in der Ferne), wie bei uns jetzt auch.
+
+## 8. Stand des Tests (19.12.2026)
+
+Projekt `CustodumTest` auf dem Rechner des Entwicklers (Unreal 5.9), eigenes lokales Git-Repository (nur `Source/`,
+`Config/`, `Scripts/`). Claude arbeitet über Remote Control direkt in diesem Ordner.
+
+**Arbeitsweise:** Szenen entstehen per Python-Skript (`Scripts/*.py`, ausgeführt ohne Fenster mit
+`Scripts/ausfuehren.ps1 <name>`). Bilder macht `Scripts/foto.ps1 -Zeiten "…"`: startet die Karte im Spielmodus,
+schaltet auf `Kamera_Front`, fotografiert zu festen Spielzeiten (Befehl `Shot`, damit die zeitliche Glättung für
+Strähnenhaar greift) und beendet sich. Der Editor muss dabei geschlossen sein, sonst hält er Dateien fest.
+
+**Erreicht:**
+- Testfrau aus dem MetaHuman Creator (im Editor, 5.9), lange offene Haare als Groom (`Hair_L_StraightBangs`).
+- Testszene `/Game/Test/Lvl_Kleidtest`: Boden, Sonne, Himmelsatmosphäre, Wolken, Nebel, Lumen, feste Belichtung,
+  ohne Bewegungsunschärfe.
+- Lauftest: MetaHumans eigene Gehen-/Stehen-Animationen (auf der Stelle) als Spur in `/Game/Test/Seq_Laufen`,
+  die Sequenz schiebt die Figur mit dem gemessenen Gehtempo (1,84 m/s, aus dem gleitenden Standfuß) über den Boden.
+  Kein Fußrutschen sichtbar, Gang natürlich.
+- Haar: Strähnenphysik (Niagara, Winkelfedern) folgt dem Gang und weht im Wind. Achtung: `air_velocity` wirkt mit
+  umgekehrtem Vorzeichen gegenüber der Erwartung (+Y in Gehrichtung ergibt Gegenwind, das Haar weht nach hinten).
+
+**Probleme:**
+- Movie Render Queue stürzt ab, sobald sie die Qualitätsstufe umstellt („Driver crashed while creating texture“,
+  Treiber 621.14 auf RTX 5060 Ti). Ersatz: Fotos im Spielmodus. Für Videos später neuer Treiber oder 5.9-Hotfix.
+- Ein vom Blueprint unabhängig gesetzter Animationsmodus am Körper wird im Spiel überschrieben; Animationen daher
+  immer über Sequenz oder Animations-Blueprint.
+
+**Offen:** Kleid mit Chaos Cloth, Knien und Sitzen (aus unseren CMU-/100STYLE-Aufnahmen), Burghof, Leistung messen.
