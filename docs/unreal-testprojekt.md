@@ -1,0 +1,112 @@
+# Unreal-Testprojekt: Plan
+
+Stand 19.12.2026. Ziel: Bevor das ganze Spiel umzieht, prüfen wir in einem kleinen Testprojekt, ob Unreal Engine 5 die
+Schwachstellen von Godot wirklich löst und ob die Zusammenarbeit (ich schreibe, du prüfst am Rechner) im Alltag
+funktioniert. Das Godot-Spiel bleibt bis zur Entscheidung unverändert und spielbar (`main`).
+
+## 1. Was der Test beweisen soll
+
+| Frage | Woran wir es messen |
+|---|---|
+| Kleiderphysik | Eine Frau im langen Kleid geht, rennt, kniet und setzt sich: kein Stoff in den Beinen, kein Zittern, der Saum schwingt nach |
+| Haarphysik | Langes Haar (Zopf oder offen) als Strähnen: folgt dem Kopf, weht im Wind, liegt beim Stillstehen ruhig |
+| Burghof | Ein Hof wie in Drachenstein mit Mauern, Türmen, Pflaster, Fachwerk: Nanite, Lumen, Schatten, Nebel |
+| Leistung | Bilder pro Sekunde auf deinem Rechner in 1080p und 1440p, Hoch und Episch |
+| Zusammenarbeit | Ich kann Szenen per Skript aufbauen, du startest sie, Bilder und Protokolle kommen zu mir zurück |
+| Kosten | Alles ohne Geld: Engine, Werkzeuge, Assets |
+
+Gilt eine Zeile nicht, ziehen wir nicht um. Gelten alle, schätze ich den Umzug (Abschnitt 6) genau.
+
+## 2. Was du installierst (einmalig, kostenlos)
+
+1. **Epic Games Launcher**, darin **Unreal Engine 5** in der neuesten 5.x-Version (Tab „Unreal Engine“ →
+   „Bibliothek“). Etwa 60 GB.
+2. **Visual Studio 2022 Community** mit den Workloads „Spieleentwicklung mit C++“ und „Desktopentwicklung mit C++“,
+   dazu das passende Windows-SDK. Nötig, sobald das Projekt eigenen C++-Code hat.
+3. **Git** und **Git LFS**.
+4. Platz: etwa 150 GB frei auf einer SSD (Engine, Projekt, Zwischenspeicher).
+
+Unreal ist kostenlos, bis ein Spiel mehr als 1 Mio. US-Dollar Umsatz macht (danach 5 % Lizenzgebühr). MetaHuman,
+Groom-Haar und Chaos Cloth sind Teil der Engine bzw. kostenlos.
+
+**Bitte prüfen und mir schicken:** Grafikkarte, Prozessor, Arbeitsspeicher und Windows-Version (Windows-Taste →
+„dxdiag“ → „Informationen speichern“). Lumen und Nanite brauchen eine Grafikkarte mit DirectX 12; davon hängt ab, welche
+Stufe wir als Maßstab nehmen.
+
+## 3. Aufbau des Testprojekts
+
+Neues Projekt „CustodumTest“ aus der Vorlage **Third Person, C++**. In Git kommen nur Quelltext, Einstellungen und meine
+Skripte (`Source/`, `Config/`, `Scripts/`); große Assets bleiben auf deinem Rechner oder werden von Skripten erzeugt.
+Grund: GitHub LFS ist kostenlos nur bis 1 GB, ein Unreal-Projekt hat schnell 20 GB.
+
+### Schritt A: Figur mit Kleid und Haar
+
+- Frau aus **MetaHuman** (im Editor über das MetaHuman-Plugin erstellt, kostenlos für Unreal-Projekte).
+- **Haar:** Groom-Haar des MetaHuman (Strähnen) mit eingeschalteter Physik (Niagara-Haarsimulation); Zopf als eigener
+  Groom, falls der Vorrat keinen hat.
+- **Kleid:** ein langes Leinenkleid als Mesh (in Blender aus unserem bestehenden Schnitt, `werkzeuge/stoff_schnitt.py`,
+  oder ein freies Fab-Asset), simuliert mit **Chaos Cloth** (Clothing-Werkzeug im Skeletal-Mesh-Editor: Bereiche
+  bemalen, Kollision mit dem Körper, Wind).
+- Bewegungen: Gehen, Rennen, Knien, Sitzen. Für Knien und Sitzen nehmen wir freie Aufnahmen (Unreal-Beispielanimationen
+  oder unsere 100STYLE/CMU-Aufnahmen, auf das MetaHuman-Skelett übertragen mit dem IK-Retargeter).
+- Prüfbild: dieselben vier Posen wie bei unseren Godot-Proben (`tests/_x2_kleid_pose.gd`), damit wir direkt vergleichen.
+
+### Schritt B: Burghof
+
+- Unseren echten Hof übernehmen: Ich schreibe ein Godot-Skript, das den gebauten Hof der Oberburg von Drachenstein
+  (Mauern, Türme, Häuser aus `burgbau.gd`) als glTF ausgibt. Das läuft hier im Container.
+- In Unreal mit **Nanite** importieren, Materialien neu aus unseren Texturen (Poly Haven, CC0) und freien Fab-Materialien.
+- Licht: **Lumen**, Himmel und Wolken aus Unreal (Sky Atmosphere, Volumetric Clouds), Nebel.
+- Pflaster, Schmutz, Pfützen als Decals und Material-Ebenen; ein paar Fässer, Kisten, ein Karren.
+- Prüfbild: derselbe Blickpunkt wie im Rundgang (`werkzeuge/rundgang/drachenstein.json`, Oberburg).
+
+### Schritt C: Zusammenarbeit prüfen
+
+- Ich schreibe **Unreal-Python-Skripte** (`Scripts/`), die Level und Assets aufbauen; du führst sie im Editor aus
+  („Werkzeuge“ → „Python-Skript ausführen“) oder per Befehlszeile.
+- Besser noch: Du gibst dieser Sitzung über **Remote Control** einen Ordner auf deinem Rechner frei. Dann kann ich dort
+  selbst Unreal-Befehle ohne Fenster starten (Import, Python-Skripte, automatisierte Tests, Bilder in hoher Auflösung)
+  und die Ergebnisse ansehen. Du siehst und erlaubst jede Verbindung.
+- Testreihen: Unreal Automation Tests (C++ oder Python), die wie unsere `tests/test_*.gd` laufen.
+
+## 4. Lizenzregel anpassen
+
+Unsere Regel ist „nur CC0 oder freie Lizenzen“. Unreal-Inhalte haben eigene Bedingungen:
+
+- MetaHuman: frei, aber nur zum Rendern in Unreal.
+- Fab-Assets unter der Standardlizenz: kostenlos nutzbar im Spiel, aber nicht CC0 und nicht weitergebbar.
+- Megascans auf Fab: ob und welche kostenlos sind, prüfe ich vor jeder Nutzung, weil Epic die Bedingungen geändert hat.
+
+Vorschlag: Regel erweitern auf „CC0, freie Lizenzen oder kostenlose Epic/Fab-Inhalte, die im Spiel genutzt werden
+dürfen“, jeweils mit Quelle und Lizenz in `QUELLEN.md`. Das entscheidest du.
+
+## 5. Ablauf und Aufwand
+
+| Schritt | Wer | Ungefähr |
+|---|---|---|
+| Installation, Rechnerdaten schicken | du | ein Abend |
+| Projekt anlegen, Remote Control einrichten | du, ich leite an | ein Abend |
+| Hof als glTF aus Godot, Skripte für Hof und Figur | ich | ein bis zwei Sitzungen |
+| Kleid und Haar einrichten, Posen und Bilder | ich per Skript, du prüfst | zwei bis drei Sitzungen |
+| Vergleichsbilder Godot / Unreal, Messung, Entscheidung | beide | eine Sitzung |
+
+## 6. Was bei einem Umzug mitkäme und was neu entstünde
+
+| Bleibt | Muss neu |
+|---|---|
+| Vision, Lore, Spielkonzept, Mängellisten, Grundrisse | Alle GDScript-Systeme (Spieler, Figuren, Dialoge, Speichern, Wetter, Zellen …) |
+| Dialoge und Daten (JSON) | Szenen der Regionen |
+| Texturen, Fotoscans, Tiere, Klänge | Bauskripte: aus Python schreiben statt `.tscn` Unreal-Python oder PCG |
+| Grundrisse und Maße der Bauskripte | Shader (Stein, Gelände, Wasser) als Unreal-Materialien |
+| Rechenkerne von `custodum-engine` (reines C++) | Anbindung an Godot (GDExtension) → Unreal-Plugin |
+
+Vieles in `custodum-engine` hat Unreal schon eingebaut (Streaming mit World Partition, Stoff, Haar, Gelände, Wetter
+teilweise). Dort nehmen wir das Fertige statt unserer Module.
+
+## 7. Grenzen, die du kennen solltest
+
+- Im Container läuft Unreal nicht (keine Grafikkarte, kein Windows). Ohne Remote Control bin ich auf deine Bilder und
+  Protokolle angewiesen; jede Runde dauert dann länger als jetzt.
+- Unreal-Projekte sind groß und Bauzeiten für C++ lang; Änderungen am Code brauchen einen Neustart des Editors.
+- MetaHumans und Groom-Haar sind teuer in der Darstellung. Für viele Leute in einer Stadt brauchen wir Detailstufen
+  (Haarkarten statt Strähnen in der Ferne), wie bei uns jetzt auch.
