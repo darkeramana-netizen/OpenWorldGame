@@ -99,14 +99,15 @@ MAUERLINIEN = []          # alle Mauerzüge (Welt x, z), in der Reihenfolge des 
 
 def mauerring(name, eltern, punkte, hoehe, dicke=3.0, geschlossen=False, tore=None, strassen=(), torbreite=6.0,
              turm_r=0.0, turm_extra=5.0, turm_dach=True, mitte=(0, 0), zinnen=True, mat="Material_mauer",
-             torname="", hoehe_min=None, oben_fest=None, aussparen=(), tor_regel="offen"):
+             torname="", hoehe_min=None, oben_fest=None, aussparen=(), tor_regel="offen", unten_min=None):
     """Mauer entlang eines Linienzugs (Welt x, z). tore: {Kantenindex: (Anteil, Breite, Name)}; dazu Tore,
     wo Straßen kreuzen. turm_r > 0: Rundtürme an den Ecken. mitte: ein Punkt innerhalb (für die Feldseite).
     Gebaut wird von szenen/welt/burgbau.gd (Anlauf, Gesims, Wehrgang, Zinnen, Rundtürme, Torbögen); hier
     entstehen nur die Maße. Gibt die Liste der Tore zurück: (x, z, Richtung x, Richtung z, Name).
     oben_fest: Mauerkrone auf genau dieser Höhe (Kaimauern bündig mit dem Kai).
     aussparen: Vielecke (Welt), in denen keine Mauer steht (dort steht z. B. ein begehbarer Turm mit eigenen Mauern).
-    tor_regel: Torflügel aller Tore ohne eigene Regel (szenen/welt/fluegel.gd: "offen", "tag", "zu", mit ":Bedingung")."""
+    tor_regel: Torflügel aller Tore ohne eigene Regel (szenen/welt/fluegel.gd: "offen", "tag", "zu", mit ":Bedingung").
+    unten_min: der Fuß reicht höchstens bis hierher hinab (über einem Gang im Untergrund, dessen Graben im Gelände liegt)."""
     pkt = punkte + [punkte[0]] if geschlossen else list(punkte)
     MAUERLINIEN.append([tuple(q) for q in pkt])     # für das Felsmassiv (teil_felsen.py): neben Mauern kein hoher Fels
     tore = dict(tore or {})
@@ -151,6 +152,8 @@ def mauerring(name, eltern, punkte, hoehe, dicke=3.0, geschlossen=False, tore=No
                 werte = [H(ax + (bx - ax) * s / 4 + nx * o, az + (bz - az) * s / 4 + nz * o)
                          for s in range(5) for o in (-dicke / 2 - 2, 0, dicke / 2 + 2)]
                 unten = min(werte) - 2.5
+                if unten_min is not None:
+                    unten = max(unten, unten_min)
                 oben = max(werte) + hoehe
                 if hoehe_min is not None:
                     oben = max(oben, hoehe_min)
@@ -198,7 +201,7 @@ WAENDE = {"Material_hell": 1, "Material_mauer": 2, "Material_holz": 3}
 
 
 def steinbau(name, eltern, x, z, laenge, breite, hoehe, gier=0.0, mat="Material_mauer", dach="Material_dach_schiefer",
-             dachhoehe=None, boden=None, kollision=True, art=None, begehbar=False, tuer_hinten=False, zweck=0):
+             dachhoehe=None, boden=None, kollision=True, art=None, begehbar=False, tuer_hinten=False, zweck=0, unten=None):
     """Gebäude mit Satteldach (First entlang der Länge), gebaut von burgbau.gd mit Sockel, Gesimsen, Fenstern,
     Tür und Schornstein. boden: Höhe des Erdgeschosses (sonst Gelände). art: 0 Wohnbau, 1 Kirche/Saal, 2 Lager, 3 Palas.
     begehbar: innen hohl mit offener Tür, Geschossdecken, Treppen, Licht und Einrichtung; tuer_hinten: die Tür auf der
@@ -207,7 +210,7 @@ def steinbau(name, eltern, x, z, laenge, breite, hoehe, gier=0.0, mat="Material_
     a = math.radians(gier)
     ecken = [(x + math.cos(a) * dx + math.sin(a) * dz, z - math.sin(a) * dx + math.cos(a) * dz)
              for dx in (-breite / 2, breite / 2) for dz in (-laenge / 2, laenge / 2)]
-    tief = min(H(px, pz) for px, pz in ecken) - 1.5
+    tief = min(H(px, pz) for px, pz in ecken) - 1.5 if unten is None else unten   # unten: Fuß (über einem Gang)
     b0 = H(x, z) if boden is None else boden
     if art is None:
         art = 1 if hoehe >= 14 and laenge >= 30 else (2 if mat == "Material_holz" else 0)
@@ -605,3 +608,48 @@ material_wand = ExtResource("{mat}")
 material_boden = ExtResource("Material_boden")
 material_rampe = ExtResource("Material_holz")""")
     return tief, hoch
+
+
+# ---------- Hilfen für Burgen aus diesen Bausteinen (Riverlock, Ashenveil) ----------
+def rundtuerme(name, eltern, punkte, r, ueber, dach=1, dachhoehe=None):
+    """Rundtürme an den Punkten: unten unter dem tiefsten Gelände, Krone ueber Meter über dem höchsten;
+    dach 1 Kegeldach, 0 Zinnenkranz auf Kragsteinen."""
+    werte = []
+    for x, z in punkte:
+        h_ = [H(x + dx, z + dz) for dx in (-r, 0, r) for dz in (-r, 0, r)]
+        werte += [x, z, min(h_) - 2.5, max(h_) + ueber, r, dach, round(dachhoehe if dachhoehe is not None else r * 1.9, 2)]
+    N(name, "Node3D", eltern, f"""script = ExtResource("28_burgbau")
+tuerme = PackedFloat32Array({_zahlen(werte)})""")
+
+
+def vierkant(x, z, seite, oben, richtung=(1.0, 0.0), dach=0):
+    """Eckiger Turm für torbauten (dach 0: Zinnenkrone, 1: Zeltdach), Krone oben Meter über dem höchsten Gelände."""
+    h_ = [H(x + dx, z + dz) for dx in (-seite / 2, 0, seite / 2) for dz in (-seite / 2, 0, seite / 2)]
+    return [x, z, richtung[0], richtung[1], min(h_) - 3, max(h_) + oben, seite, seite, 1, dach]
+
+
+def mauertreppen(ring, ziele, steigung=1.6):
+    """Treppen (für burgbau.gd, treppen) vom Hof senkrecht hinauf auf den Wehrgang, am Mauerstück des Rings nahe
+    jedem Zielpunkt. Gibt die Werte zurück (je Treppe 7)."""
+    werte = []
+    for zx, zz in ziele:
+        st = min((m_ for m_ in MAUERSTUECKE if m_[0] == ring),
+                 key=lambda m_: abstand_linie([(m_[1], m_[2]), (m_[3], m_[4])], zx, zz))
+        _, ax, az, bx, bz, oben, dicke, aussen = st
+        l_ = math.dist((ax, az), (bx, bz))
+        t_ = max(0.0, min(1.0, ((zx - ax) * (bx - ax) + (zz - az) * (bz - az)) / (l_ * l_)))
+        px, pz = ax + (bx - ax) * t_, az + (bz - az) * t_
+        ix, iz = -aussen[0], -aussen[1]
+        top = (px + ix * dicke / 2, pz + iz * dicke / 2)
+        fuss_y = H(top[0] + ix * 3, top[1] + iz * 3)
+        lauf = (oben + 0.62 - fuss_y) * steigung
+        werte += [round(top[0] + ix * lauf, 2), round(top[1] + iz * lauf, 2), round(fuss_y, 2),
+                  round(top[0], 2), round(top[1], 2), round(oben + 0.62, 2), 2.4]
+    return werte
+
+
+def bau(name, eltern, x, z, laenge, breite, hoehe, gier, mat="Material_mauer", dach="Material_dach_schiefer", art=None,
+        zweck=0, dachhoehe=None, begehbar=True, boden=None, unten=None):
+    """Steinbau (Länge entlang lokal z) mit der Tür auf lokal +x: Gier 0 Osten, 180 Westen, -90 Süden, 90 Norden."""
+    return steinbau(name, eltern, x, z, laenge, breite, hoehe, gier=gier, mat=mat, dach=dach, art=art, begehbar=begehbar,
+                    zweck=zweck, dachhoehe=dachhoehe, boden=boden, unten=unten)

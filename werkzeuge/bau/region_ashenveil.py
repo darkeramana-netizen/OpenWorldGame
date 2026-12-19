@@ -37,62 +37,63 @@ B = "Burg"
 N(B, "Node3D", ".", T(0, BODEN, 0))
 LH = lambda x, z: H(x, z) - BODEN
 
-# ---------- Mauern und Ecktürme (27–30), Wehrgänge innen entlang der Mauern ----------
-mauerzug("Mauer", B, [(-64, 32), (-88, 32), (-88, -42), (88, -42), (88, 32), (46, 32)], 10, luecken={3: (0.608, 4.0)})
-for nr, (x, z) in [(27, (-88, 32)), (28, (-88, -42)), (29, (88, -42)), (30, (88, 32))]:
-    zyl(f"Wachturm{nr}", B, x, 6, z, 7, 16, "Material_mauer", 8)
-    schild(f"SchildTurm{nr}", B, x, 15, z, f"{nr} · Wachturm", 36)
-for name, x, z in [("WehrgangNord", 0, -37), ("WehrgangWest", -83, -5), ("WehrgangOst", 84.5, -5)]:
-    schild(f"Schild{name}", B, x, 3, z, "Offene Gänge (Wehrgänge)", 32)
+teil("teil_mauern.py")
 
-# ---------- Südtrakt mit Torhaus (14), Fallgitter und Zugbrücke ----------
-gebaeude_lokal("Kueche", B, -51, 35, 26, 14, 8, text="12 · Küche")
-gebaeude_lokal("Vorratslager", B, -28, 35, 20, 14, 7, mat="Material_holz", text="13 · Vorratslager")
-box("TorhausWestwand", B, -15.5, 4, 35, 5, 10, 14, "Material_mauer")
-box("TorhausOstwand", B, 5.5, 4, 35, 5, 10, 14, "Material_mauer")
-gebaeude_lokal("Waffenlager", B, 16, 35, 16, 14, 7, mat="Material_holz", text="15 · Waffenlager")
-gebaeude_lokal("Schmiede", B, 35, 35, 22, 14, 7, mat="Material_mauer", text="16 · Schmiede")
-N("Torhaus", "CSGCombiner3D", B, "use_collision = true")
-zyl("Turm", B + "/Torhaus", -5, 6, 35, 8, 16, "Material_mauer", 12, kollision=False)
-N("Durchgang", "CSGBox3D", B + "/Torhaus", f"{T(-5, 2.5, 35)}\noperation = 2\nsize = Vector3(4.4, 5, 18)")
-schild("SchildTorhaus", B, -5, 17, 35, "14 · Torhaus (Haupttor) · 17 Wachstube · 18 Kommandoraum", 36)
-tuerblatt("Fallgitter", B, -5, 40, 0, 1, "eid_waechter", "Fallgitter",
-          "Das Fallgitter bleibt unten. Nach Ashenveil hinein kommen nur Wächter des Ordens.", 4.4, 4.8)
-SUED = (-5, 66)
-rampe("Zugbruecke", B, (-5, 0.0, 43), (SUED[0], round(LH(*SUED), 2), SUED[1]), 4.4, 0.6)
-schild("SchildZugbruecke", B, -5, 3, 50, "Zugbrücke mit Fallgitter (Haupteingang)", 36)
-
-# ---------- Westtrakt: Reithalle, Marstall, Futterkammern, Heuboden ----------
-raum_lokal("Reithalle", B, -77, -36, -54, -9, 9, [("O", -30)], schild_text="1 · Große Reithalle", licht=True)
-raum_lokal("Marstall", B, -54, -36, -42, 11, 6, [("W", -30), ("O", -20)], schild_text="2 · Marstall", licht=True)
-for k, z in enumerate([-33, -27, -14, -8, -2, 4, 8]):
-    pferd(f"Pferd{k}", B + "", -51.5, 0, z, 0)
-gebaeude_lokal("Futterkammer1", B, -71.5, -4, 11, 8, 5, mat="Material_holz", text="3 · Futterkammer I")
-gebaeude_lokal("Futterkammer2", B, -60, -4, 12, 8, 5, mat="Material_holz", text="4 · Futterkammer II")
-gebaeude_lokal("Futterkammer3", B, -65.5, 5.5, 23, 9, 5, mat="Material_holz", text="5 · Futterkammer III")
-gebaeude_lokal("Heuboden", B, -61, 16, 28, 10, 7, mat="Material_holz", text="6 · Heuboden")
-
-# ---------- Nordreihe: Sattlerei, Waffenkammer, Zeugkammer, Waffenschmiede ----------
-for name, x, sx, text in [("Sattlerei", -31, 14, "7 · Sattlerei"), ("Waffenkammer", -17, 14, "8 · Waffenkammer (leicht)"),
-                          ("Zeugkammer", -3, 14, "9 · Zeugkammer"), ("Waffenschmiede", 22.5, 17, "19 · Waffenschmiede / Werkstatt")]:
-    gebaeude_lokal(name, B, x, -32.5, sx, 9, 6, text=text)
-
-# ---------- Osttrakt: Rüstkammern, Schmiede, Unterkünfte, Kernspeicher, Nebeneingang ----------
-gebaeude_lokal("ErweiterteRuestkammern", B, 44, -23.5, 16, 23, 8, mat="Material_mauer", text="20 · Erweiterte Rüstkammern")
-gebaeude_lokal("SchmiedeOst", B, 73, -25.5, 14, 9, 6, mat="Material_mauer", text="21 · Schmiede (Ost)")
-box("Esse", B, 73, 0.8, -20.4, 2, 1.6, 1.2, "Material_feuer")
-gebaeude_lokal("Mannschaftsunterkuenfte", B, 58, -5.5, 46, 29, 8, text="22 · Mannschaftsunterkünfte")
-gebaeude_lokal("Kernspeicher", B, 58, 15.5, 46, 13, 9, mat="Material_holz", text="23 · Kernspeicher (Getreide)")
-for k, z in enumerate([-1, 7]):
-    box(f"PforteTurm{k}", B, 88, 5, z, 4.5, 14, 4.5, "Material_mauer")
+# ---------- Befestigung (burgbau.gd): Ringmauer mit Wehrgang und Zinnen, Ecktürme 27–30, Nebeneingang ----------
+# Die Mauern und Bauten stehen nicht unter "Burg" (die hebt um die Inselhöhe), sondern im Knoten "Befestigung" am
+# Ursprung: mauerring() und steinbau() setzen sie selbst auf das Gelände. Die Südseite bilden Küche, Vorratslager,
+# Torhaus, Waffenlager und Schmiede; die Mauer endet in Küche und Schmiede.
+BF = "Befestigung"
+N(BF, "Node3D", ".")
+RING = [(-64, 32), (-88, 32), (-88, -42), (88, -42), (88, 32), (46, 32)]
+# Über dem Fluchttunnel (im Gelände ausgehoben, x -9,5 bis -2,5) reicht kein Fundament tiefer als bis zu seiner Decke
+FUSS_MIN = -3.2
+mauerring("Ringmauer", BF, RING, 9.0, dicke=3.0, mitte=(0, -5), tore={3: (0.608, 4.0, "")}, unten_min=FUSS_MIN)
+rundtuerme("Ecktuerme", BF, [(-88, 32), (-88, -42), (88, -42), (88, 32)], 6.5, 14.0, dach=0)
 tuerblatt("Nebeneingang", B, 90.4, 3, 1, 0, "ashenveil_nebeneingang", "Nebeneingang",
           "Der Nebeneingang ist verriegelt. Seit dem Verrat von 1065 öffnet ihn nachts nur, wer beide Wachgruppen auf seiner Seite hat.", 4.0, 4.5)
 OST = (113, 3)
 rampe("ZugbrueckeOst", B, (90.8, 0.0, 3), (OST[0], round(LH(*OST), 2), OST[1]), 3.6, 0.6)
-schild("SchildNebeneingang", B, 96, 4, 3, "Zugbrücke (Nebeneingang)", 36)
+# Treppen auf den Wehrgang der Nordmauer, in den Lücken zwischen Marstall und Sattlerei und hinter der Zeugkammer
+N("Mauertreppen", "Node3D", BF, f"""script = ExtResource("28_burgbau")
+treppen = PackedFloat32Array({_zahlen(mauertreppen("Ringmauer", [(-40, -42), (9, -42)]))})""")
+
+# ---------- Südtrakt mit Torhaus (14), Fallgitter und Zugbrücke ----------
+bau("Kueche", BF, -51, 35, 26, 14, 8, 90, zweck=1, dachhoehe=6)
+bau("Vorratslager", BF, -28, 35, 20, 14, 7, 90, mat="Material_holz", dach="Material_dach", dachhoehe=6)
+box("TorhausWestwand", B, -15.5, 4, 35, 5, 10, 14, "Material_mauer")
+box("TorhausOstwand", B, 5.5, 4, 35, 5, 10, 14, "Material_mauer")
+bau("Waffenlager", BF, 16, 35, 16, 14, 7, 90, mat="Material_holz", dach="Material_dach", zweck=2, dachhoehe=6)
+bau("Schmiede", BF, 35, 35, 22, 14, 7, 90, dachhoehe=6)
+N("Torhaus", "CSGCombiner3D", B, "use_collision = true")
+zyl("Turm", B + "/Torhaus", -5, 6, 35, 8, 16, "Material_mauer", 12, kollision=False)
+N("Durchgang", "CSGBox3D", B + "/Torhaus", f"{T(-5, 2.5, 35)}\noperation = 2\nsize = Vector3(4.4, 5, 18)")
+turmdach("TorhausDach", B, -5, 14, 35, 8.8, 10, kanten=12)
+tuerblatt("Fallgitter", B, -5, 40, 0, 1, "eid_waechter", "Fallgitter",
+          "Das Fallgitter bleibt unten. Nach Ashenveil hinein kommen nur Wächter des Ordens.", 4.4, 4.8)
+SUED = (-5, 66)
+rampe("Zugbruecke", B, (-5, 0.0, 43), (SUED[0], round(LH(*SUED), 2), SUED[1]), 4.4, 0.6)
+
+# ---------- Westtrakt: Reithalle (1), Marstall (2), Futterkammern (3–5), Heuboden (6) ----------
+# Reithalle, Futterkammern und Heuboden bilden einen geschlossenen Block (nicht begehbar); den Marstall betritt man vom Hof.
+bau("Reithalle", BF, -65.5, -22.5, 23, 27, 9, 90, art=1, dachhoehe=7, begehbar=False)
+bau("Marstall", BF, -48, -12.5, 47, 12, 6, 0, mat="Material_holz", dach="Material_dach", zweck=4)
+bau("Futterkammern", BF, -65.5, 1, 23, 18, 5, -90, mat="Material_holz", dach="Material_dach", dachhoehe=4, begehbar=False)
+bau("Heuboden", BF, -61, 16, 28, 10, 7, -90, mat="Material_holz", dach="Material_dach", art=2, begehbar=False)
+
+# ---------- Nordreihe: Sattlerei (7), Waffenkammer (8), Zeugkammer (9), Waffenschmiede (19) ----------
+for name, x, sx, zw in [("Sattlerei", -31, 13.8, 0), ("Waffenkammer", -17, 13.8, 2), ("Zeugkammer", -3, 13.8, 2),
+                        ("Waffenschmiede", 22.5, 17, 2)]:
+    bau(name, BF, x, -32.5, sx, 9, 6, -90, zweck=zw, boden=BODEN, unten=FUSS_MIN)
+
+# ---------- Osttrakt: Rüstkammern (20), Schmiede (21), Unterkünfte (22), Kernspeicher (23), Nebeneingang ----------
+bau("ErweiterteRuestkammern", BF, 44, -27.5, 15, 16, 8, 180, zweck=2)
+bau("SchmiedeOst", BF, 73, -29, 9, 14, 6, 180)
+bau("Mannschaftsunterkuenfte", BF, 58, -5.5, 46, 29, 8, 90, zweck=5, dachhoehe=8)
+bau("Kernspeicher", BF, 58, 15.5, 46, 13, 9, -90, mat="Material_holz", dach="Material_dach", art=2, dachhoehe=6)
 
 # ---------- Überdachter Großer Innenhof (10) und Untere Rüstkammern (11) ----------
-gebaeude_lokal("UntereRuestkammern", B, -5.5, 18.5, 51, 7, 6, text="11 · Untere Rüstkammern")
+bau("UntereRuestkammern", BF, -5.5, 20, 51, 6, 6, 90, zweck=2)   # z 17–23, vor den Pfosten des Hofdachs
 for x in [-33, -24, -15, -6, 3, 12, 21]:
     for z in [-20, 16]:
         box(f"Pfosten{x + 40}_{z + 30}", B, x, 4.5, z, 0.8, 9, 0.8, "Material_holz")
@@ -100,8 +101,21 @@ for z in [-11, -2, 7]:
     for x in [-33, 21]:
         box(f"Pfosten{x + 40}_{z + 30}", B, x, 4.5, z, 0.8, 9, 0.8, "Material_holz")
 box("Hofdach", B, -6, 9.3, -2, 56, 0.6, 38, "Material_holz", kollision=False)
-schild("SchildInnenhof", B, -6, 7.5, -16, "10 · Überdachter Großer Innenhof", 40)
+satteldach("HofdachZiegel", B, -6, 9.6, -2, 37, 55, 6.5, gier=90.0, mat="Material_dach")
 box("Kartentisch", B, 8, 0.45, -5.5, 3, 0.9, 2, "Material_papier")
+
+# ---------- Ausstattung (szenen/welt/ausstattung.gd; Art, x, y, z, Gier) ----------
+# Der Weg vom Tor über den Gang vor den Unteren Rüstkammern zur Rampe hinunter (x = -38) bleibt frei, ebenso Türen.
+E("Script", "res://szenen/welt/ausstattung.gd", "29_ausstattung")
+HOF_STUECKE = [
+    (10, -6, 0, 4, 0), (33, -38.5, 0, -18.5, 0), (19, -39.5, 0, -20.5, 90), (19, -39.5, 0, -16.5, 90),
+    (18, -50, 0, 24, 0), (11, -58, 0, 25.5, 0), (0, 12, 0, -15, 0), (0, 13.3, 0, -15.6, 40), (1, 11, 0, -16.4, 10),
+    (2, 14.5, 0, -14.2, 0), (13, 28, 0, -12, 90), (48, 30, 0, -8, 90), (15, 59, 0, -26, 0), (11, 62, 0, -33.5, 90),
+    (14, -9.5, 0, 24, 0), (14, -0.5, 0, 24, 0), (14, 83, 0, -4, 0), (14, 83, 0, 10, 0), (22, 14, 0, 10, 160),
+    (23, 40, 0, 24.5, 0), (44, 0, 0, -15, 0), (49, 70, 0, 25, 90), (67, -36.5, 0, -24, 0),
+]
+N("HofAusstattung", "Node3D", ".", "script = ExtResource(\"29_ausstattung\")\nstuecke = PackedFloat32Array("
+  + ", ".join(f"{v:.5g}" for st_ in HOF_STUECKE for v in st_) + ")")
 
 # Boden des Hofs über der Grube, mit dem Loch für die Rampe hinunter
 N("Hofboden", "CSGCombiner3D", B, "use_collision = true")
@@ -110,7 +124,6 @@ N("Loch", "CSGBox3D", B + "/Hofboden", f"{T(-24.75, -0.9, -3)}\noperation = 2\ns
 box("GelaenderN", B, -24.75, 0.55, -4.9, 11.2, 1.1, 0.3, "Material_holz")
 box("GelaenderS", B, -24.75, 0.55, -1.1, 11.2, 1.1, 0.3, "Material_holz")
 box("GelaenderO", B, -19.15, 0.55, -3, 0.3, 1.1, 4.1, "Material_holz")
-zyl("Brunnen", B, -6, 0.5, 4, 1.3, 1.0, "Material_mauer", 12)
 
 # ---------- Unterbau (A): Vorraum und Kapelle der Stille, Rampe hinunter ----------
 U = -7.0          # Boden unter der Erde (lokal)
@@ -138,7 +151,6 @@ bereich("Form_gedenkstein", 0.6, 1.8, 1.4)
 N("Form", "CollisionShape3D", UB + "/Gedenkstein", 'shape = SubResource("Form_gedenkstein")')
 licht("LichtKapelle", UB, -3, DECKE - 0.6, -3, 14)
 licht("LichtVorraum", UB, -22, DECKE - 0.6, -6, 12)
-schild("SchildKapelle", UB, -3, DECKE - 1.0, 5, "A · Unterirdische Kapelle (der Stille)", 32)
 
 # ---------- Fluchttunnel (B) unter Mauer und Graben hindurch in die Sümpfe ----------
 TX0, TX1 = -7.0, -3.5     # Innenmaße des Tunnels
@@ -155,7 +167,6 @@ for name, x in [("TunnelWandWest", TX0 - 0.25), ("TunnelWandOst", TX1 + 0.25)]:
     box(name, UB, x, (U + TD) / 2, -46.25, 0.5, TD - U, 67.5, "Material_basalt")
 for k, z in enumerate([-25, -45, -65]):
     licht(f"LichtTunnel{k}", UB, TM, TD - 0.4, z, 9)
-schild("SchildTunnel", UB, TM, TD - 0.8, -16, "B · Fluchttunnel (zu den Sümpfen)", 28)
 AUS = -100
 aus_y = round(LH(-6, -104), 2)
 rampe("Ausstieg", UB, (TM, U, -80), (TM, aus_y, AUS), 3.0)
@@ -165,7 +176,6 @@ for name, x in [("AusstiegWandWest", TX0 - 0.25), ("AusstiegWandOst", TX1 + 0.25
 box("AusstiegSturz", UB, TM, aus_y + 2.6, AUS + 0.3, 5, 0.6, 1.2, "Material_basalt")
 for k in (-1, 1):
     box(f"AusstiegPfosten{k + 1}", UB, TM + 2.2 * k, aus_y + 1.2, AUS + 0.3, 0.6, 2.4, 1.2, "Material_basalt")
-schild("SchildAusstieg", UB, TM, aus_y + 4, AUS, "Verdeckter Ausgang", 32)
 # Hier gilt man nicht als ertrunken, obwohl man unter dem Wasser des Moors ist.
 for name, mitte, groesse in [("Wasserdicht", (-15, -4, -2.5), (42, 9, 22)), ("WasserdichtTunnel", (-5.25, -4, -57), (10, 9, 96))]:
     N(name, "Node3D", UB, f'{T(*mitte)}\nscript = ExtResource("19_wasserdicht")\ngroesse = Vector3{groesse}')
@@ -174,7 +184,7 @@ for name, mitte, groesse in [("Wasserdicht", (-15, -4, -2.5), (42, 9, 22)), ("Wa
 N("Personen", "Node3D", ".")
 ANKUNFT = (-4.3, round(H(-4.3, 190) + 0.2, 2), 190)   # auf dem Damm
 person("Reiterin", "Personen", -5.5, round(H(-5.5, 184), 2), 184, "Reiterin Ilka Sand", "reiterin_ashenveil", 2, "0.25, 0.22, 0.18, 1", gier=180)
-pferd("PferdReiterin", "Personen", -9.6, round(H(-9.6, 184.5), 2), 184.5, -90)
+N("PferdReiterin", "Node3D", "Personen", "script = ExtResource(\"29_ausstattung\")\nstuecke = PackedFloat32Array(19, -9.6, %s, 184.5, 0)" % round(H(-9.6, 184.5), 2))
 TW = (-3.4, 48)
 person("TorwacheSued", "Personen", TW[0], round(BODEN + (LH(*SUED)) * (TW[1] - 43) / (SUED[1] - 43), 2), TW[1],
        "Wachführer Henk Brask", "torwache_ashenveil", 2, "0.2, 0.22, 0.18, 1", gier=180)

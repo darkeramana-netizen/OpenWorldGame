@@ -37,48 +37,6 @@ WEST = [P(298, 115), P(555, 115), P(555, 380), P(552, 480), P(520, 645), P(415, 
 OST = [P(1080, 175), P(1400, 175), P(1405, 230), P(1480, 315), P(1485, 480), P(1480, 620), P(1450, 700), P(1090, 660)]
 
 
-def rundtuerme(name, eltern, punkte, ueber=6.0):
-    """Rundtürme mit Kegeldach an den Ecken des Mauerzugs."""
-    werte = []
-    for x, z in punkte:
-        h_ = [H(x + dx, z + dz) for dx in (-TURM_R, 0, TURM_R) for dz in (-TURM_R, 0, TURM_R)]
-        werte += [x, z, min(h_) - 2.5, max(h_) + MAUER_H + ueber, TURM_R, 1, round(TURM_R * 1.9, 2)]
-    N(name, "Node3D", eltern, f"""script = ExtResource("28_burgbau")
-tuerme = PackedFloat32Array({_zahlen(werte)})""")
-
-
-def vierkant(x, z, seite, oben, richtung=(1.0, 0.0), dach=0):
-    """Eckiger Turm für torbauten (dach 0: Zinnenkrone, 1: Zeltdach)."""
-    h_ = [H(x + dx, z + dz) for dx in (-seite / 2, 0, seite / 2) for dz in (-seite / 2, 0, seite / 2)]
-    return [x, z, richtung[0], richtung[1], min(h_) - 3, max(h_) + oben, seite, seite, 1, dach]
-
-
-def mauertreppen(ring, ziele):
-    """Treppen vom Hof senkrecht hinauf auf den Wehrgang, am Mauerstück des Rings nahe jedem Zielpunkt."""
-    werte = []
-    for zx, zz in ziele:
-        st = min((m_ for m_ in MAUERSTUECKE if m_[0] == ring),
-                 key=lambda m_: abstand_linie([(m_[1], m_[2]), (m_[3], m_[4])], zx, zz))
-        _, ax, az, bx, bz, oben, dicke, aussen = st
-        l_ = math.dist((ax, az), (bx, bz))
-        t_ = max(0.0, min(1.0, ((zx - ax) * (bx - ax) + (zz - az) * (bz - az)) / (l_ * l_)))
-        px, pz = ax + (bx - ax) * t_, az + (bz - az) * t_
-        ix, iz = -aussen[0], -aussen[1]
-        top = (px + ix * dicke / 2, pz + iz * dicke / 2)
-        fuss_y = H(top[0] + ix * 3, top[1] + iz * 3)
-        lauf = (oben + 0.62 - fuss_y) * 1.6
-        werte += [round(top[0] + ix * lauf, 2), round(top[1] + iz * lauf, 2), round(fuss_y, 2),
-                  round(top[0], 2), round(top[1], 2), round(oben + 0.62, 2), 2.4]
-    return werte
-
-
-def bau(name, eltern, x, z, laenge, breite, hoehe, gier, mat="Material_mauer", dach="Material_dach_schiefer", art=None,
-        zweck=0, dachhoehe=None):
-    """Begehbarer Steinbau (steinbau) mit der Tür auf lokal +x (Gier 0: Osten, 180: Westen, -90: Süden, 90: Norden)."""
-    return steinbau(name, eltern, x, z, laenge, breite, hoehe, gier=gier, mat=mat, dach=dach, art=art, begehbar=True,
-                    zweck=zweck, dachhoehe=dachhoehe)
-
-
 # ---------- A: Westburg (Westufer) ----------
 WB = "Westburg"
 N(WB, "Node3D", ".")
@@ -86,7 +44,7 @@ N(WB, "Node3D", ".")
 # ist dort der Torbau
 mauerring(WB + "Mauer", WB, WEST, MAUER_H, dicke=2.5, geschlossen=True, mitte=(-95, -5),
           tore={4: (0.76, 5.0, ""), 2: (0.5, 4.0, "", None, False)})
-rundtuerme(WB + "Tuerme", WB, [WEST[i] for i in (0, 1, 4, 8)])
+rundtuerme(WB + "Tuerme", WB, [WEST[i] for i in (0, 1, 4, 8)], TURM_R, MAUER_H + 6.0)
 # Eckturm (8): eckig mit Zeltdach an der Westecke, Bergfried (13): Vierkant mit Zinnenkrone hinter dem Saal
 _ew = (WEST[10][0] - WEST[9][0], WEST[10][1] - WEST[9][1])
 _ewl = math.hypot(*_ew)
@@ -113,7 +71,7 @@ N(OB, "Node3D", ".")
 # Tor 23 (Äußere Toranlage) in der Südmauer, das Tor zum Vorwerk (27) in der Westmauer
 mauerring(OB + "Mauer", OB, OST, MAUER_H, dicke=2.5, geschlossen=True, mitte=(115, 5),
           tore={6: (0.194, 5.0, ""), 7: (0.474, 4.0, "", None, False)})
-rundtuerme(OB + "Tuerme", OB, [OST[i] for i in (0, 1, 3, 4, 5, 7)])
+rundtuerme(OB + "Tuerme", OB, [OST[i] for i in (0, 1, 3, 4, 5, 7)], TURM_R, MAUER_H + 6.0)
 N(OB + "Bergfried", "Node3D", OB, f"""script = ExtResource("28_burgbau")
 torbauten = PackedFloat32Array({_zahlen(vierkant(108.75, -22, 13.0, 30.0))})""")
 bau("GrosserSaal", OB, 108.75, -5, 22, 10, 9, -90, art=1, zweck=3)

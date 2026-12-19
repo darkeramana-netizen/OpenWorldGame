@@ -74,4 +74,6 @@ func maske_bei(p: Vector2) -> Color:
 	var weg := 1.0 - smoothstep(2.0, 3.5, minf(_abstand_zu(DAMM, p), _abstand_zu(PFAD_OST, p)))
 	var sumpf := smoothstep(2.0, 6.0, _rechteck_abstand(p, INSEL[0], INSEL[1]))
 	sumpf *= clampf(0.55 + _fein.get_noise_2dv(p * 0.5), 0.0, 1.0)
-	return Color(weg, sumpf, 0.0)
+	# Blau: Burghof innerhalb der Ringmauer und vor dem Südtrakt (werkzeuge/bau/region_ashenveil.py, RING)
+	var hof := 1.0 if _rechteck_abstand(p, Vector2(-88, -42), Vector2(88, 42)) == 0.0 else 0.0
+	return Color(weg * (1.0 - hof), sumpf * (1.0 - hof), hof)

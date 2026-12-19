@@ -1696,6 +1696,24 @@ konvexe Hülle des Fußes, gerundet und glänzend, ohne Sohle und Spitze.
   - Die Sätze mit MakeHuman-Schuhen (Kittel, Kleid, Mönch …) haben noch das alte glänzende Leder (Rauheit
     0,7 × Bild); sie folgen, wenn die Wache abgenommen ist (ebenso Blender-Stoff für Umhänge anderer Sätze).
 
+## Karte und Burgen, Block K1 (19.12.2026): Riverlock und Ashenveil aus echten Bauteilen
+
+- **Riverlock** (`werkzeuge/bau/region_riverlock.py`): Westburg und Ostburg nach dem Grundriss aus `mauerring()`
+  (Anlauf, Wehrgang, Zinnen, Torbauten mit Fallgitter), Rundtürme mit Kegeldach, Bergfriede mit Zinnenkrone, Eckturm
+  mit Zeltdach; Saal, Küche, Kapelle, Wache und Ställe als begehbare, eingerichtete Steinbauten; Treppen auf die
+  Wehrgänge. Mittelbau mit Rundtürmen, Zinnen und Saaldach. Burghöfe in der Geländemaske als Hof (blau). Hofausstattung
+  (Brunnen, Tränke, Pferde, Heu, Holz, Zielscheiben, Waffenständer, Karren, Feuerkörbe, Hund, Katze). Planschilder mit
+  Nummern entfallen.
+- **Ashenveil** (`werkzeuge/bau/region_ashenveil.py`): Ringmauer mit Wehrgang und Zinnen, Ecktürme mit Zinnenkranz,
+  Nebeneingang als Torbau; alle Trakte als Steinbauten (Marstall, Kammern, Unterkünfte, Rüstkammern begehbar; Reithalle,
+  Futterkammern, Heuboden geschlossen), Torhaus mit Kegeldach, Ziegeldach über dem Innenhof, Hofmaske, Ausstattung.
+  Quader-Pferde durch das echte Pferd ersetzt (Marstall, Reiterin). Über dem Fluchttunnel reichen Fundamente nur bis zur
+  Tunneldecke (`unten_min` in `mauerring`, `unten` in `steinbau`).
+- Gemeinsame Helfer in `teil_mauern.py`: `rundtuerme`, `vierkant`, `mauertreppen`, `bau`.
+- Probebilder im Container: Terrain3D stürzt unter llvmpipe ab; das Probeskript ersetzt es durch ein einfaches Netz.
+- Offen: Pferd der Reiterin in Drachenstein ist noch ein Quader-Pferd; Leute im Alltag (Wachen auf den Mauern) in
+  Riverlock und Ashenveil; Gravemarch, Gravecrest, Schwarzer Bergfried noch nicht umgebaut; Weltkarte unverändert.
+
 ## Nächste Schritte
 
 1. Neuer Rundgang (Hoch und Episch) zur Bestätigung von M1–M3, M9, M11, M22, M25–M29.
