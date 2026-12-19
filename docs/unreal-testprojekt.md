@@ -218,4 +218,35 @@ wieder auf, 13_04 Hinsetzen, Sitzen, Aufstehen), auf den MetaHuman übertragen.
 - Aufwand: etwa eine Sitzung für Export, Import und Fehlersuche; ein Neuimport läuft danach in wenigen Minuten.
 - Noch offen: Decals (Schmutz, Pfützen), Bewuchs in den Fugen, Fernberge, Stoffdächer, Leistung messen.
 
-**Offen:** Leistung messen (Ziel 60 Bilder pro Sekunde im Burghof), Entscheidung.
+**Entscheidung: nativer Neubau statt 1:1-Import.** Der Import aus Godot bringt die Kompromisse von dort mit (ein
+Netz je Material, weltbezogene Projektion, Platzhalter für Shader ohne Gegenstück) und erzeugt Folgefehler. Die Welt
+wird deshalb Stück für Stück direkt in Unreal neu gebaut, mit Unreals Mitteln (Nanite, Tessellierung, Lumen,
+Fotoscans, MetaHumans). Inhaltlich (Orte, Maße, Geschichte) bleibt das Godot-Spiel die Vorlage.
+
+**Testlevel Hof (`/Game/Testlevel/Lvl_Hof`, Startkarte):** kleiner Burghof als erster Spielbereich mit eigener Figur.
+
+![Testlevel: Hof](bilder/unreal-2026-12-19/testlevel_hof.jpg)
+![Testlevel: Spielfigur vor dem Tor](bilder/unreal-2026-12-19/testlevel_figur.jpg)
+![Testlevel: Fässer (Poly Haven, CC0)](bilder/unreal-2026-12-19/testlevel_faesser.jpg)
+
+- Spielfigur `/Game/Spieler/BP_Spielfigur`: die Testfrau (MetaHuman) mit Kleid (Chaos Cloth) und Strähnenhaar als
+  Third-Person-Figur; Laufen/Stehen/Springen aus der Vorlage (Quinn) per IK-Retargeting auf den MetaHuman übertragen
+  (`Scripts/spieler_anim.py`, `Scripts/spielfigur_bauen.py`). Spielmodus `BP_SpielModus` in den Welteinstellungen.
+- Bauten aus `Scripts/testlevel_bauen.py` (Phasen `texturen|material|netze|ausstattung|karte`), Geometrie mit
+  GeometryScript: Ringmauer 2 m stark mit Zinnen und Wehrgang, Treppe, Tor, Haus mit Satteldach, Brunnen, Gelände.
+  Maße in cm, UV 1 je Meter, Kachelgröße je Material als Parameter.
+- Oberflächen: Poly-Haven-Fotoscans (CC0, 4K, `Scripts/texturen_laden.ps1`) mit echter Verschiebung über
+  Nanite-Tessellierung (`r.Nanite.AllowTessellation=1`, Material `enable_tessellation`, Höhe 10 cm). Netze fein
+  unterteilt; eine Kantenmaske in der Eckpunktfarbe setzt die Verschiebung an Körperkanten auf null, sonst reißen
+  Kanten auf und Licht fällt durch Fugen (am Tor sichtbar).
+- Ausstattung: Poly-Haven-Modelle (CC0, `Scripts/modelle_laden.ps1`), Teile vorher in Blender vereint
+  (`Scripts/blender/modelle_vereinen.py`), Nanite an.
+- **Falle:** Ein Textur-Parameter mit Sampler „Masks“ braucht eine Vorgabetextur mit Kompression Masks. Mit einer
+  Graustufentextur kompiliert das Material nicht und Unreal zeichnet still das graue Rastermaterial (Fässer waren grau
+  mit Kachelmuster).
+- Zinnenschatten mit Virtual Shadow Maps und tessellierten Flächen wirken etwas zerfranst; Lage stimmt (Vergleich
+  mit/ohne VSM), vorerst so belassen.
+- Noch offen: Laterne (braucht Glasmaterial), Bewuchs und Schmutz, Innenraum des Hauses, Leistung messen, Probespiel
+  durch den Entwickler (Gang, Kleid und Haar in Bewegung).
+
+**Offen:** Leistung messen (Ziel 60 Bilder pro Sekunde), Probespiel im Testlevel.
