@@ -301,7 +301,10 @@ und Höhen kommen aus dem Godot-Spiel (`daten/gelaende/hoehen.r32`, Achsen wie b
 - Wiese als Landschaftsgras: Poly-Haven-Büsche `grass_medium_01/02` (CC0), einzeln zerlegt
   (`Scripts/blender/gras_teilen.py`), Nanite, zweiseitiges Blattmaterial, grüner getönt; bis 80 m sichtbar.
   Die Graslage des Bodens ist auf das Grasgrün abgedunkelt, damit dahinter kein heller Sprung entsteht.
-- Meer: Ebene 8 × 8 km auf −20 m mit Single Layer Water und Wellennormalen aus Epics DatasmithContent.
+- Meer: Ebene 8 × 8 km auf −20 m mit Single Layer Water und Wellennormalen `T_Water_N` aus dem Engine-Plugin
+  DatasmithContent (Epic, Teil der Unreal Engine, Nutzung nach Unreal-EULA, nicht im Repository).
+- Quellen der Welt: alle Texturen und Grasmodelle von polyhaven.com, CC0; Liste mit Links in
+  `CustodumTest/Quellen/QUELLEN.md` (erzeugt von `texturen_laden.ps1`/`modelle_laden.ps1`).
 - Licht wie im Testhof; Belichtung 9,0 statt 10,0, weil offenes Gelände in der Sonne heller ist als der Hof.
 - Fotokameras (`Scripts/welt_fotos.ps1`) dürfen nicht räumlich geladen werden (`is_spatially_loaded = False`),
   sonst lädt World Partition sie fern vom Spieler nicht.
