@@ -1726,6 +1726,18 @@ Die Einzelheiten stehen in `docs/unreal-testprojekt.md`, Abschnitt „Probespiel
 - Offen: keine Neigung in Kurven, keine Start-, Stopp- und Wendeanimationen (Motion Matching prüfen).
 - Offen: Laterne ohne Glasmaterial.
 
+Zweites Probespiel (22.12.2026): Laufen passt.
+
+- Behoben: Beine stoßen beim Sprung durch den Rock. Unter dem Bund hat der Stoff jetzt mehr Freiraum
+  (Exponent 0,5 statt linear); die angezogenen Knie heben den Rock an.
+- Behoben: Wulst an der Hüfte. Das Mieder lag als zweite Stofflage bis 84 cm unter dem Rock und schob sich ohne
+  Eigenkollision durch ihn. Im Simulationsnetz endet es jetzt 4 cm unter dem Rockbund.
+- Behoben: Beine wirken seitlich dicker als der Oberkörper. Die Kollisionsdicke ist 1,5 statt 4 cm; zusammen mit dem
+  fehlenden Wulst liegt der Rock schlanker an.
+- Verworfen: den oberen Rock an die Oberschenkel binden (bis 88 cm). Von hinten entstand wieder die Hosenform.
+- Spieltest: zeigt jetzt Seiten- und Vorderansicht im Stand und im Sprung. `Scripts/uebersicht.ps1` legt die
+  Aufnahmen nebeneinander. Leistung unverändert 7,7 ms.
+
 ## Nächste Schritte
 
 1. Neuer Rundgang (Hoch und Episch) zur Bestätigung von M1–M3, M9, M11, M22, M25–M29.
