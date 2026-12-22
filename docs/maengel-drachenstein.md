@@ -1780,10 +1780,13 @@ Schritt 1 (Gelände, Wiese, Meer, Startpunkt) steht, Einzelheiten in `docs/unrea
 
 - U1 Burgfelsen: ~~glatte Geländewand~~ behoben mit 1295 Felsscans an allen Steilwänden über 15 m
   (`welt_felsen.py`). Offen: gerade Oberkante, Felsen eher Brocken als geschichtete Wand.
-- U5 Berge im Norden glatt, ohne Felsen; entfernte Geländestücke fehlten im Spiel (behoben: immer geladen).
+- U5 Berge am Rand der Region glatt, ohne Felsen, mit Streifen in der Felstextur; neben den Fernbergen fällt das
+  jetzt stärker auf. Kastenstufen im Osten und Süden behoben (Schritt 5); entfernte Geländestücke fehlten im Spiel (behoben: immer geladen).
 - U2 Gras endet in 40–80 m sichtbar; der Boden dahinter ist heller und flacher.
 - U3 Kanten der Godot-Zonen (Stadt, Vorburg) als steile Stufen im Gelände; verschwinden unter Mauern und Häusern.
-- U4 Es fehlen Bäume und Fernberge. Bereits erledigt:
+- U4 Ausstattung der Welt. Bereits erledigt:
+  - ~~Bäume und Fernberge~~ stehen seit Schritt 5 (`welt_baeume.py`, `welt_fernberge.py`). Offen: Stammkollision,
+    Wind, einzelne Bäume am Strand.
   - ~~Burg~~ steht seit Schritt 3 (`welt_burg.py`).
   - ~~Wege~~ liegen als Erde aus der Wegekarte.
   - ~~Stadt und Hafen~~ stehen seit Schritt 4 (`teil_stadt.py`).

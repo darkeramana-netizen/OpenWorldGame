@@ -505,3 +505,38 @@ aus rund 49 000 Bauteilen.
   - Meereshöhlen;
   - Karren und Fischernetze am Kai;
   - begehbare Stege (sie haben Kollision, sind aber nicht geprüft).
+
+### Welt Drachenstein, Schritt 5: Bäume und Fernberge (22.12.2026)
+
+![Wald vor der Stadtmauer](bilder/unreal-2026-12-22-wald.jpg)
+![Blick nach Westen auf die Fernberge](bilder/unreal-2026-12-22-fernberge.jpg)
+![Überblick über Burg, Stadt und Gebirge](bilder/unreal-2026-12-22-ueberblick-gebirge.jpg)
+
+- **Bäume** (`Scripts/welt_baeume.py`): 5211 Exemplare aus zehn Modellen von Poly Haven (CC0), davon 3146 Nadelbäume,
+  946 Laubbäume und 1119 Büsche.
+  - Die Scans laufen mit voller Dreieckszahl als Nanite-Netze mit Flächenerhalt.
+  - Die Verteilung folgt den Regeln aus Godot (`baeume_verteilen.py`): Waldanteil, Dichten, Nadelanteil, Steilheit,
+    Schneegrenze.
+  - Neu ist ein freies Vorfeld von 18 m um Mauern, Stadt, Hafen und Höfe (Büsche 6 m).
+- **Laub- und Rindenmaterial** ersetzen die Materialien aus dem glTF-Import, die nur grau zeichneten. Texturparameter
+  im Grundmaterial brauchen eine Vorgabetextur. Ohne sie zeichnet Unreal das graue Ersatzmaterial, ohne Meldung im Log.
+  `laub_fuellen.py` füllt den schwarzen Hintergrund der Blatttexturen, damit er in der Ferne nicht ins Laub mischt.
+- **Fernberge** (`Scripts/welt_fernberge.py`): Gebirgsketten bis 621 m Höhe, etwa 3 km über den Rand der Region hinaus.
+  - Grundlage sind die Höhen aus Godot. Das 40-m-Raster allein ergab Pyramiden, mit Rauschen nur Buckel.
+  - `fernberge_erosion.py` verfeinert auf 10 m und rechnet 60 Schritte Flusserosion mit Hangrutschung. Daraus entstehen
+    Täler und Grate, die am Rand der Region an das Gelände anschließen.
+  - Der Außenrand liegt fest auf höchstens 20 m, sonst stand dort eine graue Wand am Horizont.
+  - Vier Glättungsgänge am Ende entfernen das Treppenmuster an den Graten.
+  - Das Material hat Fels an Hängen, dunkle Waldflecken, Schnee um 440 m und Luftdunst mit der Entfernung.
+  - Das Netz hat keine Kollision und wirft keinen Schatten.
+- **Randstreifen der Landschaft:** Unreals Landschaft reicht im Osten und Süden 74–86 m über das Godot-Gelände hinaus.
+  Dort waren nur die Randhöhen verlängert, was kastenförmige Stufen ergab. Jetzt liegen dort die Höhen der Fernberge.
+  Nach `gelaende_raster.py` muss `fernberge_erosion.py` erneut laufen, sonst sind die Stufen wieder da.
+- **Kameras:** neu sind `Wald`, `Wald_Sonne`, `Baum_Nah`, `Laub_Nah`, `Fern_West`, `Fern_Nord` und `Fern_Sued`.
+- **Leistung:** 12,7–13,7 ms (73–79 fps), vorher 10,7–11,7 ms. Die 2 ms kosten die Bäume, die Fernberge sind nicht
+  messbar.
+- **Offen:**
+  - Stämme ohne Kollision, kein Wind;
+  - einzelne Bäume stehen am Strand im Sand;
+  - die Grate der Fernberge sind durch die Glättung etwas weich, schroffer Fels fehlt;
+  - die nahen Berge der Region sind glatter als die Fernberge und zeigen Streifen in der Felstextur (U5).
