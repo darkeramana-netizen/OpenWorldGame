@@ -471,3 +471,37 @@ aus rund 49 000 Bauteilen.
   - Koggen und Boote, Stege, Kräne, Hafenkram.
   - Hausbäume, Tauben und Tiere.
   - Innenräume.
+
+### Welt Drachenstein, Schritt 4b: Hafen vervollständigt (22.12.2026)
+
+![Nordkai mit Steg, Koggen und Ruderboot](bilder/unreal-2026-12-22-hafen-kai.jpg)
+![Torhaus über dem Wassertor](bilder/unreal-2026-12-22-hafen-wassertor.jpg)
+![Hafenbecken von der Einfahrt](bilder/unreal-2026-12-22-hafen-becken.jpg)
+
+- **Schiffe und Kräne** kommen aus `Scripts/blender/teil_schiffe.py`. Sie sind aus `szenen/welt/ausstattung.gd`
+  übertragen: Rumpf, Kogge, Kastell, Ruderboot, Tretradkran.
+  - Jede Form entsteht einmal als Dreiecksliste je Material und landet in `teile.json` unter `formen`.
+  - `welt_burg.py` baut daraus mit `AppendBuffersToMesh` ein Netz und setzt es an jedem Liegeplatz ein.
+  - Unreal sieht die Dreiecke andersherum als die Vorlage. Die Reihenfolge wird beim ersten Netz geprüft und
+    gewendet.
+- **Liegeplätze** wie in Godot:
+  - vier Koggen im Becken, zwei mit aufgetuchtem Segel und zwei mit lose zum Trocknen gesetztem;
+  - zwei Koggen unter vollem Segel in der Bucht;
+  - acht Ruderboote an den Stegen;
+  - zwei Tretradkräne am Ostkai und am Nordkai.
+- **Torhaus über dem Wassertor:**
+  - zwei eckige Türme (5 × 5,4 m) mit Scharten, Eckquadern und Zeltdach aus Schiefer;
+  - dazwischen auf der Mauerkrone ein Fachwerkhaus, 11,6 m lang, das über die Mauer vorkragt, mit Ziegeldach.
+- **Landungsstege:** vier Stege mit Bohlendeck auf Kaihöhe, alle 2,9 m ein Joch aus zwei Pfählen mit Holm.
+  In Godot war das ein Fotoscan.
+- **Hafenkram:** 28 Fässer, Kisten und Säcke in Gruppen am Nordkai und an der Wand des Speichers. Sie stehen nur
+  auf ebenem Kai und lassen den Kaiweg frei.
+- **Materialien:** neu sind dunkles Holz, Teer unter der Wasserlinie, Segelleinen und Tauwerk. Die Segel sind
+  gestreift, Leinen im Wechsel mit Rotbraun.
+- **Kameras:** neu sind `Hafen_Kai` und `Wassertor`.
+- **Leistung:** 10,7–11,7 ms (86–94 fps), unverändert gegenüber Schritt 4.
+- **Noch nicht übernommen:**
+  - Untergrundhafen mit Prahmen und Kran;
+  - Meereshöhlen;
+  - Karren und Fischernetze am Kai;
+  - begehbare Stege (sie haben Kollision, sind aber nicht geprüft).

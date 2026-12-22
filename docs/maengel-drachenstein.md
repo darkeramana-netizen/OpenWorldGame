@@ -1788,7 +1788,8 @@ Schritt 1 (Gelände, Wiese, Meer, Startpunkt) steht, Einzelheiten in `docs/unrea
   - ~~Wege~~ liegen als Erde aus der Wegekarte.
   - ~~Stadt und Hafen~~ stehen seit Schritt 4 (`teil_stadt.py`).
 
-  Am Hafen fehlen noch Wassertor-Torhaus, Untergrundhafen, Schiffe, Stege und Kram.
+  Am Hafen stehen seit Schritt 4b auch ~~Wassertor-Torhaus, Schiffe, Stege, Kräne und Kram~~
+  (`teil_schiffe.py`). Es fehlen noch Untergrundhafen, Meereshöhlen, Karren und Fischernetze.
 - U6 Burg Schritt 3: ~~Fenster, Schießscharten, Sockel, Torflügel, Wehrgangtreppen, Fachwerk, Schiefer~~
   erledigt in Schritt 3b. Offen:
   - Öffnungen nicht in die Wand geschnitten, nicht begehbar;
