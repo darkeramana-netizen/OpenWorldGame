@@ -381,3 +381,46 @@ und Höhen kommen aus dem Godot-Spiel (`daten/gelaende/hoehen.r32`, Achsen wie b
   - Die Tore haben keine Torflügel.
   - Es gibt keine Treppen auf die Wehrgänge.
   - Die Stadt fehlt noch.
+
+### Welt Drachenstein, Schritt 3b: Burg verfeinert (22.12.2026)
+
+![Oberburg: Steinbau mit Fenstern, Fachwerkhaus, Bergfried](bilder/unreal-2026-12-22-burg2-burghof.jpg)
+
+![Nordtor mit Torflügeln, Schießscharten an Türmen und Torhaus](bilder/unreal-2026-12-22-burg2-start.jpg)
+
+![Freitreppe auf den Wehrgang der Oberburg](bilder/unreal-2026-12-22-burg2-burg_treppe.jpg)
+
+![Gesamtansicht mit Schieferdächern](bilder/unreal-2026-12-22-burg2-burg_see.jpg)
+
+Alles kommt weiter aus `burg_planen.py`: 119 Netze aus rund 12 000 Bauteilen.
+
+- **Öffnungen:** Fenster und Türen bestehen aus einem Gewände (Sturz, Bank, Pfosten aus Quadern, bei
+  Fachwerk aus Holz), das 8–18 cm vor der Wand steht. Dahinter liegt eine dunkle Füllung (`MI_Burg_Dunkel`) oder
+  bei Türen Holz. Löcher in die Wand werden nicht geschnitten. Im Einzelnen:
+  - Palas: Saalfenster mit Mittelpfosten im obersten Geschoss, darunter einfache Fenster und Scharten.
+  - Kapelle: hohe Fenster und ein Fenster im Giebel.
+  - Steinbauten: Fenster je Geschoss (3,6 m), Portal zur Hofseite.
+  - Bergfried: Hocheingang 11 m über dem Palashof zum Hof hin mit Holzpodest, Fenster im obersten Geschoss.
+  - Zusammen 518 Fenster und 42 Türen.
+- **Wehrbau:**
+  - 700 Schießscharten an allen Türmen, in Geschossen alle 4 m versetzt und nur über dem Gelände; dazu eine
+    Scharte in jeder zweiten Zinne.
+  - Sockel aus Quadern an Mauern und Rundtürmen, Eckquader an Ecktürmen und Steinbauten.
+  - In allen elf Toren stehen offene Torflügel aus Bohlen mit Querriegeln.
+- **Häuser:**
+  - Fachwerk vor dem Putz des Obergeschosses: Ständer etwa alle 1,3 m, Rähm, Brustriegel, Streben in den
+    Endfeldern und Fenster in jedem zweiten Feld. Ab 4,2 m Höhe sind es zwei Stockwerke.
+  - Im Erdgeschoss Tür und kleines Fenster zum Hof.
+  - Schräge Balken sind gekippte Kästen (`neig`); `welt_burg.py` dreht sie um ihre Mitte.
+- **Treppen:** Jeder Mauerring bekommt eine gemauerte Freitreppe an der Hofseite (7 Stück). Gewählt wird das
+  längste Stück, hinter dem ein Hof liegt, mit 3–10 m Steighöhe und ohne Bauten im Weg. Die Stufen sind 0,3 m tief
+  und höchstens 0,2 m hoch, oben liegt ein Podest.
+- **Dächer:** Der Schiefer ist jetzt eine eigene Textur (Poly Haven `roof_slates_02`, CC0, über
+  `texturen_laden.ps1`), blaugrau getönt.
+- **Leistung:** 10,7 ms, vorher 10,4 ms.
+- **Offen:**
+  - Die Öffnungen sind nicht in die Wand geschnitten, durch Fenster und Tore kommt man nicht hinein.
+  - Die Torflügel stehen fest.
+  - Die Häuser haben keine Innenräume.
+  - Das Restgras im Hof (U7) ist noch da.
+  - Gezackte Schatten an Mauern unter den Zinnen.

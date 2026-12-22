@@ -1785,11 +1785,12 @@ Schritt 1 (Gelände, Wiese, Meer, Startpunkt) steht, Einzelheiten in `docs/unrea
 - U3 Kanten der Godot-Zonen (Stadt, Vorburg) als steile Stufen im Gelände; verschwinden unter Mauern und Häusern.
 - U4 Es fehlen Bäume, Fernberge und die Stadt. ~~Burg~~ steht seit Schritt 3 (`welt_burg.py`), ~~Wege~~ liegen
   als Erde aus der Wegekarte.
-- U6 Burg Schritt 3, noch roh:
-  - keine Fenster, Schießscharten, Anläufe, Torflügel und Wehrgangtreppen;
-  - Häuser ohne Fachwerk;
-  - einheitlicher Bruchstein;
-  - die Schieferdächer sind umgefärbte Ziegel.
+- U6 Burg Schritt 3: ~~Fenster, Schießscharten, Sockel, Torflügel, Wehrgangtreppen, Fachwerk, Schiefer~~
+  erledigt in Schritt 3b. Offen:
+  - Öffnungen nicht in die Wand geschnitten, nicht begehbar;
+  - keine Innenräume;
+  - Torflügel fest;
+  - gezackte Schatten unter den Zinnen.
 - U7 Dünnes Restgras im Raster in den Burghöfen; Ursache im Graspass offen.
 
 ## Nächste Schritte
