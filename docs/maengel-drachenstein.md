@@ -1757,6 +1757,18 @@ Zweites Probespiel (22.12.2026): Laufen passt.
   eine Nahtlinie wie bei einem genähten Kleid.
 - Fab geprüft: Mittelalter-Kleider für MetaHuman gibt es nur gegen Geld (15–60 $). Kostenlos ist nur das
   „ROG Scout Base Set“ (Späher mit leichter Rüstung, CodeSpartan-Skelett, UE 5.1), also kein Kleid.
+- Richtungswechsel (Rückmeldung „Körper dreht und bewegt sich nicht richtig mit“): Die Spielfigur läuft jetzt über
+  Motion Matching aus Epics kostenlosem Game Animation Sample. Damit kommen Anlaufen, Anhalten, Wendeschritte und
+  Neigung in der Kurve. Das Mannequin des Samples rechnet unsichtbar, und der Testfrau-Körper übernimmt die Pose zur
+  Laufzeit (`spielfigur_mm_bauen.py`). Gesicht, Haare und Kleid sind unverändert.
+  - Grundgangart ist Gehen. Der Laufschritt des Samples (5 m/s, Sprinterhaltung) passt nicht zum bodenlangen Kleid.
+  - Die Figur blickt in Laufrichtung. Das Sample startet im Seitwärtsgang.
+  - Leistung: 8,8 ms (vorher 7,6 ms).
+  - Gehen, Anlaufen und beide Wenden sind im Testbild sauber.
+- Offen: Im Sprung des Samples sticht das Bein durch den Rock und bleibt nach der Landung außen. Das Sample reißt das
+  Knie in Sekundenbruchteilen hüfthoch.
+  - 8 Unterschritte halten das Bein beim Absprung im Rock, die Landung aber nicht, und kosten 30 ms.
+  - Längere Halteseile (Skala 1,4) helfen nicht und lassen die Beine schon beim Gehen durchstechen.
 
 ## Nächste Schritte
 

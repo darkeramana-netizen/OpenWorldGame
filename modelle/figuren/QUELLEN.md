@@ -37,3 +37,13 @@ Ausschnitt gewählt und zur Schleife geschlossen.
 The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF
 EIA-0196217. Nutzungsbedingungen (http://mocap.cs.cmu.edu/faqs.php): Die Daten dürfen ohne Erlaubnis kopiert,
 verändert und weitergegeben werden. Verändert wie oben.
+
+## Unreal-Testprojekt: Motion Matching (seit 22.12.2026)
+
+Bewegung und Animation der Spielfigur im Unreal-Testprojekt (`CustodumTest`, BP_SpielfigurMM) stammen aus dem
+**Game Animation Sample Project** von Epic Games (kostenlos über Fab/Epic Launcher, Stand der Bibliothek: Update vom
+10.12.2026). Dazu gehören die Animationsdatenbanken für Motion Matching, das Mannequin als Taktgeber, die Retargeter
+auf MetaHuman und die Eingabebelegung. Nutzung nach den Bedingungen von Epic (Unreal-Engine-EULA bzw.
+Fab-Standardlizenz): im Spiel auch bei Verkauf erlaubt, nur mit Unreal Engine, nicht weitergebbar. Die Inhalte liegen
+deshalb nur im lokalen Projektordner, nicht in diesem Repository. Übernommen mit `Scripts/gasp_einstellungen.ps1` und
+`Scripts/spielfigur_mm_bauen.py` im Testprojekt.
