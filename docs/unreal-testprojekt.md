@@ -540,3 +540,30 @@ aus rund 49 000 Bauteilen.
   - einzelne Bäume stehen am Strand im Sand;
   - die Grate der Fernberge sind durch die Glättung etwas weich, schroffer Fels fehlt;
   - die nahen Berge der Region sind glatter als die Fernberge und zeigen Streifen in der Felstextur (U5).
+
+### Welt Drachenstein, Schritt 5c: nahe Berge mit Relief (22.12.2026)
+
+![Nahe Berge und Fernberge im Westen](bilder/unreal-2026-12-22-nahberge.jpg)
+![Südwand vom Fuß aus](bilder/unreal-2026-12-22-nahberge-fuss.jpg)
+![Überblick](bilder/unreal-2026-12-22-nahberge-ueberblick.jpg)
+
+- **Ursache der Streifen:** Die Randberge aus Godot waren glatte Rampen, bis 160 m hoch. Darauf kachelte eine
+  7-m-Textur.
+- **Relief** (`Scripts/blender/nahberge_relief.py`, wirkt auf 73 ha): Verwerfung (Vorsprünge und Buchten),
+  Flusserosion auf 2 m (Rinnen und Rippen), geneigte Gesteinsbänke.
+  - Unverändert bleiben Burgfelsen, Stadt, Bucht, Wege und Nordpass, ebenso die Bauplätze von Gravemarch und
+    Gravecrest samt Auffahrt. Das Skript prüft das bei jedem Lauf.
+  - Das Gelände weicht hier von Godot ab.
+- **Reihenfolge der Höhen:** `gelaende_raster.py`, dann `fernberge_erosion.py` (beide schreiben `hoehen_basis.f32`),
+  dann `nahberge_relief.py` (schreibt `hoehen_ue.f32`). Danach `welt_fernberge` (alle), `welt_felsen` (setzen),
+  `baeume_verteilen.py` und `welt_baeume` (setzen).
+- **Felsmaterial der Landschaft:** nah 7 m, ab 60–250 m Abstand 31 m Kachelgröße. Dazu kommen Gesteinsbänder, eine
+  ausgefranste Kante zum Gras und richtig beleuchtete Seitenwände.
+- **Fernberge:** Gratrauschen und Felsnormalen; sie waren nach der Glättung zu weich.
+- **Felsscans:** 530 alte Exemplare auf den früheren glatten Wänden entfernt, 765 am Burgfelsen bleiben.
+- **Kameras:** neu sind `Berg_Sued`, `Berg_West` und `Berg_Nord`.
+- **Leistung:** 13,2–14,2 ms (70–76 fps), vorher 12,7–13,7 ms.
+- **Offen:**
+  - aus der Nähe wirken manche Wände noch weich; es fehlen Felsscans und Geröll am Fuß;
+  - einzelne spitze Zacken auf fernen Kämmen;
+  - die Flanke von Gravecrest zur Burgseite ist noch recht glatt.
