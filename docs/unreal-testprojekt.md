@@ -339,3 +339,45 @@ und Höhen kommen aus dem Godot-Spiel (`daten/gelaende/hoehen.r32`, Achsen wie b
 - **Offen:** Die Oberkante des Burgfelsens ist noch sehr gerade, die Form stammt aus Godot. Die Felsen wirken
   eher wie aufgehäufte Brocken als wie geschichtete Felswand. Terrassenstufen unter 15 m (Vorburg, Stadt)
   haben noch das bogenförmige Muster aus dem Raster. Die Berge im Norden sind glatt und ohne Felsen.
+
+### Welt Drachenstein, Schritt 3: die Burg (22.12.2026)
+
+![Burg vom Meer aus](bilder/unreal-2026-12-22-burg-burg_see.jpg)
+
+![Draufsicht: Vorburg, Mittelburg, Oberburg, Palas (links)](bilder/unreal-2026-12-22-burg-burg_oben.jpg)
+
+![In der Oberburg, Blick zum Bergfried](bilder/unreal-2026-12-22-burg-burghof.jpg)
+
+- **Plan:** `Scripts/blender/burg_planen.py` liest `werkzeuge/bau/plan_drachenstein.py` (mit `grundriss3.py`)
+  direkt aus diesem Repository. Daraus rechnet es mit denselben Regeln wie `teil_drachenstein.py` und
+  `teil_mauern.py` die Bauteile; Unterkante und Krone der Mauern ergeben sich aus dem Unreal-Höhenraster:
+  - 12 Mauerringe in Stücken bis 16 m, mit Brustwehr, Zinnen und niedriger Hofmauer;
+  - 11 Tore mit Sturz, Laibung und Tortürmen;
+  - 25 Rund- und Ecktürme mit Kegel- oder Zeltdach bzw. Zinnenkranz;
+  - der Bergfried (18,5 m, bis +76 m), der Palas bis an den Bergfried und die Kapelle;
+  - 8 weitere Steinbauten und 35 Häuser (Stein unten, Putz oben, Ziegeldach) in den übrigen Bauten des Plans.
+
+  Die Godot-Koordinaten (x, z) sind die Unreal-Koordinaten (x, y). Die Hofhöhen stimmen genau: Vorburg −8,
+  Mittelburg +6, Oberburg +14, Palas +16.
+- `Scripts/welt_burg.py` (Phasen `material|netze|setzen`) baut die Netze:
+  - je Gruppe und Material ein Nanite-Netz per GeometryScript, 55 Netze in 40 s;
+  - Eckpunktmaske, damit Kanten bei der Verschiebung nicht aufreißen;
+  - Materialien sind die `M_Stein`-Instanzen des Testhofs, dazu Dächer in Schiefer und Ziegel;
+  - Akteure im Ordner `Burg`, immer geladen;
+  - Kameras `Burg`, `Burg_See`, `Burghof`, `Burg_Oben`.
+
+  Nach `welt_gelaende.py` mit Phase `karte` muss `welt_burg.py` mit Phase `setzen` wiederholt werden.
+- **Wegekarte:** `burg_planen.py` schreibt auch `Saved/Burg/wegekarte.png` (1 Bildpunkt je Meter). Rot sind die
+  Burghöfe und Zwinger, Grün die Burgwege und Straßen. `M_Landschaft` liest sie über Landschaftskoordinaten. In
+  den Höfen liegt Pflaster mit Erdflecken, auf Wegen Erde, und dort wächst kein Gras. Die Graskarten entstehen
+  jetzt zur Laufzeit (`grass.GrassMap.UseRuntimeGeneration=1` in `DefaultEngine.ini`). Sonst blieben die alten,
+  gespeicherten Graskarten stehen.
+- **Leistung:** 10,4 ms, also unverändert.
+- **Offen:**
+  - In der Oberburg wächst noch dünnes Gras in einem Raster. Es verschwindet nur, wenn das Gras ganz
+    abgeschaltet ist; die Ursache im Graspass ist nicht gefunden.
+  - Mauern und Türme sind glatte Körper aus Bruchstein, ohne Fenster, Schießscharten, Anlauf oder Gesimse.
+  - Die Häuser sind schlichte Blöcke ohne Fachwerk, Türen und Fenster.
+  - Die Tore haben keine Torflügel.
+  - Es gibt keine Treppen auf die Wehrgänge.
+  - Die Stadt fehlt noch.
