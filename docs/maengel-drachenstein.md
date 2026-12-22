@@ -1778,7 +1778,9 @@ Zweites Probespiel (22.12.2026): Laufen passt.
 
 Schritt 1 (Gelände, Wiese, Meer, Startpunkt) steht, Einzelheiten in `docs/unreal-testprojekt.md`. Offen:
 
-- U1 Burgfelsen: glatte, fast senkrechte Geländewand mit Rastertreppen; braucht Felsscans wie in Godot (M7/M17/M18).
+- U1 Burgfelsen: ~~glatte Geländewand~~ behoben mit 1295 Felsscans an allen Steilwänden über 15 m
+  (`welt_felsen.py`). Offen: gerade Oberkante, Felsen eher Brocken als geschichtete Wand.
+- U5 Berge im Norden glatt, ohne Felsen; entfernte Geländestücke fehlten im Spiel (behoben: immer geladen).
 - U2 Gras endet in 40–80 m sichtbar; der Boden dahinter ist heller und flacher.
 - U3 Kanten der Godot-Zonen (Stadt, Vorburg) als steile Stufen im Gelände; verschwinden unter Mauern und Häusern.
 - U4 Es fehlen Wege, Bäume, Fernberge, Burg und Stadt.
