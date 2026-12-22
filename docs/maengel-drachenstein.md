@@ -1737,6 +1737,14 @@ Zweites Probespiel (22.12.2026): Laufen passt.
 - Verworfen: den oberen Rock an die Oberschenkel binden (bis 88 cm). Von hinten entstand wieder die Hosenform.
 - Spieltest: zeigt jetzt Seiten- und Vorderansicht im Stand und im Sprung. `Scripts/uebersicht.ps1` legt die
   Aufnahmen nebeneinander. Leistung unverändert 7,7 ms.
+- Behoben (vom Entwickler gemeldet, von mir übersehen): Ärmel enden mitten am Unterarm mit ausgefranster Kante.
+  Ärmel und Mieder sind ein zusammenhängendes Teil. Die Mieder-Kürzung nach Höhe hatte die Ärmelenden mit abgetrennt,
+  die in der Grundhaltung bis ~99 cm hängen. Jetzt wird nur am Rumpf gekürzt (seitlich bis 23 cm). Zusätzlich nimmt
+  eine Rumpfmaske (nur auf Armhöhe) die Ärmel aus Freiraum- und Gewichtsmaske des Rocks, und die Gewichtsglättung ist
+  wieder auf der Vorgabe. Leistung 7,6 ms.
+- Lehre: Testbilder in voller Auflösung und vergrößert prüfen, nicht nur verkleinert in der Übersicht.
+- Fab geprüft: Mittelalter-Kleider für MetaHuman gibt es nur gegen Geld (15–60 $). Kostenlos ist nur das
+  „ROG Scout Base Set“ (Späher mit leichter Rüstung, CodeSpartan-Skelett, UE 5.1), also kein Kleid.
 
 ## Nächste Schritte
 

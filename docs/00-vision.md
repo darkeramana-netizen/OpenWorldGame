@@ -7,6 +7,13 @@ Gesellschaft sind die des Jahres 1750 (Lore-Bibel). Wo unten „mittelalterlich�
 in Richtung einer eigenen, leicht fantastischen Burgenwelt gehen, solange sie glaubwürdig, gebraucht und handwerklich
 plausibel bleibt.
 
+**Fantasy-Elemente (Entscheidung 22.12.2026):** Langfristig wird es ein Mittelalter mit Fantasy-Elementen. Damit das
+Spiel spannender wird, kommen später Magie und Fantasywesen hinzu. Bei Kleidung, Ausrüstung und Gestaltung besteht
+damit viel Spielraum. Wie bei *The Witcher 3* stehen diese Elemente in einer Welt, die sonst glaubwürdig und
+funktional bleibt: Sie haben Regeln, Herkunft und Folgen in der Welt, und sie ersetzen keine nachvollziehbare
+Architektur, Landschaft oder Gesellschaft. Die Punkte in Abschnitt 2 gelten weiter für alles, was nicht ausdrücklich
+magisch oder fantastisch ist.
+
 Langfristiger Maßstab für das Projekt (vom Entwickler vorgegeben, 28.11.2026). Bei jeder größeren Entscheidung zu
 berücksichtigen; siehe auch `CLAUDE.md`.
 
@@ -33,7 +40,8 @@ Glaubwürdigkeit und langfristige Weiterentwickelbarkeit haben Vorrang vor Gesch
 
 ## 2. Was das Spiel ausdrücklich NICHT sein soll
 
-- Kein klassisches Fantasy-Spiel.
+- Kein klassisches Fantasy-Spiel. Magie und Fantasywesen kommen später hinzu (siehe oben), aber eingebettet in eine
+  glaubwürdige Welt, nicht als beliebige Effekte.
 - Keine überdimensionierten Fantasy-Burgen, die baulich keinen Sinn ergeben.
 - Keine unrealistischen Gebäude oder Landschaften, nur weil sie optisch spektakulär wirken.
 - Keine beliebigen mittelalterlichen Kulissen ohne funktionalen oder geografischen Zusammenhang.
