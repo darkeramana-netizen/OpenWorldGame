@@ -1743,6 +1743,15 @@ Zweites Probespiel (22.12.2026): Laufen passt.
   eine Rumpfmaske (nur auf Armhöhe) die Ärmel aus Freiraum- und Gewichtsmaske des Rocks, und die Gewichtsglättung ist
   wieder auf der Vorgabe. Leistung 7,6 ms.
 - Lehre: Testbilder in voller Auflösung und vergrößert prüfen, nicht nur verkleinert in der Übersicht.
+- Behoben (vom Entwickler erneut gemeldet): Stufe/Wulst rund um die Hüfte. Ursache war nicht nur die doppelte
+  Stofflage: Der Freiraum begann bei 103 cm und wuchs dort steil (Exponent 0,5), der Stoff sackte direkt unter dem
+  festen Teil nach außen. Jetzt bleibt der Rock bis 96 cm (über der Hüftrundung) fest, darunter wächst der Freiraum
+  linear bis höchstens 70 cm.
+- Behoben: Knie sticht im Sprung durch. Mit höchstens 40 cm Freiraum hob das Knie den Stoff über die Grenze; sie zog
+  ihn gegen die Kollision zurück. Danach lagen die Beine auf der falschen Seite des Stoffs, auch im Stand. Mit 70 cm
+  bleibt das Knie im Rock. Die Kollisionskapseln von Ober- und Unterschenkel decken das Knie lückenlos ab.
+- Spieltest setzt den Stoff beim Versetzen der Figur zurück (`force_next_update_teleport_and_reset`).
+  Leistung 7,6 ms.
 - Fab geprüft: Mittelalter-Kleider für MetaHuman gibt es nur gegen Geld (15–60 $). Kostenlos ist nur das
   „ROG Scout Base Set“ (Späher mit leichter Rüstung, CodeSpartan-Skelett, UE 5.1), also kein Kleid.
 
