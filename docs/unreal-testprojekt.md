@@ -567,3 +567,35 @@ aus rund 49 000 Bauteilen.
   - aus der Nähe wirken manche Wände noch weich; es fehlen Felsscans und Geröll am Fuß;
   - einzelne spitze Zacken auf fernen Kämmen;
   - die Flanke von Gravecrest zur Burgseite ist noch recht glatt.
+
+### Welt Drachenstein, Schritt 6: Burg begehbar (22.12.2026)
+
+![Saal im Palas](bilder/unreal-2026-12-22-begehbar-saal.jpg)
+![Ritterhaus, Obergeschoss](bilder/unreal-2026-12-22-begehbar-ritterhaus.jpg)
+![Kapelle](bilder/unreal-2026-12-22-begehbar-kapelle.jpg)
+![Treppe auf die Hafenmauer](bilder/unreal-2026-12-22-begehbar-hafentreppe.jpg)
+![Burg von oben](bilder/unreal-2026-12-22-begehbar-oben.jpg)
+
+- **Bau** (`Scripts/blender/teil_begehbar.py`): Wehrgänge mit gemauerten Treppen und Brüstungen, hohle Türme, zehn
+  eingerichtete Steinbauten mit Obergeschossen (Palas, Kapelle, Küche, Zeughaus, Stall, Schmiede, Gesindehaus, Lager,
+  Ritterhaus, Kanzlei). Öffnungen sind wirklich in die Wand geschnitten.
+- **Begehungstest** (`Scripts/burg_begehen.ps1`, etwa 2,5 Minuten): Eine Kapsel in Größe der Spielfigur flutet die Welt
+  auf einem 25-cm-Raster. Erreicht sind 318 von 339 Zielen: alle Höfe, alle Innenräume samt Obergeschossen und alle
+  Tore außer dem Hafentor, das im Wasser liegt. Der Test muss im Spielmodus laufen, im Editor treffen Strahlen die
+  Netze nicht.
+- **Kollision:** Sie nutzt das Ersatznetz von Nanite. Das bleibt deshalb in voller Genauigkeit, sonst fehlen dünne
+  Treppenstufen.
+- **Schatten:** Nanite-Tessellierung ist im Schattendurchgang aus. Dort lief der Speicher über, die Schatten bekamen
+  Löcher und Sonne schien durch Mauern und Dächer.
+- **Belichtung:** Augenanpassung in engen Grenzen statt fester Belichtung (`PHASE=licht` in `welt_gelaende.py`). In der
+  Sonne bleibt das Bild wie bisher.
+- **Holz:** Die Maserung läuft jetzt längs der Balken und Bretter.
+- **Hafen:**
+  - Der Speicher steht längs der Mauer; in Godot steht er quer über Kai und Becken.
+  - Ein Bohlensteg führt über den Kanal. In der Fahrrinne lagen neun Felsen, `welt_felsen.py` hält sie jetzt frei.
+  - Die Treppe zur Hafenmauer endete im Dach eines Schuppens. Dafür stehen am Ostkai zwei statt drei Schuppen.
+- **Gras:** Der Graspass der Landschaft rechnet beim Start teils mit falschen Höhen; dann stand Gras auf dem Meer und in
+  Innenräumen. Das Grasmaterial blendet deshalb nach der Wegekarte aus (Rot Höfe, Grün Wege, neu Blau Meer). Warum die
+  Höhen anfangs falsch sind, ist nicht geklärt.
+- **Leistung:** 13,4–14,4 ms (69–75 fps), vorher 13,2–14,2 ms.
+- **Offen:** siehe U6 in `maengel-drachenstein.md`.

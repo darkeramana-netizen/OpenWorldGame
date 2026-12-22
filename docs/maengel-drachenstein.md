@@ -1793,14 +1793,18 @@ Schritt 1 (Gelände, Wiese, Meer, Startpunkt) steht, Einzelheiten in `docs/unrea
 
   Am Hafen stehen seit Schritt 4b auch ~~Wassertor-Torhaus, Schiffe, Stege, Kräne und Kram~~
   (`teil_schiffe.py`). Es fehlen noch Untergrundhafen, Meereshöhlen, Karren und Fischernetze.
-- U6 Burg Schritt 3: ~~Fenster, Schießscharten, Sockel, Torflügel, Wehrgangtreppen, Fachwerk, Schiefer~~
-  erledigt in Schritt 3b. Offen:
-  - Öffnungen nicht in die Wand geschnitten, nicht begehbar;
-  - keine Innenräume;
-  - Torflügel fest;
-  - gezackte Schatten unter den Zinnen.
-- U7 Dünnes Restgras im Raster in den Burghöfen. In der Stadt behoben: Die Wegekarte wurde nie ersetzt und ist
-  jetzt aktuell. Im Vorburghof steht das Rastergras weiter; Ursache im Graspass offen.
+- U6 Burg: ~~Fenster, Schießscharten, Sockel, Torflügel, Wehrgangtreppen, Fachwerk, Schiefer~~ erledigt in Schritt 3b,
+  ~~Öffnungen nicht geschnitten, nicht begehbar, keine Innenräume~~ erledigt in Schritt 6 (`teil_begehbar.py`). Offen:
+  - Bergfried innen und Turmplattformen nicht zugänglich;
+  - Wehrgänge ohne Zugang: Vortor, beide Durchgänge, sechs Stücke der Oberburg am Bergfried, einzelne zu steile
+    Stücke an Ring, RingNord, Vorburg und Hafenmauer;
+  - Fachwerkhäuser in Burg und Stadt ohne Innenräume;
+  - Tür- und Torflügel fest, Fenster ohne Glas;
+  - Kamine und Kerzentische überstrahlt, keine sichtbaren Flammen;
+  - Innenräume karg, große Säle an den Enden dunkel.
+- U7 ~~Restgras im Raster in den Burghöfen, Gras in Innenräumen und auf dem Meer~~ ausgeblendet in Schritt 6 über die
+  Wegekarte. Die Ursache im Graspass (falsche Höhen beim Start) ist nicht geklärt.
+- U8 Wassertor: Die Felsen beiderseits hängen klobig über, einzelne Steine schweben vor der Mauer.
 
 ## Nächste Schritte
 
