@@ -311,3 +311,31 @@ und Höhen kommen aus dem Godot-Spiel (`daten/gelaende/hoehen.r32`, Achsen wie b
 - **Leistung:** 10–11 ms (90–98 Bilder/s) mit Figur, Kleid, Haar und Wiese.
 - **Offen:** Burgfelsen ist noch eine glatte, fast senkrechte Geländewand (in Godot Felsscans); Wege, Bäume,
   Fernberge, Burg und Stadt fehlen. Grenze Gras/Boden in 40–80 m noch sichtbar.
+
+### Welt Drachenstein, Schritt 2: Felsen am Burgfelsen und an den Steilküsten (22.12.2026)
+
+![Nordspitze des Burgfelsens vom Wasser aus](bilder/unreal-2026-12-22-burgfelsen.jpg)
+
+![Überblick mit Burgfelsen, Bucht und Bergen im Norden](bilder/unreal-2026-12-22-ueberblick.jpg)
+
+- Felsscans von Poly Haven (CC0, 4K-Texturen für die großen): `mountainside`, `namaqualand_cliff_01/02`,
+  `rock_face_01/02`; Blöcke `boulder_01`, `namaqualand_boulder_03/04/05`.
+- `Scripts/blender/felsen_vorbereiten.py` dreht jeden Wandfelsen so, dass seine mittlere Flächennormale
+  waagerecht nach vorn zeigt, und legt den Drehpunkt an den vordersten Punkt. In Unreal ergibt die Lage der
+  Bounding Box die Blickrichtung nach dem Achsentausch des glTF-Imports, ohne Raten.
+- `Scripts/blender/felsen_verteilen.py`: Steilzellen (> 45°, Höhenspanne im 9-m-Fenster > 15 m) im spielbaren
+  Bereich, Spalten alle 6,5 m (Poisson-Scheibe). Je Spalte stehen Wandfelsen von 8 bis 17 m Höhe übereinander,
+  vom Wandfuß bis knapp über die Oberkante. Die waagerechte Lage wird je Höhe entlang der Außenrichtung gesucht.
+  Die Schauseite steht im Mittel 0,3 bis 1,8 m vor der Geländewand, am Fuß liegen Blöcke. Ergebnis: 1295 Felsen,
+  feste Zufallszahl, also wiederholbar.
+- `Scripts/welt_felsen.py` (Phasen `import|setzen`): Nanite, Kollision aus dem Netz, Akteure im Ordner
+  `Felsen`, immer geladen. **Achtung:** `welt_gelaende.py` mit Phase `karte` legt die Karte neu an, danach
+  `welt_felsen.py` mit Phase `setzen` wiederholen.
+- Geländetextur an freien Steilhängen jetzt `rock_face` (Felswand, entsättigt) statt `aerial_rocks_02`. Diese
+  Luftaufnahme von Geröll wirkte seitlich projiziert wie Mauerwerk.
+- **Behoben:** Ohne HLOD lud World Partition die entfernten Geländestücke im Spiel nicht. Dadurch fehlten Berge
+  und Küste, und Felsen schwebten frei. Die 15 Geländestücke sind jetzt immer geladen.
+- **Leistung:** 10,4–11,4 ms, also unverändert.
+- **Offen:** Die Oberkante des Burgfelsens ist noch sehr gerade, die Form stammt aus Godot. Die Felsen wirken
+  eher wie aufgehäufte Brocken als wie geschichtete Felswand. Terrassenstufen unter 15 m (Vorburg, Stadt)
+  haben noch das bogenförmige Muster aus dem Raster. Die Berge im Norden sind glatt und ohne Felsen.
