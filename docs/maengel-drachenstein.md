@@ -1752,6 +1752,9 @@ Zweites Probespiel (22.12.2026): Laufen passt.
   bleibt das Knie im Rock. Die Kollisionskapseln von Ober- und Unterschenkel decken das Knie lückenlos ab.
 - Spieltest setzt den Stoff beim Versetzen der Figur zurück (`force_next_update_teleport_and_reset`).
   Leistung 7,6 ms.
+- Drittes Probespiel: Rest passt. Behoben: Kante in der Taille. Der obere Rockrand stand ~6 mm über dem Mieder.
+  `kleid_sim.py` zieht die obersten 4 cm des Rocks jetzt weich auf die Miederfläche (1,5 mm Abstand); es bleibt
+  eine Nahtlinie wie bei einem genähten Kleid.
 - Fab geprüft: Mittelalter-Kleider für MetaHuman gibt es nur gegen Geld (15–60 $). Kostenlos ist nur das
   „ROG Scout Base Set“ (Späher mit leichter Rüstung, CodeSpartan-Skelett, UE 5.1), also kein Kleid.
 
