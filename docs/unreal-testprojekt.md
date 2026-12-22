@@ -424,3 +424,50 @@ Alles kommt weiter aus `burg_planen.py`: 119 Netze aus rund 12 000 Bauteilen.
   - Die Häuser haben keine Innenräume.
   - Das Restgras im Hof (U7) ist noch da.
   - Gezackte Schatten an Mauern unter den Zinnen.
+
+### Welt Drachenstein, Schritt 4: Stadt und Drachenhafen (22.12.2026)
+
+![Stadt von Süden: Stadtmauer mit Südtor, Fachwerkhäuser, St. Marien, Marktplatz, Hafenbecken](bilder/unreal-2026-12-22-stadt-stadt.jpg)
+
+![Marktplatz mit Stockbrunnen und Ständen, dahinter der Turm von St. Marien](bilder/unreal-2026-12-22-stadt-markt.jpg)
+
+![Hafeneinfahrt mit Hafenturm, Speicher und Kaimauern](bilder/unreal-2026-12-22-stadt-hafen.jpg)
+
+![Giebel eines Schieferhauses aus der Nähe](bilder/unreal-2026-12-22-stadt-giebel.jpg)
+
+Neu ist `Scripts/blender/teil_stadt.py`, das `burg_planen.py` im selben Namensraum ausführt. Es setzt die Regeln
+aus `werkzeuge/bau/teil_stadt.py` um; die Hausformen stammen aus `stadthaeuser.gd`. Zusammen sind es jetzt 235 Netze
+aus rund 49 000 Bauteilen.
+
+- **Stadtmauer:** 8 m hoch mit Wehrgang und Südtor. Rundtürme mit Kegeldach an den Ecken und alle 70 m, an der Süd-
+  und der Hafenecke zwei breite Bastionen mit Zinnen.
+- **Häuser:** 215 Fachwerkhäuser, 149 davon an den Gassen und um den Markt, die übrigen dicht in den
+  Hinterhöfen, jedes nach der nächsten Gasse ausgerichtet.
+  - Aufbau: Erdgeschoss aus Quadern oder Putz, je Obergeschoss 0,35 m vorkragend mit Schwelle und Fachwerk.
+  - Dach: Satteldach mit 52°, giebel- oder traufständig, mit Ziegel oder Schiefer.
+  - Öffnungen: Tür und Fenster zur Gasse.
+  - Freigehalten werden Gassen, Markt, Kirche, Vorburg, Türme und ein Abstand zu den Mauern.
+- **St. Marien:** Saalbau aus Quadern mit hohen Fenstern. Der Turm ist 32 m hoch, hat Scharten,
+  Schallarkaden und einen Zeltdachhelm aus Schiefer.
+- **Marktplatz:**
+  - Stockbrunnen: achteckige Stufe und Becken, Brunnenstock.
+  - 8 Stände mit Tisch, Pfosten und schräger Plane.
+- **Drachenhafen:**
+  - Kaimauern um das Becken; die Einfahrt und der Kanal zum Wassertor bleiben offen.
+  - Hafenmauer, dazu der Speicherkai mit der Molenpforte.
+  - Zwei Rundtürme an der Einfahrt.
+  - Speicher aus Holz, drei Kaihäuser am Ostkai.
+- **Boden:** Stadtumriss, Markt und Hafenbezirk sind in der Wegekarte Pflaster bzw. festgetretene Erde, ohne
+  Gras.
+- **Behobene Fehler:**
+  - Wegekarte: Sie wurde bisher nie ersetzt. Das Löschen schlug fehl, solange das Landschaftsmaterial sie
+    benutzte, und dann blieb die alte Karte stehen. Jetzt wird sie ersetzend eingelesen.
+  - Prismen: Die gezogenen Prismen (Dächer, Giebel) waren nach innen gekehrt, die Giebel wirkten dadurch offen
+    oder schwarz. Sie werden jetzt gewendet, die Normalen je Fläche neu gesetzt, und die Giebelspitze liegt unter
+    der Dachhaut.
+- **Leistung:** 11,7 ms (85 fps), vorher 10,7 ms.
+- **Noch nicht übernommen:**
+  - Torhaus über dem Wassertor, Untergrundhafen, Meereshöhlen.
+  - Koggen und Boote, Stege, Kräne, Hafenkram.
+  - Hausbäume, Tauben und Tiere.
+  - Innenräume.
