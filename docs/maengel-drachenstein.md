@@ -1714,6 +1714,18 @@ konvexe Hülle des Fußes, gerundet und glänzend, ohne Sohle und Spitze.
 - Offen: Pferd der Reiterin in Drachenstein ist noch ein Quader-Pferd; Leute im Alltag (Wachen auf den Mauern) in
   Riverlock und Ashenveil; Gravemarch, Gravecrest, Schwarzer Bergfried noch nicht umgebaut; Weltkarte unverändert.
 
+## Unreal-Testlevel Hof (22.12.2026): Probespiel-Mängel
+
+Die Einzelheiten stehen in `docs/unreal-testprojekt.md`, Abschnitt „Probespiel und Leistung“.
+
+- Behoben: 19 Bilder/s. Jetzt 7,6 ms (~130 Bilder/s); Ursache war die Stoffsimulation des Kleids.
+- Behoben: Kleid hinten offen. Das Simulationsnetz ist verschweißt.
+- Behoben: Waden stoßen durch den Rock. Der Rock hängt jetzt am Becken statt an den Beinen.
+- Behoben: Beine bewegen sich nicht. Die Fuß-IK nutzt jetzt `foot_l/foot_r`.
+- Verbessert: harte Richtungswechsel. Ruhigere Drehrate und Beschleunigung.
+- Offen: keine Neigung in Kurven, keine Start-, Stopp- und Wendeanimationen (Motion Matching prüfen).
+- Offen: Laterne ohne Glasmaterial.
+
 ## Nächste Schritte
 
 1. Neuer Rundgang (Hoch und Episch) zur Bestätigung von M1–M3, M9, M11, M22, M25–M29.

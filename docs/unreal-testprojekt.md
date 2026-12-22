@@ -249,4 +249,36 @@ Fotoscans, MetaHumans). Inhaltlich (Orte, Maße, Geschichte) bleibt das Godot-Sp
 - Noch offen: Laterne (braucht Glasmaterial), Bewuchs und Schmutz, Innenraum des Hauses, Leistung messen, Probespiel
   durch den Entwickler (Gang, Kleid und Haar in Bewegung).
 
-**Offen:** Leistung messen (Ziel 60 Bilder pro Sekunde), Probespiel im Testlevel.
+### Probespiel und Leistung (22.12.2026)
+
+Rückmeldung aus dem ersten Probespiel: 19 Bilder je Sekunde (51 ms), Kleid hinten offen, Beine bewegen sich beim
+Laufen nicht, Richtungswechsel unnatürlich. Gemessen wird mit `Scripts/spieltest.ps1` (Spielmodus 1080p, je
+Grafikfunktion eine Stufe, dann Lauftest mit Bildern; `-Befehle` für Konsolenbefehle) und `csv_auswerten.py`
+(CSV-Profil: GameThread-Zeit, kritischer Pfad, `EventWait/Cloth`).
+
+- **Leistung:** Die GPU brauchte nur ~9 ms; der Spielthread wartete ~42 ms auf die Stoffsimulation des Kleids
+  (8100 Punkte mit globaler Eigenkollision). Jetzt **7,6 ms je Bild (~130 Bilder/s)**.
+- **Kleid:** `Scripts/blender/kleid_sim.py` vergröbert das Kleid (Anteil 0,7, ~5700 Punkte, UVs bleiben).
+  `Scripts/kleid_leistung.py` lädt es als `SM_Kleid_Sim` und liefert Simulation und Darstellung aus **einem**
+  Import. Die Simulation ist ohne UV-Schnittteile verschweißt (`UVChannel -1`), daher ist die Naht hinten zu.
+  Ohne Eigenkollision, 4 Unterschritte, Dicke 4 cm, kontinuierliche Kollision.
+- **Fallen:**
+  - Mit Proxy-Deformer (grobes Simulations-, feines Darstellungsnetz) blieb der Rock in UE 5.9 völlig starr.
+  - Ein leeres `SelectionFilterSets` am Proxy-Knoten bringt das Asset beim Laden zum Absturz; das Asset musste
+    neu angelegt werden.
+  - Zwei getrennte Importe für Simulation und Darstellung lassen den Rock an den UV-Nähten aufreißen.
+  - Unterschritte sind teuer: 4 → 7,6 ms, 6 → 21 ms, 8 → 35 ms.
+- **Rock an den Beinen:** Die übertragenen Hautgewichte hängten den Rock an Ober- und Unterschenkel. Er wurde
+  zwischen die Beine gezogen (Hosenform), durchdrang sich in den Falten, und die Waden stießen durch. Eine
+  `InpaintMask` ab der Hüfte (104 → 96 cm) füllt die Rockgewichte jetzt von der Taille her auf. Der Rock hängt
+  am Becken, die Beine schieben ihn über die Kollision.
+- **Beine:** `CR_Mannequin_FootIK` las die Knochen `ik_foot_l/r`, die das MetaHuman-Skelett nicht hat. Die Füße
+  blieben deshalb in der Ruhehaltung. `Scripts/fuss_ik.py` stellt den Rig auf `foot_l/foot_r` um; die Füße
+  schwingen jetzt ±55 cm.
+- **Bewegung:** Die Vorlagenwerte (500 cm/s, 500 °/s) ließen die Figur in ~0,2 s herumschnappen. Jetzt
+  360 cm/s, 260 °/s, sanfteres Anlaufen und Bremsen: 90° in ~0,3 s.
+- Noch offen: Die Figur neigt sich in Kurven nicht und hat keine Start-, Stopp- und Wendeanimationen (die
+  Vorlage-ABP kennt nur Stehen/Gehen/Laufen). Dafür kommen Motion Matching aus dem kostenlosen „Game Animation
+  Sample“ oder die MetaHuman-Fortbewegungsanimationen in Frage.
+
+**Offen:** Probespiel durch den Entwickler mit dem neuen Stand.
