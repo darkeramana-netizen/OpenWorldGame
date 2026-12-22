@@ -1769,6 +1769,10 @@ Zweites Probespiel (22.12.2026): Laufen passt.
   Knie in Sekundenbruchteilen hüfthoch.
   - 8 Unterschritte halten das Bein beim Absprung im Rock, die Landung aber nicht, und kosten 30 ms.
   - Längere Halteseile (Skala 1,4) helfen nicht und lassen die Beine schon beim Gehen durchstechen.
+- Behoben (Entscheidung des Entwicklers, „erstmal eine Hose anziehen“): Die Testfrau trägt jetzt einen Kittel bis
+  knapp unter das Knie und darunter Beinlinge mit Fuß. Die Beinlinge sind aus dem Körpernetz abgeleitet (4–6 mm
+  Abstand, gleiche Gewichte) und folgen dem Körper ohne Simulation. Im Sprung bleibt alles sauber, Leistung 8,8 ms.
+  Das bodenlange Kleid bleibt über `KITTEL_SAUM=0` erhalten.
 
 ## Nächste Schritte
 
