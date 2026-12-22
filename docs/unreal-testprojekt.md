@@ -282,3 +282,29 @@ Grafikfunktion eine Stufe, dann Lauftest mit Bildern; `-Befehle` für Konsolenbe
   Sample“ oder die MetaHuman-Fortbewegungsanimationen in Frage.
 
 **Offen:** Probespiel durch den Entwickler mit dem neuen Stand.
+
+### Welt Drachenstein, Schritt 1: Gelände (22.12.2026)
+
+Neue Startkarte `/Game/Welt/Lvl_Drachenstein` (World Partition). Die Region wird nativ in Unreal neu aufgebaut; Orte
+und Höhen kommen aus dem Godot-Spiel (`daten/gelaende/hoehen.r32`, Achsen wie beim Burghof).
+
+![Welt Drachenstein: Wiese am Startpunkt, links der Burgfelsen](bilder/unreal-2026-12-22-welt-start.jpg)
+
+- `Scripts/blender/gelaende_raster.py` (numpy in Blender) tastet das 2,5-m-Raster mit Catmull-Rom auf 1 m ab
+  (2287 × 1525 Punkte, 2,29 × 1,52 km) und begrenzt das Überschwingen an Steilkanten auf die umgebenden
+  Rasterwerte (sonst gezackte Oberkante am Burgfelsen).
+- `Scripts/welt_gelaende.py` (Phasen `texturen|bewuchs|material|karte`) legt die Landschaft per
+  `LandscapeEditorSubsystem.create_landscape` / `set_heightmap_data` an: 9 × 6 Komponenten zu 2 × 127 Quads.
+- Material ohne gemalte Lagen: Gras, Erdflecken (Rauschen), Sand bis 2 m über dem Meer, Fels an Hängen steiler
+  als ~30°, dreiseitig projiziert. Texturen Poly Haven (CC0): `forrest_ground_01`, `forest_ground_04`,
+  `aerial_rocks_02`, `coast_sand_01`. Prüfbild der Masken mit `MASKEN=1`.
+- Wiese als Landschaftsgras: Poly-Haven-Büsche `grass_medium_01/02` (CC0), einzeln zerlegt
+  (`Scripts/blender/gras_teilen.py`), Nanite, zweiseitiges Blattmaterial, grüner getönt; bis 80 m sichtbar.
+  Die Graslage des Bodens ist auf das Grasgrün abgedunkelt, damit dahinter kein heller Sprung entsteht.
+- Meer: Ebene 8 × 8 km auf −20 m mit Single Layer Water und Wellennormalen aus Epics DatasmithContent.
+- Licht wie im Testhof; Belichtung 9,0 statt 10,0, weil offenes Gelände in der Sonne heller ist als der Hof.
+- Fotokameras (`Scripts/welt_fotos.ps1`) dürfen nicht räumlich geladen werden (`is_spatially_loaded = False`),
+  sonst lädt World Partition sie fern vom Spieler nicht.
+- **Leistung:** 10–11 ms (90–98 Bilder/s) mit Figur, Kleid, Haar und Wiese.
+- **Offen:** Burgfelsen ist noch eine glatte, fast senkrechte Geländewand (in Godot Felsscans); Wege, Bäume,
+  Fernberge, Burg und Stadt fehlen. Grenze Gras/Boden in 40–80 m noch sichtbar.
