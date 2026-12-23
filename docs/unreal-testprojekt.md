@@ -712,3 +712,23 @@ Die Spielfigur ist 1,68 m groß und war nie das Problem. Vier andere Dinge verze
 - **Prüfung:** Begehung 391 von 391 Zielen (vorher 371 von 385), Türtest 144 von 144, Leistung 14,2–15,1 ms (66–70 fps). Das
   Hafentor ist kein Ziel mehr, weil es ein Wassertor ist und zu Fuß nicht erreichbar sein soll.
 - **Offen:** Das Haus über dem Wassertor ist noch leer. Palas-Eckbau und zwei Palastürme ohne Wehrgang sind weiter massiv.
+
+### Welt Drachenstein, Schritt 12: Hofeingang, Mauerstöße, Felsen (23.12.2026)
+
+![Eingang des Treppenturms](bilder/unreal-2026-12-23-treppenturm-tuer.jpg)
+![Felsen zwischen Vorburg und Mittelburg](bilder/unreal-2026-12-23-schlucht.jpg)
+
+- **Treppenturm der Vorburg** hat eine Tür zum Hof. Die Treppe beginnt am Hofboden, hat ein Podest am unteren Wehrgang und
+  endet am oberen. Die Freitreppe neben dem Tor entfällt, ebenso die Stufen auf der Mauer zur Mittelburg (Krone jetzt eben).
+- **Keine Freitreppen in den Zwingern** und an der Ringmauer (`OHNE_AUFGANG`). Diese Wehrgänge erreicht man nur über Türme und
+  andere Mauern.
+- **Mauerstöße:** Eine Mauer, die an eine andere stößt, endet knapp in deren Außenfläche (`mauerstreifen`, Beiwert `an`). Knicke
+  sind auf Gehrung geschnitten. Die doppelte Mauer zwischen Vorburg und Mittelburg ist entfernt.
+- **Zwei Zwingertürme am Palas** stehen jetzt auf der Mauer statt daneben.
+- **Schmiede:** Der Kamin lag nach dem Kürzen außerhalb der Wand und steht jetzt gegenüber dem Eingang.
+- **Felsen:** `felsen_verteilen.py` prüft jeden Fels mit seiner echten Form gegen das Gelände: Der Rand muss im Boden stecken,
+  Mauern, Türme und Häuser bleiben frei. Was nirgends passt, entfällt (611 statt 756 Felsen). Reihenfolge nach Änderungen am
+  Gelände oder an der Burg: erst `burg_planen.py`, dann `felsen_verteilen.py`, dann `welt_felsen` (Phase „setzen“).
+- **Prüfung:** Begehung 376 von 376 Zielen (weniger Ziele, weil Freitreppen entfallen sind), Türtest 148 von 148, Leistung
+  14,2–15,1 ms (66–71 fps). Türtest und Leistung liefen vor dem letzten Aussortieren von 18 Felsen.
+- **Offen:** Zwischen den Felsscans ist an der Ringmauer viel glatte Felswand zu sehen.

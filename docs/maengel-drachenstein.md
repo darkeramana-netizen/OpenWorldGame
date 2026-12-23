@@ -1799,6 +1799,8 @@ Schritt 1 (Gelände, Wiese, Meer, Startpunkt) steht, Einzelheiten in `docs/unrea
     beiden Türme in Schritt 11; Palas-Eckbau und zwei Palastürme sind weiter massiv;
   - ~~Wehrgänge ohne Zugang, zwei Rundtürme neben der Mauer, Treppenturm der Vorburg fehlt~~ erledigt in Schritt 10 und 11;
     das Haus über dem Wassertor ist begehbar, aber noch leer;
+  - ~~Treppenturm ohne Hofeingang, Freitreppen in den Zwingern, überlappende Mauern, zwei Zwingertürme neben der Mauer,
+    Kamin der Schmiede außerhalb der Wand~~ erledigt in Schritt 12;
   - Fachwerkhäuser der Burg ohne Innenräume; in der Stadt sind 8 von 215 Häusern begehbar (Schritt 8), je zwei Geschosse;
   - ~~Tür- und Torflügel fest~~, ~~Kamine und Kerzentische überstrahlt, keine sichtbaren Flammen~~ erledigt in Schritt 7;
   - ~~Fenster ohne Glas~~, ~~Rittersaal am unteren Ende dunkel~~ erledigt in Schritt 8;
@@ -1806,7 +1808,8 @@ Schritt 1 (Gelände, Wiese, Meer, Startpunkt) steht, Einzelheiten in `docs/unrea
     (`teil_einrichtung.py`); große Säle haben noch viel freie Bodenfläche, Brot, Säcke, Kräuter und Kleider sind einfache Formen.
 - U7 ~~Restgras im Raster in den Burghöfen, Gras in Innenräumen und auf dem Meer~~ ausgeblendet in Schritt 6 über die
   Wegekarte. Die Ursache im Graspass (falsche Höhen beim Start) ist nicht geklärt.
-- U8 Wassertor: Die Felsen beiderseits hängen klobig über, einzelne Steine schweben vor der Mauer.
+- U8 ~~Wassertor: Die Felsen beiderseits hängen klobig über, einzelne Steine schweben vor der Mauer~~, ~~schwebende Felsen an
+  Ringmauer und Vorburg~~ behoben in Schritt 12. Offen: Zwischen den Felsscans bleibt viel glatte Felswand sichtbar.
 - U9 ~~Maßstab: Bäume zu klein, Türen zu groß, Räume und Mauern wirken zu klein~~ berichtigt in Schritt 7b (Kamera,
   Portale, Altbäume, Pflaster). Vom Entwickler im Spiel abgenommen.
   ~~Marktbrunnen mit dunklen Brettern statt Wasser~~ erledigt in Schritt 8.
