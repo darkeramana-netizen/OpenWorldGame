@@ -637,3 +637,22 @@ Die Spielfigur ist 1,68 m groß und war nie das Problem. Vier andere Dinge verze
 - **Werkzeuge:** `Scripts/kamera_einstellen.py` (nach `spielfigur_mm_bauen.py` erneut ausführen),
   `Scripts/massstab_fotos.ps1` (Bilder mit Figur und Spielkamera), `Source/CustodumTest/Werkzeug/Eigenschaften.*`.
 - **Prüfung:** Türtest 104 von 104, Begehung 318 von 339 Zielen wie vorher, Leistung 14,2–15,1 ms (66–70 fps).
+
+### Welt Drachenstein, Schritt 8: Begehbare Stadthäuser, Bleiglas, Brunnen (23.12.2026)
+
+![Schenke](bilder/unreal-2026-12-23-schenke.jpg)
+![Kammer im Obergeschoss](bilder/unreal-2026-12-23-kammer.jpg)
+![Marktbrunnen](bilder/unreal-2026-12-23-brunnen.jpg)
+
+- **Stadthäuser** (`Scripts/blender/teil_haeuser.py`): 8 der 215 Häuser haben innen Erdgeschoss und erstes Obergeschoss
+  mit beweglicher Tür, Treppe, Kamin, Möbeln und Licht: drei Wohnhäuser, dazu Schenke, Krämer, Böttcher, Weber und
+  Schreiber. Gewählt werden nur Häuser auf ebenem Grund, in deren Räume kein Nachbardach ragt. Alle anderen
+  Häuser sind unverändert. Weitere Geschosse und der Dachboden sind noch zu.
+- **Kollision:** Massive Stadthäuser behalten die vereinfachte Kollision. Begehbare liegen in eigenen Netzen
+  (`Stadt_Offen…`) mit genauer Kollision, sonst verschließt die Vereinfachung die Türöffnungen.
+- **Glas:** `MI_Burg_Scheibe` (durchscheinendes Bleiglas) in Palas, Kapelle und begehbaren Häusern, `MI_Burg_Glas`
+  (undurchsichtig, für Nanite) an allen übrigen Fenstern. Einfache Burgbauten behalten offene Fenster mit Holzkreuz.
+- **Marktbrunnen:** hohles Becken mit spiegelndem Wasser statt dunkler Bretter.
+- **Palas:** Wandleuchter an der Rückwand und im Saal, Radleuchter gleichmäßig bis ans untere Saalende.
+- **Prüfung:** Türtest 136 von 136; Begehung 334 von 355 Zielen, alle 16 Hausgeschosse erreichbar (die 21 fehlenden
+  sind so viele wie vorher); Leistung 14,2–15,1 ms (66–70 fps), unverändert.

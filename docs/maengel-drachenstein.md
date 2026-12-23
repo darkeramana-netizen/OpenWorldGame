@@ -1798,15 +1798,17 @@ Schritt 1 (Gelände, Wiese, Meer, Startpunkt) steht, Einzelheiten in `docs/unrea
   - Bergfried innen und Turmplattformen nicht zugänglich;
   - Wehrgänge ohne Zugang: Vortor, beide Durchgänge, sechs Stücke der Oberburg am Bergfried, einzelne zu steile
     Stücke an Ring, RingNord, Vorburg und Hafenmauer;
-  - Fachwerkhäuser in Burg und Stadt ohne Innenräume;
+  - Fachwerkhäuser der Burg ohne Innenräume; in der Stadt sind 8 von 215 Häusern begehbar (Schritt 8), je zwei Geschosse;
   - ~~Tür- und Torflügel fest~~, ~~Kamine und Kerzentische überstrahlt, keine sichtbaren Flammen~~ erledigt in Schritt 7;
-  - Fenster ohne Glas;
-  - Innenräume karg, Erdgeschoss und Rittersaal im Palas stellenweise dunkel.
+  - ~~Fenster ohne Glas~~, ~~Rittersaal am unteren Ende dunkel~~ erledigt in Schritt 8;
+  - Innenräume karg, auch in den Stadthäusern (leere Regale, viel freie Fläche); Rückseite im Erdgeschoss des Palas noch
+    recht dunkel.
 - U7 ~~Restgras im Raster in den Burghöfen, Gras in Innenräumen und auf dem Meer~~ ausgeblendet in Schritt 6 über die
   Wegekarte. Die Ursache im Graspass (falsche Höhen beim Start) ist nicht geklärt.
 - U8 Wassertor: Die Felsen beiderseits hängen klobig über, einzelne Steine schweben vor der Mauer.
 - U9 ~~Maßstab: Bäume zu klein, Türen zu groß, Räume und Mauern wirken zu klein~~ berichtigt in Schritt 7b (Kamera,
-  Portale, Altbäume, Pflaster). Sichtprüfung im Spiel steht aus. Offen: Der Marktbrunnen hat dunkle Bretter statt Wasser.
+  Portale, Altbäume, Pflaster). Vom Entwickler im Spiel abgenommen.
+  ~~Marktbrunnen mit dunklen Brettern statt Wasser~~ erledigt in Schritt 8.
 
 ## Nächste Schritte
 
