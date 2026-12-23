@@ -694,3 +694,21 @@ Die Spielfigur ist 1,68 m groß und war nie das Problem. Vier andere Dinge verze
 - **Offen:** Der Turm bei 57 −228 hat eine Treppe, sein Wehrgang (Ring 27/28) aber keinen Zugang. Im Torturm bei 29 −43 nehmen die
   Türen den Platz für die Treppe. Der Palas-Eckbau und zwei Palastürme ohne Wehrgang sind weiter massiv. Die Geschosse des
   Bergfrieds haben noch viel freie Bodenfläche.
+
+### Welt Drachenstein, Schritt 11: Treppenturm und restliche Wehrgänge (23.12.2026)
+
+![Treppenturm der Vorburg](bilder/unreal-2026-12-23-treppenturm-hof.jpg)
+![Burg von oben](bilder/unreal-2026-12-23-burg-oben.jpg)
+
+- **Treppenturm der Vorburg** an der Stelle der Godot-Fassung (19,6 / 133,1; Radius 5 m): Beide Mauern enden in seiner Wand. Innen
+  führt eine Wendeltreppe an der Wand 12,4 m vom unteren zum oberen Wehrgang, darüber liegt eine Plattform mit Zinnen.
+  Abweichend von Godot ist er rund statt achteckig und hat keine Tür zum Hof. Dieselbe Treppe steckt im Rundturm zwischen Vorburg
+  und Mittelburg (`treppenschacht` in `teil_turm.py`). Der Bau in der Ecke (Schmiede) ist wie in Godot gekürzt.
+- **Zwei Rundtürme der Oberburg** standen neben der Mauer; `auf_mauer` rückt sie auf die Achse. Der Wehrgang führt hindurch.
+- **Mauerstöße:** Endet eine Mauer an einer anderen auf gleicher Höhe, wird deren Brüstung dort geöffnet (`mauerstoesse`).
+  Liegt ein Wehrgang höher als die Turmstube, führen Stufen hinter der Tür hinunter (`schwellenstufen`).
+- **Vortor** setzt zwei Meter weiter nördlich an, weil es genau die Ecke des Torturms traf; Stufen führen vom Wehrgang der Oberburg hinunter.
+- **Haus über dem Wassertor** ist hohl; der Wehrgang der Ringmauer läuft durch beide Türme und das Haus.
+- **Prüfung:** Begehung 391 von 391 Zielen (vorher 371 von 385), Türtest 144 von 144, Leistung 14,2–15,1 ms (66–70 fps). Das
+  Hafentor ist kein Ziel mehr, weil es ein Wassertor ist und zu Fuß nicht erreichbar sein soll.
+- **Offen:** Das Haus über dem Wassertor ist noch leer. Palas-Eckbau und zwei Palastürme ohne Wehrgang sind weiter massiv.
