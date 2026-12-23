@@ -1802,6 +1802,8 @@ Schritt 1 (Gelände, Wiese, Meer, Startpunkt) steht, Einzelheiten in `docs/unrea
   - ~~Treppenturm ohne Hofeingang, Freitreppen in den Zwingern, überlappende Mauern, zwei Zwingertürme neben der Mauer,
     Kamin der Schmiede außerhalb der Wand~~ erledigt in Schritt 12;
   - ~~Fachwerkhäuser der Burg ohne Innenräume~~ Schritt 15: sechs für Figuren und Aufgaben offen, 24 bleiben Kulisse; in der Stadt sind 8 von 215 Häusern begehbar (Schritt 8), je zwei Geschosse;
+  - ~~Mauern und Dächer mit sichtbarem Wiederholungsmuster, Gewände aus Bruchsteinmuster~~ erledigt in Schritt 16; offen:
+    Torbögen und Kamine, Regenspuren auf Innenwänden, harte Ränder der Schlammflecken im Hof;
   - ~~Tür- und Torflügel fest~~, ~~Kamine und Kerzentische überstrahlt, keine sichtbaren Flammen~~ erledigt in Schritt 7;
   - ~~Fenster ohne Glas~~, ~~Rittersaal am unteren Ende dunkel~~ erledigt in Schritt 8;
   - ~~Innenräume karg, leere Regale~~, ~~Rückseite im Erdgeschoss des Palas dunkel~~ erledigt in Schritt 9

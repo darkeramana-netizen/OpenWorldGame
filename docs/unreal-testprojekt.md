@@ -790,3 +790,21 @@ bleiben Kulisse.
 - **Noch offen:** Die Figuren selbst stehen noch nicht in der Unreal-Welt. In der Vorburg ragt ein Rundturm in ein geschlossenes Haus
   (45, 183); von außen ist das nur ein Anschluss.
 - **Prüfung:** Begehung 391 von 391, Türtest 172 von 172, Leistung 14,1–15,0 ms (67–71 fps).
+
+### Welt Drachenstein, Schritt 16: Mauerwerk und Werkstein (23.12.2026)
+
+![Vorher](bilder/unreal-2026-12-23-mauerwerk-vorher.jpg)
+![Nachher](bilder/unreal-2026-12-23-mauerwerk-nachher.jpg)
+
+**Entscheidung:** Figuren kommen erst später in die Welt; zuerst wird weiter gebaut und verbessert.
+
+- **Wiederholung:** `M_Stein` (`testlevel_bauen.py`) mischt zwei Ausschnitte derselben Textur. Die Grenze folgt der Höhenkarte, also den
+  Fugen. Bei Ziegeln, Schiefer und Pflaster trifft der Versatz das Raster, damit die Reihen gerade durchlaufen.
+- **Alterung:** große helle und dunkle Flecken und Regenspuren an senkrechten Wänden. Das Rauschen liegt in Weltkoordinaten, gleiche
+  Bauteile sehen deshalb verschieden aus. Regler je Oberfläche: Tabelle `ABWECHSLUNG`.
+- **Rauschtextur:** selbst erzeugt mit `Scripts/blender/rauschen_bauen.py`.
+- **Werkstein:** Gewände von Türen, Fenstern und Scharten sowie Hausecken bestehen aus einzelnen behauenen Steinen im Verband.
+- **Fachwerk:** Schwellbalken verdecken die Dielenstirnen der offenen Häuser.
+- **Noch offen:** Große Torbögen und Kamine nutzen weiter das Quadermuster. Die Regenspuren laufen auch über Innenwände; das Material
+  unterscheidet innen und außen nicht. Die Schlammflecken im Hofpflaster haben harte Ränder.
+- **Prüfung:** Begehung 391 von 391, Türtest 172 von 172, Leistung 14,3–15,1 ms (66–70 fps; vorher 14,1–15,0 ms).
