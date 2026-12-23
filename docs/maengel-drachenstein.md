@@ -1798,7 +1798,7 @@ Schritt 1 (Gelände, Wiese, Meer, Startpunkt) steht, Einzelheiten in `docs/unrea
   - ~~Bergfried innen und Turmplattformen nicht zugänglich~~ erledigt in Schritt 10 (`teil_turm.py`), die letzten
     beiden Türme in Schritt 11; Palas-Eckbau und zwei Palastürme sind weiter massiv;
   - ~~Wehrgänge ohne Zugang, zwei Rundtürme neben der Mauer, Treppenturm der Vorburg fehlt~~ erledigt in Schritt 10 und 11;
-    das Haus über dem Wassertor ist begehbar, aber noch leer;
+    ~~das Haus über dem Wassertor ist begehbar, aber noch leer~~ (Schritt 14; Winde noch nicht bedienbar);
   - ~~Treppenturm ohne Hofeingang, Freitreppen in den Zwingern, überlappende Mauern, zwei Zwingertürme neben der Mauer,
     Kamin der Schmiede außerhalb der Wand~~ erledigt in Schritt 12;
   - Fachwerkhäuser der Burg ohne Innenräume; in der Stadt sind 8 von 215 Häusern begehbar (Schritt 8), je zwei Geschosse;
