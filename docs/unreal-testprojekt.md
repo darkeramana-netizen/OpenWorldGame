@@ -656,3 +656,19 @@ Die Spielfigur ist 1,68 m groß und war nie das Problem. Vier andere Dinge verze
 - **Palas:** Wandleuchter an der Rückwand und im Saal, Radleuchter gleichmäßig bis ans untere Saalende.
 - **Prüfung:** Türtest 136 von 136; Begehung 334 von 355 Zielen, alle 16 Hausgeschosse erreichbar (die 21 fehlenden
   sind so viele wie vorher); Leistung 14,2–15,1 ms (66–70 fps), unverändert.
+
+### Welt Drachenstein, Schritt 9: Räume eingerichtet (23.12.2026)
+
+![Burgküche](bilder/unreal-2026-12-23-raum-kueche.jpg)
+![Lager](bilder/unreal-2026-12-23-raum-lager.jpg)
+![Schenke](bilder/unreal-2026-12-23-raum-schenke.jpg)
+
+- **Einrichtung** (`Scripts/blender/teil_einrichtung.py`): Jeder Raum bekommt Möbel nach seiner Nutzung (`burg_ausstatten`,
+  `haus_ausstatten`). Eine Belegungsprüfung hält Türen, Treppen, Fenster und Wege frei. Dazu kommen gedeckte Tische, gefüllte
+  Regale, Kräuter und Schinken an Stangen, Kessel über dem Feuer, Wandbehänge, Waffen und Kleider an der Wand.
+- **Modelle:** 23 weitere von Poly Haven (CC0, siehe `Quellen/Modelle/QUELLEN.md` im Testprojekt), insgesamt 845 gesetzte
+  Stücke. Krüge, Säcke, Brot, Käse, Kräuter u. a. sind eigene Drehformen; ein Prüflauf bricht ab, wenn eine Form umgestülpt ist.
+- **Licht:** zweite Reihe Radleuchter im Palas (Erdgeschoss und erstes Obergeschoss), die Rückseite ist nicht mehr dunkel.
+- **Prüfung:** Türtest 136 von 136; Begehung 334 von 355 Zielen, wie vorher; Leistung 14,3–15,1 ms (66–70 fps).
+- **Offen:** Große Säle (Palas-Erdgeschoss, Gesindehaus, Schmiede) haben noch viel freie Bodenfläche. Brot, Säcke, Kräuter und
+  Kleider sind einfache Formen ohne Scan-Oberfläche.

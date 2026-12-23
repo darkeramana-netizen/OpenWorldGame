@@ -1801,8 +1801,8 @@ Schritt 1 (Gelände, Wiese, Meer, Startpunkt) steht, Einzelheiten in `docs/unrea
   - Fachwerkhäuser der Burg ohne Innenräume; in der Stadt sind 8 von 215 Häusern begehbar (Schritt 8), je zwei Geschosse;
   - ~~Tür- und Torflügel fest~~, ~~Kamine und Kerzentische überstrahlt, keine sichtbaren Flammen~~ erledigt in Schritt 7;
   - ~~Fenster ohne Glas~~, ~~Rittersaal am unteren Ende dunkel~~ erledigt in Schritt 8;
-  - Innenräume karg, auch in den Stadthäusern (leere Regale, viel freie Fläche); Rückseite im Erdgeschoss des Palas noch
-    recht dunkel.
+  - ~~Innenräume karg, leere Regale~~, ~~Rückseite im Erdgeschoss des Palas dunkel~~ erledigt in Schritt 9
+    (`teil_einrichtung.py`); große Säle haben noch viel freie Bodenfläche, Brot, Säcke, Kräuter und Kleider sind einfache Formen.
 - U7 ~~Restgras im Raster in den Burghöfen, Gras in Innenräumen und auf dem Meer~~ ausgeblendet in Schritt 6 über die
   Wegekarte. Die Ursache im Graspass (falsche Höhen beim Start) ist nicht geklärt.
 - U8 Wassertor: Die Felsen beiderseits hängen klobig über, einzelne Steine schweben vor der Mauer.
