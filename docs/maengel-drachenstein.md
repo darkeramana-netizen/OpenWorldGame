@@ -1809,7 +1809,7 @@ Schritt 1 (Gelände, Wiese, Meer, Startpunkt) steht, Einzelheiten in `docs/unrea
 - U7 ~~Restgras im Raster in den Burghöfen, Gras in Innenräumen und auf dem Meer~~ ausgeblendet in Schritt 6 über die
   Wegekarte. Die Ursache im Graspass (falsche Höhen beim Start) ist nicht geklärt.
 - U8 ~~Wassertor: Die Felsen beiderseits hängen klobig über, einzelne Steine schweben vor der Mauer~~, ~~schwebende Felsen an
-  Ringmauer und Vorburg~~ behoben in Schritt 12. Offen: Zwischen den Felsscans bleibt viel glatte Felswand sichtbar.
+  Ringmauer und Vorburg~~ behoben in Schritt 12. ~~Glatte Felswand zwischen den Felsscans~~ behoben in Schritt 13 (`felsmantel_bauen.py`).
 - U9 ~~Maßstab: Bäume zu klein, Türen zu groß, Räume und Mauern wirken zu klein~~ berichtigt in Schritt 7b (Kamera,
   Portale, Altbäume, Pflaster). Vom Entwickler im Spiel abgenommen.
   ~~Marktbrunnen mit dunklen Brettern statt Wasser~~ erledigt in Schritt 8.

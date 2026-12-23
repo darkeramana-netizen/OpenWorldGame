@@ -732,3 +732,22 @@ Die Spielfigur ist 1,68 m groß und war nie das Problem. Vier andere Dinge verze
 - **Prüfung:** Begehung 376 von 376 Zielen (weniger Ziele, weil Freitreppen entfallen sind), Türtest 148 von 148, Leistung
   14,2–15,1 ms (66–71 fps). Türtest und Leistung liefen vor dem letzten Aussortieren von 18 Felsen.
 - **Offen:** Zwischen den Felsscans ist an der Ringmauer viel glatte Felswand zu sehen.
+
+### Welt Drachenstein, Schritt 13: Felswand des Burgfelsens (23.12.2026)
+
+![Nordspitze vom Wasser](bilder/unreal-2026-12-23-felswand-nord.jpg)
+![Ringmauer im Osten](bilder/unreal-2026-12-23-felswand-ost.jpg)
+
+- **Ursache der glatten Wand:** Die Landschaft hat je Meter nur einen Höhenwert, eine Steilwand bleibt damit immer glatt.
+  Einzelne Felsscans davor wirkten wie Flecken.
+- **Felsmantel** (`felsmantel_bauen.py`): Das Gelände wird an allen Hängen ab etwa 45 Grad als Abstandsfeld mit 20 cm Raster
+  nach außen verschoben: Pfeiler und Rinnen, geneigte Schichten, Kluftblöcke in zwei Größen und die Höhenkarte der
+  Felstextur. Wo es flacher wird, taucht er in den Boden ein; er kann daher nicht schweben. 97 Kacheln, 2,4 Mio.
+  Flächen, Nanite. Unter Mauern, Türmen und Häusern sowie in der Fahrrinne zum Wassertor bleibt er weg.
+- **Material** (`welt_material.py`): Landschaft und Felsmantel benutzen dasselbe Felsgestein und gehen ohne Farbkante ineinander
+  über. Dazu kommen dunkle Fugen, Erde und Gras auf Absätzen und ein nasser Streifen über dem Wasser.
+- **Felsscans:** Die Wandscans entfallen, 173 Blöcke bleiben und sind auf das Graubraun des Burgfelsens getönt.
+- **Reihenfolge** nach Änderungen an Gelände oder Burg: `burg_planen.py`, `felsmantel_bauen.py` (7 min), `felsen_verteilen.py`,
+  dann `welt_felsmantel` und `welt_felsen` (Phase „setzen“).
+- **Prüfung:** Begehung 376 von 376, Türtest 148 von 148, Leistung 14,2–15,1 ms (66–70 fps), unverändert.
+- **Offen:** Aus wenigen Metern Abstand wirken die Kanten im Schatten noch etwas weich.
