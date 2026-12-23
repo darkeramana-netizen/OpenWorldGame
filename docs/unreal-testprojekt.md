@@ -751,3 +751,18 @@ Die Spielfigur ist 1,68 m groß und war nie das Problem. Vier andere Dinge verze
   dann `welt_felsmantel` und `welt_felsen` (Phase „setzen“).
 - **Prüfung:** Begehung 376 von 376, Türtest 148 von 148, Leistung 14,2–15,1 ms (66–70 fps), unverändert.
 - **Offen:** Aus wenigen Metern Abstand wirken die Kanten im Schatten noch etwas weich.
+
+### Welt Drachenstein, Schritt 14: Haus über dem Wassertor (23.12.2026)
+
+![Zoll- und Wachstube](bilder/unreal-2026-12-23-wassertorhaus-innen.jpg)
+![Kettenwinde](bilder/unreal-2026-12-23-wassertorhaus-winde.jpg)
+
+- **Nutzung** (`teil_wassertorhaus.py`): Zoll- und Wachstube. Zum Becken hin die Kettenwinde und verwahrte Waren, gegenüber der
+  Zolltisch mit Waage, Zollbuch und Kasse, am anderen Ende Tisch, Pritsche und Waffen der Wache.
+- **Sperrkette:** Das Haus kragt über die Mauer vor. Die Kette läuft von der Welle durch den Boden des Überstands an der Seite des
+  Torbogens bis unter Wasser. Winde und Kette stehen fest, sie lassen sich noch nicht bedienen.
+- **Kohlenbecken statt Kamin**, damit kein Schlot durch den Fachwerkbau über dem Tor muss.
+- **Fenster:** Außen aufgesetzte Fenster und echte Öffnungen lagen gegeneinander versetzt. Jetzt liefert das Fachwerk die Lage
+  aller 16 Öffnungen, mit Bleiglas und Fensterbrett.
+- **Papiere** auf allen Schreibtischen fehlten, weil Teile unter 1 cm Dicke beim Bauen wegfallen; sie liegen jetzt als Stapel da.
+- **Prüfung:** Begehung 379 von 379 (drei neue Ziele im Haus), Türtest 148 von 148, Leistung 14,1–15,0 ms (67–71 fps).
