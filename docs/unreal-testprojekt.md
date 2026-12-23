@@ -808,3 +808,21 @@ bleiben Kulisse.
 - **Noch offen:** Große Torbögen und Kamine nutzen weiter das Quadermuster. Die Regenspuren laufen auch über Innenwände; das Material
   unterscheidet innen und außen nicht. Die Schlammflecken im Hofpflaster haben harte Ränder.
 - **Prüfung:** Begehung 391 von 391, Türtest 172 von 172, Leistung 14,3–15,1 ms (66–70 fps; vorher 14,1–15,0 ms).
+
+### Welt Drachenstein, Schritt 17: Burghöfe (23.12.2026)
+
+![Vorher](bilder/unreal-2026-12-23-burghof-vorher.jpg)
+![Nachher](bilder/unreal-2026-12-23-burghof-nachher.jpg)
+![Vorburg von oben](bilder/unreal-2026-12-23-burghof-oben.jpg)
+
+- **Hofboden:** Der Plan schreibt eine Hofkarte (`Saved/Burg/hofkarte.png`, 0,2 m je Bildpunkt: Schmutz, Stroh, Nässe). Schmutz liegt
+  dort, wo er entsteht: auf Fahrwegen, Trampelpfaden zwischen Türen und Brunnen, am Mauerfuß, an Tränke und Mist. `M_Landschaft` franst
+  die Ränder mit Rauschen und den Pflasterfugen aus. In den Radspuren steht Wasser. Die Grasmaske blieb unverändert.
+- **Ausstattung:** `Scripts/blender/teil_hof.py` stellt 192 Stücke auf vier Höfe, die Plätze stammen aus der Godot-Welt: Ziehbrunnen,
+  Karren, Leiterwagen, Holzstapel, Heu, Mist, Tränken, Werkplätze, Waffenständer, Zielscheiben, Beete, Wäsche, Fässer und Kisten.
+  Jedes Stück wird gegen Bauten, Türen, Wege und Treppen geprüft und rückt sonst an die nächste freie Stelle.
+- **Heutextur:** selbst erzeugt mit `Scripts/blender/heu_bauen.py`.
+- **Tore:** Gewände aus Werkstein im Verband, außen ein Segmentbogen aus Keilsteinen, innen Eichenbalken als Sturz. Die Durchfahrt ist
+  gleich breit, am Bogenansatz aber niedriger.
+- **Noch offen:** Die Radspuren sind nur gemalt, der Boden bleibt flach. Tiere fehlen. Kamine nutzen weiter das Quadermuster.
+- **Prüfung:** Begehung 391 von 391, Türtest 172 von 172, Leistung 14,2–15,1 ms (66–70 fps; vorher 14,3–15,1 ms).
