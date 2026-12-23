@@ -766,3 +766,27 @@ Die Spielfigur ist 1,68 m groß und war nie das Problem. Vier andere Dinge verze
   aller 16 Öffnungen, mit Bleiglas und Fensterbrett.
 - **Papiere** auf allen Schreibtischen fehlten, weil Teile unter 1 cm Dicke beim Bauen wegfallen; sie liegen jetzt als Stapel da.
 - **Prüfung:** Begehung 379 von 379 (drei neue Ziele im Haus), Türtest 148 von 148, Leistung 14,1–15,0 ms (67–71 fps).
+
+### Welt Drachenstein, Schritt 15: Häuser für Figuren und Aufgaben (23.12.2026)
+
+![Bauhütte](bilder/unreal-2026-12-23-burghaus-bauhuette.jpg)
+![Schreibstube](bilder/unreal-2026-12-23-burghaus-schreibstube.jpg)
+
+**Entscheidung:** Von den 30 Fachwerkhäusern der Burg sind nur die begehbar, in denen eine Figur oder Aufgabe wohnt. Die anderen 24
+bleiben Kulisse.
+
+| Haus | Ort | Wofür |
+|---|---|---|
+| Kammerhüter | Vorburg, nahe dem Tor | Aufnahme, Namensbuch, Kleiderkammer |
+| Bauhütte | Vorburg | Hedda Brunn, Knappenprüfung Handwerk (Eckstein) |
+| Anwärterhaus | Vorburg | Maren Sell, Fenn, erstes Bett des Spielers |
+| Wachstube | Mittelburg | Wachführer Ivo Grend |
+| Schreibstube | Mittelburg | Odo Hesse, Knappenprüfung Lesen |
+| Krankenstube | Mittelburg | Heilung; noch ohne Figur |
+
+- **Weitere Häuser öffnen:** Eintrag in `BURGHAEUSER` (`burg_planen.py`), mindestens 7 x 8,7 m. Steht ein Turm oder eine Mauer im
+  Raum, bricht der Plan mit einer Meldung ab.
+- **Aufbau:** Stadt und Burg benutzen denselben Hausbau (`haus_hohl` in `teil_haeuser.py`): Stube, Treppe, Kammer, Tür mit Flügel.
+- **Noch offen:** Die Figuren selbst stehen noch nicht in der Unreal-Welt. In der Vorburg ragt ein Rundturm in ein geschlossenes Haus
+  (45, 183); von außen ist das nur ein Anschluss.
+- **Prüfung:** Begehung 391 von 391, Türtest 172 von 172, Leistung 14,1–15,0 ms (67–71 fps).
