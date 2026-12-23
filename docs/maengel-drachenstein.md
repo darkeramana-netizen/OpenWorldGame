@@ -1795,9 +1795,11 @@ Schritt 1 (Gelände, Wiese, Meer, Startpunkt) steht, Einzelheiten in `docs/unrea
   (`teil_schiffe.py`). Es fehlen noch Untergrundhafen, Meereshöhlen, Karren und Fischernetze.
 - U6 Burg: ~~Fenster, Schießscharten, Sockel, Torflügel, Wehrgangtreppen, Fachwerk, Schiefer~~ erledigt in Schritt 3b,
   ~~Öffnungen nicht geschnitten, nicht begehbar, keine Innenräume~~ erledigt in Schritt 6 (`teil_begehbar.py`). Offen:
-  - Bergfried innen und Turmplattformen nicht zugänglich;
-  - Wehrgänge ohne Zugang: Vortor, beide Durchgänge, sechs Stücke der Oberburg am Bergfried, einzelne zu steile
-    Stücke an Ring, RingNord, Vorburg und Hafenmauer;
+  - ~~Bergfried innen und Turmplattformen nicht zugänglich~~ erledigt in Schritt 10 (`teil_turm.py`); ohne Zugang zur Plattform
+    bleiben der Turm bei 57 −228 (Wehrgang davor unerreichbar) und der Torturm bei 29 −43 (kein Platz für die Treppe);
+    Palas-Eckbau und zwei Palastürme sind weiter massiv;
+  - Wehrgänge ohne Zugang: Vortor, Durchgang Nord, einzelne zu steile Stücke an Ring, Vorburg und Hafenmauer
+    (~~Oberburg, Durchgang Süd, RingNord~~ erledigt in Schritt 10);
   - Fachwerkhäuser der Burg ohne Innenräume; in der Stadt sind 8 von 215 Häusern begehbar (Schritt 8), je zwei Geschosse;
   - ~~Tür- und Torflügel fest~~, ~~Kamine und Kerzentische überstrahlt, keine sichtbaren Flammen~~ erledigt in Schritt 7;
   - ~~Fenster ohne Glas~~, ~~Rittersaal am unteren Ende dunkel~~ erledigt in Schritt 8;

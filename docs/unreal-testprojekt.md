@@ -672,3 +672,25 @@ Die Spielfigur ist 1,68 m groß und war nie das Problem. Vier andere Dinge verze
 - **Prüfung:** Türtest 136 von 136; Begehung 334 von 355 Zielen, wie vorher; Leistung 14,3–15,1 ms (66–70 fps).
 - **Offen:** Große Säle (Palas-Erdgeschoss, Gesindehaus, Schmiede) haben noch viel freie Bodenfläche. Brot, Säcke, Kräuter und
   Kleider sind einfache Formen ohne Scan-Oberfläche.
+
+### Welt Drachenstein, Schritt 10: Bergfried und Turmplattformen (23.12.2026)
+
+![Kammer im Bergfried](bilder/unreal-2026-12-23-bergfried-kammer.jpg)
+![Plattform des Bergfrieds](bilder/unreal-2026-12-23-bergfried-plattform.jpg)
+![Blick auf die Stadt](bilder/unreal-2026-12-23-bergfried-blick.jpg)
+
+- **Bergfried** (`Scripts/blender/teil_turm.py`): 3 m dicke Mauern, zehn Geschosse vom Keller bis zur Türmerstube, darüber die
+  Plattform mit Feuerkorb und Schutzdach. Zwei Hocheingänge führen vom Wehrgang der Kernburg hinein, ebenerdig gibt es
+  keinen. Jedes Geschoss ist nach seiner Nutzung eingerichtet (Wache, Waffen, Vorrat, Schlafboden, Stube, Archiv, Kammer …).
+- **Turmplattformen:** Kragtreppen an der Innenwand führen in 18 Wehrtürmen aus der Stube auf die Plattform. Laufbreite 95 cm,
+  in kleinen Türmen 85 cm.
+- **Turmtüren:** Streift eine Mauer den Turm nur schräg, lief die Türöffnung bisher an der Stube vorbei; acht solche Türen haben
+  jetzt einen Durchgang. Der Sturz richtet sich nach dem Wehrgang davor, Brüstungen ragen nicht mehr in die Stuben. Dadurch sind
+  auch alle Wehrgänge der Oberburg und der Durchgang Süd erreichbar.
+- **Boolesche Schnitte:** Körper einer Gruppe dürfen sich nicht überlappen, sonst bleiben Flächen stehen. `ab_loch` teilt die
+  Gruppen deshalb nach einer Überlappungsprüfung ein.
+- **Prüfung:** Türtest 144 von 144; Begehung 371 von 385 Zielen (vorher 334 von 355), Plattformen jetzt auf 40 cm genau
+  geprüft; Leistung 14,1–15,0 ms (66–71 fps), unverändert.
+- **Offen:** Der Turm bei 57 −228 hat eine Treppe, sein Wehrgang (Ring 27/28) aber keinen Zugang. Im Torturm bei 29 −43 nehmen die
+  Türen den Platz für die Treppe. Der Palas-Eckbau und zwei Palastürme ohne Wehrgang sind weiter massiv. Die Geschosse des
+  Bergfrieds haben noch viel freie Bodenfläche.
