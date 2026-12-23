@@ -599,3 +599,41 @@ aus rund 49 000 Bauteilen.
   Höhen anfangs falsch sind, ist nicht geklärt.
 - **Leistung:** 13,4–14,4 ms (69–75 fps), vorher 13,2–14,2 ms.
 - **Offen:** siehe U6 in `maengel-drachenstein.md`.
+
+### Welt Drachenstein, Schritt 7: Türen, Tore und Feuer (23.12.2026)
+
+![Gesindehaus](bilder/unreal-2026-12-23-feuer-gesindehaus.jpg)
+
+- **Türen und Tore** (`Source/CustodumTest/Umgebung/Tuer.*`, `Interaktion.*`): 23 Türen und Tore öffnen und schließen mit
+  Taste E, mit Hinweistext und Klang. Ein Flügel wartet, wenn jemand im Schwenkweg steht.
+- **Feuer** (`Feuer.*`, `Scripts/welt_feuer.py`): Flammen aus einer in Blender gerechneten Bildfolge, flackerndes Licht,
+  Glut und Klang.
+- **Licht:** Die ausgebrannten Kamine kamen von mehrfach gestapelten Lichtern. Beim Neusetzen wurden räumlich
+  geladene Akteure nicht gelöscht; das ist behoben. Alle zweigeschossigen Bauten haben jetzt Radleuchter in jedem Geschoss.
+- **Test** (`Scripts/tueren_pruefen.ps1`): 104 Prüfungen bestanden.
+
+### Welt Drachenstein, Schritt 7b: Maßstab (23.12.2026)
+
+![Tür der Kanzlei](bilder/unreal-2026-12-23-massstab-tuer.jpg)
+![Raum in der Kanzlei](bilder/unreal-2026-12-23-massstab-raum.jpg)
+![Markt](bilder/unreal-2026-12-23-massstab-markt.jpg)
+![Wald](bilder/unreal-2026-12-23-massstab-wald.jpg)
+
+Die Spielfigur ist 1,68 m groß und war nie das Problem. Vier andere Dinge verzerrten den Maßstab:
+
+| | vorher | jetzt |
+|---|---|---|
+| Spielkamera | 90° Bildwinkel, Drehpunkt 0,98 m hoch, 3 m Abstand | 70°, 1,48 m, 3,5 m |
+| Portale einfacher Bauten | 1,5 × 2,6 m | 1,15 × 2,1 m |
+| Portale Palas / Kapelle | 2,0 × 3,4 m | 1,7 × 2,7 m / 1,6 × 2,6 m |
+| Nadelbäume | 11–20 m, die Hälfte hochskalierte Jungbäume | 16–32 m, nur alte Bäume |
+| Laubbäume | 6–12 m, hochskalierte Kleinbäume | 4–21 m, Mitte 15 m, große aus `jacaranda_tree` |
+| Hofpflaster | Kachel 1,8 m | 1,3 m |
+
+- Der Weitwinkel ließ die Figur vorn riesig und Räume, Mauern und Bäume dahinter klein wirken. Die Raummaße selbst sind
+  unverändert (etwa 3,6 m von Boden zu Boden, Säle ab 10 m Länge).
+- Jungbäume stehen jetzt als Unterwuchs in ihrer wirklichen Größe (2–8 m).
+- Innen liegen Steinplatten (Palas, Kapelle, Küche) und Pflaster (Stall, Schmiede) statt Mauersteinen auf dem Boden.
+- **Werkzeuge:** `Scripts/kamera_einstellen.py` (nach `spielfigur_mm_bauen.py` erneut ausführen),
+  `Scripts/massstab_fotos.ps1` (Bilder mit Figur und Spielkamera), `Source/CustodumTest/Werkzeug/Eigenschaften.*`.
+- **Prüfung:** Türtest 104 von 104, Begehung 318 von 339 Zielen wie vorher, Leistung 14,2–15,1 ms (66–70 fps).
