@@ -1806,6 +1806,9 @@ Schritt 1 (Gelände, Wiese, Meer, Startpunkt) steht, Einzelheiten in `docs/unrea
     Kamine, Regenspuren auf Innenwänden;
   - ~~leere Burghöfe, harte Ränder der Schlammflecken, Torbögen im Quadermuster~~ erledigt in Schritt 17; offen:
     Radspuren ohne Tiefe, keine Tiere auf den Höfen;
+  - ~~Dächer als glatte Platten mit wiederholtem Ziegelbild, leere Giebel, Marktstände mit flachen Platten, Sägezähne in den
+    Schattenkanten~~ erledigt in Schritt 18 (`dachform.py`, `teil_dach.py`); offen: Rauch aus den Schornsteinen, Waren auf
+    den Marktständen;
   - ~~Tür- und Torflügel fest~~, ~~Kamine und Kerzentische überstrahlt, keine sichtbaren Flammen~~ erledigt in Schritt 7;
   - ~~Fenster ohne Glas~~, ~~Rittersaal am unteren Ende dunkel~~ erledigt in Schritt 8;
   - ~~Innenräume karg, leere Regale~~, ~~Rückseite im Erdgeschoss des Palas dunkel~~ erledigt in Schritt 9

@@ -826,3 +826,32 @@ bleiben Kulisse.
   gleich breit, am Bogenansatz aber niedriger.
 - **Noch offen:** Die Radspuren sind nur gemalt, der Boden bleibt flach. Tiere fehlen. Kamine nutzen weiter das Quadermuster.
 - **Prüfung:** Begehung 391 von 391, Türtest 172 von 172, Leistung 14,2–15,1 ms (66–70 fps; vorher 14,3–15,1 ms).
+
+### Welt Drachenstein, Schritt 18: Dächer (24.12.2026)
+
+![Giebel vorher, älterer Stand](bilder/unreal-2026-12-24-dach-giebel-vorher.jpg)
+![Giebel nachher](bilder/unreal-2026-12-24-dach-giebel-nachher.jpg)
+![Vorburg vorher](bilder/unreal-2026-12-24-dach-vorburg-vorher.jpg)
+![Vorburg nachher](bilder/unreal-2026-12-24-dach-vorburg-nachher.jpg)
+![Schornstein](bilder/unreal-2026-12-24-dach-schornstein.jpg)
+![Dachreiter der Burgkapelle](bilder/unreal-2026-12-24-dach-dachreiter.jpg)
+![Stadt](bilder/unreal-2026-12-24-dach-stadt.jpg)
+
+- **Deckung:** Jeder Schiefer und jeder Ziegel ist ein eigenes Stück mit Dicke, Überdeckung und kleinen Fehlern. Schiefer liegt in
+  altdeutscher Deckung, unten große und oben kleine Steine; Biberschwänze gibt es in vier Schnitten. Dazu Firstziegel im Mörtel,
+  Bleirollen auf den Graten, Schalung und Sparren unter dem Überstand (`Scripts/blender/dachform.py`).
+- **Umfang:** 295 Dächer, davon 218 verschiedene, 17,5 Millionen Dreiecke in Nanite. Gleiche Dächer teilen sich ein Netz.
+- **Form:** flacher Fuß an der Traufe, leicht durchhängende Firste, 63 Krüppelwalme, 418 Gauben, 232 Schornsteine, Wetterfahnen und
+  ein Dachreiter mit Glocke auf der Burgkapelle. Der Überstand richtet sich nach den Nachbarhäusern
+  (`Scripts/blender/teil_dach.py`).
+- **Giebel:** Fachwerk mit Fenster oder Ladeluke statt leerer Putzflächen.
+- **Schornsteine:** Backstein (Poly Haven, CC0), verputzt oder aus kleinen Bruchsteinen, mit Gesims und Bleikragen.
+- **Material:** `M_Deckung` (`Scripts/welt_daecher.py`) färbt jedes Stück einzeln und legt Moos auf die Nordseite, dazu Flechten und Ruß.
+  In der Ferne mischen sich die Farben, damit nichts griselt.
+- **Weg nach Unreal:** Der Plan schreibt Netzdateien, die C++-Funktion `Netzdatei.einlesen` legt daraus die Netze an. Unveränderte
+  Dächer erkennt sie an der Prüfsumme und überspringt sie.
+- **Marktstände:** gespannte Planen oder Bretterdach statt flacher Platten.
+- **Schatten:** `r.Shadow.Virtual.SMRT.TexelDitherScaleDirectional=4` beseitigt die Sägezähne an Fachwerk und Traufen.
+- **Noch offen:** Aus den Schornsteinen kommt kein Rauch. Die vorstehende Firstreihe der Schieferdächer wirkt von der Rückseite fast
+  schwarz. Die Marktstände sind ohne Waren.
+- **Prüfung:** Begehung 391 von 391, Türtest 172 von 172, Leistung 14,0–14,8 ms (67–72 fps; vorher 14,2–15,1 ms).
