@@ -1807,12 +1807,15 @@ Schritt 1 (Gelände, Wiese, Meer, Startpunkt) steht, Einzelheiten in `docs/unrea
   - ~~leere Burghöfe, harte Ränder der Schlammflecken, Torbögen im Quadermuster~~ erledigt in Schritt 17; offen:
     Radspuren ohne Tiefe, keine Tiere auf den Höfen;
   - ~~Dächer als glatte Platten mit wiederholtem Ziegelbild, leere Giebel, Marktstände mit flachen Platten, Sägezähne in den
-    Schattenkanten~~ erledigt in Schritt 18 (`dachform.py`, `teil_dach.py`); offen: Rauch aus den Schornsteinen, Waren auf
-    den Marktständen;
+    Schattenkanten~~ erledigt in Schritt 18 (`dachform.py`, `teil_dach.py`);
+  - ~~kein Rauch aus den Schornsteinen, leere Marktstände~~ erledigt in Schritt 19 (`welt_feuer.py`, `waren_legen.py`); offen:
+    Waren sind nur Kulisse, weder zu kaufen noch zu nehmen;
+  - Bruchstein: Ein heller Stein der Textur wiederholt sich in festem Raster, aus der Ferne sichtbar am Kirchturm und am Bergfried;
   - ~~Tür- und Torflügel fest~~, ~~Kamine und Kerzentische überstrahlt, keine sichtbaren Flammen~~ erledigt in Schritt 7;
   - ~~Fenster ohne Glas~~, ~~Rittersaal am unteren Ende dunkel~~ erledigt in Schritt 8;
   - ~~Innenräume karg, leere Regale~~, ~~Rückseite im Erdgeschoss des Palas dunkel~~ erledigt in Schritt 9
-    (`teil_einrichtung.py`); große Säle haben noch viel freie Bodenfläche, Brot, Säcke, Kräuter und Kleider sind einfache Formen.
+    (`teil_einrichtung.py`); große Säle haben noch viel freie Bodenfläche, Brot, Säcke, Kräuter und Kleider sind einfache Formen
+    (Brot und Säcke lassen sich durch die Marktwaren aus Schritt 19 ersetzen).
 - U7 ~~Restgras im Raster in den Burghöfen, Gras in Innenräumen und auf dem Meer~~ ausgeblendet in Schritt 6 über die
   Wegekarte. Die Ursache im Graspass (falsche Höhen beim Start) ist nicht geklärt.
 - U8 ~~Wassertor: Die Felsen beiderseits hängen klobig über, einzelne Steine schweben vor der Mauer~~, ~~schwebende Felsen an

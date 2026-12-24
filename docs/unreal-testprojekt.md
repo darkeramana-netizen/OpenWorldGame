@@ -852,6 +852,40 @@ bleiben Kulisse.
   Dächer erkennt sie an der Prüfsumme und überspringt sie.
 - **Marktstände:** gespannte Planen oder Bretterdach statt flacher Platten.
 - **Schatten:** `r.Shadow.Virtual.SMRT.TexelDitherScaleDirectional=4` beseitigt die Sägezähne an Fachwerk und Traufen.
-- **Noch offen:** Aus den Schornsteinen kommt kein Rauch. Die vorstehende Firstreihe der Schieferdächer wirkt von der Rückseite fast
-  schwarz. Die Marktstände sind ohne Waren.
+- **Noch offen:** Die vorstehende Firstreihe der Schieferdächer wirkt von der Rückseite fast schwarz. Rauch und Waren auf den
+  Marktständen kamen in Schritt 19 dazu.
 - **Prüfung:** Begehung 391 von 391, Türtest 172 von 172, Leistung 14,0–14,8 ms (67–72 fps; vorher 14,2–15,1 ms).
+
+### Welt Drachenstein, Schritt 19: Rauch und Marktwaren (24.12.2026)
+
+![Rauch über den Dächern](bilder/unreal-2026-12-24-rauch-daecher.jpg)
+![Burg und Stadt mit Rauchfahnen](bilder/unreal-2026-12-24-rauch-burg.jpg)
+![Marktplatz](bilder/unreal-2026-12-24-markt-platz.jpg)
+![Obst und Gemüse](bilder/unreal-2026-12-24-markt-obst.jpg)
+![Käse, Butter, Eier und Honig](bilder/unreal-2026-12-24-markt-kaese.jpg)
+![Bäcker](bilder/unreal-2026-12-24-markt-baecker.jpg)
+![Töpfer](bilder/unreal-2026-12-24-markt-toepfer.jpg)
+![Kessler](bilder/unreal-2026-12-24-markt-kessler.jpg)
+
+- **Rauch:** 118 Fahnen über Burg und Stadt: über den 20 Schloten mit brennendem Kamin, über gut einem Drittel der übrigen
+  Schornsteine und zart über den Feuerkörben. Der Rauch ist selbst simuliert und mit Licht aus sechs Richtungen gerendert
+  (`Scripts/blender/rauch_bauen.py`), deshalb scheint die Sonne richtig hinein.
+- **Wind:** `M_Rauch` (`Scripts/welt_feuer.py`) legt die Fahnen in den Westwind, mit Böen, zum Ende breiter und dünner. Jede Fahne ist
+  eine Kette aus knapp 30 überlappenden Ballen, die sich einzeln zur Kamera drehen. Ein durchgehender Streifen faltete sich zu
+  Nadeln, sobald die Fahne auf das Auge zeigte.
+- **Marktwaren:** acht Stände mit Obst und Gemüse, Käse, Fisch, Körben und Seilen, Tuch, Töpfen, Brot und Metallwaren, zusammen
+  1470 Stücke aus 132 Netzen.
+- **Weg der Waren:** Nach einer Änderung laufen die Skripte in dieser Reihenfolge:
+  1. `Scripts/waren_laden.py` holt die freien Modelle (Liste in `waren_quellen.json`).
+  2. `Scripts/blender/waren_bauen.py` räumt sie auf: Unterlage weg, echte Größe, weniger Dreiecke. `waren_formen.py` baut dazu, was es
+     frei nicht passend gibt, etwa Käse, Butter, Würste, Brezeln, Tuchrollen, Seile, Besen und Sackfüllungen.
+  3. `Scripts/blender/waren_legen.py -- <Stand>` belegt einen Stand (0 bis 7). Schüttgut fällt mit Physik in Körbe und Kisten.
+  4. `Scripts/blender/burg_planen.py`, dann `welt_waren` (`PHASE=alle`) und `welt_burg` (`PHASE=setzen`) in Unreal.
+- **Lizenzen:** 40 Modelle stehen unter CC BY 4.0, 39 Modelle und Texturen unter CC0. Titel, Autor und Quelle stehen im Testprojekt in
+  `Quellen/Waren/QUELLEN.md`. Die CC-BY-Modelle müssen im Abspann des Spiels genannt werden.
+- **Werkzeuge:** `welt_fotos.ps1` nimmt alle Kameras in einem Spielstart auf; dieselbe Kamera mehrmals genannt ergibt eine Bildfolge im
+  Abstand `-Takt`. `spieltest.ps1 -Kameras 'Markt Burg'` misst an Fotokameras, je mit und ohne Rauch und Waren.
+- **Leistung:** An den gemessenen Kameras kostet der Rauch höchstens 0,2 ms, die Waren etwa 0,1 ms.
+- **Noch offen:** Die Waren sind nur Kulisse, man kann sie weder kaufen noch nehmen. In den Innenräumen sind Brot, Säcke und Kräuter
+  weiter einfache Formen; die neuen Modelle können sie ersetzen.
+- **Prüfung:** Begehung 391 von 391, Türtest 172 von 172, Leistung 14,0–15,1 ms (66–71 fps; vorher 14,0–14,8 ms).
