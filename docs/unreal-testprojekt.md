@@ -974,7 +974,7 @@ Bauteilen, die Blender aus dem Bauplan formt.
 
 ### Welt Drachenstein, Schritt 22: Wald und Boden (25.12.2026)
 
-![Wald vorher und nachher](bilder/unreal-2026-12-25-wald-vorher-nachher.jpg)
+![Links der Wald vor dem Umbau, rechts danach, von verschiedenen Standorten](bilder/unreal-2026-12-25-wald-vorher-nachher.jpg)
 ![Buchenwald mit Farn und Laub](bilder/unreal-2026-12-25-wald-buchen.jpg)
 ![Fichtenwald mit Moos, Farn und Zapfen](bilder/unreal-2026-12-25-wald-fichten.jpg)
 ![Saum zwischen Wiese und Wald](bilder/unreal-2026-12-25-wald-saum.jpg)
