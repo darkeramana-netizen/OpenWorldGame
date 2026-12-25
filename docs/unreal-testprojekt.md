@@ -950,3 +950,24 @@ Bauteilen, die Blender aus dem Bauplan formt.
   sind am Nachmittag sehr dunkel.
 - **Prüfung:** Begehung 442 von 442, Türtest 172 von 172. Leistung am Prüfpunkt mit Spielfigur 14,0–14,9 ms (67–71 fps; vor
   Schritt 20 14,0–15,1 ms), Markt 9,2 ms, Ansicht vom Meer 10,6 ms, Innenräume und Turmstuben 10,7–14,1 ms (71–93 fps).
+
+### Welt Drachenstein, Schritt 21: Kapelle (25.12.2026)
+
+![Kapelle vom Palashof](bilder/unreal-2026-12-25-kapelle-hof.jpg)
+![Blick vom Eingang zum Altar](bilder/unreal-2026-12-25-kapelle-innen.jpg)
+
+- **Eingang:** Das Portal lag in der Längsseite zur Burgküche. Jetzt sitzt es wie in der Godot-Fassung im Giebel zum Palashof,
+  darüber eine Fensterrose und ein kleines Rundfenster.
+- **Chor:** Am anderen Ende steht ein runder Altarraum mit drei Spitzbogenfenstern, Strebepfeilern und Schieferdach. Innen öffnet
+  er sich mit einem Bogen aus Werkstein zum Kirchenraum und hat ein Rippengewölbe. Die Kapelle steht dafür 1,5 m weiter im Hof
+  als in Godot, sonst wäre der Chor zu dicht an der Ringmauer.
+- **Innenraum:** Mittelgang mit Läufer, fünf Bankreihen auf jeder Seite, Taufstein, steinerner Altar und ein Kreuz, das an einer
+  Kette im Chorbogen hängt. Unter den Fenstern läuft ein Gesims.
+- **Bauteile:** `teil_chor.py` plant Chor und Rose, `steinwerk_bauen.py` formt sie (`chor`, `chorbogen`, `rosenlaibung`, `altar`,
+  `taufstein`, `dachanschluss`). Fensternischen können jetzt spitzbogig sein. `bogenzwickel` in `zimmerwerk.py` füllt den Putz
+  daneben ohne sichtbare Naht.
+- **Texturspeicher:** Unreal meldete im Bild in Rot, dass der Speicher für Texturen nicht reicht. `r.Streaming.PoolSize` steht jetzt
+  auf 3000 statt 1000 MB, auf dem Markt sind davon 944 MB belegt.
+- **Noch offen:** Der Abgang zur Gruft fehlt. Der Platz an der Südseite neben dem Portal ist dafür frei.
+- **Prüfung:** Begehung 443 von 443 (neu dabei: der Chor), Türtest 172 von 172, Leistung 14,0–14,9 ms. Türtest und Leistung liefen
+  vor dem Einbau des kleinen Rundfensters im Giebel.

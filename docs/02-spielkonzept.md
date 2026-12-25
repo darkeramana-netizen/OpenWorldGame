@@ -107,6 +107,8 @@ Die ehrliche Abwägung:
 
 ## 8. Fahrplan
 
+Diese Tabelle beschreibt die Godot-Fassung. Für den Neubau in Unreal gilt `docs/08-unreal-fahrplan.md`.
+
 Realistisch gesagt: Ein vollständiges Open-World-Rollenspiel ist für eine Person beim ersten Spiel ein Projekt von mehreren Jahren. Deshalb wächst es in Stufen, und jede Stufe ist für sich spielbar.
 
 | Stufe | Inhalt | ungefähre Dauer |

@@ -1818,6 +1818,8 @@ Schritt 1 (Gelände, Wiese, Meer, Startpunkt) steht, Einzelheiten in `docs/unrea
   - ~~Turmstuben kahl und mit schwarzen Wänden, Hausteile in den Stuben, Fels im Treppenturm der Mittelburg~~ erledigt in Schritt 20
     (`teil_turmstube.py`, `StrahlnetzGenau`, `gelaende_hoehen.py`); offen: enge Winkel zwischen Turm und Haus sehr dunkel;
   - ~~Tür- und Torflügel fest~~, ~~Kamine und Kerzentische überstrahlt, keine sichtbaren Flammen~~ erledigt in Schritt 7;
+  - ~~Kapelle: Portal in der Längsseite statt im Giebel zum Palashof, kein Altarraum~~ erledigt in Schritt 21 (`teil_chor.py`);
+    offen: Abgang zur Gruft;
   - ~~Fenster ohne Glas~~, ~~Rittersaal am unteren Ende dunkel~~ erledigt in Schritt 8;
   - ~~Innenräume karg, leere Regale~~, ~~Rückseite im Erdgeschoss des Palas dunkel~~ erledigt in Schritt 9
     (`teil_einrichtung.py`); ~~Brot, Säcke, Kräuter und Kleider sind einfache Formen~~ erledigt in Schritt 20; offen: große Säle und
@@ -1830,6 +1832,15 @@ Schritt 1 (Gelände, Wiese, Meer, Startpunkt) steht, Einzelheiten in `docs/unrea
 - U9 ~~Maßstab: Bäume zu klein, Türen zu groß, Räume und Mauern wirken zu klein~~ berichtigt in Schritt 7b (Kamera,
   Portale, Altbäume, Pflaster). Vom Entwickler im Spiel abgenommen.
   ~~Marktbrunnen mit dunklen Brettern statt Wasser~~ erledigt in Schritt 8.
+- U10 Wald und Boden (Meldung des Entwicklers, 25.12.2026): Die Bäume stehen einzeln auf kahlem Grund. Es fehlen Jungwuchs,
+  Unterholz, Totholz, Farn und Laub, und dem Boden fehlen überall kleine Details.
+- U11 Umgebung (Meldung vom 25.12.2026): keine Felder, keine Bauernhöfe, keine Orte zum Entdecken.
+- U12 Untergrund: fehlt in Unreal ganz. In Godot gibt es Krypta, Beinhaus, Zisterne, Untergrundhafen, Weinkeller, Stadtkeller,
+  Schmugglerhöhlen und die Ruinen von Burg Sorrow (`werkzeuge/bau/teil_unterwelt.py`).
+- U13 Leere Bereiche innen und außen: große Säle, Geschosse im Bergfried, freie Flächen in Höfen, Vorburg und Stadt.
+- U14 ~~Speicher für Texturen zu klein, rote Meldung im Bild~~ behoben in Schritt 21 (`r.Streaming.PoolSize`).
+
+Die Reihenfolge, in der diese Lücken geschlossen werden, steht in `docs/08-unreal-fahrplan.md`.
 
 ## Nächste Schritte
 
