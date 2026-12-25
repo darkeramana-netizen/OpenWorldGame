@@ -901,6 +901,9 @@ bleiben Kulisse.
 ![Wohnstube in der Stadt](bilder/unreal-2026-12-25-wohnstube.jpg)
 ![Burgküche](bilder/unreal-2026-12-25-kueche.jpg)
 ![Schlafsaal der Ritter](bilder/unreal-2026-12-25-schlafsaal.jpg)
+![Turmstube mit Treppe](bilder/unreal-2026-12-25-turmstube.jpg)
+![Schlafkammer im Turm](bilder/unreal-2026-12-25-turmkammer.jpg)
+![Treppenturm der Mittelburg](bilder/unreal-2026-12-25-treppenturm.jpg)
 
 Bisher waren die Bauten glatte Körper mit aufgemalten Einzelheiten. Jetzt besteht jedes Gebäude außen und innen aus einzelnen
 Bauteilen, die Blender aus dem Bauplan formt.
@@ -917,18 +920,33 @@ Bauteilen, die Blender aus dem Bauplan formt.
   `zimmerwerk.py`). Neuer Hausrat aus `moebel_formen.py`: 91 Betten mit Bettzeug, 77 Tische, 85 Bänke und 70 Regale, dazu Kleider,
   Teppiche, Wandteppiche, Leuchter, Bücher, Kräuter und Gefäße. Die Muster der Teppiche und Decken stammen von gemeinfreien
   Museumsfotos (CC0, `Quellen/Waren/QUELLEN.md`).
+- **Türme innen:** 53 Turmstuben und zwei Treppentürme sind ausgebaut: Balkendecken auf Stützen mit Kopfbändern, Rad- und
+  Wandleuchter, Korbbögen über den Türen und durchlaufende Geländer. Dazu kommen 385 Stücke Ausrüstung, von Betten und Truhen bis
+  zu Fässern, Schilden und Brennholz. 105 Schießscharten sitzen jetzt in Nischen, die sich nach innen weiten, die meisten mit einem
+  Sturz aus Eiche (`teil_turmstube.py`, `teil_turm.py`). Häuser, die in einen Turm hineinragten, enden nun an seiner Mauer.
+- **Fels im Treppenturm:** Im Treppenturm der Mittelburg stand der gewachsene Fels bis 6,8 m hoch im Schacht. `gelaende_hoehen.py`
+  hebt die Landschaft dort aus, nach der Liste `aushub` in `mauern.json`. Der Plan rechnet weiter mit dem Gelände davor. Auf der
+  Hofseite deckt ein Ring aus Steinplatten den Rand ab.
 - **Licht in den Räumen:** Fensternischen und Balkendecken waren am Tag schwarz. Lumen merkt sich das Licht je Netz auf wenigen
   Karten, und die Innenausbauten waren zu große Netze. Jetzt hat jeder Raum eigene Netze mit bis zu 32 Karten, und die 245 Nischen
   sind gekalkt. Der Import wartet, bis Unreal die Karten gerechnet hat (`Netzdatei::Fertigrechnen`). Fehlende Karten zeigt
-  `welt_fotos.ps1` mit `FOTO_BEFEHLE='r.Lumen.Visualize 5'` rosa oder gelb.
+  `welt_fotos.ps1` mit `FOTO_BEFEHLE='r.Lumen.Visualize 5'` rosa oder gelb, `lichtkarten_pruefen.py` listet sie auf.
+- **Schwarze Wände in den Türmen:** Lumen verfolgt seine Strahlen an einem vereinfachten Ersatznetz. Ab Werk darf es um 2 % der
+  Netzgröße abweichen, bei einem Turm fast ein Meter: Wände lagen quer im Raum und verdeckten die richtigen. Jetzt nutzen alle
+  Grundkörper ihre vollen Dreiecke, Fassaden und Dachstühle weichen höchstens 0,15 % ab, der Innenausbau 8 mm
+  (`Netzdatei::StrahlnetzGenau`). Der Speicher dafür (`r.RayTracing.ResidentGeometryMemoryPoolSizeInMB`) steht auf 1000 statt
+  400 MB, gemessen wurden 260 bis 630 MB. Langsamer ist dadurch nichts geworden.
 - **Mauerstein ohne Raster:** In `M_Stein` (`testlevel_bauen.py`) wandert der Ausschnitt der Textur alle zwei Meter weiter, die
   Grenze folgt den Fugen. Der helle Stein, der sich auf großen Mauern im Raster wiederholte, ist damit weg.
 - **Fels an eckigen Türmen:** Der Felsmantel rechnete eckige Türme als Kreise, an den Ecken stachen Felsspitzen durch die Mauer.
   Er kennt jetzt ihren Grundriss.
-- **Umfang:** 367 Netze der Grundkörper, 1037 Netze für Fassaden, Steinwerk und Innenausbau, 302 für die Dächer.
+- **Umfang:** 419 Netze der Grundkörper, 1223 Netze für Fassaden, Steinwerk und Innenausbau, 302 für die Dächer, 1871 Stücke
+  Einrichtung und 401 Lichter.
 - **Bauablauf nach Änderungen am Plan:** `burg_planen.py`, `fassaden_bauen.py`, `steinwerk_bauen.py`, dann in Unreal `welt_burg`
   (`netze`), `welt_daecher` (`netze`), `welt_fassaden` (`netze`) und `welt_burg` (`setzen`). Eingelesen wird nur, was sich geändert hat.
+  Ändert sich der Aushub, zusätzlich `welt_fernberge` (`landschaft`).
 - **Noch offen:** Palas-Eckbau und zwei Palastürme sind innen massiv. Kräne, Seilzüge und die Winde am Wassertor sind nicht
-  bedienbar. Die großen Säle und einige Geschosse im Bergfried haben noch viel freie Fläche.
-- **Prüfung:** Begehung 391 von 391, Türtest 172 von 172. Leistung am Prüfpunkt mit Spielfigur 14,1–15,0 ms (67–71 fps; vorher
-  14,0–15,1 ms), Markt 9,3 ms, Ansicht vom Meer 10,6 ms, Innenräume 10,6–14,3 ms (70–94 fps).
+  bedienbar. Die großen Säle und einige Geschosse im Bergfried haben noch viel freie Fläche. Enge Winkel zwischen Turm und Haus
+  sind am Nachmittag sehr dunkel.
+- **Prüfung:** Begehung 442 von 442, Türtest 172 von 172. Leistung am Prüfpunkt mit Spielfigur 14,0–14,9 ms (67–71 fps; vor
+  Schritt 20 14,0–15,1 ms), Markt 9,2 ms, Ansicht vom Meer 10,6 ms, Innenräume und Turmstuben 10,7–14,1 ms (71–93 fps).

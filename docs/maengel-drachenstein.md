@@ -1815,6 +1815,8 @@ Schritt 1 (Gelände, Wiese, Meer, Startpunkt) steht, Einzelheiten in `docs/unrea
   - ~~Fachwerkhäuser, Steinbauten, Kirche und Hafen aus glatten Körpern mit aufgemalten Einzelheiten~~ erledigt in Schritt 20
     (`teil_fassade.py`, `teil_steinwerk.py`); offen: Kräne, Seilzüge und Winde nicht bedienbar;
   - ~~Fensternischen und Balkendecken am Tag schwarz~~ erledigt in Schritt 20 (kleine Netze, mehr Lumen-Karten);
+  - ~~Turmstuben kahl und mit schwarzen Wänden, Hausteile in den Stuben, Fels im Treppenturm der Mittelburg~~ erledigt in Schritt 20
+    (`teil_turmstube.py`, `StrahlnetzGenau`, `gelaende_hoehen.py`); offen: enge Winkel zwischen Turm und Haus sehr dunkel;
   - ~~Tür- und Torflügel fest~~, ~~Kamine und Kerzentische überstrahlt, keine sichtbaren Flammen~~ erledigt in Schritt 7;
   - ~~Fenster ohne Glas~~, ~~Rittersaal am unteren Ende dunkel~~ erledigt in Schritt 8;
   - ~~Innenräume karg, leere Regale~~, ~~Rückseite im Erdgeschoss des Palas dunkel~~ erledigt in Schritt 9
