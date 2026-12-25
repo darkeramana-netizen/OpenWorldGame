@@ -1802,24 +1802,29 @@ Schritt 1 (Gelände, Wiese, Meer, Startpunkt) steht, Einzelheiten in `docs/unrea
   - ~~Treppenturm ohne Hofeingang, Freitreppen in den Zwingern, überlappende Mauern, zwei Zwingertürme neben der Mauer,
     Kamin der Schmiede außerhalb der Wand~~ erledigt in Schritt 12;
   - ~~Fachwerkhäuser der Burg ohne Innenräume~~ Schritt 15: sechs für Figuren und Aufgaben offen, 24 bleiben Kulisse; in der Stadt sind 8 von 215 Häusern begehbar (Schritt 8), je zwei Geschosse;
-  - ~~Mauern und Dächer mit sichtbarem Wiederholungsmuster, Gewände aus Bruchsteinmuster~~ erledigt in Schritt 16; offen:
-    Kamine, Regenspuren auf Innenwänden;
+  - ~~Mauern und Dächer mit sichtbarem Wiederholungsmuster, Gewände aus Bruchsteinmuster~~ erledigt in Schritt 16,
+    ~~Kamine aus Bruchsteinmuster, Regenspuren auf Innenwänden~~ in Schritt 20;
   - ~~leere Burghöfe, harte Ränder der Schlammflecken, Torbögen im Quadermuster~~ erledigt in Schritt 17; offen:
     Radspuren ohne Tiefe, keine Tiere auf den Höfen;
   - ~~Dächer als glatte Platten mit wiederholtem Ziegelbild, leere Giebel, Marktstände mit flachen Platten, Sägezähne in den
     Schattenkanten~~ erledigt in Schritt 18 (`dachform.py`, `teil_dach.py`);
   - ~~kein Rauch aus den Schornsteinen, leere Marktstände~~ erledigt in Schritt 19 (`welt_feuer.py`, `waren_legen.py`); offen:
     Waren sind nur Kulisse, weder zu kaufen noch zu nehmen;
-  - Bruchstein: Ein heller Stein der Textur wiederholt sich in festem Raster, aus der Ferne sichtbar am Kirchturm und am Bergfried;
+  - ~~Bruchstein: Ein heller Stein der Textur wiederholt sich in festem Raster, aus der Ferne sichtbar am Kirchturm und am Bergfried~~
+    erledigt in Schritt 20 (`M_Stein`);
+  - ~~Fachwerkhäuser, Steinbauten, Kirche und Hafen aus glatten Körpern mit aufgemalten Einzelheiten~~ erledigt in Schritt 20
+    (`teil_fassade.py`, `teil_steinwerk.py`); offen: Kräne, Seilzüge und Winde nicht bedienbar;
+  - ~~Fensternischen und Balkendecken am Tag schwarz~~ erledigt in Schritt 20 (kleine Netze, mehr Lumen-Karten);
   - ~~Tür- und Torflügel fest~~, ~~Kamine und Kerzentische überstrahlt, keine sichtbaren Flammen~~ erledigt in Schritt 7;
   - ~~Fenster ohne Glas~~, ~~Rittersaal am unteren Ende dunkel~~ erledigt in Schritt 8;
   - ~~Innenräume karg, leere Regale~~, ~~Rückseite im Erdgeschoss des Palas dunkel~~ erledigt in Schritt 9
-    (`teil_einrichtung.py`); große Säle haben noch viel freie Bodenfläche, Brot, Säcke, Kräuter und Kleider sind einfache Formen
-    (Brot und Säcke lassen sich durch die Marktwaren aus Schritt 19 ersetzen).
+    (`teil_einrichtung.py`); ~~Brot, Säcke, Kräuter und Kleider sind einfache Formen~~ erledigt in Schritt 20; offen: große Säle und
+    einige Geschosse im Bergfried haben noch viel freie Bodenfläche.
 - U7 ~~Restgras im Raster in den Burghöfen, Gras in Innenräumen und auf dem Meer~~ ausgeblendet in Schritt 6 über die
   Wegekarte. Die Ursache im Graspass (falsche Höhen beim Start) ist nicht geklärt.
 - U8 ~~Wassertor: Die Felsen beiderseits hängen klobig über, einzelne Steine schweben vor der Mauer~~, ~~schwebende Felsen an
   Ringmauer und Vorburg~~ behoben in Schritt 12. ~~Glatte Felswand zwischen den Felsscans~~ behoben in Schritt 13 (`felsmantel_bauen.py`).
+  ~~Felsspitzen stechen an eckigen Türmen durch die Mauer~~ behoben in Schritt 20.
 - U9 ~~Maßstab: Bäume zu klein, Türen zu groß, Räume und Mauern wirken zu klein~~ berichtigt in Schritt 7b (Kamera,
   Portale, Altbäume, Pflaster). Vom Entwickler im Spiel abgenommen.
   ~~Marktbrunnen mit dunklen Brettern statt Wasser~~ erledigt in Schritt 8.

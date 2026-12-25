@@ -889,3 +889,46 @@ bleiben Kulisse.
 - **Noch offen:** Die Waren sind nur Kulisse, man kann sie weder kaufen noch nehmen. In den Innenräumen sind Brot, Säcke und Kräuter
   weiter einfache Formen; die neuen Modelle können sie ersetzen.
 - **Prüfung:** Begehung 391 von 391, Türtest 172 von 172, Leistung 14,0–15,1 ms (66–71 fps; vorher 14,0–14,8 ms).
+
+### Welt Drachenstein, Schritt 20: Alle Gebäude (25.12.2026)
+
+![Marktplatz vorher und nachher](bilder/unreal-2026-12-25-markt-vergleich.jpg)
+![Hof des Palas vorher und nachher](bilder/unreal-2026-12-25-palas-vergleich.jpg)
+![Burg und Hafen](bilder/unreal-2026-12-25-burg.jpg)
+![St. Marien](bilder/unreal-2026-12-25-kirche.jpg)
+![Speicher am Hafen](bilder/unreal-2026-12-25-speicher.jpg)
+![Saal im Palas](bilder/unreal-2026-12-25-palas-saal.jpg)
+![Wohnstube in der Stadt](bilder/unreal-2026-12-25-wohnstube.jpg)
+![Burgküche](bilder/unreal-2026-12-25-kueche.jpg)
+![Schlafsaal der Ritter](bilder/unreal-2026-12-25-schlafsaal.jpg)
+
+Bisher waren die Bauten glatte Körper mit aufgemalten Einzelheiten. Jetzt besteht jedes Gebäude außen und innen aus einzelnen
+Bauteilen, die Blender aus dem Bauplan formt.
+
+- **Fachwerkhäuser:** 245 Häuser mit gebeilten Balken, Holznägeln, Vorkragungen, Fenstern, Läden und Türen. Die Gefache sind
+  verputzt, aus Ziegeln oder aus Lehm, die Erdgeschosse gemauert. Balkenbild, Farben und Schäden wechseln von Haus zu Haus
+  (`teil_fassade.py`, `hausform.py`, `fassaden_bauen.py`).
+- **Steinbauten, Türme und Mauern:** Gewände, Gesimse, Rundbogenfriese, Eckquader, Zinnen, Schießscharten, Strebepfeiler, Säulen
+  und Treppen aus einzelnen Steinen. St. Marien und der Marktbrunnen sind neu gebaut (`teil_steinwerk.py`, `steinform.py`,
+  `steinwerk_bauen.py`).
+- **Hafen:** sechs Speicher mit Ladeluken und Seilzug, zwei Kaihäuser, zwei Tretradkräne, Kaimauern mit Deckplatten, vier Stege,
+  40 Poller, dazu das Torhaus über dem Wassertor.
+- **Innenräume:** Dielen, Balkendecken, Treppen, Fachwerkwände, Kalkputz und Kamine aus Werkstein (`teil_innen.py`,
+  `zimmerwerk.py`). Neuer Hausrat aus `moebel_formen.py`: 91 Betten mit Bettzeug, 77 Tische, 85 Bänke und 70 Regale, dazu Kleider,
+  Teppiche, Wandteppiche, Leuchter, Bücher, Kräuter und Gefäße. Die Muster der Teppiche und Decken stammen von gemeinfreien
+  Museumsfotos (CC0, `Quellen/Waren/QUELLEN.md`).
+- **Licht in den Räumen:** Fensternischen und Balkendecken waren am Tag schwarz. Lumen merkt sich das Licht je Netz auf wenigen
+  Karten, und die Innenausbauten waren zu große Netze. Jetzt hat jeder Raum eigene Netze mit bis zu 32 Karten, und die 245 Nischen
+  sind gekalkt. Der Import wartet, bis Unreal die Karten gerechnet hat (`Netzdatei::Fertigrechnen`). Fehlende Karten zeigt
+  `welt_fotos.ps1` mit `FOTO_BEFEHLE='r.Lumen.Visualize 5'` rosa oder gelb.
+- **Mauerstein ohne Raster:** In `M_Stein` (`testlevel_bauen.py`) wandert der Ausschnitt der Textur alle zwei Meter weiter, die
+  Grenze folgt den Fugen. Der helle Stein, der sich auf großen Mauern im Raster wiederholte, ist damit weg.
+- **Fels an eckigen Türmen:** Der Felsmantel rechnete eckige Türme als Kreise, an den Ecken stachen Felsspitzen durch die Mauer.
+  Er kennt jetzt ihren Grundriss.
+- **Umfang:** 367 Netze der Grundkörper, 1037 Netze für Fassaden, Steinwerk und Innenausbau, 302 für die Dächer.
+- **Bauablauf nach Änderungen am Plan:** `burg_planen.py`, `fassaden_bauen.py`, `steinwerk_bauen.py`, dann in Unreal `welt_burg`
+  (`netze`), `welt_daecher` (`netze`), `welt_fassaden` (`netze`) und `welt_burg` (`setzen`). Eingelesen wird nur, was sich geändert hat.
+- **Noch offen:** Palas-Eckbau und zwei Palastürme sind innen massiv. Kräne, Seilzüge und die Winde am Wassertor sind nicht
+  bedienbar. Die großen Säle und einige Geschosse im Bergfried haben noch viel freie Fläche.
+- **Prüfung:** Begehung 391 von 391, Türtest 172 von 172. Leistung am Prüfpunkt mit Spielfigur 14,1–15,0 ms (67–71 fps; vorher
+  14,0–15,1 ms), Markt 9,3 ms, Ansicht vom Meer 10,6 ms, Innenräume 10,6–14,3 ms (70–94 fps).
