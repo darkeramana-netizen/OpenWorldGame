@@ -22,7 +22,7 @@ Drei kleine Vorarbeiten verhindern, dass später Gebautes wieder umgebaut werden
 
 | Nr. | Block | Inhalt |
 |---|---|---|
-| 1 | Wald und Boden | dichte Bestände aus Altbäumen, Jungwuchs und Unterholz, Waldränder, Totholz, Farn, Laub, Moos, Wurzeln, Steine; Gras bis in die Ferne; Wind, feste Stämme |
+| 1 | ~~Wald und Boden~~ (fertig, Schritt 22) | dichte Bestände aus Altbäumen, Jungwuchs und Unterholz, Waldränder, Totholz, Farn, Laub, Moos, Wurzeln, Steine; Gras bis in die Ferne; Wind, feste Stämme |
 | 2 | Land um die Burg | Felder, Weiden, Zäune, Hecken, einzelne Bauernhöfe, ein Weiler, eine Mühle, Wege mit Radspuren |
 | 3 | Untergrund | Gruftabgang an der Kapelle, Krypta der Großmeister, Beinhaus, Zisterne, Wendeltreppe, Untergrundhafen, Weinkeller, Stadtkeller mit Fluchtweg, Schmugglerhöhlen, Ruinen von Burg Sorrow |
 | 4 | Orte zum Entdecken | Ruinen, Wächterposten, Höhlen, Lager, verlassene Gebäude, alte Wege; wenige, aber jeder mit Zweck und Geschichte |

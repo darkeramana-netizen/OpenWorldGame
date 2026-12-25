@@ -971,3 +971,45 @@ Bauteilen, die Blender aus dem Bauplan formt.
 - **Noch offen:** Der Abgang zur Gruft fehlt. Der Platz an der Südseite neben dem Portal ist dafür frei.
 - **Prüfung:** Begehung 443 von 443 (neu dabei: der Chor), Türtest 172 von 172, Leistung 14,0–14,9 ms. Türtest und Leistung liefen
   vor dem Einbau des kleinen Rundfensters im Giebel.
+
+### Welt Drachenstein, Schritt 22: Wald und Boden (25.12.2026)
+
+![Wald vorher und nachher](bilder/unreal-2026-12-25-wald-vorher-nachher.jpg)
+![Buchenwald mit Farn und Laub](bilder/unreal-2026-12-25-wald-buchen.jpg)
+![Fichtenwald mit Moos, Farn und Zapfen](bilder/unreal-2026-12-25-wald-fichten.jpg)
+![Saum zwischen Wiese und Wald](bilder/unreal-2026-12-25-wald-saum.jpg)
+![Wiese bis zum Waldrand](bilder/unreal-2026-12-25-wald-wiese.jpg)
+
+- **Bestände:** 21 564 Pflanzen statt einzelner Bäume auf kahlem Grund: Altbäume, mittlere Bäume, Jungwuchs, Unterholz und dichte
+  Waldränder. Dazu kommen abgestorbene und umgestürzte Bäume, Stämme, Stümpfe, Wurzeln und bemooste Findlinge
+  (`Scripts/blender/wald_verteilen.py`, Mischung der Arten in `wald_arten.json`).
+- **Bäume:** 27 Pflanzen aus dem Pflanzengenerator der Unreal Engine (`Scripts/wald_pflanzen.py`): Fichte, Kiefer, Buche, Eiche, Ahorn,
+  Hasel und Schlehe in mehreren Altersstufen. Die Laubzweige sind selbst gebaut (`zweige_bauen.py`), Nadeln und Rinden haben je Art
+  eine eigene Färbung.
+- **Waldboden:** 73 Kleinteile wachsen aus dem Gelände: Buchen- und Eichenlaub, Zapfen, Zweige, Rinde, Moos, Farn, Sauerklee,
+  Scharbockskraut, Pilze und Steine. Am Waldrand stehen hohes Gras, Nesseln und Stauden (`waldboden_teile.py`, `welt_waldboden.py`).
+- **Wiese:** Gräser, Klee, Löwenzahn, Ampfer und Königskerzen. Große, lockere Horste reichen bis 210 m, dahinter nimmt der Boden die
+  Farbe der Grasdecke an. Die Kante, an der das Gras aufhörte, ist nicht mehr zu sehen.
+- **Wind:** `AWindgeber` (`Source/CustodumTest/Umgebung/Windgeber.cpp`) lässt Böen kommen und gehen und dreht dabei leicht die
+  Richtung. Bäume, Gras und Kräuter bekommen denselben Wind, die Stämme stehen still.
+- **Feste Stämme:** Die Physikkörper des Pflanzengenerators deckten nur manche Stämme ab, durch die übrigen lief man hindurch. Jetzt
+  folgt ein eigener Körper dem echten Stammverlauf (`welt_wald.py`, `PHASE=staemme`). Sträucher und kleiner Jungwuchs lassen einen durch.
+- **Schatten:** Unreal rechnet die Schatten windbewegter Bäume in jedem Bild neu, im Waldinneren kostete das 18,5 ms. Jetzt wirft eine
+  unsichtbare, ruhende Kopie den Schatten, das kostet 0,6 ms. Die Schatten auf dem Boden bewegen sich deshalb nicht mit.
+- **Bewuchs nach Materialänderungen:** Jede Geländekachel speichert ihre eigene Liste der Gewächse. `welt_gelaende.py` erneuert sie jetzt
+  nach jeder Änderung am Bodenmaterial (`PHASE=bewuchs`), sonst fehlen neue Arten im Spiel.
+- **Rauch:** Die Fahnen über den Dächern sind dünner, am Rand weicher und kommen in Schüben.
+- **Ablauf nach Änderungen:** `wald_laden.py` (freie Vorlagen), in Blender `waldboden_teile.py` und `zweige_bauen.py`, dann in Unreal
+  `welt_waldboden`, `wald_pflanzen` (über `editor_skript.ps1`), `welt_waldboden` (`nadeln`), in Blender `wald_verteilen.py`, zuletzt
+  `welt_gelaende` (`texturen`, `material`) und `welt_wald` (`staemme`, `setzen`). `wald_schau` stellt alle Pflanzen auf einer
+  Musterkarte auf.
+- **Werkzeuge:** `gpu_profil.py` zeigt, wofür die Grafikkarte in einem Bild Zeit braucht. `bildspitzen.py` vergleicht langsame mit normalen
+  Bildern. `spieltest.ps1 -Kameras` misst jetzt auch in Bewegung (4 m/s, dabei umsehen).
+- **Aufgeräumt:** Die 242 Dateien der ersten Einzelbäume (1,6 GB) und ihre Skripte sind entfernt.
+- **Noch offen:** Schatten der Bäume stehen still. Büsche und Gras weichen der Figur nicht aus. Die Nadeln sind aus der Nähe etwas zu
+  lang. Echte Lichtungen im Wald fehlen, das freie Land bis zur Burg folgt in Block 2.
+- **Prüfung:** Begehung 443 von 443, Türtest 172 von 172, Stämme aller 20 festen Arten im laufenden Spiel mit Strahlen geprüft.
+  Leistung stehend und in Bewegung: Waldinneres 9,9–12,3 ms, Waldrand 10,5–12,9 ms, Prüfpunkt 13,0–13,7 ms, Überblick 10,0–10,5 ms
+  (73–101 fps; vor dem Umbau 13,6–15,8 ms). Einzelne Bilder am Waldrand dauern rund 20 ms. Prozessor und Grafikkarte rechnen darin
+  nicht länger als sonst, die Verzögerung entsteht erst bei der Ausgabe auf den Bildschirm. Nach Begehung und Türtest haben sich nur noch
+  Farben geändert.

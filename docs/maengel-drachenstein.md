@@ -1782,11 +1782,11 @@ Schritt 1 (Gelände, Wiese, Meer, Startpunkt) steht, Einzelheiten in `docs/unrea
   (`welt_felsen.py`). Offen: gerade Oberkante, Felsen eher Brocken als geschichtete Wand.
 - U5 ~~Berge am Rand der Region glatt, Streifen in der Felstextur~~ behoben in Schritt 5c (`nahberge_relief.py`).
   Offen: Felsscans und Geröll am Fuß, einzelne spitze Zacken auf fernen Kämmen, Flanke von Gravecrest noch glatt.
-- U2 Gras endet in 40–80 m sichtbar; der Boden dahinter ist heller und flacher.
+- U2 ~~Gras endet in 40–80 m sichtbar; der Boden dahinter ist heller und flacher~~ behoben in Schritt 22 (weite Horste, Bodenfarbe
+  der Grasdecke).
 - U3 Kanten der Godot-Zonen (Stadt, Vorburg) als steile Stufen im Gelände; verschwinden unter Mauern und Häusern.
 - U4 Ausstattung der Welt. Bereits erledigt:
-  - ~~Bäume und Fernberge~~ stehen seit Schritt 5 (`welt_baeume.py`, `welt_fernberge.py`). Offen: Stammkollision,
-    Wind, einzelne Bäume am Strand.
+  - ~~Bäume und Fernberge~~ stehen seit Schritt 5 (`welt_fernberge.py`), ~~Stammkollision, Wind~~ seit Schritt 22 (`welt_wald.py`).
   - ~~Burg~~ steht seit Schritt 3 (`welt_burg.py`).
   - ~~Wege~~ liegen als Erde aus der Wegekarte.
   - ~~Stadt und Hafen~~ stehen seit Schritt 4 (`teil_stadt.py`).
@@ -1832,8 +1832,9 @@ Schritt 1 (Gelände, Wiese, Meer, Startpunkt) steht, Einzelheiten in `docs/unrea
 - U9 ~~Maßstab: Bäume zu klein, Türen zu groß, Räume und Mauern wirken zu klein~~ berichtigt in Schritt 7b (Kamera,
   Portale, Altbäume, Pflaster). Vom Entwickler im Spiel abgenommen.
   ~~Marktbrunnen mit dunklen Brettern statt Wasser~~ erledigt in Schritt 8.
-- U10 Wald und Boden (Meldung des Entwicklers, 25.12.2026): Die Bäume stehen einzeln auf kahlem Grund. Es fehlen Jungwuchs,
-  Unterholz, Totholz, Farn und Laub, und dem Boden fehlen überall kleine Details.
+- U10 ~~Wald und Boden (Meldung des Entwicklers, 25.12.2026): Die Bäume stehen einzeln auf kahlem Grund. Es fehlen Jungwuchs,
+  Unterholz, Totholz, Farn und Laub, und dem Boden fehlen überall kleine Details~~ behoben in Schritt 22. Offen: Schatten der Bäume
+  stehen still, Büsche und Gras weichen der Figur nicht aus, Nadeln aus der Nähe etwas zu lang, keine echten Lichtungen.
 - U11 Umgebung (Meldung vom 25.12.2026): keine Felder, keine Bauernhöfe, keine Orte zum Entdecken.
 - U12 Untergrund: fehlt in Unreal ganz. In Godot gibt es Krypta, Beinhaus, Zisterne, Untergrundhafen, Weinkeller, Stadtkeller,
   Schmugglerhöhlen und die Ruinen von Burg Sorrow (`werkzeuge/bau/teil_unterwelt.py`).
