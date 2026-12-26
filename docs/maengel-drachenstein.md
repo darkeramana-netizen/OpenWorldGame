@@ -1781,7 +1781,8 @@ Schritt 1 (Gelände, Wiese, Meer, Startpunkt) steht, Einzelheiten in `docs/unrea
 - U1 Burgfelsen: ~~glatte Geländewand~~ behoben mit 1295 Felsscans an allen Steilwänden über 15 m
   (`welt_felsen.py`). Offen: gerade Oberkante, Felsen eher Brocken als geschichtete Wand.
 - U5 ~~Berge am Rand der Region glatt, Streifen in der Felstextur~~ behoben in Schritt 5c (`nahberge_relief.py`).
-  Offen: Felsscans und Geröll am Fuß, einzelne spitze Zacken auf fernen Kämmen, Flanke von Gravecrest noch glatt.
+  Offen: Felsscans und Geröll am Fuß, einzelne spitze Zacken auf fernen Kämmen, Flanke von Gravecrest noch glatt. Seit dort Höfe
+  stehen (Schritt 24), fallen die glatten Wände direkt dahinter besonders auf.
 - U2 ~~Gras endet in 40–80 m sichtbar; der Boden dahinter ist heller und flacher~~ behoben in Schritt 22 (weite Horste, Bodenfarbe
   der Grasdecke).
 - U3 Kanten der Godot-Zonen (Stadt, Vorburg) als steile Stufen im Gelände; verschwinden unter Mauern und Häusern.
@@ -1835,11 +1836,14 @@ Schritt 1 (Gelände, Wiese, Meer, Startpunkt) steht, Einzelheiten in `docs/unrea
 - U10 ~~Wald und Boden (Meldung des Entwicklers, 25.12.2026): Die Bäume stehen einzeln auf kahlem Grund. Es fehlen Jungwuchs,
   Unterholz, Totholz, Farn und Laub, und dem Boden fehlen überall kleine Details~~ behoben in Schritt 22. Offen: Schatten der Bäume
   stehen still, Büsche und Gras weichen der Figur nicht aus, Nadeln aus der Nähe etwas zu lang, keine echten Lichtungen.
-- U11 Umgebung (Meldung vom 25.12.2026): keine Felder, keine Bauernhöfe, keine Orte zum Entdecken.
+- U11 Umgebung (Meldung vom 25.12.2026): ~~keine Felder, keine Bauernhöfe~~ behoben in Schritt 24, dazu Weiler, Mühle und in Schritt 25
+  das Ordensvorwerk. Offen: Orte zum Entdecken, Vieh auf Höfen und Weiden, Name des Weilers.
 - U12 Untergrund: fehlt in Unreal ganz. In Godot gibt es Krypta, Beinhaus, Zisterne, Untergrundhafen, Weinkeller, Stadtkeller,
   Schmugglerhöhlen und die Ruinen von Burg Sorrow (`werkzeuge/bau/teil_unterwelt.py`).
 - U13 Leere Bereiche innen und außen: große Säle, Geschosse im Bergfried, freie Flächen in Höfen, Vorburg und Stadt.
 - U14 ~~Speicher für Texturen zu klein, rote Meldung im Bild~~ behoben in Schritt 21 (`r.Streaming.PoolSize`).
+- U15 ~~Grasbüschel schweben über der Wiese~~ behoben in Schritt 24 (`Gelaendewart`, `Bewuchsprobe`).
+- U16 ~~Streifen wie Holzmaserung auf allen Steinkanten~~ behoben in Schritt 25 (`hausform.py`).
 
 Die Reihenfolge, in der diese Lücken geschlossen werden, steht in `docs/08-unreal-fahrplan.md`.
 

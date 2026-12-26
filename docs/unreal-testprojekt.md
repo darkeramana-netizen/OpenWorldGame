@@ -1013,3 +1013,88 @@ Bauteilen, die Blender aus dem Bauplan formt.
   (73–101 fps; vor dem Umbau 13,6–15,8 ms). Einzelne Bilder am Waldrand dauern rund 20 ms. Prozessor und Grafikkarte rechnen darin
   nicht länger als sonst, die Verzögerung entsteht erst bei der Ausgabe auf den Bildschirm. Nach Begehung und Türtest haben sich nur noch
   Farben geändert.
+
+### Welt Drachenstein, Schritt 23: Wald aus gescannten Pflanzen (26.12.2026)
+
+![Buchenwald mit Farn und Laub am Boden](bilder/unreal-wald-innen.jpg)
+![Alter Buchenbestand an der Straße](bilder/unreal-wald-strasse.jpg)
+![Waldrand hinter einem Stoppelfeld](bilder/unreal-wald-feldrand.jpg)
+
+- **Quelle:** Der Entwickler hat über Fab die Sammlung Quixel Megaplants in ein eigenes Projekt geladen. Daraus stammen 162 gescannte
+  Pflanzen: Fichte, Kiefer, Buche, Eiche, Hainbuche, Ahorn, Esche, Birke, Erle, Weide, Eberesche, Espe, Hasel, Holunder und
+  Spindelstrauch, dazu Adlerfarn, Heidelbeere, Heide, Buschwindröschen und Brennnesseln (`Scripts/fab_pflanzen.py`). Von den selbst
+  erzeugten Pflanzen aus Schritt 22 sind noch eine Eiche und die Schlehe im Einsatz.
+- **Frostscape geprüft, nicht verwendet:** Die Waldkarte hat nur einfache Blattkarten und Klippen, die von hinten hohl sind. Nichts
+  davon ist besser als das Vorhandene.
+- **Bestand:** 31 162 Pflanzen. Farben von Rinde und Nadeln sind an das Licht der Welt angepasst.
+- **Fester Platz für jede Pflanze:** Der Zufall hängt jetzt am Ort. Wer an einer Stelle einen Hof oder Weg einfügt, ändert nur dort den
+  Wald und nicht mehr in der ganzen Region (`wald_verteilen.py`, `eigener_zufall`).
+- **Stämme:** Auch mehrstämmige Bäume haben feste Körper nach dem echten Stammverlauf.
+- **Lizenz:** kostenlos, im fertigen Spiel erlaubt, aber nicht als Dateien weiterzugeben. Die Pflanzen liegen deshalb nur auf dem Rechner
+  und nicht im Repository. Vor einer Veröffentlichung ist die Lizenz noch einmal zu prüfen (`Quellen/Laub/QUELLEN.md`).
+- **Prüfung:** Waldinneres 12,3–12,6 ms, Waldrand 13,0–13,5 ms (74–81 Bilder pro Sekunde).
+
+### Welt Drachenstein, Schritt 24: Land um die Burg (26.12.2026)
+
+![Blick auf den Weiler mit Feldern, Heuwiese und Bucht](bilder/unreal-land-ueberblick.jpg)
+![Hof des Südhofs mit Scheune, Brunnen und Heuwagen](bilder/unreal-land-suedhof.jpg)
+![Geschnittenes und stehendes Korn vor der Burg](bilder/unreal-land-roggen.jpg)
+![Bockwindmühle von vorn](bilder/unreal-land-muehle.jpg)
+![Bockwindmühle von hinten mit Treppe und Steert](bilder/unreal-land-muehle-hinten.jpg)
+![Heuernte mit Leiterwagen](bilder/unreal-land-fuder.jpg)
+![Gepflügter Acker mit Räderpflug](bilder/unreal-land-pflug.jpg)
+![Bauerngarten mit Bienenstand](bilder/unreal-land-garten.jpg)
+![Dorfplatz mit Linde und Laufbrunnen](bilder/unreal-land-dorfplatz.jpg)
+![Gefüllte Scheune von innen](bilder/unreal-land-scheune.jpg)
+![Trockenmauer an der Bergweide](bilder/unreal-land-mauer.jpg)
+
+- **Plan:** `land_plan.py` beschreibt Wege, Felder, Weiden, Höfe, Hecken und Zäune an einer Stelle. Gelände, Wald, Netze und Verteilung
+  richten sich danach. Es ist August: Der eine Bauer hat schon geschnitten, beim Nachbarn steht das Korn noch.
+- **Felder:** 86 Ackerstreifen in 15 Gewannen mit Roggen, Gerste, Stoppeln, gepflügtem Acker, Kraut und Rüben. Knapp 2000 Garben liegen
+  auf den Stoppeln, 278 Puppen stehen zum Trocknen. Auf den Wiesen liegt das Heu in Schwaden und Haufen. Im Korn und am Feldrand blühen
+  Mohn, Kornblumen und Kamille.
+- **Wege:** 3,7 km Landstraßen und Feldwege mit echten Radspuren. Sie verbinden beide Stadttore, Vorwerk, Höfe, Weiler und Mühle.
+- **Höfe:** drei große Höfe und ein Weiler aus zwei Dreiseithöfen, zwei Hakenhöfen und zwei Katen. Fachwerk, Strohdächer und
+  Bretterscheunen sind Balken für Balken gebaut (`hof_bauen.py`, `zimmerwerk.py`, `dachform.py`). Scheunen und Remisen sind begehbar und
+  gefüllt, die Wohnhäuser bleiben geschlossen.
+- **Gerät und Gärten:** Brunnen, Leiterwagen, Pflug, Egge, Dungstatt, Taubenhaus, Bienenstand, Hackplatz und Wäsche, dazu Gärten mit
+  Kohl, Zwiebeln, Stangenbohnen, Kräutern und Apfelbäumen. Aus den Schornsteinen kommt Rauch.
+- **Zäune:** 2,7 km Stangen-, Flecht- und Staketenzäune sowie Trockenmauern, jeder nach seinem Zweck, mit Toren zu Weiden und Gärten.
+- **Mühle:** Bockwindmühle mit Treppe, Balkon, Steert und Winde. Die Flügel drehen sich.
+- **Schwebender Bewuchs behoben:** In 45 von 54 Geländekacheln stand das Gras auf falscher Höhe. Die Landschaft hatte sich beim Speichern
+  mit der Größe eines Platzhalterbildes angemeldet. `Gelaendewart` wartet jetzt auf die echten Höhen, `Bewuchsprobe` prüft jede Kachel.
+- **Große Netze:** `Netzdatei` (C++) liest die gebauten Netze samt Kollision direkt ein. Bestehende Netze werden erneuert und nicht
+  gelöscht.
+- **Ablauf nach Änderungen:** `land_planen.py`, `land_netze.py`, `feld_teile.py`, `zaun_teile.py`, `hof_bauen.py`, `geraet_teile.py`,
+  `muehle_bauen.py`, dann in Blender `wald_verteilen.py`, danach `land_verteilen.py`; in Unreal `welt_fernberge` (`landschaft`, nur bei
+  neuen Höhen), `welt_land` (`stoffe`, `netze`, `setzen`), `welt_wald` (`staemme`, `setzen`), `welt_gelaende` (`texturen`, `material`).
+- **Noch offen:** Die Bergwände hinter den Höfen wirken aus der Nähe glatt. Auf Höfen und Weiden fehlt das Vieh, es kommt mit den
+  Figuren. Der Weiler hat noch keinen Namen.
+- **Prüfung:** siehe Schritt 25.
+
+### Welt Drachenstein, Schritt 25: Ordensvorwerk (26.12.2026)
+
+![Vorwerk von außen](bilder/unreal-vorwerk.jpg)
+![Hof mit Linde, Ordenswand und Speisesaal](bilder/unreal-vorwerk-hof.jpg)
+![Ordenswand mit Eidtafel, Wappen und Namenssteinen](bilder/unreal-vorwerk-ordenswand.jpg)
+![Eidplatz vor der Ordenswand](bilder/unreal-vorwerk-eidplatz.jpg)
+![Speisesaal mit Durchreiche zur Küche](bilder/unreal-vorwerk-speisesaal.jpg)
+![Haus der Schwelle](bilder/unreal-vorwerk-schwelle.jpg)
+![Bauhütte und Dreibein mit einem Namensstein](bilder/unreal-vorwerk-bauhof.jpg)
+
+- **Zweck:** Hier beginnt Akt I. Die Lage und die Häuser folgen der Godot-Fassung (`teil_vorwerk.py`).
+- **Anlage:** Ringmauer von 62 mal 62 m mit Wehrgang, Torbau mit zwei Türmen, begehbarer Wachturm und drei Ecktürme.
+- **Häuser, alle begehbar:** Haus der Schwelle mit Schlafraum, Speisesaal mit Küche, Schreibhaus und Stall.
+- **Ordenswand:** 123 eingemeißelte Namen, beginnend mit Jorin. Eine Kerbe steht für den Tod, ein herausgeschlagener Name für die
+  Ausstoßung, eine Nische ist noch leer. In der Mitte die Eidtafel mit dem ganzen Eid und das Wappen (`vorwerk_teile.py`).
+- **Eidplatz:** Steinkreis mit dem Eid als Ring und dem achtstrahligen Stern des Ordens, bündig im Pflaster.
+- **Bauhütte:** Unterstand mit Werksteinen auf Böcken, Werkzeug und Steinsplittern, davor ein Dreibein mit Haspel, an dem ein Stein hängt.
+- **Garten und Übungsplatz:** Flechtzaun mit Gemüse und Kräutern, Pfähle, Zielscheibe und Waffenständer.
+- **Neuer Stein für Inschriften:** geschliffener Sandstein mit feinem Korn (`schriftstein_textur.py`), weil die Buchstaben auf dem groben
+  Werkstein untergingen.
+- **Steinkanten:** Die Textur läuft jetzt um die Kanten der Quader weiter. Vorher zeigten alle Fasen in Burg, Stadt und Land Streifen, die
+  an Holz erinnerten.
+- **Schnelleres Einlesen:** `parallel.ps1` verteilt viele Netze auf mehrere Unreal-Prozesse.
+- **Prüfung:** Begehung Burg und Stadt 445 von 445, Land und Vorwerk 173 von 173 (neu: `burg_begehen.ps1 -Ort land`, Ziele aus
+  `land_ziele.py`), Türtest 197 von 197. Leistung stehend und in Bewegung: Vorwerk 11,2–13,1 ms, Weiler 11,7–11,8 ms, Südhof
+  10,3–10,4 ms, Markt 10,7–11,1 ms, Prüfpunkt 14,4–15,0 ms (67–97 Bilder pro Sekunde, Ziel 60).
