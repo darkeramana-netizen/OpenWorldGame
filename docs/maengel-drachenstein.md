@@ -1778,11 +1778,11 @@ Zweites Probespiel (22.12.2026): Laufen passt.
 
 Schritt 1 (Gelände, Wiese, Meer, Startpunkt) steht, Einzelheiten in `docs/unreal-testprojekt.md`. Offen:
 
-- U1 Burgfelsen: ~~glatte Geländewand~~ behoben mit 1295 Felsscans an allen Steilwänden über 15 m
-  (`welt_felsen.py`). Offen: gerade Oberkante, Felsen eher Brocken als geschichtete Wand.
-- U5 ~~Berge am Rand der Region glatt, Streifen in der Felstextur~~ behoben in Schritt 5c (`nahberge_relief.py`).
-  Offen: Felsscans und Geröll am Fuß, einzelne spitze Zacken auf fernen Kämmen, Flanke von Gravecrest noch glatt. Seit dort Höfe
-  stehen (Schritt 24), fallen die glatten Wände direkt dahinter besonders auf.
+- U1 Burgfelsen: ~~glatte Geländewand, gerade Oberkante, einzelne Brocken statt einer geschichteten Wand~~ behoben, zuerst mit
+  Felsscans (`welt_felsen.py`), seit Schritt 13 mit einer geschichteten Wand aus eigener Geometrie (`felsmantel_bauen.py`).
+- U5 ~~Berge am Rand der Region glatt, Streifen in der Felstextur, kein Geröll am Fuß, spitze Zacken auf fernen Kämmen~~ behoben in
+  Schritt 5c (`nahberge_relief.py`) und Schritt 26 (`bergwand_bauen.py`, `fernberge_netz.py`). Offen: Flanke von Gravecrest. Der Fels
+  läuft am künftigen Bauplatz aus, dort schaut glattes Gelände zwischen den Felsen hervor. Das erledigt der Bau dort.
 - U2 ~~Gras endet in 40–80 m sichtbar; der Boden dahinter ist heller und flacher~~ behoben in Schritt 22 (weite Horste, Bodenfarbe
   der Grasdecke).
 - U3 Kanten der Godot-Zonen (Stadt, Vorburg) als steile Stufen im Gelände; verschwinden unter Mauern und Häusern.

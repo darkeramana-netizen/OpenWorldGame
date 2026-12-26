@@ -1098,3 +1098,39 @@ Bauteilen, die Blender aus dem Bauplan formt.
 - **Prüfung:** Begehung Burg und Stadt 445 von 445, Land und Vorwerk 173 von 173 (neu: `burg_begehen.ps1 -Ort land`, Ziele aus
   `land_ziele.py`), Türtest 197 von 197. Leistung stehend und in Bewegung: Vorwerk 11,2–13,1 ms, Weiler 11,7–11,8 ms, Südhof
   10,3–10,4 ms, Markt 10,7–11,1 ms, Prüfpunkt 14,4–15,0 ms (67–97 Bilder pro Sekunde, Ziel 60).
+
+### Welt Drachenstein, Schritt 26: Bergwände und Bergwald (26.12.2026)
+
+![Links vorher, rechts nachher: Mühle und Südhof](bilder/unreal-bergwand-vorher-nachher.jpg)
+![Südwand hinter Acker und Südhof](bilder/unreal-bergwand-sued.jpg)
+![Mühle vor der Südwand](bilder/unreal-bergwand-muehle.jpg)
+![Nordwand im Gegenlicht](bilder/unreal-bergwand-nord.jpg)
+![Schutthang unter einer Bergwand](bilder/unreal-bergwand-schutt.jpg)
+![Wald am Fuß der Südwand](bilder/unreal-bergwand-fuss.jpg)
+![Burg und Hafen vor den Bergen](bilder/unreal-bergwand-burg.jpg)
+![Überblick von Südwesten](bilder/unreal-bergwand-ueberblick.jpg)
+
+- **Fels als echte Form:** Über den glatten Steilhängen liegt jetzt eine eigene Felsschicht, von oben gesehen 53 ha
+  (`bergwand_bauen.py`). Sie ist aufgebaut wie im Kalkgebirge: waagerechte Bänke von 8 bis 20 m, dazwischen dünne Lagen, senkrechte
+  Klüfte, daraus Blöcke, Absätze, Pfeiler und Überhänge.
+- **Feinheit nach Entfernung:** Raster von 25 cm, wo die Figur hinkommt, bis 70 cm in mehr als 330 m Abstand. Zusammen 508 Kacheln mit
+  46,7 Mio. Dreiecken; Nanite zeichnet davon nur, was im Bild auffällt.
+- **Oberfläche** (`welt_felsmantel.py`): grauer Kalk mit Rissen, Flechten und Moos, auf der Nordseite mehr, und Gras auf den Absätzen.
+- **Wandfuß:** Schutthänge und rund 12 000 Sturzblöcke und Brocken aus zehn Formen (`bergsturz_bauen.py`), alle fest.
+- **Pflanzen:** Bäume und Sträucher stehen auf den Absätzen und an der Kante des neuen Felses (`wald_verteilen.py`).
+- **Fernberge** (`fernberge_netz.py`): Relief auf 5 m verfeinert, mit unregelmäßigen Felsbänken und Rippen.
+- **Bergwald** (`fernwald_baeume.py`): fünf einfache Baumformen mit 500 bis 950 Dreiecken. Berechnet sind 218 679 Standorte bis zur
+  Baumgrenze, gesetzt nur die 33 369, die von begehbaren Orten aus zu sehen sind.
+- **Reihenfolge nach neuen Höhen:** `bergwand_bauen.py` (plan, alle), `welt_felsmantel` (netze, setzen, material, bloecke),
+  `wald_verteilen.py`, `welt_wald` (setzen), `fernberge_netz.py`, `welt_fernberge` (netz, material, baeume), `welt_gelaende` (texturen,
+  material).
+- **Gelernt:**
+  - Folgt der Fels dem Gelände, bleibt dessen runde Form sichtbar und der Stein wirkt wie Wachs. Ebene Bruchflächen, eine je Block,
+    beheben das.
+  - Ein Kronenmuster im Material sah aus wie Schuppen. Echte einfache Bäume kosten kaum Zeit und wirken auch aus 200 m.
+- **Prüfung:** Begehung Burg und Stadt 445 von 445, Land 173 von 173, Türtest 197 von 197. Leistung stehend und in Bewegung: Südwand
+  10,8–11,5 ms, Nordwand 10,4–10,8 ms, Burg vom See 12,1–12,4 ms, Überblick 11,5–11,8 ms, Waldrand 13,1–13,4 ms, Prüfpunkt 14,4–15,0 ms
+  (67–96 Bilder pro Sekunde). Das ist so schnell wie vor dem Umbau.
+- **Offen:**
+  - Am künftigen Bauplatz von Gravecrest läuft der Fels aus, dort schaut glattes Gelände hervor.
+  - Welche Fernbäume zu sehen sind, gilt für die heute begehbare Fläche. Kommen Orte dazu, ist `fernberge_netz.py` neu zu rechnen.

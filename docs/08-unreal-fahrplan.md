@@ -24,7 +24,7 @@ Drei kleine Vorarbeiten verhindern, dass später Gebautes wieder umgebaut werden
 |---|---|---|
 | 1 | ~~Wald und Boden~~ (fertig, Schritt 22 und 23) | dichte Bestände aus Altbäumen, Jungwuchs und Unterholz, Waldränder, Totholz, Farn, Laub, Moos, Wurzeln, Steine; Gras bis in die Ferne; Wind, feste Stämme |
 | 2 | ~~Land um die Burg~~ (fertig, Schritt 24 und 25) | Felder, Weiden, Zäune, Hecken, drei Bauernhöfe, ein Weiler, eine Mühle, Wege mit Radspuren; dazu das Ordensvorwerk |
-| 2b | Nahe Bergwände | Fels mit Schichten, Rissen und Geröll statt glatter Flächen hinter Höfen und Weiden |
+| 2b | ~~Nahe Bergwände~~ (fertig, Schritt 26) | Fels mit Schichten, Rissen und Geröll statt glatter Flächen hinter Höfen und Weiden; dazu Relief und Wald auf den Fernbergen |
 | 3 | Untergrund | Gruftabgang an der Kapelle, Krypta der Großmeister, Beinhaus, Zisterne, Wendeltreppe, Untergrundhafen, Weinkeller, Stadtkeller mit Fluchtweg, Schmugglerhöhlen, Ruinen von Burg Sorrow |
 | 4 | Orte zum Entdecken | Ruinen, Wächterposten, Höhlen, Lager, verlassene Gebäude, alte Wege; wenige, aber jeder mit Zweck und Geschichte |
 | 5 | Leere Bereiche | große Säle, Geschosse im Bergfried, Palas-Eckbau, freie Flächen in Höfen, Vorburg und Stadt |
