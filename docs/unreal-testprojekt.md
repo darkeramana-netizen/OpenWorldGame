@@ -1134,3 +1134,62 @@ Bauteilen, die Blender aus dem Bauplan formt.
 - **Offen:**
   - Am künftigen Bauplatz von Gravecrest läuft der Fels aus, dort schaut glattes Gelände hervor.
   - Welche Fernbäume zu sehen sind, gilt für die heute begehbare Fläche. Kommen Orte dazu, ist `fernberge_netz.py` neu zu rechnen.
+
+### Welt Drachenstein, Schritt 27: Untergrund (27.12.2026)
+
+![Gruftabgang neben der Kapelle](bilder/unreal-untergrund-gruft.jpg)
+![Krypta der Großmeister](bilder/unreal-untergrund-krypta.jpg)
+![Beinhaus](bilder/unreal-untergrund-beinhaus.jpg)
+![Zisterne unter dem Hof der Oberburg](bilder/unreal-untergrund-zisterne.jpg)
+![Untergrundhafen](bilder/unreal-untergrund-hafen.jpg)
+![Burg Sorrow: Halle mit eingestürztem Gewölbe](bilder/unreal-untergrund-sorrow-halle.jpg)
+![Burg Sorrow: Kapelle](bilder/unreal-untergrund-sorrow-kapelle.jpg)
+![Stollen von Burg Sorrow zum Weinkeller](bilder/unreal-untergrund-kellerstollen.jpg)
+![Weinkeller des Palas](bilder/unreal-untergrund-weinkeller.jpg)
+![Stadtkeller am Platz der Vorburg](bilder/unreal-untergrund-stadtkeller.jpg)
+![Höhlenmund in der Klippe](bilder/unreal-untergrund-hoehlenmund.jpg)
+![Bootsgrotte der Schmuggler](bilder/unreal-untergrund-grotte.jpg)
+![Lager der Schmuggler](bilder/unreal-untergrund-lager.jpg)
+![Mit der Handlaterne im Fluchtgang](bilder/unreal-untergrund-laterne.jpg)
+
+Unter Burg und Stadt liegen jetzt 20 Räume sowie 23 Gänge und Treppen, zusammen rund 270 m Weg. Lage und Höhen folgen der
+Godot-Fassung, gebaut ist alles neu.
+
+- **Gruft, Zisterne, Hafen:** Neben der Kapelle führt eine Treppe 7,4 m tief in die Krypta der Großmeister. Dort stehen fünf
+  Hochgräber, auf den Grabplatten an den Wänden steht der Haupteid. Dahinter liegen das Beinhaus und, unter dem Hof der Oberburg, die
+  Zisterne. Eine Wendeltreppe führt 22 m weiter hinab zum Untergrundhafen hinter dem Wassertor, mit Kai, Booten und Schwenkkran.
+- **Burg Sorrow:** Hinter dem Sarg von Wulfric Dane öffnet sich eine Grabplatte zu einem alten Gang. Er endet in den Resten der um 940
+  verbrannten Burg: Halle, Kapelle und Archiv. Hinter dem Altar steigt ein Stollen zum Weinkeller des Palas, dessen eigener Zugang seit
+  1612 zugemauert ist.
+- **Schmugglerhöhlen:** Aus der Halle fällt ein Felsgang 16 m ab zu Lager, Warenkammer und Bootsgrotte. Die Höhle öffnet sich in der
+  Klippe zum Meer.
+- **Stadtkeller:** Kellerhäuschen am Platz der Vorburg, darunter ein Ziegelgewölbe mit Nischen. Ein Regal ist die Tür zum alten
+  Fluchtweg. Er endet unter dem Ziehbrunnen der Vorburg.
+- **Mauerwerk** (`unterwelt_form.py`, `unterwelt_raum.py`, `unterwelt_ruine.py`): Pfeiler, Bögen, Stufen und Gesimse aus einzelnen
+  Quadern. An Durchbrüchen und Einstürzen sind es gebrochene Steine statt glatter Schnittflächen.
+- **Fels** (`hoehlenform.py`): Hafen und Höhlen sind durchgehende Felsformen mit Nischen, Absätzen und nassen Stellen.
+- **Einrichtung:** 800 Stücke in 98 Arten, dazu Boote, Kran, Fässer, Schlafplätze, Pulver und Musketen.
+- **Licht:** Fackeln und Kerzen brennen nur, wo jemand ein- und ausgeht. Sonst ist es dunkel, und das Spiel zeigt „[L] Laterne“ an: Die
+  Taste L schaltet die Handlaterne am Gürtel ein und aus (`UHandlaterne`). Durch die beiden Brunnen fällt Tageslicht. Zusammen sind es
+  91 Lichter.
+- **Türen:** acht bewegliche Türen und Tore. Grabplatte und Regal sind versteckte Türen mit eigenem Hinweistext.
+- **Öffnungen:** Das Gelände ist an Gruft, Wassertor, Kellerhäuschen und Höhlenmund ausgeschnitten, auch für die Kollision. Die Brunnen
+  der Oberburg und der Vorburg sind offene Schächte. Ein unsichtbarer Deckel verhindert, dass die Figur hineinfällt.
+- **Auch oben verbessert:**
+  - Quader zeigen an den Kanten kein gestauchtes Steinbild mehr (`hausform.py`), neu eingelesen für alle Bauten.
+  - Burgfelsen und Bergwände haben keine senkrechten Streifen aus Gras und Erde mehr (`welt_felsmantel.py`).
+- **Bauablauf:** `unterwelt_plan.py` (prüft Überdeckung und Zusammenstöße), `hoehlen_bauen.py`, `unterwelt_bauen.py`,
+  `unterwelt_dicht.py` (sucht Lücken), `welt_unterwelt` (stoffe, netze, setzen). Ändert sich eine Öffnung, folgen `welt_gelaende`
+  (material), `welt_unterwelt` (oeffnen) und `welt_gelaende` (bewuchs).
+- **Gelernt:**
+  - Folgt das Gesteinsbild der glatten Grundform, zieht es sich auf dem aufgeworfenen Relief zu Schlieren. Es muss sich nach der
+    wirklichen Neigung der Fläche richten, die sich im Material je Bildpunkt berechnen lässt.
+  - Relief öffnet an freien Rändern Spalten. Fels und Mauerwerk müssen sich deshalb überlappen.
+  - Eisen, Seile und Knochen verdunkeln sich selbst, wenn ihr Material mehr Relief zulässt, als sie brauchen.
+  - Weiches Streulicht braucht keinen Schattenwurf. Mit Schatten kostete ein einziges Licht in der Zisterne 3 ms.
+- **Prüfung:** Begehung Burg, Stadt und Untergrund 524 von 524, Land 173 von 173, Türtest 229 von 229, Handlaterne 17 von 17.
+  Leistung im Untergrund 8,5 bis 14,9 ms (67–118 Bilder pro Sekunde), am langsamsten in der Krypta. Draußen: Burg vom See 11,5–12,0 ms,
+  Südwand 11,0–11,8 ms, Prüfpunkt 14,3–14,9 ms.
+- **Offen:**
+  - Leitern und Steigeisen lassen sich nicht erklettern, Kran und Boote nicht bedienen.
+  - Kleinigkeiten aus der Nähe: Windenseil kantig, Kettenhemd ohne Ringmuster, Wappen auf einigen Grabplatten ausgewaschen.

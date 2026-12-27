@@ -1793,7 +1793,8 @@ Schritt 1 (Gelände, Wiese, Meer, Startpunkt) steht, Einzelheiten in `docs/unrea
   - ~~Stadt und Hafen~~ stehen seit Schritt 4 (`teil_stadt.py`).
 
   Am Hafen stehen seit Schritt 4b auch ~~Wassertor-Torhaus, Schiffe, Stege, Kräne und Kram~~
-  (`teil_schiffe.py`). Es fehlen noch Untergrundhafen, Meereshöhlen, Karren und Fischernetze.
+  (`teil_schiffe.py`). ~~Untergrundhafen und Meereshöhlen~~ stehen seit Schritt 27.
+  Es fehlen noch Karren und Fischernetze am Stadthafen.
 - U6 Burg: ~~Fenster, Schießscharten, Sockel, Torflügel, Wehrgangtreppen, Fachwerk, Schiefer~~ erledigt in Schritt 3b,
   ~~Öffnungen nicht geschnitten, nicht begehbar, keine Innenräume~~ erledigt in Schritt 6 (`teil_begehbar.py`). Offen:
   - ~~Bergfried innen und Turmplattformen nicht zugänglich~~ erledigt in Schritt 10 (`teil_turm.py`), die letzten
@@ -1820,7 +1821,7 @@ Schritt 1 (Gelände, Wiese, Meer, Startpunkt) steht, Einzelheiten in `docs/unrea
     (`teil_turmstube.py`, `StrahlnetzGenau`, `gelaende_hoehen.py`); offen: enge Winkel zwischen Turm und Haus sehr dunkel;
   - ~~Tür- und Torflügel fest~~, ~~Kamine und Kerzentische überstrahlt, keine sichtbaren Flammen~~ erledigt in Schritt 7;
   - ~~Kapelle: Portal in der Längsseite statt im Giebel zum Palashof, kein Altarraum~~ erledigt in Schritt 21 (`teil_chor.py`);
-    offen: Abgang zur Gruft;
+    ~~Abgang zur Gruft~~ in Schritt 27 (`teil_unter_gruft.py`);
   - ~~Fenster ohne Glas~~, ~~Rittersaal am unteren Ende dunkel~~ erledigt in Schritt 8;
   - ~~Innenräume karg, leere Regale~~, ~~Rückseite im Erdgeschoss des Palas dunkel~~ erledigt in Schritt 9
     (`teil_einrichtung.py`); ~~Brot, Säcke, Kräuter und Kleider sind einfache Formen~~ erledigt in Schritt 20; offen: große Säle und
@@ -1838,12 +1839,16 @@ Schritt 1 (Gelände, Wiese, Meer, Startpunkt) steht, Einzelheiten in `docs/unrea
   stehen still, Büsche und Gras weichen der Figur nicht aus, Nadeln aus der Nähe etwas zu lang, keine echten Lichtungen.
 - U11 Umgebung (Meldung vom 25.12.2026): ~~keine Felder, keine Bauernhöfe~~ behoben in Schritt 24, dazu Weiler, Mühle und in Schritt 25
   das Ordensvorwerk. Offen: Orte zum Entdecken, Vieh auf Höfen und Weiden, Name des Weilers.
-- U12 Untergrund: fehlt in Unreal ganz. In Godot gibt es Krypta, Beinhaus, Zisterne, Untergrundhafen, Weinkeller, Stadtkeller,
-  Schmugglerhöhlen und die Ruinen von Burg Sorrow (`werkzeuge/bau/teil_unterwelt.py`).
+- U12 ~~Untergrund: fehlt in Unreal ganz~~ behoben in Schritt 27 (`unterwelt_bauen.py`, `hoehlen_bauen.py`): Krypta, Beinhaus, Zisterne,
+  Untergrundhafen, Weinkeller, Stadtkeller mit Fluchtweg, Schmugglerhöhlen und die Ruinen von Burg Sorrow. Offen: Leitern und
+  Steigeisen nicht zu erklettern, Kran und Boote nicht zu bedienen.
 - U13 Leere Bereiche innen und außen: große Säle, Geschosse im Bergfried, freie Flächen in Höfen, Vorburg und Stadt.
 - U14 ~~Speicher für Texturen zu klein, rote Meldung im Bild~~ behoben in Schritt 21 (`r.Streaming.PoolSize`).
 - U15 ~~Grasbüschel schweben über der Wiese~~ behoben in Schritt 24 (`Gelaendewart`, `Bewuchsprobe`).
-- U16 ~~Streifen wie Holzmaserung auf allen Steinkanten~~ behoben in Schritt 25 (`hausform.py`).
+- U16 ~~Streifen wie Holzmaserung auf allen Steinkanten~~ behoben in Schritt 25 und, für gestauchte Kanten, in Schritt 27
+  (`hausform.py`).
+- U17 ~~Burgfelsen und Bergwände: senkrechte Streifen aus Gras und Erde an steilen Absätzen~~ behoben in Schritt 27
+  (`welt_felsmantel.py`).
 
 Die Reihenfolge, in der diese Lücken geschlossen werden, steht in `docs/08-unreal-fahrplan.md`.
 

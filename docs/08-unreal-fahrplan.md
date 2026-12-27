@@ -1,6 +1,6 @@
 # Fahrplan der Unreal-Fassung
 
-Stand 26.12.2026. Die drei Abschnitte hat der Entwickler vorgegeben: erst Drachenstein mit seiner Umgebung, dann die anderen
+Stand 27.12.2026. Die drei Abschnitte hat der Entwickler vorgegeben: erst Drachenstein mit seiner Umgebung, dann die anderen
 Burgen, zuletzt Figuren, Tiere, Quests und Handlung. Die Reihenfolge der Blöcke in Abschnitt 1 ist ein Vorschlag.
 
 ## Warum Figuren zuletzt kommen
@@ -25,13 +25,13 @@ Drei kleine Vorarbeiten verhindern, dass später Gebautes wieder umgebaut werden
 | 1 | ~~Wald und Boden~~ (fertig, Schritt 22 und 23) | dichte Bestände aus Altbäumen, Jungwuchs und Unterholz, Waldränder, Totholz, Farn, Laub, Moos, Wurzeln, Steine; Gras bis in die Ferne; Wind, feste Stämme |
 | 2 | ~~Land um die Burg~~ (fertig, Schritt 24 und 25) | Felder, Weiden, Zäune, Hecken, drei Bauernhöfe, ein Weiler, eine Mühle, Wege mit Radspuren; dazu das Ordensvorwerk |
 | 2b | ~~Nahe Bergwände~~ (fertig, Schritt 26) | Fels mit Schichten, Rissen und Geröll statt glatter Flächen hinter Höfen und Weiden; dazu Relief und Wald auf den Fernbergen |
-| 3 | Untergrund | Gruftabgang an der Kapelle, Krypta der Großmeister, Beinhaus, Zisterne, Wendeltreppe, Untergrundhafen, Weinkeller, Stadtkeller mit Fluchtweg, Schmugglerhöhlen, Ruinen von Burg Sorrow |
+| 3 | ~~Untergrund~~ (fertig, Schritt 27) | Gruftabgang an der Kapelle, Krypta der Großmeister, Beinhaus, Zisterne, Wendeltreppe, Untergrundhafen, Weinkeller, Stadtkeller mit Fluchtweg, Schmugglerhöhlen, Ruinen von Burg Sorrow |
 | 4 | Orte zum Entdecken | Ruinen, Wächterposten, Höhlen, Lager, verlassene Gebäude, alte Wege; wenige, aber jeder mit Zweck und Geschichte |
 | 5 | Leere Bereiche | große Säle, Geschosse im Bergfried, Palas-Eckbau, freie Flächen in Höfen, Vorburg und Stadt |
 | 6 | Abnahme | Rundgang durch den Entwickler, alle Tests, Leistung an allen Kameras, Mängelliste |
 
 Wald und Boden stehen vorn, weil Felder, Höfe und Entdeckungsorte darauf aufbauen und die anderen Regionen dieselben Werkzeuge
-nutzen. Der Untergrund hängt von nichts anderem ab und kann auch zuerst kommen.
+nutzen. Der Untergrund hing von nichts anderem ab.
 
 ## Abschnitt 2: die anderen Burgen
 
