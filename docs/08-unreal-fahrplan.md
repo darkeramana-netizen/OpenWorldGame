@@ -26,7 +26,7 @@ Drei kleine Vorarbeiten verhindern, dass später Gebautes wieder umgebaut werden
 | 2 | ~~Land um die Burg~~ (fertig, Schritt 24 und 25) | Felder, Weiden, Zäune, Hecken, drei Bauernhöfe, ein Weiler, eine Mühle, Wege mit Radspuren; dazu das Ordensvorwerk |
 | 2b | ~~Nahe Bergwände~~ (fertig, Schritt 26) | Fels mit Schichten, Rissen und Geröll statt glatter Flächen hinter Höfen und Weiden; dazu Relief und Wald auf den Fernbergen |
 | 3 | ~~Untergrund~~ (fertig, Schritt 27) | Gruftabgang an der Kapelle, Krypta der Großmeister, Beinhaus, Zisterne, Wendeltreppe, Untergrundhafen, Weinkeller, Stadtkeller mit Fluchtweg, Schmugglerhöhlen, Ruinen von Burg Sorrow |
-| 4 | Orte zum Entdecken (in Arbeit) | Signalturm am Nordkap, verlassenes Dorf mit Kirchenruine, Köhlerplatz, Steinbruch der Bauhütte, Klause über der Nordstraße, Wrack am Strand, alte Straße mit Wegzeichen; wenige, aber jeder mit Zweck und Geschichte |
+| 4 | ~~Orte zum Entdecken~~ (fertig, Schritt 28) | Signalturm am Nordkap, verlassenes Dorf mit Kirchenruine, Köhlerplatz, Steinbruch der Bauhütte, Klause über der Nordstraße, Wrack am Strand, alte Straße mit Wegzeichen; wenige, aber jeder mit Zweck und Geschichte |
 | 5 | Leere Bereiche | große Säle, Geschosse im Bergfried, Palas-Eckbau, freie Flächen in Höfen, Vorburg und Stadt |
 | 6 | Abnahme | Rundgang durch den Entwickler, alle Tests, Leistung an allen Kameras, Mängelliste |
 

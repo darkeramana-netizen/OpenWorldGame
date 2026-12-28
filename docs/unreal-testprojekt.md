@@ -1193,3 +1193,68 @@ Godot-Fassung, gebaut ist alles neu.
 - **Offen:**
   - Leitern und Steigeisen lassen sich nicht erklettern, Kran und Boote nicht bedienen.
   - Kleinigkeiten aus der Nähe: Windenseil kantig, Kettenhemd ohne Ringmuster, Wappen auf einigen Grabplatten ausgewaschen.
+
+### Welt Drachenstein, Schritt 28: Orte zum Entdecken (28.12.2026)
+
+![Signalturm am Nordkap](bilder/unreal-orte-signalturm.jpg)
+![Stube im Signalturm](bilder/unreal-orte-turmstube.jpg)
+![Blick von der Plattform des Signalturms auf Burg und Stadt](bilder/unreal-orte-turmblick.jpg)
+![Aschenkirch: Kirchenruine, Friedhof und Gedenkstein](bilder/unreal-orte-aschenkirch.jpg)
+![Aschenkirch: Blick durch das Schiff zum Altar](bilder/unreal-orte-kirchenschiff.jpg)
+![Köhlerplatz mit rauchendem Meiler](bilder/unreal-orte-koehlerplatz.jpg)
+![Steinbruch der Bauhütte: Dreibein und Werkdach](bilder/unreal-orte-steinbruch.jpg)
+![Steinbruch: Namenssteine für die Ordenswand](bilder/unreal-orte-namenssteine.jpg)
+![Klause über der Nordstraße](bilder/unreal-orte-klause.jpg)
+![Klause: Grotte mit dem herausgeschlagenen Namensstein](bilder/unreal-orte-grotte.jpg)
+![Klause: Zelle](bilder/unreal-orte-zelle.jpg)
+![Wrack am Strand](bilder/unreal-orte-wrack.jpg)
+![Wrack: aufgerissene Seite im flachen Wasser](bilder/unreal-orte-wrackheck.jpg)
+![Wegweiser an der Nordstraße](bilder/unreal-orte-wegweiser.jpg)
+![Sühnekreuz an der alten Straße](bilder/unreal-orte-suehnekreuz.jpg)
+![Bildstock an der Klausenstiege](bilder/unreal-orte-bildstock.jpg)
+![Vogelscheuche im Kohlfeld](bilder/unreal-orte-vogelscheuche.jpg)
+![Meer am Stadthafen](bilder/unreal-orte-wasser.jpg)
+
+Um Drachenstein liegen jetzt sechs Orte, die man zu Fuß entdeckt. Jeder hat einen Zweck und erzählt ein Stück der Geschichte aus
+Spielkonzept und Lore-Bibel. Neue Pfade und die alte Straße durch den Wald verbinden sie mit Nordstraße und Küstenweg.
+
+- **Signalturm am Nordkap:** Turm XVII von 32 des Signalrings. Über Lager, Stube und Wachstube liegt die Plattform mit Feuerkorb,
+  Signalmast und Kranarm. Eine Tafel in der Stube erklärt die Zeichen: ein Korb heißt Segel, zwei heißen fremdes Schiff, Feuer heißt
+  Gefahr, Rauch heißt, dass ein Bote kommt.
+- **Aschenkirch:** Das Dorf verbrannte um 940 beim Fall von Burg Sorrow. Übrig sind die Kirchenruine mit Friedhof und ein Haus am Weg.
+  Auf dem Gedenkstein bekennt Großmeister Wulfric Dane: „Dies Dorf brannte durch uns und wir haben es nicht gewarnt.“ Weiter
+  westlich an der alten Straße steht das Sühnekreuz von Gerolt Marn.
+- **Köhlerplatz:** Ein Meiler raucht, ein zweiter wird gerade gesetzt. Dazu Holzstöße, Kohlenlager und eine begehbare Hütte aus Stangen
+  und Rinde.
+- **Steinbruch der Bauhütte:** Bruchwand mit Abbaustufen, Dreibein mit Winde, Werkdach und Halde. 94 Namenssteine für die Ordenswand
+  liegen bereit, noch ohne Namen. Wer sucht, findet ein Versteck.
+- **Klause:** Kapelle, Zelle, Garten und Quelle hoch über der Nordstraße. In der Grotte steht ein herausgeschlagener Namensstein mit der
+  Tafel „Er sprach, wo Schweigen Pflicht war. Wir leben.“
+- **Wrack am Strand:** Der Kauffahrer „Guter Friede“ aus Velmund lief ohne Lotsen auf. Am Bergeplatz liegen Hering, Tuch und 64
+  Musketenläufe, die nicht im Frachtbrief stehen, daneben drei Gräber.
+- **Wegzeichen:** acht Wegweiser, zehn Meilensteine, zwei Bildstöcke, ein alter Meilenstein nach Sorrow und Reste des alten Pflasters, dazu
+  zwei Vogelscheuchen in den Feldern. Alle Entfernungen hängen an einer Zahl (`MEILE` in `teil_ort_wege.py`), zurzeit im vorgeschlagenen
+  Maßstab 1:40.
+- **Meer** (`welt_gelaende.py`, M_Meer): Das Wasser ist durchsichtig, am Ufer sieht man den Grund, mit Schaumsaum und nassem Sand. In
+  Höhlen leuchtet es nicht mehr vom Himmelslicht, und in den Booten steht kein Wasser mehr.
+- **Außerdem verbessert:** neue Rinde an Zäunen, Stangen und Holzstößen, kräftigere Inschriften, 33 997 Bäume auf den Fernbergen, jetzt
+  auch für den Blick von Klause und Signalturm gerechnet.
+- **Umfang:** 95 Netze mit zusammen 3,8 Millionen Dreiecken, 318 Waren in 88 Arten, 27 Lichter, drei Türen, acht Rauchfahnen.
+- **Bauablauf:** Pfade, Lichtungen und Grundflächen stehen in `land_plan.py`, die Orte in `teil_ort_*.py`, ihre Bausteine in
+  `orte_form.py`, `orte_ruine.py` und `orte_fels.py`. Gebaut wird mit `ANLAGE=Orte`: erst `unterwelt_bauen.py`, dann `welt_unterwelt`
+  (stoffe, netze, setzen). Ändert sich ein Pfad oder eine Lichtung, laufen vorher `land_planen.py`, `wald_verteilen.py`,
+  `land_verteilen.py`, `land_ziele.py`, `welt_fernberge` (landschaft), `welt_gelaende` (meer, texturen, material) und `welt_wald`
+  (setzen).
+- **Gelernt:**
+  - Unreal rechnet Streuung und Absorption von Wasser je Zentimeter. Werte je Meter machen es schwarz.
+  - Wasser bekommt Himmelslicht auch unter der Erde. Dort muss das Material es selbst abschalten.
+  - Linien unter 4 mm Breite verschwinden schon ab 2 m Abstand. Dünne Striche in Inschriften brauchen deshalb Verstärkung.
+  - Relief reißt an losen Blöcken die harten Kanten auf. Sie haben jetzt einen eigenen Stoff mit wenig Relief.
+  - An vier Messpunkten brauchen die langsamsten 5 % der Bilder 18 bis 23 ms, bei gleicher Last von Prozessor und Grafikkarte. Das ist der
+    Takt der Fensteranzeige im Test, kein Ruckeln durch die Szene.
+- **Prüfung:** Begehung der Orte 25 von 25 (`burg_begehen.ps1 -Ort orte`), Burg, Stadt und Untergrund 524 von 524, Land und Vorwerk 205
+  von 205. Türtest 244 von 244 an 57 Türen (jetzt in zwei Hälften gleichzeitig, `-Teil 1/2`), Handlaterne 17 von 17. Leistung an den
+  neuen Orten 9,4 bis 13,0 ms, an Burg, Hafen, Wald, Weiler und im Untergrund 10,4 bis 13,6 ms (73–106 Bilder pro Sekunde).
+- **Offen:**
+  - Feuerkorb, Signalmast, Winde und Boote lassen sich nicht bedienen, Leitern nicht erklettern.
+  - Nach der Maßstabsprobe die Meilenangaben anpassen.

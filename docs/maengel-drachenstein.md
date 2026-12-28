@@ -1838,7 +1838,8 @@ Schritt 1 (Gelände, Wiese, Meer, Startpunkt) steht, Einzelheiten in `docs/unrea
   Unterholz, Totholz, Farn und Laub, und dem Boden fehlen überall kleine Details~~ behoben in Schritt 22. Offen: Schatten der Bäume
   stehen still, Büsche und Gras weichen der Figur nicht aus, Nadeln aus der Nähe etwas zu lang, keine echten Lichtungen.
 - U11 Umgebung (Meldung vom 25.12.2026): ~~keine Felder, keine Bauernhöfe~~ behoben in Schritt 24, dazu Weiler, Mühle und in Schritt 25
-  das Ordensvorwerk. Offen: Orte zum Entdecken, Vieh auf Höfen und Weiden, Name des Weilers.
+  das Ordensvorwerk. ~~Orte zum Entdecken fehlen~~ behoben in Schritt 28 (`teil_ort_*.py`): Signalturm, Aschenkirch, Köhlerplatz,
+  Steinbruch, Klause, Wrack und Wegzeichen. Offen: Vieh auf Höfen und Weiden, Name des Weilers.
 - U12 ~~Untergrund: fehlt in Unreal ganz~~ behoben in Schritt 27 (`unterwelt_bauen.py`, `hoehlen_bauen.py`): Krypta, Beinhaus, Zisterne,
   Untergrundhafen, Weinkeller, Stadtkeller mit Fluchtweg, Schmugglerhöhlen und die Ruinen von Burg Sorrow. Offen: Leitern und
   Steigeisen nicht zu erklettern, Kran und Boote nicht zu bedienen.
@@ -1849,6 +1850,7 @@ Schritt 1 (Gelände, Wiese, Meer, Startpunkt) steht, Einzelheiten in `docs/unrea
   (`hausform.py`).
 - U17 ~~Burgfelsen und Bergwände: senkrechte Streifen aus Gras und Erde an steilen Absätzen~~ behoben in Schritt 27
   (`welt_felsmantel.py`).
+- U18 ~~Meer undurchsichtig mit harter Kante am Ufer, Wasser in den Booten~~ behoben in Schritt 28 (`welt_gelaende.py`, M_Meer).
 
 Die Reihenfolge, in der diese Lücken geschlossen werden, steht in `docs/08-unreal-fahrplan.md`.
 
