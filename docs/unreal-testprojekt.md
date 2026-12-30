@@ -1258,3 +1258,67 @@ Spielkonzept und Lore-Bibel. Neue Pfade und die alte Straße durch den Wald verb
 - **Offen:**
   - Feuerkorb, Signalmast, Winde und Boote lassen sich nicht bedienen, Leitern nicht erklettern.
   - Nach der Maßstabsprobe die Meilenangaben anpassen.
+
+### Welt Drachenstein, Schritt 29: Leere Bereiche gefüllt (30.12.2026)
+
+![Großer Saal im Palas](bilder/unreal-fuellen-saal.jpg)
+![Ratssaal mit rundem Tisch](bilder/unreal-fuellen-ratssaal.jpg)
+![Dürnitz, der Speisesaal der Burgleute](bilder/unreal-fuellen-duernitz.jpg)
+![Palas und Eckbau: Halle, Hochtafel, Schreibstube, Arbeitszimmer des Komturs, Studierstube, Audienz](bilder/unreal-fuellen-palas.jpg)
+![Bergfried: zehn Geschosse vom Keller bis zur Türmerstube](bilder/unreal-fuellen-bergfried.jpg)
+![Zeughaus, Rüstkammer, Schmiede, Stall, Warenlager und Küche](bilder/unreal-fuellen-werk.jpg)
+![Garten im Palashof](bilder/unreal-fuellen-garten.jpg)
+![Bannerallee in der Oberburg](bilder/unreal-fuellen-oberburg.jpg)
+![Burghöfe: Findling mit Leitspruch, Heilgarten, Fechtring, Schießbahn, Zimmerplatz und Koppel](bilder/unreal-fuellen-hoefe.jpg)
+![Marktplatz](bilder/unreal-fuellen-markt.jpg)
+![Stadt: vier Hinterhöfe, Brunnenplatz und Kirchhof](bilder/unreal-fuellen-stadt.jpg)
+![Luftbild: Kirchhof, Hinterhöfe und Schmutz auf dem Pflaster](bilder/unreal-fuellen-luftbild.jpg)
+![Krautgarten am Hafen](bilder/unreal-fuellen-hafen.jpg)
+![Kai: Fischmarkt, Bootswerft, Umschlagplatz und Netze](bilder/unreal-fuellen-kai.jpg)
+
+Säle, Turmgeschosse, Höfe, Gassen und Kais waren bisher leere Hüllen. Jetzt hat jeder Raum und jeder Platz eine Nutzung, die zu Burg
+und Stadt passt. Figuren und Tiere fehlen weiterhin, sie kommen laut Fahrplan zuletzt.
+
+- **Palas:** Im Erdgeschoss liegen Halle mit der Ordensregel, Wachstube, Zahlstube mit Schalter, Waffengang, Weinkeller und Dürnitz.
+  Darüber folgen Ratssaal, Schreibstube, Galerie, Gästekammer sowie Arbeitszimmer und Schlafkammer des Komturs, unter dem Dach der
+  Große Saal mit Hochtafel.
+- **Eckbau:** Soldkammer hinter Gittern, Gerichtsstube, Audienzraum, Schlafgemach und Studierstube. Im Rundturm liegen Pförtner,
+  Silberkammer und ein Raum der Stille.
+- **Bergfried:** zehn Geschosse mit eigenem Zweck: Keller mit Brunnen und Verlies, Turmwache, Rüstkammer, Vorrat, Schlafboden, Stube,
+  Archiv mit Galerie, Kammer, Wehrboden mit Wallbüchsen und Türmerstube mit Glocke.
+- **Wohn- und Wirtschaftsbauten:** Ritterhaus, Kanzlei, Gesindehaus, Lager, Zeughaus, Stall und Schmiede sind eingerichtet.
+- **Burghöfe:** in der Vorburg Baugerüst, Zimmerplatz und Koppel; in der Mittelburg Fechtring, Schießbahn, Geschütze, Waschplatz und
+  Küchengarten; in der Oberburg Bannerallee, Findling mit dem Leitspruch „Drei Burgen, ein Stein, eine Feste“, Linde, Kegelbahn und
+  Schießstand; im Palashof Ziergarten mit Springbrunnen und Rosenlaube, Heilgarten, Obstwiese, Sonnenuhr und Hochkreuz.
+- **Markt und Kirchhof:** weitere Stände und Buden, Linden und Pranger. An St. Georg liegen ein ummauerter Kirchhof und ein Gräberfeld.
+- **Stadt:** 102 Hinterhöfe mit Zaun und Hoftür, eingerichtet nach dem Gewerbe des Hauses oder als Küchengarten, Wasch-, Hühner-,
+  Holz-, Obst- oder Ziergarten. Dazu 151 Stücke und 170 Blumenkästen vor den Häusern sowie 23 kleine Plätze mit Brunnen, Löschwachen,
+  Holzlagern und Beeten.
+- **Hafen:** Fischmarkt, Netze, Bootswerft, Seilerbahn, Umschlagplatz und Zollbude.
+- **Bodenkarte der Stadt** (`stadtkarte.py`): Schmutz, Stroh und Nässe liegen dort, wo sie entstehen, etwa an Türen, Toren, Brunnen und
+  auf viel begangenen Wegen.
+- **Kerzen und Feuer mit MegaLights:** Unreal berechnet diese Lichter jetzt gemeinsam statt jedes mit eigener Schattenkarte. Der
+  Ratssaal braucht damit 12,3 statt 17,8 ms, der Große Saal 11,7 statt 16,6 ms. Draußen kostet es höchstens 0,5 ms. Die Schatten der
+  Kerzen sind eine Spur weicher.
+- **Umfang:** Säle: 298 Netze, 435 Lichter, 2675 Waren in 219 Arten und 16 Türen. Höfe, Stadt und Hafen: 178 Netze, 2015 lose Stücke,
+  5172 Waren in 307 Arten und 44 Lichter.
+- **Bauablauf:** Die Säle stehen in `teil_saal_*.py`, Höfe, Markt, Stadt und Hafen in `teil_hof_*.py`, ihre Bausteine in `saal_form.py`,
+  `platz_form.py`, `hofgeraet.py`, `stadtgeraet.py`, `hafengeraet.py` und `garten_form.py`. `stadthof.py` sucht die freien Flächen
+  hinter den Häusern und plant Höfe, Zäune und Tore. Reihenfolge: `stadthof.py`, `burg_planen.py`, `unterwelt_bauen.py` mit
+  `ANLAGE=Hoefe` (für die Räume `ANLAGE=Saele`), `stadtkarte.py`, `wald_verteilen.py`, `land_verteilen.py`; dann in Unreal
+  `welt_gelaende` (texturen, material), `welt_wald` und `welt_land` (setzen) und `welt_unterwelt` (netze+setzen).
+- **Gelernt:**
+  - Freie Flächen lassen sich nicht blind füllen. Ein Hinterhof lag über der Kellertreppe der Stadt, und 18 weitere schnitten Haustüren
+    von der Gasse ab. `stadthof.py` rechnet jetzt nach, ob jede Tür erreichbar bleibt, und lässt sonst den Hof weg.
+  - PowerShell unterscheidet bei Variablen nicht zwischen groß und klein. Im Leistungstest überschrieb `$befehle` den Parameter
+    `-Befehle`, Zusatzbefehle wirkten deshalb nie. Einstellungen lassen sich jetzt abwechselnd im selben Lauf vergleichen (`MESS_MIT`).
+  - Lumen legt höchstens 32 Flächen je Netz an. Große Einbauten werden deshalb je Raum geteilt, sonst stimmt das zurückgeworfene Licht
+    nicht.
+  - Blätter mit zu viel Glanz werden im Gegenlicht weiß, zu sehen an den Bohnen am Hafen. Sie sind jetzt matter.
+- **Prüfung:** Begehung von Burg, Stadt und Untergrund 667 von 667, Land und Vorwerk 205 von 205, Orte 25 von 25. Türtest 332 von 332 an
+  79 Türen, Handlaterne 17 von 17. Leistung in den Sälen 10,1 bis 12,3 ms, in Höfen, Stadt und Hafen 10,0 bis 14,1 ms, im Untergrund 10,1
+  bis 12,1 ms (71–100 Bilder pro Sekunde).
+- **Offen:**
+  - Acht von 216 Haustüren der Stadt liegen in so engen Winkeln, dass man sie zu Fuß nicht erreicht (Mangel U19).
+  - Glocke, Winden, Geschütze und Schleifsteine lassen sich nicht bedienen.
+  - Die Holzkisten am Kai wirken neu und zu rot.

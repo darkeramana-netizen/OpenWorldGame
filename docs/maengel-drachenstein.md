@@ -1843,7 +1843,8 @@ Schritt 1 (Gelände, Wiese, Meer, Startpunkt) steht, Einzelheiten in `docs/unrea
 - U12 ~~Untergrund: fehlt in Unreal ganz~~ behoben in Schritt 27 (`unterwelt_bauen.py`, `hoehlen_bauen.py`): Krypta, Beinhaus, Zisterne,
   Untergrundhafen, Weinkeller, Stadtkeller mit Fluchtweg, Schmugglerhöhlen und die Ruinen von Burg Sorrow. Offen: Leitern und
   Steigeisen nicht zu erklettern, Kran und Boote nicht zu bedienen.
-- U13 Leere Bereiche innen und außen: große Säle, Geschosse im Bergfried, freie Flächen in Höfen, Vorburg und Stadt.
+- U13 ~~Leere Bereiche innen und außen: große Säle, Geschosse im Bergfried, freie Flächen in Höfen, Vorburg und Stadt~~ behoben in
+  Schritt 29 (`teil_saal_*.py`, `teil_hof_*.py`, `stadthof.py`).
 - U14 ~~Speicher für Texturen zu klein, rote Meldung im Bild~~ behoben in Schritt 21 (`r.Streaming.PoolSize`).
 - U15 ~~Grasbüschel schweben über der Wiese~~ behoben in Schritt 24 (`Gelaendewart`, `Bewuchsprobe`).
 - U16 ~~Streifen wie Holzmaserung auf allen Steinkanten~~ behoben in Schritt 25 und, für gestauchte Kanten, in Schritt 27
@@ -1851,6 +1852,8 @@ Schritt 1 (Gelände, Wiese, Meer, Startpunkt) steht, Einzelheiten in `docs/unrea
 - U17 ~~Burgfelsen und Bergwände: senkrechte Streifen aus Gras und Erde an steilen Absätzen~~ behoben in Schritt 27
   (`welt_felsmantel.py`).
 - U18 ~~Meer undurchsichtig mit harter Kante am Ufer, Wasser in den Booten~~ behoben in Schritt 28 (`welt_gelaende.py`, M_Meer).
+- U19 Acht von 216 Haustüren der Stadt liegen in so engen Winkeln, dass man sie zu Fuß nicht erreicht. Die Häuser sind nicht begehbar;
+  gemeldet von `stadthof.py`.
 
 Die Reihenfolge, in der diese Lücken geschlossen werden, steht in `docs/08-unreal-fahrplan.md`.
 
